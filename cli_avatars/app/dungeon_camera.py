@@ -4,6 +4,10 @@ The rooms image is drawn at ``scale`` with its centre at the canvas centre plus 
 ``auto`` zoom is the fit scale and follows every resize. The pan is clamped so the canvas centre always lies
 over the map's box: the map never leaves the view. Every floor layer reads the painter's centre and scale,
 so drops, glow, plaques and hit-testing follow the camera.
+
+CAMERA-FREE: the user owns the camera. Every user verb (drag or key pan, wheel, zoom, Home, a glide or room jump)
+first ends any follow and running glide. A follow starts only from ``follow`` (an explicit user action) and its
+steps (``trail``) move the camera only while it is on, so nothing pins the view on its own.
 """
 
 from __future__ import annotations
@@ -37,6 +41,7 @@ class Camera:
         self.box = (0, 0)
         self._ease = None
         self._wheel = 0
+        self._follow = False
 
     def scale(self) -> int:
         return fit_scale(self.size, self.box) if self.zoom == "auto" else int(self.zoom)
@@ -58,13 +63,30 @@ class Camera:
     def moving(self) -> bool:
         return self._ease is not None
 
+    def following(self) -> bool:
+        return self._follow
+
+    def follow(self) -> None:
+        """The user asked for a follow (click-to-walk, a key walk): ``trail`` may move the camera until he takes it."""
+        self._follow = True
+
+    def unfollow(self) -> None:
+        self._follow = False
+
+    def trail(self, dx: int, dy: int) -> bool:
+        """A follow step: pans like ``move`` while a follow is on, else nothing."""
+        return self._follow and self._pan_by(dx, dy)
+
+    def _user(self) -> None:
+        self._follow, self._ease = False, None
+
     def zoom_by(self, steps: int, at=None) -> bool:
         """``steps`` levels in (+) or out (-), keeping the floor point under canvas point ``at`` still."""
+        self._user()
         s1 = self.scale()
         s2 = max(ZOOMS[0], min(ZOOMS[-1], s1 + int(steps)))
         if s2 == s1:
             return False
-        self._ease = None
         ax, ay = (at[0] - self.box[0] // 2, at[1] - self.box[1] // 2) if at is not None else (0, 0)
         pan = (round(ax - (ax - self.pan[0]) * s2 / s1), round(ay - (ay - self.pan[1]) * s2 / s1))
         self.zoom = s2
@@ -73,6 +95,7 @@ class Camera:
 
     def wheel(self, delta: int, at) -> bool:
         """A wheel turn: one zoom level per notch of 120 (touchpads send smaller deltas that add up)."""
+        self._user()
         self._wheel += int(delta)
         steps = int(self._wheel / WHEEL_UNIT)
         if not steps:
@@ -82,7 +105,10 @@ class Camera:
 
     def move(self, dx: int, dy: int) -> bool:
         """Pan by canvas px (drag or key); the scale shown now is kept."""
-        self._ease = None
+        self._user()
+        return self._pan_by(dx, dy)
+
+    def _pan_by(self, dx: int, dy: int) -> bool:
         if self.zoom == "auto":
             self.zoom = self.scale()
         before = self.pan
@@ -91,12 +117,14 @@ class Camera:
 
     def glide(self, offset) -> None:
         """Ease so the point ``offset`` px from the image centre ends at the canvas centre."""
+        self._user()
         if self.zoom == "auto":
             self.zoom = self.scale()
         self._ease = (self.clock(), self.pan, self._clamp((-round(offset[0]), -round(offset[1])), self.scale()))
 
     def jump(self, offset) -> None:
         """A room jump: from the whole map it zooms one level in around the room, then glides it to the centre."""
+        self._user()
         s1 = self.scale()
         if self.zoom == "auto" and s1 < ZOOMS[-1]:
             self.zoom_by(1, (self.box[0] // 2 + self.pan[0] + offset[0], self.box[1] // 2 + self.pan[1] + offset[1]))
@@ -105,6 +133,7 @@ class Camera:
 
     def home(self) -> None:
         """The whole map: fit zoom, glide back to the centre."""
+        self._user()
         s1 = self.scale()
         self.zoom = "auto"
         s2 = self.scale()
