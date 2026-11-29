@@ -1,7 +1,7 @@
 """Nameplate boxes for the Dungeon floor.
 
 The sprite draws whatever box this seats. A plate keeps one offset above its
-sprite, so it follows a walking avatar and never jumps when a neighbour passes.
+sprite, so it follows a walking avatar; a stander's never jumps when a neighbour passes.
 """
 
 from __future__ import annotations
@@ -40,12 +40,14 @@ def scene_bounds(scene) -> tuple[int, int, int, int] | None:
 def seat_inside(scene, settled, spots, inside, dragging, avoid=()) -> None:
     """Seat each inside nameplate above its sprite, kept on the floor.
 
-    ROOM-ALIGN: a plate moves off the HUD boxes in ``avoid``; a standing avatar's also moves off the standing plates
-    seated before it (front avatars first). Walkers do not push plates, so none jumps while one passes.
+    WALKPLATES: one picker for standing and walking plates. A plate keeps its last spot while that stays clear, else
+    picks the nearest clear one, and goes home above the head once home is clear. Avatars longest at rest go first
+    (then front first), so a walker's plate moves off a stander's, never the other way. Plates keep a 1 px gap from
+    each other and from the HUD boxes in ``avoid``.
     """
     bounds = scene_bounds(scene)
-    seated = []
-    for index, aid in sorted(enumerate(settled), key=lambda row: _feet_y(row, spots, inside), reverse=True):
+    rows = []
+    for index, aid in enumerate(settled):
         av = inside.get(aid)
         if av is None:
             continue
@@ -66,25 +68,34 @@ def seat_inside(scene, settled, spots, inside, dragging, avoid=()) -> None:
         # The sprite paints at int(x), int(y): anchor there too, or the offset flips by a pixel.
         left = int(x) + int(av.aw) // 2 - width // 2
         top = int(y) - 4 - height
-        still = av is not dragging and getattr(av, "_plate_at", None) == (int(x), int(y))
-        av._plate_at = (int(x), int(y))
         if av is dragging:
-            left, top = _pick([(left, top)], width, height, bounds, [])
+            av._label_box = (*_pick([(left, top)], width, height, bounds, []), width, height)
+            continue
+        at = (int(x), int(y))
+        av._plate_rest = getattr(av, "_plate_rest", 0) + 1 if getattr(av, "_plate_at", None) == at else 0
+        av._plate_at = at
+        rows.append((av, left, top, width, height, int(y) + int(av.ah), y + av.ah))
+    rows.sort(key=lambda row: (-row[0]._plate_rest, -row[6]))
+    placed: dict[int, tuple[int, int, int, int]] = {}
+    later = []
+    for row in rows:
+        av, left, top, width, height = row[:5]
+        kept = getattr(av, "_plate_off", None)
+        box = None if kept is None else _box(left + kept[0], top + kept[1], width, height, bounds)
+        if box is not None and not _hits(box, [*avoid, *placed.values()]):
+            placed[id(av)] = box
         else:
-            options = _options(left, top, width, height, int(y) + int(av.ah))
-            left, top = _pick(options, width, height, bounds, [*avoid, *seated] if still else list(avoid))
-        av._label_box = (left, top, width, height)
-        if still:
-            seated.append((left, top, left + width, top + height))
-
-
-def _feet_y(row, spots, inside) -> float:
-    index, aid = row
-    av = inside.get(aid)
-    center = spots.get(aid) if isinstance(spots, dict) else None
-    if av is None or center is None:
-        return float("-inf")
-    return center[1] + av.ah / 2.0
+            later.append(row)
+    for av, left, top, width, height, feet, _ in later:
+        spot = _pick(_options(left, top, width, height, feet), width, height, bounds, [*avoid, *placed.values()])
+        placed[id(av)] = (*spot, spot[0] + width, spot[1] + height)
+    for av, left, top, width, height, *_ in rows:
+        home = _box(left, top, width, height, bounds)
+        if placed[id(av)] != home and not _hits(home, [*avoid, *(b for k, b in placed.items() if k != id(av))]):
+            placed[id(av)] = home
+        box = placed[id(av)]
+        av._plate_off = (box[0] - left, box[1] - top)
+        av._label_box = (box[0], box[1], width, height)
 
 
 def _options(left: int, top: int, width: int, height: int, feet: int) -> list[tuple[int, int]]:
@@ -99,19 +110,29 @@ def _pick(options, width: int, height: int, bounds, taken) -> tuple[int, int]:
     """The first option clear of ``taken`` boxes, else the one overlapping least; kept on the floor."""
     best = None
     for left, top in options:
-        if bounds is not None:
-            left = max(0, min(left, bounds[2] - width))
-            top = max(0, min(top, bounds[3] - height))
-        box = (left, top, left + width, top + height)
-        hit = sum(_area(box, other) for other in taken)
+        box = _box(left, top, width, height, bounds)
+        hit = _hits(box, taken)
         if hit == 0:
-            return left, top
+            return box[0], box[1]
         if best is None or hit < best[0]:
-            best = (hit, left, top)
+            best = (hit, box[0], box[1])
     return best[1], best[2]
 
 
+def _box(left: int, top: int, width: int, height: int, bounds) -> tuple[int, int, int, int]:
+    """The plate box at ``left, top``, kept on the floor."""
+    if bounds is not None:
+        left = max(0, min(left, bounds[2] - width))
+        top = max(0, min(top, bounds[3] - height))
+    return (left, top, left + width, top + height)
+
+
+def _hits(box, taken) -> int:
+    return sum(_area(box, other) for other in taken)
+
+
 def _area(a, b) -> int:
-    w = min(a[2], b[2]) - max(a[0], b[0])
-    h = min(a[3], b[3]) - max(a[1], b[1])
+    """Overlap of ``a`` grown by 1 px with ``b``: touching boxes count, so plates keep a 1 px gap."""
+    w = min(a[2] + 1, b[2]) - max(a[0] - 1, b[0])
+    h = min(a[3] + 1, b[3]) - max(a[1] - 1, b[1])
     return w * h if w > 0 and h > 0 else 0

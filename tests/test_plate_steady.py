@@ -1,4 +1,8 @@
-"""FIX.NAMEPLATES: a nameplate keeps one offset from its sprite while avatars idle, walk and pass each other."""
+"""FIX.NAMEPLATES: a nameplate keeps one offset from its sprite while avatars idle, walk and pass each other.
+
+WALKPLATES: a walker's plate may step off another plate while passing it (away, a re-pick, home: at most 3 moves
+per pass); a stander's never.
+"""
 
 from __future__ import annotations
 
@@ -30,7 +34,7 @@ def _avatar(aid, name):
 def _walk(scene, steps=60):
     """Mira idles; Orch walks left through her; Tess walks right below. Offsets per tick."""
     avs = {"mira": _avatar("mira", "Claude-1a2b"), "orch": _avatar("orch", "Claude-orch-9f"), "tess": _avatar("tess", "T")}
-    offsets = {aid: set() for aid in avs}
+    offsets = {aid: [] for aid in avs}
     for step in range(steps):
         spots = {
             "mira": (400.0, 300.0),
@@ -42,16 +46,23 @@ def _walk(scene, steps=60):
             sx = int(spots[aid][0] - av.aw / 2.0)
             sy = int(spots[aid][1] - av.ah / 2.0)
             left, top, _w, _h = av._label_box
-            offsets[aid].add((left - sx, top - sy))
+            offsets[aid].append((left - sx, top - sy))
     return offsets
+
+
+def _jumps(offsets) -> dict:
+    """Plates that moved against their sprite more than allowed: the stander never, a walker at most 3 times."""
+    allowed = {"mira": 0, "orch": 3, "tess": 3}
+    moves = {aid: sum(1 for a, b in zip(seen, seen[1:]) if a != b) for aid, seen in offsets.items()}
+    return {aid: offsets[aid] for aid, n in moves.items() if n > allowed[aid]}
 
 
 class PlateKeepsItsOffset(unittest.TestCase):
     def test_offset_is_constant_while_neighbours_walk_past(self):
         with patch.object(nameplates, "plate_pixels", lambda _scene, text: (8 * len(text.split("\n")[0]) + 6, 22)):
             offsets = _walk(_Scene())
-        for aid, seen in offsets.items():
-            self.assertEqual(len(seen), 1, f"{aid} plate moved against its sprite: {sorted(seen)}")
+        for aid, seen in _jumps(offsets).items():
+            self.fail(f"{aid} plate moved against its sprite: {seen}")
 
     def test_dragged_plate_follows_the_pointer(self):
         av = _avatar("mira", "Claude-1a2b")
@@ -91,7 +102,7 @@ def _scaled() -> int:
             scene = tk.Canvas(root, width=800, height=600)
             with patch.object(scene, "winfo_width", lambda: 800), patch.object(scene, "winfo_height", lambda: 600):
                 offsets = _walk(scene)
-            moved = {aid: sorted(seen) for aid, seen in offsets.items() if len(seen) != 1}
+            moved = _jumps(offsets)
             if moved:
                 print(f"scaling {scaling}: plates moved: {moved}")
                 return 1
