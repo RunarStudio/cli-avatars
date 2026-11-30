@@ -230,7 +230,9 @@ class YouView:
         camera = getattr(scene, "_camera", None)
         painter = getattr(scene, "_rooms_painter", None)
         walking = now - self.moved_at <= 0.05 or USER_ID in hall._trips
-        if camera is None or painter is None or not walking:
+        if camera is not None and not walking and camera.following():
+            camera.unfollow()
+        if camera is None or painter is None or not walking or not camera.following():
             if self._following:
                 self._following = False
                 save = getattr(getattr(self.app, "dungeon", None), "_schedule_save", None)
@@ -243,7 +245,7 @@ class YouView:
         self._following = True
         cx, cy = int(scene.winfo_width()) / 2.0, int(scene.winfo_height()) / 2.0
         k = min(1.0, max(dt, 0.05) * FOLLOW)
-        if camera.move(round((cx - at[0]) * k), round((cy - at[1]) * k)):
+        if camera.trail(round((cx - at[0]) * k), round((cy - at[1]) * k)):
             painter.paint(scene)
 
     def open(self, aid: str) -> None:
@@ -275,6 +277,7 @@ class YouView:
         if plan is None or self.feet is None:
             return False
         if name not in self.held:
+            self._camera_follow()
             self._hall._trips.pop(USER_ID, None)
             self._walk_keys(plan, way, walk.TAP, self._now)
         self.held[name] = self._now
@@ -316,6 +319,7 @@ class YouView:
         start = hall._where(plan, USER_ID, now)[0]
         path = plan.route(start, room, goal)
         hall._trips[USER_ID] = (path, now, now + hall._seconds(path))
+        self._camera_follow()
         self.feet = goal
         if not floor.corridor:
             self.room = room
@@ -323,6 +327,11 @@ class YouView:
         self.moved_at = now
         self._save_at = now
         return True
+
+    def _camera_follow(self) -> None:
+        camera = getattr(self.book._scene(), "_camera", None)
+        if camera is not None:
+            camera.follow()
 
     # --- drawing -----------------------------------------------------------------------------------
     def paint(self, scene, hall, now: float) -> bool:
