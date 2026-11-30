@@ -151,7 +151,7 @@ class ControlEvent:
 
 
 Event = StateEvent | ChatEvent | ActivityEvent
-CONTROL_VERBS = ("status", "restart", "update", "phone_reload")
+CONTROL_VERBS = ("status", "restart", "update", "phone_reload", "raise")
 
 
 def worst_state(states) -> str:

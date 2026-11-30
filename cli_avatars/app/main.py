@@ -211,9 +211,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     if "--selftest" in args:
         return run_selftest()
     from cli_avatars.app import ops
+    from cli_avatars.desktop import single_instance
     from events import app_data_dir
 
     data = app_data_dir()
+    old = 0
     if "--wait-pid" in args:
         # OPS.1 restart: the old Dungeon still holds the event port until it exits
         try:
@@ -221,7 +223,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         except (IndexError, ValueError):
             old = 0
         if not ops.wait_for_exit(old):
-            ops.log_line(data, f"pid {old} still running after 30 s; starting anyway")
+            ops.log_line(data, f"pid {old} still running after 30 s")
+    instance = single_instance.gate(data, restart_pid=old, log=lambda text: ops.log_line(data, text))
+    if instance is None:
+        return 0
     from chat_window import room_tools
     from cli_avatars.app import first_run, shell
 

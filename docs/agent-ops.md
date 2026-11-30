@@ -15,7 +15,7 @@ For any Claude Code or Grok session asked to manage the running app. Run every c
 | Verb | Does |
 |------|------|
 | `status [--json]` | Running or not, pid, version, commit, uptime, phone view on/off, phone writes on/off, the Update line, data dir. |
-| `restart [--wait 60]` | Running: the app starts a fresh copy of itself and quits; the copy waits for the old pid, then opens. Not running: starts it. Waits until it answers again (`--wait 0`: do not wait). Refused while an Update runs. |
+| `restart [--wait 60]` | Running: the app starts a fresh copy of itself and quits; the copy waits for the old pid (stopping it after 30 s), then opens. Not running: starts it. Only one Dungeon runs per data dir: a second start brings the running one to the front and quits. Waits until it answers again (`--wait 0`: do not wait). Refused while an Update runs. |
 | `update` | The **Update** button: fetch `dev`, selftest, build, swap, relaunch ([install-and-update.md](install-and-update.md#update)). Refused for the same reasons as the button (from source, git or PyInstaller missing, already running). |
 | `logs [--tail 40] [--log app\|update\|events]` | End of a log in the data dir. `app`: start, stop, restart, crashes with tracebacks. `update`: every Update command and its output. `events`: the UDP listener. |
 | `phone status [--json]` | Phone view on/off, port, listen address, the saved Phone address, and whether `tailscale serve` forwards https to that port (yes, no, tailscale not found). |
