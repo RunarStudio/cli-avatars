@@ -118,6 +118,14 @@ def reload_phone_address(app) -> str:
     return ""
 
 
+def raise_window(app) -> str:
+    """SINGLEINSTANCE: a second launch asks the running Dungeon to come back from the tray and to the front."""
+    show = getattr(app, "_show_hud_win", None)
+    if show is not None:
+        show()
+    return ""
+
+
 class Control:
     """The UDP listener's ``on_control``: runs each verb on the Tk thread through ``call``."""
 
@@ -134,6 +142,8 @@ class Control:
                 why = self._call(lambda: restart(self.app, self.directory, self._spawn))
             elif verb == "update":
                 why = self._call(lambda: self._update())
+            elif verb == "raise":
+                why = self._call(lambda: raise_window(self.app))
             elif verb == "phone_reload":
                 why = self._call(lambda: reload_phone_address(self.app))
             else:

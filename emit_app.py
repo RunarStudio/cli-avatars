@@ -19,6 +19,7 @@ from pathlib import Path
 from events import LOOPBACK, app_data_dir, load_or_create_token
 
 NOT_RUNNING = 3
+RESTART_ASK_S = 8.0  # longer than the app's 5 s Tk-thread wait, so a busy app is not taken for gone
 SOURCE_ROOT = Path(__file__).resolve().parent
 LOGS = {"app": "app.log", "update": "update.log", "events": "events.log"}
 
@@ -132,7 +133,7 @@ def cmd_status(args: argparse.Namespace) -> int:
 
 def cmd_restart(args: argparse.Namespace) -> int:
     directory = _dir(args)
-    reply = ask(directory, args.port, "restart")
+    reply = ask(directory, args.port, "restart", timeout=RESTART_ASK_S)
     if reply is not None:
         if not reply.get("ok"):
             return _fail(reply.get("why") or "Restart refused.")
