@@ -1,0 +1,98 @@
+"""Model glue for each stage; heavy imports stay inside the functions so a cached reopen loads none."""
+from __future__ import annotations
+
+import json
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
+
+from .mapping import ADTOF_LABELS, peaks_to_hits
+
+STEMS = ("drums", "bass", "other", "vocals")
+ADTOF_FPS = 100
+
+
+def _device() -> str:
+    import torch
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def _version(pkg: str) -> str:
+    try:
+        return version(pkg)
+    except PackageNotFoundError:
+        return "?"
+
+
+def _read(mp3: Path, samplerate: int, channels: int):
+    """Decoded audio as a (channels, samples) float tensor, via ffmpeg."""
+    from demucs.audio import AudioFile
+    return AudioFile(mp3).read(streams=0, samplerate=samplerate, channels=channels)
+
+
+def separate(mp3: Path, song: Path) -> dict:
+    """Demucs htdemucs -> stems/{drums,bass,other,vocals}.wav."""
+    import soundfile as sf
+    import torch
+    from demucs.apply import apply_model
+    from demucs.pretrained import get_model
+
+    dev = _device()
+    model = get_model("htdemucs")
+    model.eval()
+    wav = _read(mp3, model.samplerate, model.audio_channels)
+    ref = wav.mean(0)
+    mean, std = ref.mean(), ref.std() + 1e-8
+    with torch.no_grad():
+        sources = apply_model(model, ((wav - mean) / std)[None], device=dev, split=True, overlap=0.25)[0]
+    sources = sources * std + mean
+    (song / "stems").mkdir(exist_ok=True)
+    for name, src in zip(model.sources, sources):
+        if name in STEMS:
+            sf.write(song / "stems" / f"{name}.wav", src.clamp(-1, 1).T.numpy(), model.samplerate, subtype="PCM_16")
+    return {"model": "htdemucs", "demucs": _version("demucs"), "torch": _version("torch"), "device": dev}
+
+
+def transcribe(mp3: Path, song: Path) -> dict:
+    """ADTOF Frame_RNN on the drum stem -> events.json."""
+    from adtof_pytorch import FRAME_RNN_THRESHOLDS, PeakPicker, transcribe_to_midi
+
+    dev = _device()
+    act = transcribe_to_midi(song / "stems" / "drums.wav", song / "unused.mid", return_activations=True, device=dev)[0]
+    peaks = PeakPicker(thresholds=FRAME_RNN_THRESHOLDS, fps=ADTOF_FPS).pick(act, labels=ADTOF_LABELS)[0]
+    hits = peaks_to_hits(peaks, act, ADTOF_FPS)
+    (song / "events.json").write_text(json.dumps({"source": "adtof-pytorch", "hits": hits}, indent=1), encoding="utf-8")
+    return {"adtof_pytorch": _version("adtof-pytorch"), "device": dev, "hits": len(hits)}
+
+
+def beats(mp3: Path, song: Path) -> dict:
+    """beat_this (final0) on the full mix -> beats.json; madmom when beat_this is not installed."""
+    try:
+        from beat_this.inference import Audio2Beats
+    except ImportError:
+        return _beats_madmom(mp3, song)
+    dev = _device()
+    signal = _read(mp3, 22050, 1)[0].numpy()
+    b, d = Audio2Beats("final0", device=dev)(signal, 22050)
+    _write_beats(song, b, d, "beat_this")
+    return {"tracker": "beat_this", "beat_this": _version("beat-this"), "device": dev, "beats": len(b)}
+
+
+def _beats_madmom(mp3: Path, song: Path) -> dict:
+    from madmom.features.downbeats import DBNDownBeatTrackingProcessor, RNNDownBeatProcessor
+
+    rows = DBNDownBeatTrackingProcessor(beats_per_bar=[3, 4], fps=100)(RNNDownBeatProcessor()(str(mp3)))
+    b, d = rows[:, 0], rows[rows[:, 1] == 1, 0]
+    _write_beats(song, b, d, "madmom")
+    return {"tracker": "madmom", "madmom": _version("madmom"), "beats": len(b)}
+
+
+def _write_beats(song: Path, b, d, tracker: str) -> None:
+    data = {"tracker": tracker, "beats": [round(float(t), 4) for t in b], "downbeats": [round(float(t), 4) for t in d]}
+    (song / "beats.json").write_text(json.dumps(data), encoding="utf-8")
+
+
+def score(mp3: Path, song: Path) -> dict:
+    """dtk.core score -> score.alphatex, score.mid, tempo.json."""
+    from dtk.core.__main__ import main
+    main(["score", str(song / "events.json"), str(song / "beats.json"), "-o", str(song), "--title", mp3.stem])
+    return {}
