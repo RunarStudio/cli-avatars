@@ -1,0 +1,12 @@
+\title "Drums"
+\tempo 97
+.
+\track "Drums" \instrument percussion \clef neutral \articulation C 49 \articulation R 51 \articulation O 46 \articulation H 42 \articulation T1 48 \articulation T2 47 \articulation S 38 \articulation T3 43 \articulation K 36
+\ts 4 4 (H K).8 H.8 (H S).8 H.8 (H K).8 (H K).8 (H S).8 H.8 |
+\tempo 98 (H K).8 H.8 (H S).8 H.8 (H K).8 (H K).8 (H S).8 H.8 |
+\tempo 99 (H K).8 H.8 (H S).8 H.8 (H K).8 (H K).8 (H S).8 H.8 |
+\tempo 100 (H K).8 H.8 (H S).8 H.8 (H K).8 (H K).8 (H S).8 H.8 |
+(H K).8 H.8 (H S).8 H.8 (H K).8 (H K).8 (H S).8 H.8 |
+\tempo 101 (H K).8 H.8 (H S).8 H.8 (H K).8 (H K).8 (H S).8 H.8 |
+\tempo 102 (H K).8 H.8 (H S).8 H.8 (H K).8 (H K).8 (H S).8 H.8 |
+\tempo 103 (H K).8 H.8 (H S).8 H.8 (H K).8 (H K).8 (H S).8 H.8

@@ -1,0 +1,229 @@
+{
+"hits": [
+{
+"time": 0.4974,
+"piece": "hihat_closed",
+"velocity": 80
+},
+{
+"time": 0.505,
+"piece": "kick",
+"velocity": 110
+},
+{
+"time": 0.7732,
+"piece": "hihat_closed",
+"velocity": 80
+},
+{
+"time": 1.043,
+"piece": "snare",
+"velocity": 100
+},
+{
+"time": 1.0442,
+"piece": "hihat_closed",
+"velocity": 80
+},
+{
+"time": 1.3192,
+"piece": "hihat_closed",
+"velocity": 80
+},
+{
+"time": 1.5906,
+"piece": "kick",
+"velocity": 110
+},
+{
+"time": 1.5922,
+"piece": "hihat_closed",
+"velocity": 80
+},
+{
+"time": 1.8593,
+"piece": "hihat_closed",
+"velocity": 80
+},
+{
+"time": 1.867,
+"piece": "kick",
+"velocity": 110
+},
+{
+"time": 2.1315,
+"piece": "hihat_closed",
+"velocity": 80
+},
+{
+"time": 2.1337,
+"piece": "snare",
+"velocity": 100
+},
+{
+"time": 2.4125,
+"piece": "hihat_closed",
+"velocity": 80
+},
+{
+"time": 2.6816,
+"piece": "snare",
+"velocity": 100
+},
+{
+"time": 2.6856,
+"piece": "kick",
+"velocity": 110
+},
+{
+"time": 2.8196,
+"piece": "snare",
+"velocity": 100
+},
+{
+"time": 2.9511,
+"piece": "snare",
+"velocity": 100
+},
+{
+"time": 3.0923,
+"piece": "snare",
+"velocity": 100
+},
+{
+"time": 3.2294,
+"piece": "kick",
+"velocity": 110
+},
+{
+"time": 3.231,
+"piece": "tom_high",
+"velocity": 100
+},
+{
+"time": 3.3639,
+"piece": "tom_high",
+"velocity": 100
+},
+{
+"time": 3.5017,
+"piece": "tom_mid",
+"velocity": 100
+},
+{
+"time": 3.6388,
+"piece": "tom_high",
+"velocity": 100
+},
+{
+"time": 3.7684,
+"piece": "tom_mid",
+"velocity": 100
+},
+{
+"time": 3.7769,
+"piece": "kick",
+"velocity": 110
+},
+{
+"time": 3.9117,
+"piece": "tom_mid",
+"velocity": 100
+},
+{
+"time": 4.0464,
+"piece": "tom_mid",
+"velocity": 100
+},
+{
+"time": 4.1798,
+"piece": "tom_low",
+"velocity": 100
+},
+{
+"time": 4.3135,
+"piece": "tom_low",
+"velocity": 100
+},
+{
+"time": 4.3171,
+"piece": "kick",
+"velocity": 110
+},
+{
+"time": 4.4582,
+"piece": "tom_low",
+"velocity": 100
+},
+{
+"time": 4.5906,
+"piece": "tom_low",
+"velocity": 100
+},
+{
+"time": 4.7295,
+"piece": "tom_low",
+"velocity": 100
+},
+{
+"time": 4.863,
+"piece": "kick",
+"velocity": 110
+},
+{
+"time": 4.8637,
+"piece": "crash",
+"velocity": 100
+},
+{
+"time": 5.4063,
+"piece": "snare",
+"velocity": 100
+},
+{
+"time": 5.4121,
+"piece": "hihat_closed",
+"velocity": 80
+},
+{
+"time": 5.6813,
+"piece": "hihat_closed",
+"velocity": 80
+},
+{
+"time": 5.9558,
+"piece": "kick",
+"velocity": 110
+},
+{
+"time": 5.9589,
+"piece": "hihat_closed",
+"velocity": 80
+},
+{
+"time": 6.2253,
+"piece": "kick",
+"velocity": 110
+},
+{
+"time": 6.2311,
+"piece": "hihat_closed",
+"velocity": 80
+},
+{
+"time": 6.496,
+"piece": "hihat_closed",
+"velocity": 80
+},
+{
+"time": 6.5047,
+"piece": "snare",
+"velocity": 100
+},
+{
+"time": 6.7691,
+"piece": "hihat_closed",
+"velocity": 80
+}
+]
+}
