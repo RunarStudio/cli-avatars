@@ -9,6 +9,7 @@ from .mapping import ADTOF_LABELS, peaks_to_hits
 
 STEMS = ("drums", "bass", "other", "vocals")
 ADTOF_FPS = 100
+WHISPER_MODEL = "medium"
 
 
 def _device() -> str:
@@ -96,3 +97,40 @@ def score(mp3: Path, song: Path) -> dict:
     from dtk.core.__main__ import main
     main(["score", str(song / "events.json"), str(song / "beats.json"), "-o", str(song), "--title", mp3.stem])
     return {}
+
+
+def lyrics(mp3: Path, song: Path) -> dict:
+    """faster-whisper on the vocal stem -> lyrics.json: lines of words with start and end seconds."""
+    from faster_whisper import WhisperModel
+
+    model = WhisperModel(WHISPER_MODEL, device="auto", compute_type="int8")
+    segments, info = model.transcribe(_mono_16k(song / "stems" / "vocals.wav"), word_timestamps=True,
+                                      vad_filter=True, condition_on_previous_text=False)
+    lines = lyric_lines(segments)
+    (song / "lyrics.json").write_text(json.dumps(lines, ensure_ascii=False), encoding="utf-8")
+    return {"model": f"faster-whisper {WHISPER_MODEL}", "faster_whisper": _version("faster-whisper"),
+            "language": info.language, "lines": len(lines)}
+
+
+def _mono_16k(wav: Path):
+    """The stem as 16 kHz mono float32; decoded here because faster-whisper's own decoder breaks with PyAV 19."""
+    from math import gcd
+
+    import numpy as np
+    import soundfile as sf
+    from scipy.signal import resample_poly
+
+    x, sr = sf.read(wav, dtype="float32")
+    x = x.mean(axis=1) if x.ndim > 1 else x
+    g = gcd(sr, 16000)
+    return resample_poly(x, 16000 // g, sr // g).astype(np.float32)
+
+
+def lyric_lines(segments) -> list[dict]:
+    """Whisper segments -> `[{"t", "e", "words": [{"w", "t", "e"}]}]`, one line per segment with words."""
+    lines = []
+    for s in segments:
+        words = [{"w": w.word.strip(), "t": round(w.start, 2), "e": round(w.end, 2)} for w in s.words or () if w.word.strip()]
+        if words:
+            lines.append({"t": words[0]["t"], "e": words[-1]["e"], "words": words})
+    return lines
