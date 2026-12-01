@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drum Tab Karaoke · propuestas de interfaz</title>
+<style>
+@font-face{font-family:Unbounded;src:url(vendor/fonts/unbounded-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:Archivo;src:url(vendor/fonts/archivo-latin-400-normal.woff2);font-weight:400}
+body{margin:0;background:#101014;color:#f4f2ec;font:400 18px/1.5 Archivo,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:clamp(24px,6vw,80px) clamp(16px,4vw,48px)}
+h1{font:700 clamp(28px,5vw,56px)/1.05 Unbounded,sans-serif;margin:0 0 .4em}
+p{max-width:62ch;margin:0 0 2em}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+a{display:grid;grid-template-columns:auto 1fr;gap:6px 22px;align-items:baseline;padding:22px 24px;color:inherit;text-decoration:none;border-left:10px solid var(--c)}
+a:hover,a:focus-visible{background:rgba(255,255,255,.07);outline:none}
+a b{font:700 clamp(22px,3vw,34px)/1 Unbounded,sans-serif;grid-row:span 2;color:var(--c)}
+a strong{font-size:22px}
+a span{grid-column:2;opacity:.75}
+</style>
+</head>
+<body>
+<main>
+  <h1>Pantalla del reproductor: tres propuestas</h1>
+  <p>La misma canción inventada y los mismos controles en tres interfaces distintas. Pulsa reproducir en cualquiera: la partitura es notación real de batería (alphaTab) y el sonido se sintetiza en el navegador. Teclas: espacio reproduce, M quita la batería, A y B marcan el bucle, Esc lo quita, + y − cambian la velocidad.</p>
+  <ul>
+    <li><a href="a-consola/index.html" style="--c:#48c79a"><b>A</b><strong>Consola</strong><span>Un aparato de estudio: partitura tras un cristal, faders, vúmetros, dial de velocidad y teclas con lámpara.</span></a></li>
+    <li><a href="b-imprenta/index.html" style="--c:#ffd23f"><b>B</b><strong>Imprenta</strong><span>Una carátula impresa a tres tintas: la partitura en su hoja, el bucle como signos de repetición y la letra como poema.</span></a></li>
+    <li><a href="c-foco/index.html" style="--c:#ff2e88"><b>C</b><strong>Foco</strong><span>Un escenario a oscuras: la batería vista desde arriba avisa cada golpe con anillos de luz y la letra se canta en grande.</span></a></li>
+  </ul>
+</main>
+</body>
+</html>

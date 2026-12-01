@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Imprenta · Drum Tab Karaoke</title>
+<style>
+@font-face{font-family:Shoulders;src:url(../vendor/fonts/big-shoulders-display-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:Shoulders;src:url(../vendor/fonts/big-shoulders-display-latin-900-normal.woff2);font-weight:900}
+@font-face{font-family:Newsreader;src:url(../vendor/fonts/newsreader-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:Newsreader;src:url(../vendor/fonts/newsreader-latin-400-italic.woff2);font-weight:400;font-style:italic}
+@font-face{font-family:Newsreader;src:url(../vendor/fonts/newsreader-latin-600-italic.woff2);font-weight:600;font-style:italic}
+:root{--blue:#1f3fd6;--deep:#17309f;--paper:#f7f5ef;--ink:#11122b;--hot:#ff4a26;--sun:#ffd23f}
+*{box-sizing:border-box}
+html{overflow-x:clip}
+body{margin:0;background:var(--blue);color:var(--paper);font:400 18px/1.45 Newsreader,serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.page{position:relative;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:clamp(24px,3.5vw,72px);padding:0 clamp(16px,3.2vw,64px);overflow:clip}
+.sun{position:absolute;right:-6vw;top:-10vw;width:27vw;aspect-ratio:1;border-radius:50%;background:var(--sun);transform:scale(var(--k,1));pointer-events:none}
+.dots{position:absolute;left:-40px;bottom:-40px;width:38vw;height:38vw;background:radial-gradient(circle,var(--deep) 32%,transparent 34%) 0 0/18px 18px;-webkit-mask-image:radial-gradient(circle at 0 100%,#000,transparent 70%);mask-image:radial-gradient(circle at 0 100%,#000,transparent 70%);pointer-events:none}
+
+.title{grid-column:1/-1;position:relative;margin:0;padding:clamp(14px,2vw,34px) 0 0;display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+h1{margin:0 0 -0.07em -0.04em;font:900 clamp(64px,11.4vw,230px)/.8 Shoulders,sans-serif;text-transform:uppercase;letter-spacing:-.012em;white-space:nowrap}
+.by{text-align:right;color:var(--ink);font-size:clamp(16px,1.25vw,24px);line-height:1.25;padding-bottom:1.1em}
+.by b{display:block;font:italic 600 clamp(22px,2vw,40px)/1.1 Newsreader,serif}
+
+.sheet{position:relative;align-self:start;background:var(--paper);color:var(--ink);padding:clamp(14px,1.6vw,30px) clamp(12px,1.8vw,34px) clamp(10px,1.2vw,22px);box-shadow:14px 14px 0 var(--ink)}
+.part{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;font-style:italic}
+.part b{font:900 clamp(22px,1.7vw,32px)/1 Shoulders,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.01em}
+.tempo{font-size:clamp(18px,1.4vw,26px);font-variant-numeric:tabular-nums}
+.tempo svg{height:1em;vertical-align:-.12em;fill:var(--ink)}
+.window{position:relative;overflow:hidden}
+.scroll{position:relative;transition:transform .35s cubic-bezier(.3,.7,.2,1)}
+.hl{position:absolute;background:var(--sun);mix-blend-mode:multiply;opacity:.7;pointer-events:none}
+.cur{position:absolute;width:9px;margin-left:-4.5px;background:var(--hot);mix-blend-mode:multiply;pointer-events:none}
+.rep{position:absolute;border-top:4px solid var(--hot);pointer-events:none}
+.rep.a::before,.rep.b::after{content:"";position:absolute;top:0;bottom:0;width:9px;border-left:5px solid var(--hot);border-right:1.5px solid var(--hot)}
+.rep.a::before{left:0}.rep.b::after{right:0;transform:scaleX(-1)}
+.rep i{position:absolute;top:-4px;left:0;font:900 15px/1 Shoulders,sans-serif;font-style:normal;background:var(--hot);color:var(--paper);padding:3px 7px 4px 14px}
+.rep.b i{left:auto;right:0;padding:3px 14px 4px 7px}
+.ring{position:absolute;width:30px;height:30px;margin:-15px;border:3px solid var(--hot);border-radius:50%;mix-blend-mode:multiply;pointer-events:none}
+
+.words{position:relative;align-self:start;padding-top:clamp(8px,3.2vw,64px)}
+.words h2{margin:1.1em 0 .25em;font:700 clamp(15px,1.1vw,20px)/1 Shoulders,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--sun)}
+.words h2:first-child{margin-top:0}
+.words p{margin:0;font:italic 400 clamp(20px,1.75vw,34px)/1.28 Newsreader,serif;opacity:.55;transition:opacity .2s}
+.words p.on{opacity:1;font-weight:600}
+.words p span{background:linear-gradient(var(--hot),var(--hot)) 0 92%/calc(var(--p,0)*100%) .14em no-repeat}
+.words p span.sung{color:var(--sun)}
+
+.desk{grid-column:1/-1;position:relative;display:grid;grid-template-columns:auto auto 1fr auto auto;align-items:end;gap:clamp(18px,2.6vw,56px);padding:clamp(18px,2vw,34px) 0 clamp(16px,1.8vw,30px)}
+.play{width:clamp(76px,6.4vw,118px);aspect-ratio:1;border-radius:50%;background:var(--hot);display:grid;place-items:center;box-shadow:6px 6px 0 var(--ink)}
+.play:active{transform:translate(3px,3px);box-shadow:3px 3px 0 var(--ink)}
+.play svg{width:38%;fill:var(--ink)}.play .pa{display:none}
+[data-playing=true] .play .pl{display:none}[data-playing=true] .play .pa{display:block}
+.count{font:900 clamp(60px,6.4vw,118px)/.78 Shoulders,sans-serif;font-variant-numeric:tabular-nums;display:flex;align-items:flex-end;gap:10px}
+.count small{font:italic 400 clamp(15px,1.1vw,20px)/1.15 Newsreader,serif;padding-bottom:.2em}
+.count button{display:block;text-decoration:underline;text-underline-offset:3px}
+
+.mix{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:clamp(12px,1.6vw,30px);align-items:end}
+.stem button{display:block;width:100%;text-align:left;font:900 clamp(26px,2.5vw,46px)/.9 Shoulders,sans-serif;text-transform:uppercase;position:relative;padding-bottom:10px}
+.stem.main button{font-size:clamp(40px,4.6vw,86px)}
+.stem button::after{content:"";position:absolute;left:0;bottom:0;height:6px;width:calc(12% + var(--lv,0)*88%);background:var(--sun)}
+.stem button[aria-pressed=true]{color:transparent;-webkit-text-stroke:1.5px var(--paper)}
+.stem button[aria-pressed=true]::after{width:100%;height:5px;bottom:50%;background:var(--hot)}
+.stem small{display:block;font-style:italic;font-size:clamp(14px,1vw,18px);margin:4px 0 2px;min-height:1.45em}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;margin:0;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--paper)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:18px;margin-top:-8px;background:var(--paper)}
+input[type=range]::-moz-range-track{height:2px;background:var(--paper)}
+input[type=range]::-moz-range-thumb{width:10px;height:18px;border:0;border-radius:0;background:var(--paper)}
+
+.set{display:grid;gap:6px}
+.set>span{font-style:italic;font-size:clamp(14px,1vw,18px)}
+.row{display:flex;align-items:center;gap:8px}
+.key{height:52px;min-width:52px;padding:0 14px;border:2px solid var(--paper);font:900 26px/1 Shoulders,sans-serif;text-transform:uppercase}
+.key:active{background:var(--paper);color:var(--blue)}
+.row output{font:900 clamp(34px,2.8vw,52px)/1 Shoulders,sans-serif;min-width:2.9em;text-align:center;font-variant-numeric:tabular-nums}
+[data-loop=a] .key[data-act=loop-a],[data-loop=on] .key[data-act=loop-a],[data-loop=on] .key[data-act=loop-b]{background:var(--hot);border-color:var(--hot);color:var(--ink)}
+[data-loop=off] .key[data-act=loop-clear]{opacity:.45}
+
+@media (max-width:900px){
+  .page{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
+  .sun{width:64vw;right:-22vw;top:-24vw}
+  .title{display:block}
+  h1{font-size:clamp(64px,24.5vw,200px);white-space:normal}
+  .by{text-align:left;color:var(--paper);padding:.7em 0 .8em}
+  .sheet{box-shadow:8px 8px 0 var(--ink);margin-right:8px}
+  .window{height:232px}
+  .words{padding-top:26px;min-height:88px}
+  .words h2,.words p{display:none}
+  .words p.on,.words p.on+p{display:block}.words p.on+p{font-size:17px}
+  .desk{grid-template-columns:auto 1fr;gap:20px 18px}
+  .mix{grid-column:1/-1;grid-template-columns:1fr 1fr 1fr}
+  .stem.main{grid-column:1/-1}.stem.main button{font-size:64px}
+  .set{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){.scroll,.words p{transition:none}}
+</style>
+</head>
+<body>
+<main class="page" id="app">
+  <div class="sun" id="sun"></div><div class="dots"></div>
+
+  <header class="title">
+    <h1 id="title"></h1>
+    <p class="by"><b id="artist"></b><span id="key"></span>, cuatro por cuatro</p>
+  </header>
+
+  <section class="sheet" aria-label="Partitura de batería">
+    <div class="part"><b>Batería</b><span class="tempo"><svg viewBox="0 0 10 24" aria-label="negra"><ellipse cx="4" cy="20" rx="4" ry="2.9" transform="rotate(-22 4 20)"/><rect x="6.9" y="1" width="1.2" height="18.5"/></svg> = <span id="bpm"></span></span></div>
+    <div class="window" id="window"><div class="scroll" id="scroll"><div class="hl" id="hl"></div><div id="score"></div><div class="cur" id="cur"></div></div></div>
+  </section>
+
+  <section class="words" id="words" aria-label="Letra"></section>
+
+  <footer class="desk">
+    <button class="play" data-act="play" aria-label="Reproducir o pausar"><svg class="pl" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button>
+    <div class="count"><span id="barno">01</span><small>de 16 compases<button data-act="restart">Volver al inicio</button></small></div>
+    <div class="mix">
+      <div class="stem main"><button data-mute="drums">Batería</button><small id="drumnote"></small><input type="range" min="0" max="100" data-vol="drums" aria-label="Volumen de la batería"></div>
+      <div class="stem"><button data-mute="bass">Bajo</button><input type="range" min="0" max="100" data-vol="bass" aria-label="Volumen del bajo"></div>
+      <div class="stem"><button data-mute="vox">Voz</button><input type="range" min="0" max="100" data-vol="vox" aria-label="Volumen de la voz"></div>
+      <div class="stem"><button data-mute="rest">Resto</button><input type="range" min="0" max="100" data-vol="rest" aria-label="Volumen del resto"></div>
+    </div>
+    <div class="set"><span>Velocidad</span>
+      <div class="row"><button class="key" data-act="slower" aria-label="Más lento">−</button><output id="speed"></output><button class="key" data-act="faster" aria-label="Más rápido">+</button></div>
+    </div>
+    <div class="set"><span id="looplab">Repetir un tramo</span>
+      <div class="row"><button class="key" data-act="loop-a" aria-label="El tramo empieza en este compás">A</button><button class="key" data-act="loop-b" aria-label="El tramo acaba en este compás">B</button><button class="key" data-act="loop-clear">Quitar</button></div>
+    </div>
+  </footer>
+</main>
+
+<script src="../vendor/alphatab/alphaTab.min.js"></script>
+<script src="../shared/dtk.js"></script>
+<script>
+const $ = (id) => document.getElementById(id), song = DTK.song, app = $('app');
+$('title').textContent = song.title; $('artist').textContent = song.artist; $('key').textContent = song.key;
+const small = matchMedia('(max-width:900px)').matches, rings = [], reps = [];
+let dirty = true, ui, player, kick = -9;
+
+const score = DTK.mountScore($('score'), { scale: small ? 0.85 : 1.2, barsPerRow: small ? 2 : 4, color: '#11122b', staff: '#11122b', padding: [14, 6, 4, 10] });
+score.onRender = () => { dirty = true; };
+
+song.lines.forEach((l, i) => {
+  if (i % 4 === 0) { const h = document.createElement('h2'); h.textContent = i ? 'Estribillo' : 'Estrofa'; $('words').append(h); }
+  const p = document.createElement('p'); p.append(...l.words.flatMap((w, j) => { const sp = document.createElement('span'); sp.textContent = w.text; return j ? [' ', sp] : [sp]; })); $('words').append(p);
+});
+const lineEls = [...$('words').querySelectorAll('p')];
+
+function lyrics(f) {
+  const { li, wi, progress } = DTK.lyricAt(f.pos);
+  lineEls.forEach((p, i) => {
+    p.classList.toggle('on', i === li);
+    [...p.children].forEach((sp, j) => { const sung = i < li || (i === li && j < wi); sp.classList.toggle('sung', sung || (i === li && j === wi)); sp.style.setProperty('--p', i === li && j === wi ? progress.toFixed(3) : 0); });
+  });
+}
+
+function marks(f) {
+  const at = score.locate(f.pos); if (!at) return;
+  $('cur').style.cssText = `left:${at.x}px;top:${at.y - 6}px;height:${at.h + 12}px`;
+  $('hl').style.cssText = `left:${at.bar.x}px;top:${at.y + 4}px;width:${at.bar.w}px;height:${at.h - 8}px`;
+  if (small) $('scroll').style.transform = `translateY(${-Math.max(0, at.y - 26)}px)`;
+  const lb = ui.loopBars(), key = lb ? lb.a + '-' + lb.b + '-' + score.bars[0].w : '';
+  if (key !== marks.key) {
+    marks.key = key; reps.splice(0).forEach((r) => r.remove());
+    if (lb) for (let b = lb.a; b <= (lb.b ?? lb.a); b++) {
+      const r = score.bars[b], d = document.createElement('div');
+      d.className = 'rep' + (b === lb.a ? ' a' : '') + (b === lb.b ? ' b' : ''); d.style.cssText = `left:${r.x}px;top:${r.y - 2}px;width:${r.w}px;height:${r.h + 4}px`;
+      if (b === lb.a) d.innerHTML = '<i>A</i>'; else if (b === lb.b) d.innerHTML = '<i>B</i>';
+      $('scroll').append(d); reps.push(d);
+    }
+  }
+  $('looplab').textContent = lb ? (lb.b == null ? `Se repite desde el compás ${lb.a + 1}` : `Se repiten los compases ${lb.a + 1} a ${lb.b + 1}`) : 'Repetir un tramo';
+}
+
+player = DTK.boot((f) => {
+  for (const h of f.hits) {
+    if (h.piece === 'kick') kick = f.now;
+    const bt = h.piece && score.beatAt(h.step);
+    if (bt && bt.lit !== f.now && !rings.some((r) => r.bt === bt)) for (const n of bt.notes) { const d = document.createElement('i'); d.className = 'ring'; d.style.left = n.x + 'px'; d.style.top = n.y + 'px'; $('scroll').append(d); rings.push({ d, t: f.now, bt }); }
+  }
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i], age = (f.now - r.t) / 0.4;
+    if (age > 1 || age < 0) { r.d.remove(); rings.splice(i, 1); continue; }
+    r.d.style.transform = `scale(${0.5 + age * 0.9})`; r.d.style.opacity = 1 - age;
+  }
+  const pulse = Math.exp(-(f.now - kick) / 0.18);
+  if (!f.playing && !rings.length && pulse < 0.01 && !dirty) return;
+  dirty = false;
+  $('sun').style.setProperty('--k', (1 + pulse * 0.035).toFixed(4));
+  lyrics(f); marks(f);
+  $('barno').textContent = String(f.bar + 1).padStart(2, '0');
+  $('bpm').textContent = Math.round(song.bpm * player.speed);
+  $('speed').textContent = Math.round(player.speed * 100) + '%';
+  $('drumnote').textContent = player.isMuted('drums') ? 'Fuera de la mezcla: la tocas tú' : 'Tócala para quitarla y tocar encima';
+  for (const b of document.querySelectorAll('.stem button')) b.style.setProperty('--lv', f.levels[b.dataset.mute].toFixed(2));
+});
+ui = DTK.bind(player, app); ui.onChange = () => { dirty = true; };
+</script>
+</body>
+</html>

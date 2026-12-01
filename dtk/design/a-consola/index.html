@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Consola · Drum Tab Karaoke</title>
+<style>
+@font-face{font-family:Narrow;src:url(../vendor/fonts/archivo-narrow-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:Narrow;src:url(../vendor/fonts/archivo-narrow-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:Seg7;src:url(../vendor/fonts/DSEG7Classic-Bold.woff2)}
+:root{--enamel:#24493f;--shade:#15302a;--silk:#efe6cf;--amber:#ffb000;--lcd:#1b1305;--red:#ff3b2f;--green:#48ff8e;--paper:#e9e3cd;--ink:#17140f}
+*{box-sizing:border-box}
+html{overflow-x:clip}
+body{margin:0;background:#090b0a;color:var(--silk);font:500 14px/1.2 Narrow,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible,.knob:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.unit{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:14px;height:100dvh;min-height:760px;margin:0 auto;padding:22px 44px 22px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(175deg,#2c574b,var(--enamel) 40%,#1d3d35);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -3px 0 rgba(0,0,0,.45),inset 0 0 0 1px #0c1a16}
+.screw{position:absolute;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d9d9d2,#77786f 60%,#3b3c37);box-shadow:0 1px 2px rgba(0,0,0,.7)}
+.screw::after{content:"";position:absolute;left:2px;right:2px;top:7px;height:2px;background:#2a2a26;transform:rotate(var(--r,30deg))}
+.screw:nth-of-type(1){left:14px;top:14px}.screw:nth-of-type(2){right:14px;top:14px;--r:-50deg}.screw:nth-of-type(3){left:14px;bottom:14px;--r:80deg}.screw:nth-of-type(4){right:14px;bottom:14px;--r:10deg}
+.silk{font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+
+.rail{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;gap:22px}
+.badge{padding:8px 14px;border:1.5px solid var(--silk);border-radius:4px;line-height:1}
+.badge b{display:block;font-size:26px;letter-spacing:.04em}
+.lcd{background:linear-gradient(#120c03,var(--lcd));border-radius:6px;box-shadow:inset 0 3px 8px #000,0 1px 0 rgba(255,255,255,.14);color:var(--amber);text-shadow:0 0 12px rgba(255,176,0,.55)}
+.song{display:flex;align-items:baseline;gap:16px;padding:12px 18px;white-space:nowrap;overflow:hidden}
+.song b{font-size:26px;font-weight:700}.song span{font-size:18px;opacity:.75}
+.read{display:grid;gap:5px;justify-items:end}
+.seg{position:relative;display:block;font:28px/1 Seg7,monospace;padding:8px 10px;min-width:3.1em;text-align:right;background:linear-gradient(#120c03,var(--lcd));border-radius:5px;box-shadow:inset 0 3px 6px #000,0 1px 0 rgba(255,255,255,.14);color:var(--amber);text-shadow:0 0 10px rgba(255,176,0,.6)}
+.seg::before{content:"888";position:absolute;right:10px;opacity:.09;text-shadow:none}
+.beats{display:flex;gap:9px}
+.beats i,.leds button{width:14px;height:14px;border-radius:50%;background:#3a0f0b;box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,.15)}
+.beats i.on{background:var(--red);box-shadow:0 0 14px 3px rgba(255,59,47,.8)}
+.beats i:first-child.on{background:var(--amber);box-shadow:0 0 14px 3px rgba(255,176,0,.8)}
+
+.glass{position:relative;overflow:hidden;border-radius:10px;background:radial-gradient(120% 140% at 50% 40%,#f4eedb,var(--paper) 55%,#cfc8ae);box-shadow:inset 0 0 0 3px #0b0d0c,inset 0 6px 22px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.2)}
+.glass::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.28) 0,rgba(255,255,255,0) 22%,rgba(255,255,255,0) 70%,rgba(255,255,255,.1));pointer-events:none}
+.scroll{position:relative;margin:16px 26px;transition:transform .35s cubic-bezier(.3,.7,.2,1)}
+.hl{position:absolute;background:rgba(255,255,255,.75);box-shadow:0 0 30px 12px rgba(255,255,255,.6);pointer-events:none}
+.cur{position:absolute;width:2px;background:var(--red);box-shadow:0 0 10px 2px rgba(255,59,47,.6);pointer-events:none}
+.cur::before{content:"";position:absolute;left:-6px;top:-2px;border:7px solid transparent;border-top:10px solid var(--red)}
+.tape{position:absolute;height:9px;background:repeating-linear-gradient(-45deg,var(--amber) 0 8px,#17140f 8px 16px);pointer-events:none}
+.tape b{position:absolute;top:-3px;font:700 12px/15px Narrow,sans-serif;width:18px;text-align:center;background:var(--ink);color:var(--amber);border-radius:2px}
+.tape b.a{left:-2px}.tape b.b{right:-2px}
+.spot{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:radial-gradient(circle,rgba(255,59,47,.9),rgba(255,59,47,0) 70%);mix-blend-mode:multiply;pointer-events:none}
+
+.lyr{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding:14px 22px;min-height:66px}
+.lyr p{margin:0}
+#line{font-size:clamp(22px,2.1vw,38px);font-weight:700;letter-spacing:.01em}
+#line span{opacity:.3;text-shadow:none}
+#line span.sung{opacity:1;text-shadow:0 0 12px rgba(255,176,0,.55)}
+#line span.now{opacity:1;background:var(--amber);color:var(--lcd);text-shadow:none;box-shadow:0 0 0 3px var(--amber),0 0 18px rgba(255,176,0,.6)}
+#next{font-size:18px;opacity:.5;text-shadow:none;white-space:nowrap}
+
+.deck{display:grid;grid-template-columns:minmax(0,1.5fr) auto minmax(0,1fr) auto;gap:16px}
+.mod{position:relative;margin:0;min-width:0;padding:26px 20px 16px;border:1.5px solid rgba(239,230,207,.5);border-radius:8px;display:flex;align-items:flex-end;gap:18px}
+.mod legend{padding:0 8px;margin-left:-8px}
+.ch{flex:1;display:grid;grid-template-columns:auto auto;grid-template-rows:150px auto;justify-content:center;gap:12px 10px}
+.meter{position:relative;width:10px;border-radius:2px;background:#0d1512;box-shadow:inset 0 1px 2px #000;overflow:hidden}
+.meter::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--green) 0 62%,var(--amber) 62% 84%,var(--red) 84%);-webkit-mask:repeating-linear-gradient(to top,#000 0 7px,transparent 7px 10px);mask:repeating-linear-gradient(to top,#000 0 7px,transparent 7px 10px);clip-path:inset(calc((1 - var(--lv,0))*100%) 0 0 0)}
+input[type=range]{-webkit-appearance:none;appearance:none;writing-mode:vertical-lr;direction:rtl;width:34px;height:100%;margin:0;background:linear-gradient(90deg,transparent 15px,#0a100e 15px 19px,transparent 19px),repeating-linear-gradient(to top,transparent 0 13px,rgba(239,230,207,.55) 13px 14.5px) 0 4px/8px 100% no-repeat}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:46px;border-radius:3px;background:linear-gradient(#f3f0e6,#bdb8a8 44%,#17140f 44% 56%,#aaa594 56%,#7d7a6c);box-shadow:0 4px 6px rgba(0,0,0,.6)}
+input[type=range]::-moz-range-thumb{width:30px;height:46px;border:0;border-radius:3px;background:linear-gradient(#f3f0e6,#bdb8a8 44%,#17140f 44% 56%,#aaa594 56%,#7d7a6c)}
+.cap{position:relative;min-width:54px;height:54px;padding:14px 10px 0;border-radius:6px;font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#1c1a15;background:linear-gradient(#f1ebd9,#cfc8b2);box-shadow:0 5px 0 #6e6a5c,0 7px 10px rgba(0,0,0,.6);transition:transform .05s,box-shadow .05s}
+.cap:active{transform:translateY(4px);box-shadow:0 1px 0 #6e6a5c,0 2px 4px rgba(0,0,0,.6)}
+.cap::before{content:"";position:absolute;left:50%;top:7px;width:18px;height:5px;margin-left:-9px;border-radius:3px;background:#4a1410;box-shadow:inset 0 1px 1px rgba(0,0,0,.5)}
+.cap.lamp::before,.cap[data-mute][aria-pressed=false]::before{background:var(--red);box-shadow:0 0 10px 2px rgba(255,59,47,.85)}
+.ch .cap{grid-column:1/-1}
+.ch.main .cap{min-width:112px;background:linear-gradient(#ff5a4e,#c9281e);color:#fff;box-shadow:0 5px 0 #6d120c,0 7px 10px rgba(0,0,0,.6)}
+.ch.main .cap::before{background:#5a0d08}
+.ch.main .cap[aria-pressed=false]::before{background:#fff;box-shadow:0 0 10px 2px #fff}
+
+.knob{position:relative;width:128px;height:128px;border-radius:50%;flex:none;touch-action:none;cursor:ns-resize;background:conic-gradient(from 0deg,#e9e9e2,#8f9088,#f5f5ee,#77786f,#deded6,#8f9088,#e9e9e2);box-shadow:0 10px 16px rgba(0,0,0,.65),inset 0 0 0 3px #55564e,inset 0 0 0 12px #c9c9c1,inset 0 0 0 13px #6a6b63;transform:rotate(var(--a,0deg))}
+.knob::after{content:"";position:absolute;left:50%;top:6px;width:5px;height:30px;margin-left:-2.5px;border-radius:3px;background:var(--red)}
+.dial{position:relative;padding:14px;border-radius:50%;background:conic-gradient(from 225deg,rgba(239,230,207,.95) 0 270deg,transparent 270deg);-webkit-mask:radial-gradient(circle,#000 0 64px,transparent 64px 72px,#000 72px);mask:radial-gradient(circle,#000 0 64px,transparent 64px 72px,#000 72px)}
+.col{display:grid;gap:12px;justify-items:center}
+.pair{display:flex;gap:10px}
+.cap.sm{min-width:44px;height:40px;padding:0;font-size:20px}.cap.sm::before{display:none}
+.unitlab{font-size:12px;opacity:.8;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+
+.lp{flex-wrap:wrap;align-content:space-between}
+.leds{flex:1 1 100%;display:grid;grid-template-columns:repeat(8,1fr);gap:12px 0;justify-items:center;padding-bottom:6px}
+.leds button{position:relative}
+.leds button::after{content:attr(data-n);position:absolute;left:50%;top:16px;transform:translateX(-50%);font-size:11px;opacity:.7}
+.leds button.in{background:var(--amber);box-shadow:0 0 12px 2px rgba(255,176,0,.7)}
+.leds button.here{background:var(--red);box-shadow:0 0 14px 3px rgba(255,59,47,.85)}
+.leds{row-gap:26px;margin-bottom:14px}
+[data-loop=a] .cap[data-act=loop-a]::before,[data-loop=on] .cap[data-act=loop-a]::before,[data-loop=on] .cap[data-act=loop-b]::before{background:var(--amber);box-shadow:0 0 10px 2px rgba(255,176,0,.85)}
+.big{min-width:92px;height:84px;padding-top:16px}
+.big svg{width:26px;height:26px;fill:#1c1a15}
+.play .pa{display:none}
+[data-playing=true] .play .pl{display:none}[data-playing=true] .play .pa{display:inline}
+[data-playing=true] .play::before{background:var(--green);box-shadow:0 0 10px 2px rgba(72,255,142,.85)}
+
+@media (max-width:900px){
+  .unit{height:auto;min-height:100dvh;padding:30px 14px 30px;gap:12px}
+  .rail{grid-template-columns:1fr auto auto;gap:10px}
+  .badge{display:none}
+  .song{grid-column:1/-1;display:block;padding:10px 14px}.song b{display:block;font-size:22px}.song span{font-size:15px}
+  .beats{justify-self:start;padding-left:4px}
+  .seg{font-size:22px}
+  .glass{height:250px}.scroll{margin:10px 10px}
+  .lyr{display:block;padding:10px 14px;min-height:74px}#next{font-size:15px;margin-top:4px}
+  .deck{grid-template-columns:1fr 1fr}
+  .tr{order:-1;grid-column:1/-1;justify-content:center}
+  .mix{grid-column:1/-1;gap:6px;padding:26px 8px 16px}
+  .ch{grid-template-rows:120px auto;gap:12px 6px}.ch.main .cap{min-width:78px}.cap{min-width:50px;font-size:12px;padding-left:4px;padding-right:4px}
+  .mod{padding:24px 12px 14px}
+  .spd{flex-direction:column;align-items:center;gap:12px}
+  .knob{width:84px;height:84px}.knob::after{height:20px}.dial{padding:10px;-webkit-mask:radial-gradient(circle,#000 0 42px,transparent 42px 48px,#000 48px);mask:radial-gradient(circle,#000 0 42px,transparent 42px 48px,#000 48px)}
+  .lp{justify-content:center;gap:10px}.lp .cap{min-width:42px}
+}
+@media (prefers-reduced-motion:reduce){.scroll{transition:none}}
+</style>
+</head>
+<body>
+<main class="unit" id="app">
+  <i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
+
+  <header class="rail">
+    <div class="badge"><b>DTK·1</b><span class="silk">Drum Tab Karaoke</span></div>
+    <div class="lcd song"><b id="title"></b><span id="artist"></span></div>
+    <div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="read"><span class="silk">Tempo</span><output class="seg" id="bpm"></output></div>
+    <div class="read"><span class="silk">Compás</span><output class="seg" id="barno"></output></div>
+  </header>
+
+  <section class="glass" id="glass" aria-label="Partitura de batería">
+    <div class="scroll" id="scroll"><div class="hl" id="hl"></div><div id="score"></div><div class="cur" id="cur"></div></div>
+  </section>
+
+  <section class="lcd lyr" aria-label="Letra"><p id="line"></p><p id="next"></p></section>
+
+  <footer class="deck">
+    <fieldset class="mod mix"><legend class="silk">Mezcla</legend>
+      <div class="ch main"><div class="meter"></div><input type="range" min="0" max="100" data-vol="drums" aria-label="Volumen de la batería"><button class="cap" data-mute="drums">Batería</button></div>
+      <div class="ch"><div class="meter"></div><input type="range" min="0" max="100" data-vol="bass" aria-label="Volumen del bajo"><button class="cap" data-mute="bass">Bajo</button></div>
+      <div class="ch"><div class="meter"></div><input type="range" min="0" max="100" data-vol="vox" aria-label="Volumen de la voz"><button class="cap" data-mute="vox">Voz</button></div>
+      <div class="ch"><div class="meter"></div><input type="range" min="0" max="100" data-vol="rest" aria-label="Volumen del resto"><button class="cap" data-mute="rest">Resto</button></div>
+    </fieldset>
+    <fieldset class="mod spd"><legend class="silk">Velocidad</legend>
+      <div class="dial"><div class="knob" id="knob" tabindex="0" role="slider" aria-label="Velocidad" aria-valuemin="50" aria-valuemax="125"></div></div>
+      <div class="col"><output class="seg" id="speed"></output><span class="unitlab">por ciento</span><div class="pair"><button class="cap sm" data-act="slower" aria-label="Más lento">−</button><button class="cap sm" data-act="faster" aria-label="Más rápido">+</button></div></div>
+    </fieldset>
+    <fieldset class="mod lp"><legend class="silk" id="looplab">Bucle</legend>
+      <div class="leds" id="map"></div>
+      <button class="cap" data-act="loop-a" aria-label="Inicio del bucle aquí">A</button><button class="cap" data-act="loop-b" aria-label="Fin del bucle aquí">B</button><button class="cap" data-act="loop-clear">Borrar</button>
+    </fieldset>
+    <fieldset class="mod tr"><legend class="silk">Transporte</legend>
+      <button class="cap big" data-act="restart" aria-label="Volver al inicio"><svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zM20 4v16L9 12z"/></svg></button>
+      <button class="cap big play" data-act="play" aria-label="Reproducir o pausar"><svg class="pl" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button>
+    </fieldset>
+  </footer>
+</main>
+
+<script src="../vendor/alphatab/alphaTab.min.js"></script>
+<script src="../shared/dtk.js"></script>
+<script>
+const $ = (id) => document.getElementById(id), song = DTK.song, app = $('app');
+$('title').textContent = song.title; $('artist').textContent = song.artist;
+const small = matchMedia('(max-width:900px)').matches, spots = [], tapes = [];
+let dirty = true, ui, player;
+
+const score = DTK.mountScore($('score'), { scale: small ? 0.85 : 1.3, barsPerRow: small ? 2 : 4, color: '#17140f', staff: '#17140f', padding: [16, 8, 4, 12] });
+score.onRender = () => { dirty = true; };
+
+for (let b = 0; b < song.bars; b++) { const c = document.createElement('button'); c.dataset.seekBar = b; c.dataset.n = b + 1; c.setAttribute('aria-label', 'Ir al compás ' + (b + 1)); $('map').append(c); }
+
+function lyrics(f) {
+  const { li, line, wi } = DTK.lyricAt(f.pos), el = $('line');
+  if (el.dataset.li != li) {
+    el.dataset.li = li; el.replaceChildren(...line.words.flatMap((w, i) => { const sp = document.createElement('span'); sp.textContent = w.text; return i ? [' ', sp] : [sp]; }));
+    $('next').textContent = (song.lines[li + 1] || song.lines[0]).text;
+  }
+  [...el.children].forEach((sp, i) => { sp.className = i < wi ? 'sung' : i === wi ? 'now' : ''; });
+}
+
+function marks(f) {
+  const at = score.locate(f.pos); if (!at) return;
+  $('cur').style.cssText = `left:${at.x - 1}px;top:${at.y - 4}px;height:${at.h + 8}px`;
+  $('hl').style.cssText = `left:${at.bar.x + 10}px;top:${at.y + 16}px;width:${at.bar.w - 20}px;height:${at.h - 32}px`;
+  const room = $('glass').clientHeight, tall = $('scroll').offsetHeight + 32;
+  $('scroll').style.transform = tall > room ? `translateY(${-Math.min(tall - room, Math.max(0, at.y - 26))}px)` : '';
+  const lb = ui.loopBars(), key = lb ? lb.a + '-' + lb.b + '-' + score.bars[0].w : '';
+  if (key !== marks.key) {
+    marks.key = key; tapes.splice(0).forEach((t) => t.remove());
+    if (lb) for (let b = lb.a; b <= (lb.b ?? lb.a); b++) {
+      const r = score.bars[b], d = document.createElement('div'); d.className = 'tape'; d.style.cssText = `left:${r.x}px;top:${r.y - 2}px;width:${r.w}px`;
+      if (b === lb.a) d.innerHTML = '<b class="a">A</b>'; if (b === lb.b) d.innerHTML += '<b class="b">B</b>';
+      $('scroll').append(d); tapes.push(d);
+    }
+  }
+  [...$('map').children].forEach((c, b) => { c.classList.toggle('here', b === f.bar); c.classList.toggle('in', !!lb && b >= lb.a && b <= (lb.b ?? lb.a)); });
+  $('looplab').textContent = lb ? (lb.b == null ? `Bucle desde el compás ${lb.a + 1}` : `Bucle ${lb.a + 1} a ${lb.b + 1}`) : 'Bucle';
+}
+
+const knob = $('knob');
+knob.addEventListener('pointerdown', (e) => {
+  knob.setPointerCapture(e.pointerId); const y0 = e.clientY, s0 = player.speed;
+  const move = (m) => { player.setSpeed(Math.round((s0 + (y0 - m.clientY) / 200) * 20) / 20); dirty = true; };
+  knob.addEventListener('pointermove', move); knob.addEventListener('pointerup', () => knob.removeEventListener('pointermove', move), { once: true });
+});
+knob.addEventListener('keydown', (e) => { const k = { ArrowUp: 'faster', ArrowRight: 'faster', ArrowDown: 'slower', ArrowLeft: 'slower' }[e.key]; if (k) { e.preventDefault(); ui.act(k); } });
+
+player = DTK.boot((f) => {
+  for (const h of f.hits) {
+    const bt = h.piece && score.beatAt(h.step);
+    if (bt && !spots.some((s) => s.bt === bt)) for (const n of bt.notes) { const d = document.createElement('i'); d.className = 'spot'; d.style.left = n.x + 'px'; d.style.top = n.y + 'px'; $('scroll').append(d); spots.push({ d, t: f.now, bt }); }
+  }
+  for (let i = spots.length - 1; i >= 0; i--) {
+    const s = spots[i], age = (f.now - s.t) / 0.45;
+    if (age > 1 || age < 0) { s.d.remove(); spots.splice(i, 1); continue; }
+    s.d.style.opacity = 1 - age; s.d.style.transform = `scale(${0.8 + age * 0.8})`;
+  }
+  if (!f.playing && !spots.length && !dirty && f.levels.rest < 0.01) return;
+  dirty = false;
+  lyrics(f); marks(f);
+  $('barno').textContent = String(f.bar + 1).padStart(2, '0');
+  $('bpm').textContent = Math.round(song.bpm * player.speed);
+  const pct = Math.round(player.speed * 100);
+  $('speed').textContent = pct; knob.setAttribute('aria-valuenow', pct); knob.style.setProperty('--a', ((player.speed - 0.5) / 0.75 * 270 - 135).toFixed(1) + 'deg');
+  [...$('beats').children].forEach((b, i) => b.classList.toggle('on', f.playing && i === f.beat && f.pos % 4 < 2.4));
+  document.querySelectorAll('.ch').forEach((c) => { const n = c.querySelector('[data-mute]').dataset.mute; c.querySelector('.meter').style.setProperty('--lv', (player.isMuted(n) ? 0 : f.levels[n] * player.volume(n) * 0.92).toFixed(2)); });
+});
+ui = DTK.bind(player, app); ui.onChange = () => { dirty = true; };
+</script>
+</body>
+</html>
