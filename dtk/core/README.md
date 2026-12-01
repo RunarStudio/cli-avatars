@@ -10,7 +10,9 @@ en una partitura de batería cuantizada:
 Flujo: eventos → rejilla de beats → cuantizador → compases → alphaTex / MIDI / mapa de tempo.
 Cada beat elige entre semicorcheas y tresillos de corchea según el menor error. La rejilla sigue los
 beats reales (deriva de tempo), une flams y golpes dobles (< 30 ms, misma pieza) y crea un compás de
-anacrusa para golpes antes del compás 1. Solo Python 3.10+ estándar, sin dependencias.
+anacrusa para golpes antes del compás 1. El tempo impreso es la media de cada sección estable: una marca
+`\tempo` nueva (y un evento de tempo en el MIDI) solo cuando un compás se aleja ≥ 2 BPM de esa media; `tempo.json`
+guarda los tiempos exactos de cada beat. Solo Python 3.10+ estándar, sin dependencias.
 
 ## Uso
 
@@ -34,5 +36,6 @@ python -m unittest discover -s dtk/core/tests -t .
 ```
 
 Fixtures sintéticos inventados en `tests/fixtures/` (rock, semicorcheas, shuffle, redoble de toms,
-anacrusa, deriva ±3 %, jitter ±20 ms, flam). Se regeneran con `python -m dtk.core.tests.make_fixtures`
+anacrusa, deriva ±3 %, jitter ±20 ms, flam) y `steady110/`: los beats de la canción sintética a 110 BPM de T2090
+(±1 BPM por compás), que debe dar una sola marca de tempo. Se regeneran con `python -m dtk.core.tests.make_fixtures`
 y los `.alphatex` golden con `DTK_UPDATE_GOLDEN=1 python -m unittest dtk.core.tests.test_core`.

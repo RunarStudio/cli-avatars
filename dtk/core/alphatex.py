@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .model import PIECES, Beat, Score
+from .tempo import bar_tempos
 
 DURATION = {4: "4", 2: "8", 1: "16"}  # length in 16ths -> alphaTex duration
 
@@ -34,16 +35,17 @@ def _beat(beat: Beat) -> list[str]:
 def to_alphatex(score: Score, title: str = "Drums") -> str:
     """Score -> alphaTex; bar tempo and time signature are written when they change."""
     arts = " ".join(f"\\articulation {name} {note}" for name, note in PIECES.values())
-    head = f'\\title "{title}"\n\\tempo {round(score.bars[0].bpm)}\n.\n' \
+    tempos = bar_tempos(score)
+    head = f'\\title "{title}"\n\\tempo {tempos[0]}\n.\n' \
            f'\\track "Drums" \\instrument percussion \\clef neutral {arts}\n'
-    bars, ts, tempo = [], None, round(score.bars[0].bpm)
-    for bar in score.bars:
+    bars, ts, tempo = [], None, tempos[0]
+    for bar, bpm in zip(score.bars, tempos):
         meta = []
         if len(bar.beats) != ts:
             ts = len(bar.beats)
             meta.append(f"\\ts {ts} 4")
-        if round(bar.bpm) != tempo:
-            tempo = round(bar.bpm)
+        if bpm != tempo:
+            tempo = bpm
             meta.append(f"\\tempo {tempo}")
         bars.append(" ".join(meta + [t for b in bar.beats for t in _beat(b)]))
     return head + " |\n".join(bars) + "\n"

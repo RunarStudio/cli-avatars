@@ -1,11 +1,11 @@
-"""Standard MIDI file writer (format 0, channel 10, GM drum map), tempo set on every beat."""
+"""Standard MIDI file writer (format 0, channel 10, GM drum map), tempo set where the score marks it."""
 from __future__ import annotations
 
 import struct
 
 from .model import PIECES, Score
+from .tempo import PPQ, bar_tempos
 
-PPQ = 960  # alphaTab's own ticks per quarter
 NOTE_TICKS = PPQ // 8
 
 
@@ -20,11 +20,13 @@ def _vlq(n: int) -> bytes:
 def to_midi(score: Score) -> bytes:
     """Score -> SMF bytes; tick 0 is the start of the first bar."""
     events: list[tuple[int, int, bytes]] = []  # (tick, order, data); order puts offs before ons
-    tick = 0
-    for bar in score.bars:
+    tick, tempo = 0, None
+    for bar, bpm in zip(score.bars, bar_tempos(score)):
         events.append((tick, 0, b"\xff\x58\x04" + bytes([len(bar.beats), 2, 24, 8])))
+        if bpm != tempo:
+            tempo = bpm
+            events.append((tick, 1, b"\xff\x51\x03" + round(60e6 / bpm).to_bytes(3, "big")))
         for beat in bar.beats:
-            events.append((tick, 1, b"\xff\x51\x03" + round(beat.duration * 1e6).to_bytes(3, "big")))
             for i, slot in enumerate(beat.slots):
                 t = tick + PPQ * i // beat.division
                 for piece, vel in slot.items():
