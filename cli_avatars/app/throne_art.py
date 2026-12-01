@@ -19,6 +19,7 @@ from bundle_paths import asset_path
 from cli_avatars.app import atelier as at
 from cli_avatars.app import atelier_art
 from cli_avatars.app import throne_model as tm
+from cli_avatars.app import throne_orders as to
 from cli_avatars.app.atelier_pieces import PIECES
 from cli_avatars.app.throne_pieces import (
     CRYSTAL,
@@ -70,6 +71,7 @@ class RoomScene:
     lights: tuple = ()
     sprites: dict = field(default_factory=dict)
     marked: frozenset = field(default_factory=frozenset)
+    orders: to.Orders = field(default_factory=to.Orders)
 
 
 def load_kit(folder: Path | None = None) -> dict[str, Sprite]:
@@ -300,6 +302,7 @@ class ThroneArt:
             items.append((u + v + 1, lambda: self._put(b, key, u, v, z)))
 
         items.append((6.2, lambda: self._put(b, "throne", 0.45, 3.9, 0.75)))
+        items.append((to.DEPTH, lambda: to.draw(b, scene.orders)))
         for key, u, v in (("o16", 0.05, 1.0), ("o30", 0.05, 8.0), ("o14", 1.5, 0.9), ("o10", 9.2, 0.7),
                           ("o26", 13.1, 0.5), ("o24", 13.2, 1.6), ("o02", 1.4, 8.7), ("o27", 0.5, 8.8),
                           ("o14", 3.9, 8.6), ("o08", 10.4, 8.6), ("o24", 12.9, 8.8)):
@@ -373,6 +376,7 @@ class ThroneArt:
         """``frames`` PIL images at 1x: same room, torches and sparks moving."""
         b, glows, tags, _lamps = self.compose(scene)
         base = b.d.copy()
+        hidden = to.cover(b.w, b.h)
         out = []
         for i in range(max(1, frames)):
             b.d[:] = base
@@ -389,6 +393,7 @@ class ThroneArt:
                 k = a * (0.8 + 0.35 * flick()) if torch else a
                 b.paste(s, x, y, a=min(1.0, k), add=True)
             _life(b, 1894 + i)
+            b.d[hidden] = base[hidden]
             _ui(b, scene, tags)
             out.append(to_image(b))
         return out

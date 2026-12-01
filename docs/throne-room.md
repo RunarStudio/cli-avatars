@@ -19,6 +19,7 @@ In the app (made-up data, `tools/shot_throne_room.py`):
 | Agents in the hall (40x40) | Other top-level agents, six spots; more show as `+n MORE` at the door |
 | Subagents (32x32) | Two beside each parent; extras and deeper nodes add `+n` to the parent's tag. `fly` skins float |
 | Task board (wall and readable panel) | The lord's project board (`board.store.LocalStore`), five columns, newest four cards each |
+| Orders scroll (ORDERS) | On a stand at the throne's right hand (`throne_orders.py`): the board's open tasks (doing, blocked, review, todo; newest first), each with its bot (`UNCLAIMED` when none), four rows, then `+n MORE`. Static: redrawn only when those tasks or their bots change. Click it to open the Board (Tasks tab) |
 | State crystals | One per state. A crystal lights when an actor is in that state. The worst state is `NOW` and sets the room light (same pieces as BLDG-SCHEMA) |
 | Door | Click it to go back to the Dungeon tab |
 
@@ -49,7 +50,7 @@ seating and canvas images, so no window opens. Details: [standup.md](standup.md)
 
 - One 760x460 image at 1x, shown at the largest integer scale that fits (nearest neighbour).
 - Light: ambient plus lamps, multiplied in and dithered to twelfths; actors stay bright. Torch and crystal
-  halos are added after. Four frames move the torch glow and the sparks.
+  halos are added after; the Orders scroll hides the halos behind it. Four frames move the torch glow and the sparks.
 - The tab reads agents and the board once a second while it shows. A changed room is drawn on a worker
   thread (about 0.3 s for four frames); the Tk thread only swaps images.
 
