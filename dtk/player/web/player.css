@@ -25,6 +25,14 @@ button:disabled{opacity:.35;cursor:default}
 
 /* player */
 .app{position:relative;display:grid;grid-template-rows:auto auto auto var(--lyr-h,clamp(104px,16vh,230px)) 10px minmax(0,1fr);height:100dvh}
+.library li{position:relative}
+.library li a{padding-right:190px}
+.library .ren{position:absolute;right:64px;top:50%;transform:translateY(-50%);padding:7px 12px;border:1px solid rgba(255,255,255,.22);background:none;color:var(--dim);font:700 11px/1 Unbounded,sans-serif;cursor:pointer}
+.library .ren:hover,.library .ren:focus-visible{color:#fff;border-color:#fff;outline:none}
+.renform{display:flex;gap:10px;padding:14px 22px;border-left:8px solid var(--snare);background:rgba(255,255,255,.1)}
+.renform input{flex:1;min-width:0;padding:8px 10px;border:1px solid rgba(255,255,255,.35);background:#000;color:#fff;font:700 clamp(17px,1.6vw,24px)/1.1 Unbounded,sans-serif}
+.renform button{padding:0 14px;border:1px solid rgba(255,255,255,.3);background:none;color:#fff;font:700 11px/1 Unbounded,sans-serif;cursor:pointer}
+.renform button:first-of-type{background:var(--snare);border-color:var(--snare);color:#000}
 .app[hidden],.library[hidden]{display:none}
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:18px var(--pad) 10px}
 .titles{min-width:0}
@@ -112,6 +120,11 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .grid .cnt{fill:var(--faint);font:400 10px Archivo,sans-serif;text-anchor:middle}
 .grid .cnt.on{fill:#fff;font:700 13px Unbounded,sans-serif}
 .grid .lane{font:700 11px Unbounded,sans-serif;text-anchor:end}
+.grid .intro{fill:var(--dim);font:400 13px Archivo,sans-serif}
+.grid .intro tspan{fill:#fff;font:700 12px Unbounded,sans-serif;letter-spacing:.03em}
+.introsec{padding:6px 0 4px}
+.introtag{position:absolute;z-index:2;padding:2px 8px;background:var(--snare);color:#000;font:700 11px/1.3 Unbounded,sans-serif;letter-spacing:.03em;pointer-events:none}
+body[data-mode="learn"] .introtag{display:none}
 .grid .num{fill:var(--faint);font:700 11px Unbounded,sans-serif}
 .grid .words{fill:rgba(255,255,255,.7);font:italic 400 14px Archivo,sans-serif}
 .grid .sepl{stroke:rgba(255,255,255,.18);stroke-width:1.5}

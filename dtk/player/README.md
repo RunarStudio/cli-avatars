@@ -26,12 +26,17 @@ Python 3.10+ estándar y un navegador moderno (Chrome, Edge, Firefox).
 | Velocidad − / + | 50 % a 100 % en pasos de 5 %, sin cambiar el tono. Teclas − y +. |
 | Bucle A / B / Quitar | A marca el compás actual como inicio, B el final; repite esos compases. Teclas A, B y Esc. |
 | Partitura | Clic en un compás para saltar a él; el cursor sigue al audio y pasa de página solo. |
+| Renombrar | En la lista de canciones: cambia el nombre (se guarda en el `meta.json` de la canción, solo en local). |
 | Letra | La línea que se canta se rellena palabra a palabra; arrastra la barra de debajo para darle más o menos sitio. |
 
 ## Cómo está hecho
 
 - `server.py`: `/api/songs` (canciones con partitura, mapa de tempo y las 4 pistas) y `/api/songs/<sha256>/<fichero>`
   solo para `score.alphatex`, `tempo.json`, `beats.json`, `lyrics.json`, `meta.json` y `stems/*.wav`.
+  `POST /api/songs/<sha256>/title` con `{"title": "..."}` renombra (solo desde la propia página: Host y Origin locales,
+  JSON). El nombre es el que puso el usuario, si no el título ID3, si no el del fichero sin el prefijo de subida; una
+  subida sin nombre (`…-liaison-<id>-<n>`) se llama «Canción N».
+- La intro (compases sin batería) es una sola fila en Drum Learning y un silencio de varios compases en Music Mode.
 - `web/worklet.js`: un AudioWorklet mezcla las 4 pistas en un mismo reloj de muestras, ralentiza con WSOLA
   (segmentos de 40 ms unidos en el punto más parecido), hace el bucle y la cuenta, y avisa de qué segundo de la canción
   está sonando. `web/engine.js` lo convierte en la posición audible (`getOutputTimestamp`) para el cursor.

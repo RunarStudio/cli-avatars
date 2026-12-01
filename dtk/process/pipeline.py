@@ -33,6 +33,8 @@ def process(mp3, library=DEFAULT_LIBRARY, force: bool = False, stage_list=STAGES
     song = song_dir(library, mp3)
     meta = read_meta(song)
     meta.update(source=mp3.name, sha256=song.name)
+    for k, v in stages.tags(mp3).items():
+        meta.setdefault(k, v)
     for st in stage_list:
         done = st.name in meta["stages"] and all((song / o).exists() for o in st.outputs)
         if done and not force:

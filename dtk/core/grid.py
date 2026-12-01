@@ -5,6 +5,9 @@ from bisect import bisect_right
 from collections import Counter
 from dataclasses import dataclass
 
+MIN_SNARES = 8  # fewer snares than this keep the tracked tempo
+MARGIN = 0.2  # share of snares on 2 and 4 another octave must gain over the tracked one
+
 
 @dataclass
 class BeatGrid:
@@ -76,3 +79,50 @@ def _split_long_bars(starts: list[int]) -> list[int]:
     for a, size in zip(starts, sizes + [usual]):
         out += range(a, a + size, usual) if size > usual and size % usual == 0 else [a]
     return out
+
+
+def halve(grid: BeatGrid, phase: int = 0) -> BeatGrid:
+    """Every other beat of each bar; bar pairs from bar `phase` make one bar (bar 0 alone when phase is 1)."""
+    keep, starts, bars = [], [], grid.bars()
+    for n, (s, c) in enumerate(bars):
+        if n == 0 or (n - phase) % 2 == 0:
+            starts.append(len(keep))
+        keep += range(s, s + c, 2)
+    ts = [grid.times[i] for i in keep] + [grid.times[-1]]
+    size = Counter(c for _, c in bars).most_common(1)[0][0]
+    while len(ts) - 1 - starts[-1] < size:
+        ts.append(2 * ts[-1] - ts[-2])
+    return BeatGrid(ts, starts)
+
+
+def double(grid: BeatGrid) -> BeatGrid:
+    """A beat between every two; each bar splits into bars of 4 beats."""
+    ts = grid.times
+    times = [x for a, b in zip(ts, ts[1:]) for x in (a, (a + b) / 2)] + [ts[-1]]
+    return BeatGrid(times, [k for s, c in grid.bars() for k in range(2 * s, 2 * (s + c), 4)])
+
+
+def _near(grid: BeatGrid, times: list[float], tol: float, on) -> int:
+    """How many times fall within `tol` beats of a beat whose index in its bar passes `on(index)`."""
+    pos = [0] * (len(grid.times) - 1)
+    for s, c in grid.bars():
+        pos[s:s + c] = range(c)
+    n = 0
+    for t in times:
+        p = grid.position(t)
+        k = round(p)
+        n += 0 <= k < len(pos) and abs(p - k) < tol and on(pos[k])
+    return n
+
+
+def fit_octave(grid: BeatGrid, snares: list[float], downs: list[float]) -> tuple[BeatGrid, float]:
+    """The grid at the tempo octave that puts most snares on beats 2 and 4, with its beat length in tracked
+    beats; a halved grid starts its bars where the kick and crash (`downs`) land on 1."""
+    if len(snares) < MIN_SNARES:
+        return grid, 1
+    halves = [halve(grid, 0), halve(grid, 1)]
+    best = max(halves, key=lambda g: _near(g, downs, 1 / 16, lambda i: i == 0))
+    tried = [(grid, 1.0), (best, 2.0), (double(grid), 0.5)]
+    share = [_near(g, snares, 1 / (8 * span), lambda i: i % 2 == 1) / len(snares) for g, span in tried]
+    k = max((1, 2), key=lambda k: share[k])
+    return tried[k] if share[k] > share[0] + MARGIN else tried[0]
