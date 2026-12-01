@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from bisect import bisect_right
+from collections import Counter
 from dataclasses import dataclass
 
 
@@ -30,7 +31,9 @@ def build_grid(beats: list[float], downbeats: list[float], first: float, last: f
     ts = sorted(beats)
     if len(ts) < 2:
         raise ValueError("need at least two beats")
+    ts = _fill_skipped(ts)
     starts = sorted({min(range(len(ts)), key=lambda i: abs(ts[i] - d)) for d in downbeats}) or [0]
+    starts = _split_long_bars(starts)
     tail = starts[-1] - starts[-2] if len(starts) > 1 else meter
     # a hit more than half a 16th before the first beat needs an earlier beat
     while first < ts[0] - (ts[1] - ts[0]) / 8:
@@ -47,3 +50,29 @@ def build_grid(beats: list[float], downbeats: list[float], first: float, last: f
     if starts[-1] == len(ts) - 1:
         starts.pop()
     return BeatGrid(ts, starts)
+
+
+def _fill_skipped(ts: list[float]) -> list[float]:
+    """Inserts the beats a tracker skipped: an interval near k times the median beat gets k - 1 beats."""
+    gaps = sorted(b - a for a, b in zip(ts, ts[1:]))
+    period = gaps[len(gaps) // 2]
+    out = [ts[0]]
+    for t in ts[1:]:
+        a = out[-1]
+        k = round((t - a) / period)
+        if k >= 2 and abs((t - a) / period - k) < 0.25:
+            out += [a + (t - a) * i / k for i in range(1, k)]
+        out.append(t)
+    return out
+
+
+def _split_long_bars(starts: list[int]) -> list[int]:
+    """A bar of k times the usual beat count (downbeats tracked at half tempo) becomes k bars."""
+    sizes = [b - a for a, b in zip(starts, starts[1:])]
+    if not sizes:
+        return starts
+    usual = Counter(sizes).most_common(1)[0][0]
+    out = []
+    for a, size in zip(starts, sizes + [usual]):
+        out += range(a, a + size, usual) if size > usual and size % usual == 0 else [a]
+    return out

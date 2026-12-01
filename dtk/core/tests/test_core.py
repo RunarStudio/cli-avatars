@@ -200,6 +200,21 @@ class Tempo(unittest.TestCase):
         self.assertIn("\\tempo 120 K.4", tex)
         self.assertEqual([t for t, _ in midi_tempos(to_midi(score))], [0, 16 * 960])
 
+    def test_missed_beats_are_filled(self):
+        beats = [0.5 * i for i in range(33)]
+        tracked = [t for i, t in enumerate(beats) if i not in (5, 9, 10, 13, 22)]
+        score = score_from([Hit(t, "kick") for t in beats[:-1]], tracked, beats[::4])
+        self.assertEqual([len(bar.beats) for bar in score.bars], [4] * 8)
+        self.assertEqual(to_alphatex(score).count("\\tempo"), 1)
+
+    def test_half_time_section_splits_into_bars(self):
+        beats = [0.5 * i for i in range(49)]
+        tracked = beats[:17] + beats[18:33:2] + beats[33:]  # tracker at half tempo for bars 4-7
+        downs = beats[:17:4] + [12.0] + beats[32::4]
+        score = score_from([Hit(t, "kick") for t in beats[:-1]], tracked, downs)
+        self.assertEqual([len(bar.beats) for bar in score.bars], [4] * 12)
+        self.assertEqual(to_alphatex(score).count("\\tempo"), 1)
+
     def test_drift_writes_fewer_markings_of_at_least_two_bpm(self):
         _, score = load("drift")
         tempos = [int(t) for t in re.findall(r"\\tempo (\d+)", to_alphatex(score))]
