@@ -1,4 +1,4 @@
-"""CLI: python -m dtk process <mp3> [--library DIR] [--force] | python -m dtk serve [--library DIR] [--port N]."""
+"""CLI: python -m dtk process <mp3> [--library DIR] [--force] | python -m dtk serve [--library DIR] [--port N] [--open] | python -m dtk pack [--out DIR]."""
 import sys
 
 if __name__ == "__main__":
@@ -7,7 +7,10 @@ if __name__ == "__main__":
         from dtk.process.__main__ import main
     elif cmd == ["serve"]:
         from dtk.player.__main__ import main
+    elif cmd == ["pack"]:
+        from dtk.pack.__main__ import main
     else:
         sys.exit("usage: python -m dtk process <mp3> [--library DIR] [--force]\n"
-                 "       python -m dtk serve [--library DIR] [--port N]")
+                 "       python -m dtk serve [--library DIR] [--port N] [--open]\n"
+                 "       python -m dtk pack [--out DIR]")
     sys.exit(main(sys.argv[2:]))
