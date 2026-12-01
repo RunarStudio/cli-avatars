@@ -10,6 +10,7 @@ window.dtk = { engine, st };
 
 /* ---------- library ---------- */
 const STAGES = [['separate', 'Pistas', '--kick'], ['transcribe', 'Batería', '--snare'], ['beats', 'Pulso', '--hat'], ['score', 'Partitura', '--tom'], ['lyrics', 'Letra', '--cym']];
+const LINK_STAGE = ['download', 'Descarga', '--cym'];
 const ROW_C = ['--snare', '--kick', '--hat', '--tom'];
 const lib = { songs: [], jobs: [], poll: null, flash: null };
 
@@ -41,7 +42,8 @@ function drawSongs() {
     a.href = `?song=${s.id}`;
     a.innerHTML = `<i class="no">${String(k + 1).padStart(2, '0')}</i><b></b><span class="meta"></span><em class="bpm">${s.bpm || '–'}</em><em class="len">${s.seconds ? fmt(s.seconds) : '–'}</em><em class="state">Lista</em>`;
     a.querySelector('b').textContent = s.title;
-    a.querySelector('.meta').textContent = [s.artist, `${s.bars} compases`, s.lyrics ? 'con letra' : 'sin letra'].filter(Boolean).join(' · ');
+    const from = s.link && (/spotify/.test(s.link.url) ? `audio de YouTube: «${s.link.video_title}»` : 'de YouTube');
+    a.querySelector('.meta').textContent = [s.artist, `${s.bars} compases`, s.lyrics ? 'con letra' : 'sin letra', from].filter(Boolean).join(' · ');
     a.onclick = (e) => { e.preventDefault(); history.pushState(null, '', a.href); open(s.id); };
     const acts = document.createElement('div');
     acts.className = 'acts';
@@ -63,10 +65,18 @@ function drawJobs() {
     const head = document.createElement('div'); head.className = 'jhead';
     head.innerHTML = '<b></b><span></span>';
     head.querySelector('b').textContent = j.name.replace(/\.mp3$/i, '');
+    const fetching = j.link && !(j.done || []).includes('download');
     head.querySelector('span').textContent = j.state === 'upload' ? 'Copiando a la biblioteca…' : j.state === 'queued' ? 'En cola: empieza cuando acabe la anterior'
-      : j.state === 'error' ? 'No se pudo procesar' : `Procesando en este ordenador · ${fmt(j.seconds || 0)}`;
+      : j.state === 'error' ? (fetching ? 'No se pudo descargar' : 'No se pudo procesar')
+      : fetching ? `Descargando el audio${j.progress != null ? ` · ${j.progress} %` : '…'}` : `Procesando en este ordenador · ${fmt(j.seconds || 0)}`;
+    if (j.picked) {
+      const pick = document.createElement('p'), a = document.createElement('a');
+      pick.className = 'pick'; a.href = j.picked.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = `«${j.picked.title}»`;
+      pick.append('Audio elegido en YouTube: ', a, ' · ¿No es esta? Pega el enlace de YouTube correcto.');
+      head.append(pick);
+    }
     const pads = document.createElement('ol'); pads.className = 'stages';
-    for (const [key, name, c] of STAGES) {
+    for (const [key, name, c] of j.link ? [LINK_STAGE, ...STAGES] : STAGES) {
       const p = document.createElement('li'); p.style.setProperty('--c', `var(${c})`); p.textContent = name;
       p.className = (j.done || []).includes(key) ? 'done' : j.stage === key && j.state === 'running' ? 'now' : '';
       pads.append(p);
@@ -100,6 +110,26 @@ addEventListener('dragenter', (e) => { if ($('library').hidden || !e.dataTransfe
 addEventListener('dragleave', () => { if (--drops <= 0) { drops = 0; delete body.dataset.drop; } });
 addEventListener('dragover', (e) => { if (!$('library').hidden) e.preventDefault(); });
 addEventListener('drop', (e) => { e.preventDefault(); drops = 0; delete body.dataset.drop; if (!$('library').hidden) addFiles(e.dataTransfer.files); });
+
+/* link: a YouTube video or Spotify track link; the server downloads its audio and queues `dtk process` */
+const LINK_HINT = $('linkmsg').textContent;
+function linkMsg(text = LINK_HINT, error = false) {
+  $('linkmsg').textContent = text;
+  if (error) $('linkmsg').dataset.state = 'error'; else delete $('linkmsg').dataset.state;
+}
+$('linkform').onsubmit = async (e) => {
+  e.preventDefault();
+  const url = $('link').value.trim();
+  if (!url) return $('link').focus();
+  linkMsg();
+  const r = await fetch('/api/songs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+  const res = await r.json().catch(() => null);
+  if (!r.ok) return linkMsg((res && res.error) || `${r.status} ${r.statusText}`, true);
+  $('link').value = '';
+  if (res.cached) { lib.flash = res.id; status('Ese enlace ya estaba en la biblioteca'); setTimeout(() => status(''), 4000); }
+  await refresh(!!res.cached);
+};
+$('link').oninput = () => linkMsg();
 
 /* remove: the row asks first; yes deletes the song's folder on the server */
 function remove(li, s) {

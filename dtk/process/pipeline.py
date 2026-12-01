@@ -1,13 +1,16 @@
 """Stage runner: each stage writes into the song folder and is skipped when its outputs exist at its current version."""
 from __future__ import annotations
 
+import shutil
 import time
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
 from . import stages
-from .library import DEFAULT_LIBRARY, read_meta, song_dir, write_meta
+from .fetch import fetch_link, is_link, link_key
+from .library import DEFAULT_LIBRARY, find_link, read_meta, song_dir, write_meta
 
 
 @dataclass(frozen=True)
@@ -40,9 +43,34 @@ def stale(meta: dict, stage_list=STAGES) -> list[str]:
     return out
 
 
-def process(src, library=DEFAULT_LIBRARY, force: bool = False, stage_list=STAGES, log=print) -> Path:
-    """Runs the missing or stale stages for an MP3, or for a song folder without its MP3; returns the song folder."""
-    src = Path(src)
+def from_link(url: str, library, log=print, fetch=fetch_link) -> Path:
+    """The song folder of a YouTube or Spotify link: the one it was imported into before, else its audio downloaded
+    into a new one (kept there as the song's source)."""
+    song = find_link(library, link_key(url))
+    if song:
+        log(f"song_id: {song.name}")
+        log("download: cached")
+        return song
+    tmp = Path(library) / ".incoming" / uuid.uuid4().hex
+    try:
+        audio, info = fetch(url, tmp, log)
+        song = song_dir(library, audio)
+        log(f"song_id: {song.name}")
+        audio.replace(song / audio.name)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    meta = read_meta(song)
+    meta.update(source=audio.name, sha256=song.name, links=sorted(set(meta.get("links", [])) | set(info.pop("links"))))
+    for k, v in info.items():
+        meta.setdefault(k, v)
+    write_meta(song, meta)
+    return song
+
+
+def process(src, library=DEFAULT_LIBRARY, force: bool = False, stage_list=STAGES, log=print, fetch=fetch_link) -> Path:
+    """Runs the missing or stale stages for an MP3, a YouTube or Spotify link, or a song folder without its MP3;
+    returns the song folder."""
+    src = from_link(str(src), library, log, fetch) if is_link(src) else Path(src)
     if src.is_dir():
         song, meta = src, read_meta(src)
         mp3 = song / meta.get("source", "song.mp3")

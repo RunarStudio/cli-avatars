@@ -29,6 +29,7 @@ de `dtk process` en el mismo Python (lo instala la carpeta portable, ver `dtk/RE
 | Bucle A / B / Quitar | A marca el compás actual como inicio, B el final; repite esos compases. Teclas A, B y Esc. |
 | Partitura | Clic en un compás para saltar a él; el cursor sigue al audio y pasa de página solo. |
 | Añadir canción | En la biblioteca: elige un MP3 o suéltalo en la página. Se ven las 5 etapas (pistas, batería, pulso, partitura, letra); el mismo MP3 otra vez no repite nada. |
+| Pega un enlace | En la biblioteca: un vídeo de YouTube o una canción de Spotify → Importar. Se ve la descarga (%) y luego las 5 etapas; con Spotify, qué vídeo de YouTube se eligió. El mismo enlace otra vez abre la canción sin descargar. |
 | Renombrar | En la lista de canciones: cambia el nombre (se guarda en el `meta.json` de la canción, solo en local). |
 | Quitar | En la lista: pide confirmación y borra la carpeta de la canción (no el MP3 original). |
 | Letra | La línea que se canta se rellena palabra a palabra; arrastra la barra de debajo para darle más o menos sitio. |
@@ -39,7 +40,9 @@ de `dtk process` en el mismo Python (lo instala la carpeta portable, ver `dtk/RE
   solo para `score.alphatex`, `tempo.json`, `beats.json`, `lyrics.json`, `meta.json` y `stems/*.wav`.
   `POST /api/songs/<sha256>/title` con `{"title": "..."}` renombra (solo desde la propia página: Host y Origin locales,
   JSON). `POST /api/songs` con el MP3 en el cuerpo (nombre en `X-File-Name`) lo guarda por su SHA-256: si ya está
-  procesada responde `{"id", "cached": true}`, si no pone en cola un trabajo. `DELETE /api/songs/<sha256>` la quita
+  procesada responde `{"id", "cached": true}`, si no pone en cola un trabajo. `POST /api/songs` con
+  `{"url": "..."}` (JSON) hace lo mismo con un enlace: 400 `{"error"}` en español si no se puede importar, 200 si ese
+  enlace ya es una canción lista, si no 202 con un trabajo cuyo id es el SHA-256 del enlace. `DELETE /api/songs/<sha256>` la quita
   (409 mientras se procesa). `/api/songs` devuelve también `jobs` (en cola, en curso o con error, con la etapa).
   El nombre es el que puso el usuario, si no el título ID3, si no el del fichero sin el prefijo de subida; una
   subida sin nombre (`…-liaison-<id>-<n>`) se llama «Canción N».
@@ -57,7 +60,8 @@ de `dtk process` en el mismo Python (lo instala la carpeta portable, ver `dtk/RE
 python -m unittest discover -s dtk/player/tests -t .
 ```
 
-`test_server.py` prueba las rutas del servidor, `test_library.py` las de la biblioteca (añadir, caché por hash,
+`test_server.py` prueba las rutas del servidor, `test_link.py` y `test_link_browser.py` los enlaces (YouTube, Spotify,
+caché, errores) con yt-dlp, Spotify y los modelos simulados (`fake_link_process.py`), `test_library.py` las de la biblioteca (añadir, caché por hash,
 progreso, quitar) con `dtk process` sustituido por `fake_process.py`, `test_library_browser.py` añade una canción
 desde la página, la abre, la vuelve a añadir y quita otra (`DTK_TEST_MP3=<mp3> DTK_REAL_PROCESS=1` usa el pipeline
 real), y `test_browser.py` abre una canción sintética en Chromium sin

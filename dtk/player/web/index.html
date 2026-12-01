@@ -15,10 +15,16 @@
       <h1>Drum Tab Karaoke</h1>
       <p id="libcount"></p>
     </div>
-    <label class="add" id="add">
-      <input type="file" id="file" accept=".mp3,audio/mpeg" multiple>
-      <b><i>+</i>Añadir canción</b><span>o suelta un MP3 en la página</span>
-    </label>
+    <div class="ins">
+      <label class="add" id="add">
+        <input type="file" id="file" accept=".mp3,audio/mpeg" multiple>
+        <b><i>+</i>Añadir canción</b><span>o suelta un MP3 en la página</span>
+      </label>
+      <form class="link" id="linkform" novalidate>
+        <div><input id="link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Pega un enlace de YouTube o Spotify" aria-label="Enlace de YouTube o Spotify" aria-describedby="linkmsg"><button>Importar</button></div>
+        <span id="linkmsg" aria-live="polite">Un vídeo de YouTube o una canción de Spotify (su audio se busca en YouTube)</span>
+      </form>
+    </div>
   </header>
   <ul class="jobs" id="jobs" aria-live="polite"></ul>
   <div class="cols" id="cols" aria-hidden="true"><span>#</span><span>Canción</span><span>BPM</span><span>Duración</span><span>Estado</span></div>
