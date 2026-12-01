@@ -13,6 +13,7 @@ from bundle_paths import asset_path
 from cli_avatars.app.close_choice import restore
 from cli_avatars.app.throttle import StoreThrottle
 from cli_avatars.desktop.capabilities import HAS_PIL
+from cli_avatars.model import doing
 from decisions import decisions_caption, open_count
 from events import EventRejected
 from hud import hud_status_lines, status_row_style
@@ -122,6 +123,8 @@ def _create_hud_win(self):
         font=font, anchor="w",
     )
     self._hud_decisions_lbl.pack(side="left", padx=(0, 8))
+    self._hud_work_lbl = tk.Label(parent, text="", bg=bg, fg="#aaaaaa", font=font, anchor="w")
+    self._hud_work_lbl.pack(side="left", padx=(0, 8))
 
 
 def _paint_hud_rows(self, rows):
@@ -175,6 +178,20 @@ def _decision_count_now(self) -> int:
     return gate.get(load)
 
 
+def _paint_work(self, agents) -> None:
+    """BOTDOING: "working N · idle M" over the Dungeon's avatars and the sleeping bots; written only on change."""
+    label = getattr(self, "_hud_work_lbl", None)
+    if label is None or not label.winfo_exists():
+        return
+    bots, asleep = getattr(self, "bots", None), 0
+    if bots is not None:
+        asleep = sum(1 for group, rows in bots.sections() if group.show_in_dungeon
+                     for bot, _status in rows if bots.hidden(bot.id))
+    text = "  " + doing.caption(*doing.counts(agents, asleep))
+    if label.cget("text") != text:
+        label.config(text=text)
+
+
 def _update_hud_win(self, agents):
     if not (self._hud_win and self._hud_win.winfo_exists()):
         return
@@ -220,6 +237,7 @@ class HudWindow:
 
     def refresh(self, frame: object) -> None:
         agents = frame.agents
+        _paint_work(self.app, agents)
         if isinstance(agents, dict):
             agents = {
                 key: agent for key, agent in agents.items() if getattr(agent, "source", "") != "bot"

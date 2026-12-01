@@ -8,16 +8,12 @@ state change fades the word once from a light tint to its colour within ``PULSE_
 from __future__ import annotations
 
 from cli_avatars.app.throne_px import mix
+from cli_avatars.model.doing import WORDS, word  # noqa: F401  # re-exported
 from status_palette import PALETTE, colour  # noqa: F401  # the one palette, re-exported
 
-WORDS = {"blocked": "needs you"}
 FONT = "DungeonF7b"
 PULSE_MS = 300
 PULSE = (0.35, 0.15, 0.0)  # white share per step; the steps span PULSE_MS
-
-
-def word(status: str) -> str:
-    return WORDS.get(status, status or "idle")
 
 
 def _hex(rgb) -> str:
@@ -73,7 +69,7 @@ class Marks:
         return self._items.get(aid)
 
     def paint(self, av) -> None:
-        """Put ``av``'s status word on its nameplate's second line."""
+        """Put ``av``'s second plate line (its task or state, BOTDOING) on the plate in its state colour."""
         aid = av.agent.agent_id
         canvas, label = self.canvas, getattr(av, "lbl_id", None)
         spot = self._spot(label) if label and _owns_status(av) else None
@@ -81,7 +77,7 @@ class Marks:
             self.drop(aid)
             return
         status = av.agent.status
-        key = (spot, word(status), colour(status))
+        key = (spot, av.plate_text().split("\n")[1], colour(status))
         if key == self._keys.get(aid) and aid in self._items and canvas.type(self._items[aid]):
             return
         changed = self._shown.get(aid, status) != status
