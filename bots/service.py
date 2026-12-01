@@ -164,6 +164,7 @@ class BotService:
                     last_seen=status.updated_at or time.time(),
                 )
                 info.status_line = status.line
+                info.task_title = status.task_title
                 agents[info.agent_id] = info
         return agents
 

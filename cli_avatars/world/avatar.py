@@ -10,6 +10,7 @@ import time
 from typing import Optional
 
 from cli_avatars.model.agent import AGENT_STATUS_COLOR as STATUS_COLOR
+from cli_avatars.model import doing
 from cli_avatars.model.agent import AgentInfo, S
 from cli_avatars.physics.geometry import child_flight_mode
 from cli_avatars.sprites import anim_clock
@@ -470,19 +471,11 @@ class Avatar:
         ink["sig"], ink["at"], ink["plate"] = sig, (px, py), plate
 
     def plate_text(self) -> str:
-        """The nameplate. A spring child is just the name. The rest is status, tool, and count."""
+        """The nameplate. A spring child is just the name. The rest is what it is on (BOTDOING)."""
         if self.spring_mode:
             return self.agent.name or ""
         pfx = "[D] " if self.agent.is_demo else ""
-        parts = [f"{pfx}{self.agent.name}", self.agent.status]
-        if self.agent.tool:
-            parts.append(f"→{self.agent.tool[:10]}")
-        if getattr(self.agent, "subagents", 0) > 0:
-            parts.append(f"⚡{self.agent.subagents}")
-        line = getattr(self.agent, "status_line", "")
-        if isinstance(line, str) and line:
-            parts.append(line[:32])
-        return "\n".join(parts)
+        return f"{pfx}{self.agent.name}\n{doing.line(self.agent)}"
 
     def cleanup(self, canvas: object) -> None:
         if getattr(self, "_inks", None):
