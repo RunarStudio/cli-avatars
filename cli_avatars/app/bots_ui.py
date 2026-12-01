@@ -68,8 +68,14 @@ def render_bot_sections(app, parent) -> None:
             bg=_BG, fg=_DIM, font=_FONT, anchor="w", justify="left", wraplength=240,
         ).pack(anchor="w", padx=12, pady=4)
         return
+    hidden = getattr(service, "hidden", None)
+    asleep = []
     for group, bots in sections:
-        _group_block(app, parent, service, group, bots, photos, vars_)
+        awake = [pair for pair in bots if hidden is None or not hidden(pair[0].id)]
+        asleep += [pair for pair in bots if pair not in awake]
+        _group_block(app, parent, service, group, awake, photos, vars_, len(bots) - len(awake))
+    if asleep:
+        _sleeping_block(app, parent, asleep, photos)
 
 
 def build_bots_settings(app, parent) -> None:
@@ -99,7 +105,7 @@ def build_bots_settings(app, parent) -> None:
     refill()
 
 
-def _group_block(app, parent, service, group, bots, photos, vars_) -> None:
+def _group_block(app, parent, service, group, bots, photos, vars_, asleep=0) -> None:
     head = tk.Frame(parent, bg=_BG)
     head.pack(fill="x", padx=10, pady=(6, 0))
     mark = "▸" if group.collapsed else "▾"
@@ -119,10 +125,39 @@ def _group_block(app, parent, service, group, bots, photos, vars_) -> None:
     if group.collapsed:
         return
     if not bots:
-        tk.Label(parent, text="No bots", bg=_BG, fg=_DIM, font=_SMALL).pack(anchor="w", padx=22)
+        if not asleep:
+            tk.Label(parent, text="No bots", bg=_BG, fg=_DIM, font=_SMALL).pack(anchor="w", padx=22)
         return
     for bot, status in bots:
         _bot_row(parent, bot, status, photos)
+
+
+def _sleeping_block(app, parent, asleep, photos) -> None:
+    """SLEEPINGBOTS: one row for the bots past ``bots.hide_after_hours``; a click shows or hides them."""
+    config = getattr(app, "config", None)
+    saved = config.get("bots") if isinstance(config, dict) else None
+    shown = isinstance(saved, dict) and saved.get("show_sleeping") is True
+    tk.Button(
+        parent, text=f"{'▾' if shown else '▸'} Sleeping ({len(asleep)})",
+        command=lambda: _show_sleeping(app, not shown),
+        bg=_BG, fg=_DIM, activebackground=_BG, activeforeground="white",
+        font=fonts.face(10, "bold"), relief="flat", anchor="w", cursor="hand2",
+    ).pack(anchor="w", padx=10, pady=(6, 0))
+    if shown:
+        for bot, status in asleep:
+            _bot_row(parent, bot, status, photos)
+
+
+def _show_sleeping(app, shown) -> None:
+    """Save ``bots.show_sleeping`` like ``hide_after_hours`` and repaint the dock."""
+    from cli_avatars.app.config_file import save_config_with
+
+    config = dict(getattr(app, "config", None) or {})
+    app.config = {**config, "bots": {**(config.get("bots") or {}), "show_sleeping": shown}}
+    target = getattr(app, "_config_path", None)
+    if target is not None:
+        save_config_with(target, lambda data: {**data, "bots": {**(data.get("bots") or {}), "show_sleeping": shown}})
+    _refresh_topics(app)
 
 
 def _bot_row(parent, bot, status, photos) -> None:

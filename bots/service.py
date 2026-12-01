@@ -113,8 +113,11 @@ class BotService:
         """MEMORY.1: out of the Dungeon when its status is older than ``hide_after_s`` at the last poll, unless
         pinned with Always show. A bot with no status file yet stays."""
         with self._lock:
-            found, polled = self._statuses.get(bot_id), self._polled
-            pinned = any(bot.always_show for bot in self._roster.bots if bot.id == bot_id)
+            return self._hidden(bot_id)
+
+    def _hidden(self, bot_id: str) -> bool:
+        found, polled = self._statuses.get(bot_id), self._polled
+        pinned = any(bot.always_show for bot in self._roster.bots if bot.id == bot_id)
         return not pinned and found is not None and polled is not None and \
             polled - found.updated_at > self.hide_after_s
 
@@ -130,7 +133,8 @@ class BotService:
             bots = tuple((bot.id, bot.name, bot.emoji, bot.group_id, bot.skin, bot.always_show)
                          for bot in self._roster.bots)
             states = tuple(sorted((key, item.state, item.line) for key, item in self._statuses.items()))
-            return (groups, bots, states)
+            asleep = tuple(sorted(bot.id for bot in self._roster.bots if self._hidden(bot.id)))
+            return (groups, bots, states, asleep)
 
     def sections(self) -> list[tuple[Group, list[tuple[Bot, BotStatus]]]]:
         with self._lock:
