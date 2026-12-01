@@ -9,7 +9,8 @@ en una partitura de batería cuantizada:
 
 Flujo: eventos → rejilla de beats → cuantizador → compases → alphaTex / MIDI / mapa de tempo.
 Cada beat elige entre semicorcheas y tresillos de corchea según el menor error. La rejilla sigue los
-beats reales (deriva de tempo), une flams y golpes dobles (< 30 ms, misma pieza) y crea un compás de
+beats reales (deriva de tempo), rellena los beats que el detector se salta (un hueco de ~2× el beat
+medio) y parte en dos los compases detectados a medio tempo, une flams y golpes dobles (< 30 ms, misma pieza) y crea un compás de
 anacrusa para golpes antes del compás 1. El tempo impreso es la media de cada sección estable: una marca
 `\tempo` nueva (y un evento de tempo en el MIDI) solo cuando un compás se aleja ≥ 2 BPM de esa media; `tempo.json`
 guarda los tiempos exactos de cada beat. Solo Python 3.10+ estándar, sin dependencias.
