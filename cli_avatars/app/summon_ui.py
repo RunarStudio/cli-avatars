@@ -54,14 +54,22 @@ def sync_throne(panel) -> None:
         if not canvas.find_withtag(TAG):
             canvas.create_window(0, 0, window=button(canvas, lambda: click_throne(panel)), tags=(TAG,))
         width, height = max(1, canvas.winfo_width()), max(1, canvas.winfo_height())
-        canvas.coords(TAG, width // 2, height - 36)
-        canvas.coords(NOTE, width // 2, height - 12)
         state = "normal" if summon.wanted(model_for(panel.app)) else "hidden"
-        canvas.itemconfigure(TAG, state=state)
-        canvas.itemconfigure(NOTE, state=state)
-        canvas.tag_raise(TAG)
+        _put(canvas, TAG, width // 2, height - 36, state)
+        _put(canvas, NOTE, width // 2, height - 12, state)
+        if canvas.find_above(TAG):
+            canvas.tag_raise(TAG)
     except tk.TclError:
         return
+
+
+def _put(canvas, tag: str, x: int, y: int, state: str) -> None:
+    """Move and show or hide the tagged items, writing only what differs (no idle canvas writes)."""
+    for item in canvas.find_withtag(tag):
+        if canvas.coords(item) != [float(x), float(y)]:
+            canvas.coords(item, x, y)
+        if canvas.itemcget(item, "state") != state:
+            canvas.itemconfigure(item, state=state)
 
 
 def click_throne(panel) -> None:
