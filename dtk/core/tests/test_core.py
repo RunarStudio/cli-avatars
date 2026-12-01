@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -12,6 +13,8 @@ from pathlib import Path
 from dtk.core import (PIECES, Hit, build_grid, f1, f1_per_piece, grid_of, load_beats, load_hits, merge_close, quantize,
                       score_from, tempo_map, to_alphatex, to_midi)
 from dtk.core.__main__ import main
+from dtk.core.model import Bar, Beat, Score
+from dtk.core.tempo import bar_tempos
 from dtk.core.tests.make_fixtures import FIXTURES, HERE, build
 
 UPDATE = os.environ.get("DTK_UPDATE_GOLDEN") == "1"
@@ -46,6 +49,18 @@ def read_midi(data: bytes) -> list[tuple[float, int, int]]:
                 out.append((sec, data[i + 1], data[i + 2]))
             i += 3
     return out
+
+
+def printed(score):
+    """The score on the timeline of its printed tempo markings, from 0 s."""
+    t, bars = 0.0, []
+    for bar, bpm in zip(score.bars, bar_tempos(score)):
+        beats = []
+        for b in bar.beats:
+            beats.append(Beat(t, 60 / bpm, b.division, b.slots))
+            t += 60 / bpm
+        bars.append(Bar(beats, bar.pickup))
+    return Score(bars)
 
 
 class Golden(unittest.TestCase):
@@ -120,10 +135,10 @@ class Outputs(unittest.TestCase):
             with self.subTest(name):
                 _, score = load(name)
                 notes = read_midi(to_midi(score))
-                offset = score.bars[0].start
+                score = printed(score)
                 self.assertEqual(len(notes), len(score.hits()))
                 for piece, (_, gm) in PIECES.items():
-                    want = sorted((h.time - offset, h.velocity) for h in score.hits() if h.piece == piece)
+                    want = sorted((h.time, h.velocity) for h in score.hits() if h.piece == piece)
                     got = sorted((t, v) for t, n, v in notes if n == gm)
                     self.assertEqual([v for _, v in got], [v for _, v in want], piece)
                     for (t, _), (ht, _) in zip(got, want):
@@ -144,6 +159,53 @@ class Outputs(unittest.TestCase):
             self.assertEqual(Path(out, "score.alphatex").read_text(), (d / "score.alphatex").read_text())
             self.assertEqual(Path(out, "score.mid").read_bytes()[:4], b"MThd")
             self.assertEqual(json.loads(Path(out, "tempo.json").read_text())["ppq"], 960)
+
+
+def midi_tempos(data: bytes) -> list[tuple[int, int]]:
+    """(tick, microseconds per quarter) of every tempo event."""
+    i, tick, out = 22, 0, []
+    while i < len(data):
+        delta = 0
+        while True:
+            b = data[i]; i += 1
+            delta = (delta << 7) | (b & 0x7F)
+            if b < 0x80:
+                break
+        tick += delta
+        if data[i] == 0xFF:
+            if data[i + 1] == 0x51:
+                out.append((tick, int.from_bytes(data[i + 3:i + 6], "big")))
+            i += 3 + data[i + 2]
+        else:
+            i += 3
+    return out
+
+
+class Tempo(unittest.TestCase):
+    def test_steady_song_gets_one_tempo_marking(self):
+        d = HERE / "steady110"  # beats of the synthetic 110 BPM song of T2090, ±1 BPM per bar
+        score = score_from(load_hits(d / "events.json"), *load_beats(d / "beats.json"))
+        self.assertEqual(to_alphatex(score).count("\\tempo"), 1)
+        self.assertIn("\\tempo 110\n", to_alphatex(score))
+        self.assertEqual(len(midi_tempos(to_midi(score))), 1)
+        beats = load_beats(d / "beats.json")[0]
+        want = beats[beats.index(score.bars[0].start):]
+        self.assertEqual([b["time_s"] for b in tempo_map(score)["beats"]][:len(want)], want)
+
+    def test_real_tempo_change_is_written(self):
+        beats = [0.5 + 0.6 * i for i in range(16)] + [0.5 + 0.6 * 16 + 0.5 * i for i in range(16)]
+        score = score_from([Hit(t, "kick") for t in beats], beats, beats[::4])
+        tex = to_alphatex(score)
+        self.assertEqual(tex.count("\\tempo"), 2)
+        self.assertIn("\\tempo 120 K.4", tex)
+        self.assertEqual([t for t, _ in midi_tempos(to_midi(score))], [0, 16 * 960])
+
+    def test_drift_writes_fewer_markings_of_at_least_two_bpm(self):
+        _, score = load("drift")
+        tempos = [int(t) for t in re.findall(r"\\tempo (\d+)", to_alphatex(score))]
+        self.assertGreater(len(tempos), 1)
+        self.assertLess(len(tempos), len(score.bars))
+        self.assertTrue(all(abs(b - a) >= 2 for a, b in zip(tempos, tempos[1:])))
 
 
 class F1(unittest.TestCase):
