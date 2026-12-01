@@ -28,7 +28,7 @@ STAGES = (
     Stage("separate", tuple(f"stems/{s}.wav" for s in stages.STEMS), stages.separate, 1, ("mp3",)),
     Stage("transcribe", ("events.json",), stages.transcribe, 1, ("separate",)),
     Stage("beats", ("beats.json",), stages.beats, 1, ("mp3",)),
-    Stage("score", ("score.alphatex", "score.mid", "tempo.json"), stages.score, 2, ("transcribe", "beats")),  # 2: #49 tempo octave
+    Stage("score", ("score.alphatex", "score.mid", "tempo.json"), stages.score, 3, ("transcribe", "beats")),  # 2: #49 tempo octave, 3: real bars from noisy downbeats
     Stage("lyrics", ("lyrics.json",), stages.lyrics, 1, ("separate",)),
 )
 
