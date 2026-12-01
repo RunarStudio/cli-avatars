@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
@@ -22,6 +23,17 @@ def _version(pkg: str) -> str:
         return version(pkg)
     except PackageNotFoundError:
         return "?"
+
+
+def tags(mp3: Path) -> dict:
+    """The file's title and artist tags (ID3), via ffprobe; empty when there are none or it cannot be read."""
+    try:
+        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags=title,artist", "-of", "json", str(mp3)],
+                             capture_output=True, text=True, timeout=30).stdout
+        found = json.loads(out or "{}").get("format", {}).get("tags", {})
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {}
+    return {k: found[k].strip() for k in ("title", "artist") if str(found.get(k, "")).strip()}
 
 
 def _read(mp3: Path, samplerate: int, channels: int):

@@ -1,6 +1,6 @@
 /* DTK player page: song list, transport, mixer, speed, loop, count-in, modes, lyrics and the cursor loop. */
 import { Engine } from './engine.js';
-import { LANES, SECTION, css, drawGrid, drawNotation, fmt, readSong } from './score.js';
+import { LANES, SECTION, css, drawGrid, drawNotation, fmt, introBars, readSong } from './score.js';
 
 const $ = (id) => document.getElementById(id), body = document.body;
 const STEM_UI = [['drums', 'Batería', '--snare'], ['bass', 'Bajo', '--kick'], ['vocals', 'Voz', '--hat'], ['other', 'Resto', '--tom']];
@@ -18,9 +18,30 @@ async function showLibrary() {
     a.href = `?song=${s.id}`;
     a.innerHTML = `<b></b><span>${s.seconds ? fmt(s.seconds) : ''} · ${s.bars} compases · ${s.bpm || '?'} BPM${s.lyrics ? ' · letra' : ''}</span><em>▶</em>`;
     a.querySelector('b').textContent = s.title;
+    if (s.artist) a.querySelector('span').prepend(`${s.artist} · `);
     a.onclick = (e) => { e.preventDefault(); history.pushState(null, '', a.href); open(s.id); };
-    li.append(a); $('songs').append(li);
+    const ren = document.createElement('button');
+    ren.className = 'ren'; ren.textContent = 'Renombrar'; ren.setAttribute('aria-label', `Renombrar ${s.title}`);
+    ren.onclick = () => rename(li, s);
+    li.append(a, ren); $('songs').append(li);
   }
+}
+
+/* rename: the title becomes a field; Enter or Guardar stores it in the song's meta.json, Esc leaves it */
+function rename(li, s) {
+  const f = document.createElement('form');
+  f.className = 'renform';
+  f.innerHTML = '<input maxlength="120" aria-label="Nombre de la canción"><button>Guardar</button><button type="button">Cancelar</button>';
+  const input = f.querySelector('input');
+  input.value = s.title;
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    await fetch(`/api/songs/${s.id}/title`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: input.value }) });
+    showLibrary();
+  };
+  f.querySelector('[type=button]').onclick = showLibrary;
+  input.onkeydown = (e) => { if (e.key === 'Escape') showLibrary(); };
+  li.replaceChildren(f); input.focus(); input.select();
 }
 
 /* ---------- open a song ---------- */
@@ -37,7 +58,7 @@ async function open(id) {
   $('title').textContent = info.title; document.title = `${info.title} · Drum Tab Karaoke`;
   const bars = st.song.bars, first = st.song.notes[0];
   const meter = bars[Math.min(1, bars.length - 1)].beats;
-  $('sub').textContent = `${Math.round(tempo.bars[0] ? tempo.bars[0].bpm : 0)} BPM · ${meter}/4 · ${bars.length} compases` + (first ? ` · la batería entra en ${fmt(first.t)}` : '');
+  $('sub').textContent = (info.artist ? `${info.artist} · ` : '') + `${Math.round(tempo.bars[0] ? tempo.bars[0].bpm : 0)} BPM · ${meter}/4 · ${bars.length} compases` + (first ? ` · la batería entra en ${fmt(first.t)}` : '');
   $('bars').textContent = ` / ${bars.length}`;
   await layout();
   $('play').disabled = false; syncUi();
@@ -47,9 +68,9 @@ async function open(id) {
 }
 
 async function layout() {
-  st.bar = -1;
   if (st.mode === 'learn') st.boxes = drawGrid($('grid'), st.song, st.lyrics);
   else { status('Dibujando la partitura…'); st.boxes = await drawNotation($('notation'), st.song); status(''); }
+  st.bar = -1;
   drawLoopBand();
 }
 
@@ -205,7 +226,7 @@ function moveCursor(t) {
   st.bar = i;
   Object.assign($('cursor').style, { display: 'block', left: b.left - 4 + 'px', top: b.top - 4 + 'px', width: b.w + 8 + 'px', height: b.h + 8 + 'px' });
   $('barno').textContent = i + 1;
-  $('section').textContent = `Sección ${Math.floor(i / SECTION) + 1}`;
+  $('section').textContent = b.name || (i < introBars(st.song) ? 'Intro' : `Sección ${Math.floor(i / SECTION) + 1}`);
   keepVisible(b);
   syncUi();
 }

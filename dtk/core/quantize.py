@@ -4,14 +4,15 @@ from __future__ import annotations
 import math
 
 from .events import merge_close
-from .grid import BeatGrid, build_grid
+from .grid import BeatGrid, build_grid, fit_octave
 from .model import Bar, Beat, Hit, Score
 
 DIVISIONS = (4, 3)  # 16ths, 8th triplets; the first wins a tie
 
 
-def quantize(hits: list[Hit], grid: BeatGrid, merge_window: float = 0.03) -> Score:
-    """Builds the score: each beat takes the division with the least summed snap error."""
+def quantize(hits: list[Hit], grid: BeatGrid, merge_window: float = 0.03, divisions=DIVISIONS) -> Score:
+    """Builds the score: each beat takes the division with the least summed snap error, then the coarsest of
+    DIVISIONS that still holds its onsets."""
     n = len(grid.times) - 1
     per_beat: list[list[tuple[float, Hit]]] = [[] for _ in range(n)]
     for h in merge_close(hits, merge_window):
@@ -20,8 +21,8 @@ def quantize(hits: list[Hit], grid: BeatGrid, merge_window: float = 0.03) -> Sco
         per_beat[k].append((p - k, h))
 
     beats = [Beat(grid.times[k], grid.times[k + 1] - grid.times[k],
-                  min(DIVISIONS, key=lambda d: (sum(abs(f - round(f * d) / d) for f, _ in per_beat[k]),
-                                                 DIVISIONS.index(d))))
+                  min(divisions, key=lambda d: (sum(abs(f - round(f * d) / d) for f, _ in per_beat[k]),
+                                                 divisions.index(d))))
              for k in range(n)]
     for k, beat in enumerate(beats):
         for f, h in per_beat[k]:
@@ -29,6 +30,7 @@ def quantize(hits: list[Hit], grid: BeatGrid, merge_window: float = 0.03) -> Sco
             target, i = (beats[k + 1], 0) if i >= beat.division and k + 1 < n else (beat, min(max(i, 0), beat.division - 1))
             slot = target.slots[i]
             slot[h.piece] = max(slot.get(h.piece, 0), h.velocity)
+    beats = [_coarsen(b) for b in beats]
 
     bars = [Bar(beats[s:s + c]) for s, c in grid.bars()]
     if len(bars) > 1 and len(bars[0].beats) < len(bars[1].beats):
@@ -38,12 +40,29 @@ def quantize(hits: list[Hit], grid: BeatGrid, merge_window: float = 0.03) -> Sco
     return Score(bars)
 
 
+def _coarsen(beat: Beat) -> Beat:
+    """The beat on the first of DIVISIONS whose slots hold all its onsets, else unchanged."""
+    if beat.division in DIVISIONS:
+        return beat
+    onsets = [i for i, s in enumerate(beat.slots) if s]
+    for d in DIVISIONS:
+        if all(i * d % beat.division == 0 for i in onsets):
+            out = Beat(beat.time, beat.duration, d)
+            for i in onsets:
+                out.slots[i * d // beat.division] = beat.slots[i]
+            return out
+    return beat
+
+
 def score_from(hits: list[Hit], beats: list[float], downbeats: list[float], meter: int = 4) -> Score:
     """Quantizes hits against tracked beats and downbeats."""
     if not hits:
         raise ValueError("no hits")
     times = [h.time for h in hits]
-    return quantize(hits, build_grid(beats, downbeats, min(times), max(times), meter))
+    grid = build_grid(beats, downbeats, min(times), max(times), meter)
+    grid, span = fit_octave(grid, [h.time for h in hits if h.piece == "snare"],
+                            [h.time for h in hits if h.piece in ("kick", "crash")])
+    return quantize(hits, grid, divisions=tuple(round(d * max(span, 1)) for d in DIVISIONS))
 
 
 def grid_of(score: Score) -> BeatGrid:

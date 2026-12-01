@@ -15,6 +15,13 @@ anacrusa para golpes antes del compás 1. El tempo impreso es la media de cada s
 `\tempo` nueva (y un evento de tempo en el MIDI) solo cuando un compás se aleja ≥ 2 BPM de esa media; `tempo.json`
 guarda los tiempos exactos de cada beat. Solo Python 3.10+ estándar, sin dependencias.
 
+Octava de tempo: si el detector de beats va al doble o a la mitad de velocidad, la caja cae en el 3 (o a
+contratiempo). La rejilla prueba la detectada, la mitad (un beat de cada dos, dos compases en uno, empezando donde
+el bombo y el plato caen en el 1) y el doble, y se queda con la que pone más cajas en 2 y 4 (al menos 20 puntos
+más que la detectada, y solo con 8 cajas o más). A media velocidad cada beat admite fusas y tresillos de semicorchea.
+Intro: los compases vacíos antes del primer golpe van como un silencio de varios compases (`multiBarRest`) con el
+texto «Intro · N compases»; `tempo.json` conserva cada compás.
+
 ## Uso
 
 Desde la raíz del repo:
