@@ -14,6 +14,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
+from dtk.process.pipeline import stale
+
 from .jobs import Jobs, process_cmd
 
 HERE = Path(__file__).resolve().parent
@@ -39,8 +41,15 @@ class Library:
         self.root = Path(root)
 
     def songs(self) -> list[dict]:
-        """Playable songs (score, tempo map and the 4 stems present), by title; songs with only a machine file
-        name are "Canción <n>", n their place among those uploads by file name."""
+        """Playable songs (score, tempo map and the 4 stems present, made by the current pipeline), by title; songs
+        with only a machine file name are "Canción <n>", n their place among those uploads by file name."""
+        return [s for s in self._all() if not s.pop("stale")]
+
+    def outdated(self) -> list[dict]:
+        """Playable songs with a stage made by an older pipeline version, to redo."""
+        return [s for s in self._all() if s.pop("stale")]
+
+    def _all(self) -> list[dict]:
         out = []
         for d in sorted(self.root.iterdir()) if self.root.is_dir() else ():
             if SONG_ID.fullmatch(d.name) and all((d / f).is_file() for f in REQUIRED):
@@ -69,8 +78,9 @@ class Library:
         return True
 
     def ready(self, song_id: str) -> bool:
-        """True when the song is processed and playable."""
-        return bool(SONG_ID.fullmatch(song_id)) and all((self.root / song_id / f).is_file() for f in REQUIRED)
+        """True when the song is processed by the current pipeline and playable."""
+        return (bool(SONG_ID.fullmatch(song_id)) and all((self.root / song_id / f).is_file() for f in REQUIRED)
+                and self._current(self.root / song_id))
 
     def remove(self, song_id: str) -> bool:
         """Deletes the song's folder (stems, score, lyrics, meta); False when there is no such song."""
@@ -81,11 +91,15 @@ class Library:
         return True
 
     def file(self, song_id: str, name: str) -> Path | None:
-        """Path of an allowed song file, or None."""
-        if not SONG_ID.fullmatch(song_id) or name not in SONG_FILES:
+        """Path of an allowed song file of a current song, or None."""
+        if not SONG_ID.fullmatch(song_id) or name not in SONG_FILES or not self._current(self.root / song_id):
             return None
         p = self.root / song_id / name
         return p if p.is_file() else None
+
+    @staticmethod
+    def _current(d: Path) -> bool:
+        return not stale(_json(d / "meta.json") or {})
 
     @staticmethod
     def _entry(d: Path) -> dict:
@@ -95,7 +109,8 @@ class Library:
         source = meta.get("source") or d.name[:12]
         return {"id": d.name, "title": meta.get("title") or plain_name(source), "artist": meta.get("artist"),
                 "source": source, "seconds": tempo.get("end_s"), "bars": len(bars),
-                "bpm": round(bars[0]["bpm"]) if bars else None, "lyrics": (d / "lyrics.json").is_file()}
+                "bpm": round(bars[0]["bpm"]) if bars else None, "lyrics": (d / "lyrics.json").is_file(),
+                "stale": bool(stale(meta))}
 
 
 def plain_name(source: str) -> str | None:
@@ -255,8 +270,11 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def make_server(library, port: int = 8765, cmd=process_cmd) -> ThreadingHTTPServer:
-    """The player server bound to 127.0.0.1 only (port 0 picks a free one); `httpd.jobs` runs `cmd` per added song."""
+    """The player server bound to 127.0.0.1 only (port 0 picks a free one); `httpd.jobs` runs `cmd` per added song
+    and, from the start, per song made by an older pipeline."""
     jobs = Jobs(library, cmd)
+    for s in Library(library).outdated():
+        jobs.add(s["id"], Path(library) / s["id"], s["title"])
     httpd = ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, library=Library(library), jobs=jobs))
     httpd.jobs = jobs
     return httpd

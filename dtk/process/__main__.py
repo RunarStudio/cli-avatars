@@ -1,4 +1,4 @@
-"""CLI: python -m dtk.process <mp3> [--library DIR] [--force]."""
+"""CLI: python -m dtk.process <mp3 | song folder> [--library DIR] [--force]."""
 from __future__ import annotations
 
 import argparse
@@ -10,7 +10,7 @@ from .pipeline import process
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="dtk process", description="MP3 -> stems, drum hits, beats and drum score")
-    ap.add_argument("mp3")
+    ap.add_argument("mp3", help="the MP3, or a song folder of the library to bring up to date")
     ap.add_argument("--library", default=str(DEFAULT_LIBRARY), help=f"song library folder (default {DEFAULT_LIBRARY})")
     ap.add_argument("--force", action="store_true", help="rerun every stage, ignoring the cache")
     a = ap.parse_args(argv)

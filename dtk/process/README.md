@@ -12,6 +12,9 @@
 
 Todo se guarda en `<biblioteca>/<sha256 del mp3>/` con `meta.json` (tiempos y versiones por etapa).
 Una etapa cuyos ficheros ya existen se salta: reabrir una canción procesada tarda ~0,1 s.
+Cada etapa guarda su `version` en `meta.json`; si el código de una etapa cambia (sube su versión), esa etapa y las
+que dependen de ella se rehacen, sin repetir las demás. `python -m dtk process <carpeta de la canción>` las rehace sin
+el MP3 cuando no lo necesitan; `dtk serve` lo hace solo al arrancar.
 La biblioteca por defecto es `dtk/library/` (ignorada por git: las canciones de cada uno se quedan en local).
 
 ## Instalación
