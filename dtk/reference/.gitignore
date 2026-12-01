@@ -1,0 +1,7 @@
+.venv/
+out/
+in/
+__pycache__/
+*.wav
+*.mp3
+*.flac
