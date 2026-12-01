@@ -40,7 +40,7 @@ export class Engine {
   constructor() {
     this.ac = new AudioContext({ latencyHint: 'interactive' });
     this.node = null; this.duration = 0; this.playing = false; this.speed = 1;
-    this.paused = 0; this.clocks = []; this.count = 0; this.levels = [0, 0, 0, 0];
+    this.paused = 0; this.clocks = []; this.gen = 0; this.count = 0; this.levels = [0, 0, 0, 0];
     this.vol = STEMS.map(() => 1); this.muted = STEMS.map(() => false);
     this.onended = null;
   }
@@ -51,6 +51,7 @@ export class Engine {
     this.node.connect(this.ac.destination);
     this.node.port.onmessage = ({ data: m }) => {
       if (m.type === 'clock') {
+        if (m.gen !== this.gen) return;  // sent before the last play or seek
         this.clocks.push(m); if (this.clocks.length > 96) this.clocks.shift();
         this.count = m.count;
         m.levels.forEach((l, i) => { this.levels[i] = Math.max(this.levels[i], l); });
@@ -95,7 +96,7 @@ export class Engine {
   async play(countIn = null, from = this.paused) {
     await this.ac.resume();
     this.clocks = []; this.paused = from; this.playing = true;
-    this.node.port.postMessage({ type: 'play', pos: from, countIn });
+    this.node.port.postMessage({ type: 'play', pos: from, countIn, gen: ++this.gen });
   }
 
   pause() {
@@ -106,7 +107,7 @@ export class Engine {
 
   seek(t) {
     t = Math.max(0, Math.min(t, this.duration - 0.01));
-    if (this.playing) { this.clocks = []; this.paused = t; this.node.port.postMessage({ type: 'play', pos: t, countIn: null }); }
+    if (this.playing) { this.clocks = []; this.paused = t; this.node.port.postMessage({ type: 'play', pos: t, countIn: null, gen: ++this.gen }); }
     else this.paused = t;
   }
 

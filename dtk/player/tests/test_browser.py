@@ -194,6 +194,21 @@ class BrowserTest(unittest.TestCase):
                   f"({r['n']} of {r['onsets']} onsets)", file=sys.stderr)
             self.assertLessEqual(r["median"], 30)
 
+    def test_seek_drops_old_clock(self):
+        """Clock messages the worklet sent before a seek never move the cursor back to the old position."""
+        c = self.c
+        c.click("#play")
+        self.js("dtk.engine.seek(4)")
+        c.wait("dtk.engine.position() > 4.3", 10)
+        seen = self.js("""(async () => {
+          const seen = []; let run = true;
+          const rec = () => { seen.push(dtk.engine.position()); if (run) requestAnimationFrame(rec); };
+          const end = performance.now() + 60; while (performance.now() < end);  // clocks from before the seek queue up
+          dtk.engine.seek(0.2); rec();
+          await new Promise((r) => setTimeout(r, 400)); run = false;
+          return seen; })()""")
+        self.assertLess(max(seen), 1, seen)
+
 
 if __name__ == "__main__":
     unittest.main()
