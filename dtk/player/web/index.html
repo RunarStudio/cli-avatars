@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drum Tab Karaoke</title>
+<link rel="stylesheet" href="player.css">
+</head>
+<body data-mode="learn" data-playing="false" data-loop="off" data-drums="on">
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<section class="library" id="library" hidden>
+  <h1>Drum Tab Karaoke</h1>
+  <p>Canciones de la biblioteca (<code>dtk process cancion.mp3</code> añade más).</p>
+  <ul id="songs"></ul>
+</section>
+
+<main class="app" id="app" hidden>
+  <header class="head">
+    <div class="titles">
+      <button class="back" id="back" aria-label="Volver a la lista de canciones">Canciones</button>
+      <h1 id="title"></h1>
+      <p id="sub"></p>
+    </div>
+    <div class="where"><b><span id="barno">–</span><i id="bars"></i></b><span id="section"></span></div>
+  </header>
+
+  <section class="deck" aria-label="Reproductor">
+    <div class="transport">
+      <button class="play" id="play" disabled aria-label="Reproducir o pausar"><svg class="pl" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button>
+      <button class="countin" id="countin" aria-pressed="false" title="Un compás de clics antes de sonar"><b>1·2·3·4</b>Cuenta</button>
+      <div class="wave" id="wavewrap" title="Clic para saltar, arrastra para buscar"><canvas id="wave"></canvas></div>
+      <output id="time">0:00 / 0:00</output>
+    </div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Modo"><button id="m-learn" aria-pressed="true">Drum Learning</button><button id="m-music" aria-pressed="false">Music Mode</button></div>
+      <div class="stems" id="stems"></div>
+      <div class="ctl"><span class="lab">Velocidad</span>
+        <div class="speed"><button class="sq" id="slower" aria-label="Más lento">−</button><output id="speed">100%</output><button class="sq" id="faster" aria-label="Más rápido">+</button></div>
+      </div>
+      <div class="ctl"><span class="lab" id="looplab">Bucle</span>
+        <div class="loop"><button class="sq" id="loop-a" aria-label="Inicio del bucle en este compás">A</button><button class="sq" id="loop-b" aria-label="Fin del bucle en este compás">B</button><button class="sq" id="loop-clear">Quitar</button></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="legend" id="legend"></div>
+
+  <section class="lyrics" id="lyrpanel" aria-label="Letra">
+    <div id="lyrics"></div>
+  </section>
+  <div class="split" id="split" role="separator" aria-orientation="horizontal" title="Arrastra para repartir espacio entre letra y partitura"></div>
+
+  <section class="scorewrap" id="scorewrap" aria-label="Partitura de batería">
+    <div class="score" id="score">
+      <div class="grid" id="grid"></div>
+      <div class="notation" id="notation"></div>
+      <div class="loopband" id="loopband"></div>
+      <div class="cursor" id="cursor"></div>
+      <div class="playhead" id="playhead"></div>
+    </div>
+  </section>
+
+  <div class="count" id="count" aria-live="polite"></div>
+  <p class="status" id="status" role="status"></p>
+</main>
+
+<script src="/vendor/alphatab/alphaTab.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

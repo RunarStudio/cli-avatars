@@ -8,6 +8,7 @@
 3. **beats**: beat_this (`final0`) sobre la mezcla → `beats.json` (beats y compases); si beat_this no está
    instalado usa madmom (`RNNDownBeatProcessor` + DBN).
 4. **score**: el núcleo (`python -m dtk.core score`) → `score.alphatex`, `score.mid`, `tempo.json`.
+5. **lyrics**: faster-whisper (`medium`, CPU int8) sobre la pista de voz → `lyrics.json` (líneas con el tiempo de cada palabra).
 
 Todo se guarda en `<biblioteca>/<sha256 del mp3>/` con `meta.json` (tiempos y versiones por etapa).
 Una etapa cuyos ficheros ya existen se salta: reabrir una canción procesada tarda ~0,1 s.

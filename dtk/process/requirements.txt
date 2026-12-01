@@ -5,5 +5,7 @@ demucs==4.0.1
 adtof-pytorch @ git+https://github.com/xavriley/ADTOF-pytorch@85c192e78f716ea0b111cc8a5ee4a8f6a3a4f8a9
 beat-this @ git+https://github.com/CPJKU/beat_this@b95c8ab0c58c2d9fcfd40508ae8dffbc05ac4f5c
 soundfile==0.14.0
+faster-whisper==1.2.1
+scipy==1.17.1
 # only for the synthetic test song (tests/synth_song.py)
 pyfluidsynth==1.4.0

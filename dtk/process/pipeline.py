@@ -23,6 +23,7 @@ STAGES = (
     Stage("transcribe", ("events.json",), stages.transcribe),
     Stage("beats", ("beats.json",), stages.beats),
     Stage("score", ("score.alphatex", "score.mid", "tempo.json"), stages.score),
+    Stage("lyrics", ("lyrics.json",), stages.lyrics),
 )
 
 
