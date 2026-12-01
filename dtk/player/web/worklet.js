@@ -24,7 +24,7 @@ class DtkEngine extends AudioWorkletProcessor {
       this.gain = m.stems.map(() => 1); this.target = m.stems.map(() => 1); this.levels = m.stems.map(() => 0);
       this.playing = false; this.loop = null; this.seek(0);
     } else if (m.type === 'play') {
-      this.seek(m.pos * this.sr); this.playing = true;
+      this.seek(m.pos * this.sr); this.playing = true; this.gen = m.gen;
       this.count = m.countIn ? { left: Math.round(m.countIn.beats * m.countIn.every * sampleRate), every: Math.round(m.countIn.every * sampleRate), t: 0, beat: 1 } : null;
     } else if (m.type === 'pause') {
       this.playing = false; this.count = null;
@@ -102,7 +102,7 @@ class DtkEngine extends AudioWorkletProcessor {
 
   /** Tells the page which song second is output at context time t (rate 0 while paused or counting in). */
   post(t, pos, rate) {
-    this.port.postMessage({ type: 'clock', t, pos: pos / this.sr, rate, count: this.count ? this.count.beat : 0, levels: this.levels });
+    this.port.postMessage({ type: 'clock', gen: this.gen, t, pos: pos / this.sr, rate, count: this.count ? this.count.beat : 0, levels: this.levels });
     this.levels = this.levels.map(() => 0);
   }
 
