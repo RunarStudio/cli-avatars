@@ -9,8 +9,8 @@ import random
 import time
 from typing import Optional
 
-from cli_avatars.model.agent import AGENT_STATUS_COLOR as STATUS_COLOR
 from cli_avatars.model import doing
+from cli_avatars.model.agent import AGENT_STATUS_COLOR as STATUS_COLOR
 from cli_avatars.model.agent import AgentInfo, S
 from cli_avatars.physics.geometry import child_flight_mode
 from cli_avatars.sprites import anim_clock
