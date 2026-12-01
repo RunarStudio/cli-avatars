@@ -2,7 +2,8 @@
 
 Live agents, the lord's board and the state crystals are read once a second while the
 tab shows. A changed room is drawn on a worker thread; the Tk thread only swaps images
-and cycles the torch frames. A click on the door goes back to the Dungeon tab. A bot
+and cycles the torch frames. A click on the door goes back to the Dungeon tab; ORDERS: one on the scroll by the
+throne opens the Board (Tasks tab). A bot
 whose blocked card is labelled ``guest`` walks to the atelier desk (``atelier``). The daily standup plays here
 (``standup_panel.Stage``). SUMMON.1: with no main session open, a Summon plate sits at the foot of the hall; once
 one is open, its room's newest session is the lord.
@@ -19,6 +20,7 @@ from dataclasses import replace
 from cli_avatars.app import atelier as at
 from cli_avatars.app import onboarding, skin_picks, summon_ui
 from cli_avatars.app import throne_model as tm
+from cli_avatars.app import throne_orders as to
 from cli_avatars.app.av_roster import GROK, LOOKS, shrink
 from cli_avatars.app.dungeon_rooms import fit_scale
 from cli_avatars.app.needs_walk import read_rooms
@@ -115,7 +117,8 @@ class ThronePanel:
         guest = self._frame_1x(tm.Actor(at.GUEST_ID, at.GUEST_NAME, skin=at.GUEST_SKIN))
         if guest is not None:
             sprites[at.GUEST_ID] = guest
-        return RoomScene(seating, tm.board_columns(self._cards), tm.lights(a.state for a in actors), sprites, marked)
+        return RoomScene(seating, tm.board_columns(self._cards), tm.lights(a.state for a in actors), sprites, marked,
+                         to.orders(self._cards))
 
     def _read_starter(self) -> list:
         """INSTALLDAY: the starter cards while one is still open; the board shows them first."""
@@ -227,7 +230,7 @@ class ThronePanel:
             summon_ui.sync_throne(self)
             self.stage.tick()
             scene = self.scene()
-            key = (scene.seating, scene.columns, scene.lights, scene.marked,
+            key = (scene.seating, scene.columns, scene.lights, scene.marked, scene.orders,
                    tuple((p.actor.skin, p.actor.state) for p in scene.seating.placed))
             if key != self._key and not self._busy:
                 self._key, self._busy = key, True
@@ -297,13 +300,15 @@ class ThronePanel:
         return (x - self._origin[0]) / self._scale, (y - self._origin[1]) / self._scale
 
     def _click(self, event) -> None:
-        if tm.in_door(*self.room_point(event.x, event.y)):
-            dungeon = getattr(self.app, "dungeon", None)
-            if dungeon is not None:
-                dungeon.show_center("dungeon")
+        point = self.room_point(event.x, event.y)
+        tab = "dungeon" if tm.in_door(*point) else "tasks" if to.hit(*point) else ""
+        dungeon = getattr(self.app, "dungeon", None)
+        if tab and dungeon is not None:
+            dungeon.show_center(tab)
 
     def _hover(self, event) -> None:
-        over = tm.in_door(*self.room_point(event.x, event.y))
+        point = self.room_point(event.x, event.y)
+        over = tm.in_door(*point) or to.hit(*point)
         try:
             self.canvas.configure(cursor="hand2" if over else "")
         except tk.TclError:
