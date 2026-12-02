@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -37,9 +38,18 @@ def tags(mp3: Path) -> dict:
 
 
 def _read(mp3: Path, samplerate: int, channels: int):
-    """Decoded audio as a (channels, samples) float tensor, via ffmpeg."""
-    from demucs.audio import AudioFile
-    return AudioFile(mp3).read(streams=0, samplerate=samplerate, channels=channels)
+    """Decoded audio as a (channels, samples) float tensor, via ffmpeg; via PyAV where ffmpeg is not installed."""
+    if shutil.which("ffmpeg"):
+        from demucs.audio import AudioFile
+        return AudioFile(mp3).read(streams=0, samplerate=samplerate, channels=channels)
+    import av
+    import numpy as np
+    import torch
+    rs = av.AudioResampler(format="fltp", layout="stereo", rate=samplerate)
+    with av.open(str(mp3)) as f:
+        frames = [out for frame in f.decode(audio=0) for out in rs.resample(frame)] + rs.resample(None)
+        wav = torch.from_numpy(np.concatenate([fr.to_ndarray() for fr in frames], axis=1))
+    return wav.mean(0, keepdim=True) if channels == 1 else wav  # mono as demucs makes it: the mean of both sides
 
 
 def separate(mp3: Path, song: Path) -> dict:

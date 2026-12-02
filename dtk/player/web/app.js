@@ -8,23 +8,109 @@ const engine = new Engine();
 const st = { song: null, lyrics: [], tempo: null, boxes: [], mode: 'learn', bar: -1, last: 0, pendingA: null, loop: null, countIn: false, heat: LANES.map(() => 0), glows: [], peaks: null };
 window.dtk = { engine, st };
 
-/* ---------- song list ---------- */
+/* ---------- library ---------- */
+const STAGES = [['separate', 'Pistas', '--kick'], ['transcribe', 'Batería', '--snare'], ['beats', 'Pulso', '--hat'], ['score', 'Partitura', '--tom'], ['lyrics', 'Letra', '--cym']];
+const ROW_C = ['--snare', '--kick', '--hat', '--tom'];
+const lib = { songs: [], jobs: [], poll: null, flash: null };
+
 async function showLibrary() {
-  engine.pause(); $('app').hidden = true; $('library').hidden = false;
-  const { songs } = await (await fetch('/api/songs')).json();
-  $('songs').innerHTML = songs.length ? '' : '<li>No hay canciones procesadas en la biblioteca.</li>';
-  for (const s of songs) {
+  engine.pause(); $('app').hidden = true; $('library').hidden = false; document.title = 'Drum Tab Karaoke';
+  await refresh(true);
+}
+
+/* reloads songs and jobs; the song rows are redrawn only when they changed or `all`, so an open form survives */
+async function refresh(all = false) {
+  const { songs, jobs = [] } = await (await fetch('/api/songs')).json();
+  const changed = all || songs.map((s) => s.id + s.title).join() !== lib.songs.map((s) => s.id + s.title).join();
+  Object.assign(lib, { songs, jobs });
+  drawJobs();
+  if (changed && !$('songs').querySelector('form')) drawSongs();
+  const active = jobs.some((j) => j.state !== 'error');
+  if (active && !lib.poll) lib.poll = setInterval(() => { if (!$('library').hidden) refresh(); }, 1000);
+  if (!active && lib.poll) { clearInterval(lib.poll); lib.poll = null; }
+}
+
+function drawSongs() {
+  const n = lib.songs.length;
+  $('libcount').textContent = n ? `${n} ${n === 1 ? 'canción' : 'canciones'} en este ordenador` : 'Tu biblioteca está vacía';
+  $('cols').hidden = !n;
+  $('songs').innerHTML = n || lib.jobs.length ? '' : '<li class="empty">Añade un MP3 y DTK te prepara la batería, las pistas y la letra para practicarla.</li>';
+  lib.songs.forEach((s, k) => {
     const li = document.createElement('li'), a = document.createElement('a');
+    li.className = 'song'; li.dataset.id = s.id; li.style.setProperty('--c', `var(${ROW_C[k % ROW_C.length]})`);
     a.href = `?song=${s.id}`;
-    a.innerHTML = `<b></b><span>${s.seconds ? fmt(s.seconds) : ''} · ${s.bars} compases · ${s.bpm || '?'} BPM${s.lyrics ? ' · letra' : ''}</span><em>▶</em>`;
+    a.innerHTML = `<i class="no">${String(k + 1).padStart(2, '0')}</i><b></b><span class="meta"></span><em class="bpm">${s.bpm || '–'}</em><em class="len">${s.seconds ? fmt(s.seconds) : '–'}</em><em class="state">Lista</em>`;
     a.querySelector('b').textContent = s.title;
-    if (s.artist) a.querySelector('span').prepend(`${s.artist} · `);
+    a.querySelector('.meta').textContent = [s.artist, `${s.bars} compases`, s.lyrics ? 'con letra' : 'sin letra'].filter(Boolean).join(' · ');
     a.onclick = (e) => { e.preventDefault(); history.pushState(null, '', a.href); open(s.id); };
-    const ren = document.createElement('button');
-    ren.className = 'ren'; ren.textContent = 'Renombrar'; ren.setAttribute('aria-label', `Renombrar ${s.title}`);
-    ren.onclick = () => rename(li, s);
-    li.append(a, ren); $('songs').append(li);
+    const acts = document.createElement('div');
+    acts.className = 'acts';
+    acts.innerHTML = '<button class="ren">Renombrar</button><button class="del">Quitar</button>';
+    acts.querySelector('.ren').setAttribute('aria-label', `Renombrar ${s.title}`);
+    acts.querySelector('.del').setAttribute('aria-label', `Quitar ${s.title} de la biblioteca`);
+    acts.querySelector('.ren').onclick = () => rename(li, s);
+    acts.querySelector('.del').onclick = () => remove(li, s);
+    li.append(a, acts); $('songs').append(li);
+    if (lib.flash === s.id) { li.classList.add('flash'); li.scrollIntoView({ block: 'nearest' }); lib.flash = null; }
+  });
+}
+
+/* songs being processed: one pad per stage, lit as the stage finishes */
+function drawJobs() {
+  $('jobs').replaceChildren(...lib.jobs.map((j) => {
+    const li = document.createElement('li');
+    li.className = 'job'; li.dataset.state = j.state; li.dataset.id = j.id || '';
+    const head = document.createElement('div'); head.className = 'jhead';
+    head.innerHTML = '<b></b><span></span>';
+    head.querySelector('b').textContent = j.name.replace(/\.mp3$/i, '');
+    head.querySelector('span').textContent = j.state === 'upload' ? 'Copiando a la biblioteca…' : j.state === 'queued' ? 'En cola: empieza cuando acabe la anterior'
+      : j.state === 'error' ? 'No se pudo procesar' : `Procesando en este ordenador · ${fmt(j.seconds || 0)}`;
+    const pads = document.createElement('ol'); pads.className = 'stages';
+    for (const [key, name, c] of STAGES) {
+      const p = document.createElement('li'); p.style.setProperty('--c', `var(${c})`); p.textContent = name;
+      p.className = (j.done || []).includes(key) ? 'done' : j.stage === key && j.state === 'running' ? 'now' : '';
+      pads.append(p);
+    }
+    li.append(head, pads);
+    if (j.state === 'error') {
+      const err = document.createElement('p'); err.className = 'err'; err.textContent = j.error || '';
+      const del = document.createElement('button'); del.className = 'del'; del.textContent = 'Quitar';
+      del.onclick = async () => { await fetch(`/api/songs/${j.id}`, { method: 'DELETE' }); refresh(true); };
+      li.append(err, del);
+    }
+    return li;
+  }));
+}
+
+/* add: each chosen or dropped MP3 is sent to the server, which queues `dtk process` unless it is already there */
+async function addFiles(files) {
+  for (const f of [...files]) {
+    if (!/\.mp3$/i.test(f.name)) { status(`${f.name}: solo MP3`); setTimeout(() => status(''), 4000); continue; }
+    lib.jobs.push({ name: f.name, state: 'upload' }); drawJobs();
+    const r = await fetch('/api/songs', { method: 'POST', headers: { 'Content-Type': 'audio/mpeg', 'X-File-Name': encodeURIComponent(f.name) }, body: f });
+    const res = r.ok ? await r.json() : null;
+    if (res && res.cached) { lib.flash = res.id; status(`«${f.name}» ya estaba en la biblioteca`); setTimeout(() => status(''), 4000); }
+    if (!r.ok) status(`${f.name}: ${r.status} ${r.statusText}`);
+    await refresh(!!(res && res.cached));
   }
+}
+$('file').onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
+let drops = 0;
+addEventListener('dragenter', (e) => { if ($('library').hidden || !e.dataTransfer.types.includes('Files')) return; drops++; body.dataset.drop = 'on'; });
+addEventListener('dragleave', () => { if (--drops <= 0) { drops = 0; delete body.dataset.drop; } });
+addEventListener('dragover', (e) => { if (!$('library').hidden) e.preventDefault(); });
+addEventListener('drop', (e) => { e.preventDefault(); drops = 0; delete body.dataset.drop; if (!$('library').hidden) addFiles(e.dataTransfer.files); });
+
+/* remove: the row asks first; yes deletes the song's folder on the server */
+function remove(li, s) {
+  const f = document.createElement('form');
+  f.className = 'delform';
+  f.innerHTML = '<p><b></b>Se borran sus pistas, su partitura y su letra de este ordenador. Tu MP3 no se toca.</p><button>Quitar</button><button type="button">Cancelar</button>';
+  f.querySelector('b').textContent = `¿Quitar «${s.title}»? `;
+  f.onsubmit = async (e) => { e.preventDefault(); await fetch(`/api/songs/${s.id}`, { method: 'DELETE' }); li.remove(); refresh(true); };
+  f.querySelector('[type=button]').onclick = () => drawSongs();
+  f.onkeydown = (e) => { if (e.key === 'Escape') drawSongs(); };
+  li.replaceChildren(f); f.querySelector('button').focus();
 }
 
 /* rename: the title becomes a field; Enter or Guardar stores it in the song's meta.json, Esc leaves it */
@@ -37,10 +123,10 @@ function rename(li, s) {
   f.onsubmit = async (e) => {
     e.preventDefault();
     await fetch(`/api/songs/${s.id}/title`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: input.value }) });
-    showLibrary();
+    li.replaceChildren(); refresh(true);
   };
-  f.querySelector('[type=button]').onclick = showLibrary;
-  input.onkeydown = (e) => { if (e.key === 'Escape') showLibrary(); };
+  f.querySelector('[type=button]').onclick = () => drawSongs();
+  input.onkeydown = (e) => { if (e.key === 'Escape') drawSongs(); };
   li.replaceChildren(f); input.focus(); input.select();
 }
 
@@ -310,7 +396,25 @@ function drawFx() {
   });
 }
 
+/* the library's rig: a warm spot on the add button, one fan per stage being worked on */
+function drawLibFx() {
+  const W = innerWidth, H = innerHeight, pulse = 0.5 + 0.5 * Math.sin(performance.now() / 380);
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
+  g.globalCompositeOperation = 'lighter';
+  const spot = (el, c, h, top) => {
+    const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > H) return;
+    const x = r.left + r.width / 2, y = r.top + r.height / 2, rad = r.width * 0.75;
+    const gr = g.createLinearGradient(top, 0, x, y); gr.addColorStop(0, rgba(c, h)); gr.addColorStop(0.85, rgba(c, h * 0.35)); gr.addColorStop(1, rgba(c, 0));
+    g.fillStyle = gr; g.beginPath(); g.moveTo(top - 12, 0); g.lineTo(top + 12, 0); g.lineTo(x + rad, y); g.lineTo(x - rad, y); g.fill();
+  };
+  const drop = body.dataset.drop === 'on';
+  const add = $('add').getBoundingClientRect();
+  spot($('add'), css('--snare'), drop ? 0.5 : 0.16, add.left + add.width * 0.75);
+  document.querySelectorAll('.stages li.now').forEach((p) => { const r = p.getBoundingClientRect(); spot(p, css(p.style.getPropertyValue('--c').slice(4, -1)), 0.12 + 0.16 * pulse, r.left + r.width * 0.8); });
+}
+
 function frame() {
+  if ($('app').hidden && !$('library').hidden) drawLibFx();
   if (st.song && !$('app').hidden) {
     const t = engine.position();
     $('time').textContent = `${fmt(t)} / ${fmt(engine.duration)}`;

@@ -1,13 +1,20 @@
-"""HTTP server on 127.0.0.1: the song list, each song's files, the player page, the vendored alphaTab and song renaming."""
+"""HTTP server on 127.0.0.1: the song list, each song's files, the player page, the vendored alphaTab, renaming,
+adding an MP3 (processed by a queued `dtk process` job) and removing a song."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+import shutil
+import uuid
 from io import BytesIO
 from functools import partial
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import unquote
+
+from .jobs import Jobs, process_cmd
 
 HERE = Path(__file__).resolve().parent
 WEB = HERE / "web"
@@ -21,6 +28,8 @@ MISSING = str(WEB / "__missing__")
 UPLOAD_STAMP = re.compile(r"\d{8}T\d{6}Z-")  # prefix the Discord liaison gives an upload
 MACHINE_NAME = re.compile(r"liaison-[0-9a-f]+-\d+")
 MAX_TITLE = 120
+MAX_UPLOAD = 300 << 20
+INCOMING = ".incoming"
 
 
 class Library:
@@ -59,6 +68,18 @@ class Library:
         tmp.replace(p)
         return True
 
+    def ready(self, song_id: str) -> bool:
+        """True when the song is processed and playable."""
+        return bool(SONG_ID.fullmatch(song_id)) and all((self.root / song_id / f).is_file() for f in REQUIRED)
+
+    def remove(self, song_id: str) -> bool:
+        """Deletes the song's folder (stems, score, lyrics, meta); False when there is no such song."""
+        d = self.root / song_id
+        if not SONG_ID.fullmatch(song_id) or not d.is_dir():
+            return False
+        shutil.rmtree(d)
+        return True
+
     def file(self, song_id: str, name: str) -> Path | None:
         """Path of an allowed song file, or None."""
         if not SONG_ID.fullmatch(song_id) or name not in SONG_FILES:
@@ -91,13 +112,14 @@ def _json(p: Path):
 
 
 class Handler(SimpleHTTPRequestHandler):
-    """`/api/songs`, `/api/songs/<id>/<file>`, `/vendor/...` and the player files under `/`; GET and HEAD only."""
+    """`/api/songs`, `/api/songs/<id>/<file>`, `/vendor/...` and the player files under `/`; POST adds a song or
+    renames one, DELETE removes one."""
 
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".alphatex": "text/plain",
                       ".json": "application/json", ".wav": "audio/wav", ".woff2": "font/woff2", ".woff": "font/woff"}
 
-    def __init__(self, *a, library: Library, **kw):
-        self.library = library
+    def __init__(self, *a, library: Library, jobs: Jobs, **kw):
+        self.library, self.jobs = library, jobs
         super().__init__(*a, directory=str(WEB), **kw)
 
     def send_head(self):
@@ -105,7 +127,10 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(HTTPStatus.FORBIDDEN, "host not allowed")
             return None
         if self.path.split("?")[0] == "/api/songs":
-            body = json.dumps({"songs": self.library.songs()}).encode()
+            jobs = self.jobs.list()
+            busy = {j["id"] for j in jobs if j["state"] in ("queued", "running")}
+            songs = [s for s in self.library.songs() if s["id"] not in busy]
+            body = json.dumps({"songs": songs, "jobs": jobs}).encode()
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
@@ -113,12 +138,22 @@ class Handler(SimpleHTTPRequestHandler):
             return BytesIO(body)
         return super().send_head()
 
-    def do_POST(self):
-        """`POST /api/songs/<id>/title` with `{"title": "..."}` from this page only: 204, else 4xx."""
+    def _local(self) -> bool:
+        """Host and Origin (when sent) are this machine; else answers 403."""
         host = self.headers.get("Host", "").rsplit(":", 1)[0]
         origin = self.headers.get("Origin")
         if host not in HOSTS or (origin and re.sub(r"^https?://|:\d+$", "", origin) not in HOSTS):
-            return self.send_error(HTTPStatus.FORBIDDEN, "origin not allowed")
+            self.send_error(HTTPStatus.FORBIDDEN, "origin not allowed")
+            return False
+        return True
+
+    def do_POST(self):
+        """`POST /api/songs/<id>/title` with `{"title": "..."}` from this page only: 204, else 4xx;
+        `POST /api/songs` with an MP3 body adds a song."""
+        if not self._local():
+            return None
+        if self.path.split("?")[0] == "/api/songs":
+            return self._add()
         m = re.fullmatch(r"/api/songs/([^/]+)/title", self.path.split("?")[0])
         if not m:
             return self.send_error(HTTPStatus.NOT_FOUND)
@@ -135,6 +170,65 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(HTTPStatus.NOT_FOUND)
         self.send_response(HTTPStatus.NO_CONTENT)
         self.end_headers()
+
+    def _add(self):
+        """MP3 body, file name in `X-File-Name` (URL-encoded): 200 `{"id", "cached": true}` when the song is already
+        processed, else 202 `{"id", "job"}` with the queued (or already running) job."""
+        name = Path(unquote(self.headers.get("X-File-Name", ""))).name.strip()
+        size = int(self.headers.get("Content-Length") or 0)
+        if not name.lower().endswith(".mp3"):
+            return self.send_error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "expected an .mp3 file")
+        if not 0 < size <= MAX_UPLOAD:
+            return self.send_error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE if size else HTTPStatus.LENGTH_REQUIRED)
+        incoming = self.library.root / INCOMING
+        incoming.mkdir(parents=True, exist_ok=True)
+        part, h, left = incoming / f"{uuid.uuid4().hex}.part", hashlib.sha256(), size
+        with open(part, "wb") as f:
+            while left:
+                chunk = self.rfile.read(min(left, 1 << 20))
+                if not chunk:
+                    break
+                h.update(chunk)
+                f.write(chunk)
+                left -= len(chunk)
+        if left:
+            part.unlink()
+            return self.send_error(HTTPStatus.BAD_REQUEST, "upload cut short")
+        song_id = h.hexdigest()
+        if self.library.ready(song_id):
+            part.unlink()
+            return self._json(HTTPStatus.OK, {"id": song_id, "cached": True})
+        if self.jobs.busy(song_id):
+            part.unlink()
+        else:
+            (incoming / song_id).mkdir(exist_ok=True)
+            part.replace(incoming / song_id / name)
+        job = self.jobs.add(song_id, incoming / song_id / name, name)
+        return self._json(HTTPStatus.ACCEPTED, {"id": song_id, "job": job})
+
+    def do_DELETE(self):
+        """`DELETE /api/songs/<id>`: removes the song and its failed job; 409 while it is being processed."""
+        if not self._local():
+            return None
+        m = re.fullmatch(r"/api/songs/([0-9a-f]{64})", self.path.split("?")[0])
+        if not m:
+            return self.send_error(HTTPStatus.NOT_FOUND)
+        if self.jobs.busy(m[1]):
+            return self.send_error(HTTPStatus.CONFLICT, "song is being processed")
+        known = m[1] in {j["id"] for j in self.jobs.list()}
+        self.jobs.forget(m[1])
+        if not self.library.remove(m[1]) and not known:
+            return self.send_error(HTTPStatus.NOT_FOUND)
+        self.send_response(HTTPStatus.NO_CONTENT)
+        self.end_headers()
+
+    def _json(self, status, data):
+        body = json.dumps(data).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def translate_path(self, path):
         path = path.split("?")[0].split("#")[0]
@@ -160,6 +254,9 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
-def make_server(library, port: int = 8765) -> ThreadingHTTPServer:
-    """The player server bound to 127.0.0.1 only (port 0 picks a free one)."""
-    return ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, library=Library(library)))
+def make_server(library, port: int = 8765, cmd=process_cmd) -> ThreadingHTTPServer:
+    """The player server bound to 127.0.0.1 only (port 0 picks a free one); `httpd.jobs` runs `cmd` per added song."""
+    jobs = Jobs(library, cmd)
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, library=Library(library), jobs=jobs))
+    httpd.jobs = jobs
+    return httpd
