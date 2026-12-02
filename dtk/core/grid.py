@@ -7,6 +7,8 @@ from dataclasses import dataclass
 
 MIN_SNARES = 8  # fewer snares than this keep the tracked tempo
 MARGIN = 0.2  # share of snares on 2 and 4 another octave must gain over the tracked one
+MIN_PERIOD = 0.3  # s: beats tracked closer than this (over 200 BPM) are subdivisions when the song has slower beats
+METER_SHARE = 0.5  # share of bars the usual downbeat spacing must hold for the downbeats to set the bars
 
 
 @dataclass
@@ -34,9 +36,9 @@ def build_grid(beats: list[float], downbeats: list[float], first: float, last: f
     ts = sorted(beats)
     if len(ts) < 2:
         raise ValueError("need at least two beats")
-    ts = _fill_skipped(ts)
-    starts = sorted({min(range(len(ts)), key=lambda i: abs(ts[i] - d)) for d in downbeats}) or [0]
-    starts = _split_long_bars(starts)
+    ts = _fill_skipped(_thin_fast(ts))
+    starts = sorted({min(range(len(ts)), key=lambda i: abs(ts[i] - d)) for d in downbeats})
+    starts = _split_long_bars(_trusted_starts(starts, len(ts), meter))
     tail = starts[-1] - starts[-2] if len(starts) > 1 else meter
     # a hit more than half a 16th before the first beat needs an earlier beat
     while first < ts[0] - (ts[1] - ts[0]) / 8:
@@ -53,6 +55,37 @@ def build_grid(beats: list[float], downbeats: list[float], first: float, last: f
     if starts[-1] == len(ts) - 1:
         starts.pop()
     return BeatGrid(ts, starts)
+
+
+def _thin_fast(ts: list[float]) -> list[float]:
+    """Drops beats tracked on subdivisions: of a run under MIN_PERIOD apart, keeps the beats nearest one song beat
+    (median of the slower intervals) after the last kept one."""
+    gaps = [b - a for a, b in zip(ts, ts[1:])]
+    slow = sorted(g for g in gaps if g >= MIN_PERIOD)
+    if not slow or len(slow) == len(gaps):
+        return ts
+    period = slow[len(slow) // 2]
+    out = [ts[0]]
+    for i in range(1, len(ts)):
+        t = ts[i]
+        if (t - ts[i - 1] >= MIN_PERIOD or i + 1 == len(ts)
+                or abs(t - out[-1] - period) < abs(ts[i + 1] - out[-1] - period)):
+            out.append(t)
+    return out
+
+
+def _trusted_starts(starts: list[int], n: int, meter: int) -> list[int]:
+    """Downbeat beat indices with each 1-beat bar merged into the next; bars of `meter` beats from the first
+    downbeat when no bar length of 2+ beats holds METER_SHARE of the bars (downbeats missing or on most beats)."""
+    sizes = [b - a for a, b in zip(starts, starts[1:])]
+    usual, count = Counter(sizes).most_common(1)[0] if sizes else (0, 0)
+    if not sizes or usual < 2 or count < METER_SHARE * len(sizes):
+        return list(range(starts[0] if starts else 0, n, meter))
+    out = starts[:1]
+    for s in starts[1:]:
+        if s - out[-1] > 1:
+            out.append(s)
+    return out
 
 
 def _fill_skipped(ts: list[float]) -> list[float]:

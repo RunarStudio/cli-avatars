@@ -111,7 +111,7 @@ class Library:
         source = meta.get("source") or d.name[:12]
         return {"id": d.name, "title": meta.get("title") or plain_name(source), "artist": meta.get("artist"),
                 "source": source, "seconds": tempo.get("end_s"), "bars": len(bars),
-                "bpm": round(bars[0]["bpm"]) if bars else None, "lyrics": (d / "lyrics.json").is_file(),
+                "bpm": round(bars[0]["bpm"]) if bars else None, "lyrics": bool(_json(d / "lyrics.json")),
                 "link": meta.get("link"), "stale": bool(stale(meta))}
 
 
