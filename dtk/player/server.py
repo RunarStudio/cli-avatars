@@ -7,6 +7,7 @@ import json
 import re
 import shutil
 import uuid
+import wave
 from io import BytesIO
 from functools import partial
 from http import HTTPStatus
@@ -110,7 +111,7 @@ class Library:
         bars = tempo.get("bars", [])
         source = meta.get("source") or d.name[:12]
         return {"id": d.name, "title": meta.get("title") or plain_name(source), "artist": meta.get("artist"),
-                "source": source, "seconds": tempo.get("end_s"), "bars": len(bars),
+                "source": source, "seconds": _audio_seconds(d), "bars": len(bars),
                 "bpm": round(bars[0]["bpm"]) if bars else None, "lyrics": bool(_json(d / "lyrics.json")),
                 "link": meta.get("link"), "stale": bool(stale(meta))}
 
@@ -119,6 +120,19 @@ def plain_name(source: str) -> str | None:
     """The file name without its extension and upload stamp; None when only a machine name is left."""
     name = UPLOAD_STAMP.sub("", Path(source).stem, count=1).strip()
     return None if not name or MACHINE_NAME.fullmatch(name) else name
+
+
+def _audio_seconds(d: Path) -> float | None:
+    """The song's audio length as the player measures it: the shortest stem's frames at the first stem's rate."""
+    frames, rate = [], None
+    try:
+        for s in STEMS:
+            with wave.open(str(d / "stems" / f"{s}.wav")) as w:
+                frames.append(w.getnframes())
+                rate = rate or w.getframerate()
+    except (OSError, wave.Error, EOFError):
+        return None
+    return round(min(frames) / rate, 3)
 
 
 def _json(p: Path):

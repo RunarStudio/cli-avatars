@@ -360,18 +360,20 @@ function lyrics(t) {
   if (!L.length) { if (st.lyrLine !== 'none') { st.lyrLine = 'none'; box.innerHTML = '<p class="l none">Letra todavía no generada</p>'; fitLyrics(); } return; }
   let li = -1;
   for (let k = 0; k < L.length; k++) if (L[k].t - 0.6 <= t) li = k;
-  if (li !== st.lyrLine) {
-    st.lyrLine = li; box.innerHTML = '';
+  const rest = li >= 0 && t > L[li].e + 3, key = rest ? li + 0.5 : li;  // 3 s after a line ends: a rest until the next
+  if (key !== st.lyrLine) {
+    st.lyrLine = key; box.innerHTML = '';
     const line = (cls, text) => { const p = document.createElement('p'); p.className = 'l ' + cls; if (text != null) p.textContent = text; box.append(p); return p; };
     const txt = (l) => l.words.map((w) => w.w).join(' ');
-    if (li > 0) line('prev', txt(L[li - 1]));
+    if (rest) line('prev', txt(L[li]));
+    else if (li > 0) line('prev', txt(L[li - 1]));
     const cur = line('cur');
-    if (li >= 0) L[li].words.forEach((w, i) => { if (i) cur.append(' '); const s = document.createElement('span'); s.textContent = w.w; cur.append(s); });
+    if (li >= 0 && !rest) L[li].words.forEach((w, i) => { if (i) cur.append(' '); const s = document.createElement('span'); s.textContent = w.w; cur.append(s); });
     else cur.textContent = '♪';
     for (let k = 1; k <= 2; k++) if (L[li + k]) line('next', txt(L[li + k]));
     fitLyrics();
   }
-  if (li < 0) return;
+  if (li < 0 || rest) return;
   box.querySelectorAll('.cur span').forEach((s, k) => {
     const w = L[li].words[k], p = Math.max(0, Math.min(1, (t - w.t) / ((w.e - w.t) || 0.1)));
     s.className = t >= w.e ? 'sung' : t >= w.t ? 'now' : '';

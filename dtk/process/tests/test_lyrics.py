@@ -11,6 +11,8 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest import mock
 
+import numpy as np
+
 from dtk.process import STAGES, process
 from dtk.process import stages
 
@@ -45,13 +47,14 @@ class LyricsStageTest(unittest.TestCase):
 
         fake = types.ModuleType("faster_whisper")
         fake.WhisperModel = FakeModel
+        decoded = {"vocals.wav": np.full(16000, 0.1, dtype=np.float32)}
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(sys.modules, {"faster_whisper": fake}), \
-                mock.patch.object(stages, "_mono_16k", side_effect=lambda p: f"decoded {p.name}"):
+                mock.patch.object(stages, "_mono_16k", side_effect=lambda p: decoded[p.name]):
             song = Path(d)
             info = stages.lyrics(song / "song.mp3", song)
             self.assertEqual(json.loads((song / "lyrics.json").read_text(encoding="utf-8")),
                              [{"t": 0.5, "e": 0.8, "words": [{"w": "la", "t": 0.5, "e": 0.8}]}])
-        self.assertEqual(calls["audio"], "decoded vocals.wav")
+        self.assertIs(calls["audio"], decoded["vocals.wav"])
         self.assertEqual(calls["model"][0], stages.WHISPER_MODEL)
         self.assertTrue(calls["kw"]["word_timestamps"])
         self.assertEqual((info["language"], info["lines"]), ("es", 1))

@@ -2,6 +2,14 @@
    (WSOLA: 40 ms segments joined by a 10 ms crossfade at the best-matching offset), loops A-B, plays a count-in,
    and posts the song position of the sample it outputs so the page cursor follows the audio. */
 const SEG = 0.04, OVL = 0.01, SEEK = 0.015, FIFO = 1 << 15, CLOCK_EVERY = 2;
+const MASTER = 0.7, KNEE = 0.9;  // the stems sum past 0 dBFS on loud songs: -3 dB of headroom, then a soft ceiling
+
+/** Master gain, and above the knee a tanh curve that never reaches 1. */
+function limit(v) {
+  v *= MASTER;
+  const a = Math.abs(v);
+  return a <= KNEE ? v : Math.sign(v) * (KNEE + (1 - KNEE) * Math.tanh((a - KNEE) / (1 - KNEE)));
+}
 
 class DtkEngine extends AudioWorkletProcessor {
   constructor() {
@@ -93,7 +101,7 @@ class DtkEngine extends AudioWorkletProcessor {
         else { t[0] *= w; t[1] *= w; }
       }
       const k = (this.head + this.size) % FIFO;
-      this.L[k] = t[0]; this.R[k] = t[1]; this.P[k] = this.ideal + j * step * this.speed; this.size++;
+      this.L[k] = limit(t[0]); this.R[k] = limit(t[1]); this.P[k] = this.ideal + j * step * this.speed; this.size++;
     }
     this.tail = { pos: start + n * step };
     this.ideal += n * step * this.speed; this.jumped = false;
