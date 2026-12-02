@@ -109,6 +109,8 @@ class Jobs:
                 self.jobs[song_id].update(state="error" if error else "done", stage=None, error=error,
                                           seconds=round(time.time() - t0, 1))
                 self.jobs[song_id].pop("started", None)
+            if mp3.is_dir():  # a library song brought up to date, not an upload
+                continue
             mp3.unlink(missing_ok=True)
             try:
                 mp3.parent.rmdir()
