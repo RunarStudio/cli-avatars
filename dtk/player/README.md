@@ -32,7 +32,7 @@ de `dtk process` en el mismo Python (lo instala la carpeta portable, ver `dtk/RE
 | Pega un enlace | En la biblioteca: un vídeo de YouTube o una canción de Spotify → Importar. Se ve la descarga (%) y luego las 5 etapas; con Spotify, qué vídeo de YouTube se eligió. El mismo enlace otra vez abre la canción sin descargar. |
 | Renombrar | En la lista de canciones: cambia el nombre (se guarda en el `meta.json` de la canción, solo en local). |
 | Quitar | En la lista: pide confirmación y borra la carpeta de la canción (no el MP3 original). |
-| Letra | La línea que se canta se rellena palabra a palabra; arrastra la barra de debajo para darle más o menos sitio. |
+| Letra | La línea que se canta se rellena palabra a palabra; en una pausa larga sale ♪ hasta la siguiente; arrastra la barra de debajo para darle más o menos sitio. |
 
 ## Cómo está hecho
 
@@ -50,7 +50,8 @@ de `dtk process` en el mismo Python (lo instala la carpeta portable, ver `dtk/RE
   la etapa en curso sale de sus líneas `<etapa>: … s` / `<etapa>: cached`.
 - La intro (compases sin batería) es una sola fila en Drum Learning y un silencio de varios compases en Music Mode.
 - `web/worklet.js`: un AudioWorklet mezcla las 4 pistas en un mismo reloj de muestras, ralentiza con WSOLA
-  (segmentos de 40 ms unidos en el punto más parecido), hace el bucle y la cuenta, y avisa de qué segundo de la canción
+  (segmentos de 40 ms unidos en el punto más parecido), baja la mezcla 3 dB con un techo suave para que no sature,
+  hace el bucle y la cuenta, y avisa de qué segundo de la canción
   está sonando. `web/engine.js` lo convierte en la posición audible (`getOutputTimestamp`) para el cursor.
 - `web/score.js`: alphaTab lee `score.alphatex`; `tempo.json` da el tiempo de cada tick.
 

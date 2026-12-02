@@ -8,7 +8,7 @@ from dtk.process.pipeline import STAGES, stale
 
 class BarsVersionTest(unittest.TestCase):
     def test_score_version_2_is_stale_alone(self):
-        meta = {"stages": {s.name: {"version": 2 if s.name == "score" else 1} for s in STAGES}}
+        meta = {"stages": {s.name: {"version": 2 if s.name == "score" else s.version} for s in STAGES}}
         self.assertEqual(stale(meta), ["score"])
 
 

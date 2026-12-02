@@ -29,7 +29,7 @@ STAGES = (
     Stage("transcribe", ("events.json",), stages.transcribe, 1, ("separate",)),
     Stage("beats", ("beats.json",), stages.beats, 1, ("mp3",)),
     Stage("score", ("score.alphatex", "score.mid", "tempo.json"), stages.score, 3, ("transcribe", "beats")),  # 2: #49 tempo octave, 3: real bars from noisy downbeats
-    Stage("lyrics", ("lyrics.json",), stages.lyrics, 1, ("separate",)),
+    Stage("lyrics", ("lyrics.json",), stages.lyrics, 2, ("separate",)),  # 2: no VAD, lines split at pauses, sung gaps refilled
 )
 
 

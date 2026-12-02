@@ -75,7 +75,7 @@ class CacheVersionTest(unittest.TestCase):
 
     def test_score_stage_version_is_past_the_tempo_octave_fix(self):
         meta = {"stages": {s.name: {} for s in STAGES}}
-        self.assertEqual(stale(meta), ["score"])
+        self.assertEqual(stale(meta), ["score", "lyrics"])
 
 
 if __name__ == "__main__":

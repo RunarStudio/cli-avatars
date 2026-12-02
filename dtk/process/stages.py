@@ -12,6 +12,14 @@ from .mapping import ADTOF_LABELS, peaks_to_hits
 STEMS = ("drums", "bass", "other", "vocals")
 ADTOF_FPS = 100
 WHISPER_MODEL = "medium"
+GAP_S = 2.0       # a pause this long between two words starts a new line
+MAX_LINE_S = 8.0  # about 4 bars: longer lines split at their widest pause
+SILENT_DB = -50   # a line whose vocal stem stays below this RMS is a whisper hallucination over silence
+SUNG_DB = -30     # a stretch of REFILL_S without lines whose vocal stem is this loud is transcribed again
+REFILL_S = 8.0
+REFILL_PAD_S = 2.0  # context on each side: whisper got nothing from a clip cut exactly at the gap
+# no VAD: with it whisper skipped whole sung verses inside a window (Cancion 1, 52-82 s)
+WHISPER_KW = {"word_timestamps": True, "vad_filter": False, "condition_on_previous_text": False}
 
 
 def _device() -> str:
@@ -126,9 +134,9 @@ def lyrics(mp3: Path, song: Path) -> dict:
     from faster_whisper import WhisperModel
 
     model = WhisperModel(WHISPER_MODEL, device="auto", compute_type="int8")
-    segments, info = model.transcribe(_mono_16k(song / "stems" / "vocals.wav"), word_timestamps=True,
-                                      vad_filter=True, condition_on_previous_text=False)
-    lines = lyric_lines(segments)
+    audio = _mono_16k(song / "stems" / "vocals.wav")
+    segments, info = model.transcribe(audio, **WHISPER_KW)
+    lines = refill(model, audio, [ln for ln in lyric_lines(segments) if _voiced(audio, ln)], info.language)
     (song / "lyrics.json").write_text(json.dumps(lines, ensure_ascii=False), encoding="utf-8")
     return {"model": f"faster-whisper {WHISPER_MODEL}", "faster_whisper": _version("faster-whisper"),
             "language": info.language, "lines": len(lines)}
@@ -148,11 +156,60 @@ def _mono_16k(wav: Path):
     return resample_poly(x, 16000 // g, sr // g).astype(np.float32)
 
 
+def _rms_db(audio, t: float, e: float) -> float:
+    """RMS in dBFS of the 16 kHz audio between t and e seconds."""
+    import numpy as np
+
+    x = audio[int(t * 16000):int(e * 16000) + 1]
+    return 20 * np.log10(np.sqrt(np.mean(np.square(x))) + 1e-12) if len(x) else -240.0
+
+
+def _voiced(audio, line: dict) -> bool:
+    """True when the vocal stem has an RMS above SILENT_DB over the line's span."""
+    return _rms_db(audio, line["t"], line["e"]) > SILENT_DB
+
+
+def refill(model, audio, lines: list[dict], language: str) -> list[dict]:
+    """Lines plus those of each sung stretch of REFILL_S or more without lines, transcribed again on its own:
+    across a whole song whisper's decoding fallback sometimes drops a repeated chorus it gets on the clip."""
+    end = len(audio) / 16000
+    bounds = [0.0] + [x for ln in lines for x in (ln["t"], ln["e"])] + [end]
+    out = list(lines)
+    for a, b in zip(bounds[::2], bounds[1::2]):
+        if b - a < REFILL_S or _rms_db(audio, a, b) <= SUNG_DB:
+            continue
+        at = max(0.0, a - REFILL_PAD_S)
+        segments, _ = model.transcribe(audio[int(at * 16000):int((b + REFILL_PAD_S) * 16000)], language=language, **WHISPER_KW)
+        for ln in lyric_lines(segments):
+            ln = {"t": round(ln["t"] + at, 2), "e": round(ln["e"] + at, 2),
+                  "words": [{**w, "t": round(w["t"] + at, 2), "e": round(w["e"] + at, 2)} for w in ln["words"]]}
+            if a <= ln["t"] and ln["e"] <= b and _voiced(audio, ln):
+                out.append(ln)
+    return sorted(out, key=lambda ln: ln["t"])
+
+
 def lyric_lines(segments) -> list[dict]:
-    """Whisper segments -> `[{"t", "e", "words": [{"w", "t", "e"}]}]`, one line per segment with words."""
+    """Whisper segments -> `[{"t", "e", "words": [{"w", "t", "e"}]}]`: a segment's words, split at pauses of GAP_S
+    and then at the widest pause until no line is longer than MAX_LINE_S."""
     lines = []
     for s in segments:
-        words = [{"w": w.word.strip(), "t": round(w.start, 2), "e": round(w.end, 2)} for w in s.words or () if w.word.strip()]
-        if words:
-            lines.append({"t": words[0]["t"], "e": words[-1]["e"], "words": words})
+        words = [{"w": w.word.strip(), "t": round(w.start, 2), "e": round(w.end, 2)} for w in s.words or ()
+                 if any(c.isalnum() for c in w.word)]
+        run = []
+        for w in words:
+            if run and w["t"] - run[-1]["e"] >= GAP_S:
+                lines += _fit(run)
+                run = []
+            run.append(w)
+        lines += _fit(run)
     return lines
+
+
+def _fit(words: list[dict]) -> list[dict]:
+    """One line of these words, or several split at the widest pause (the middlemost of equals) while longer than MAX_LINE_S."""
+    if not words:
+        return []
+    if len(words) == 1 or words[-1]["e"] - words[0]["t"] <= MAX_LINE_S:
+        return [{"t": words[0]["t"], "e": words[-1]["e"], "words": words}]
+    cut = max(range(1, len(words)), key=lambda i: (round(words[i]["t"] - words[i - 1]["e"], 1), -abs(2 * i - len(words))))
+    return _fit(words[:cut]) + _fit(words[cut:])
