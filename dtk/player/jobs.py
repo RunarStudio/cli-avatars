@@ -13,10 +13,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]  # the folder that holds the dtk package
 STAGES = ("separate", "transcribe", "beats", "score", "lyrics")
 STAGE_LINE = re.compile(r"(\w+): (?:cached|[\d.]+ s)")
+PROGRESS_LINE = re.compile(r"download: (\d+)%")
+PICKED_LINE = re.compile(r"picked: (\S+) (.*)")
+INFO_LINE = re.compile(r"(title|song_id): (.+)")
 
 
-def process_cmd(mp3: Path, library: Path) -> list[str]:
-    """`python -m dtk process <mp3> --library <library>` with this interpreter."""
+def process_cmd(mp3, library: Path) -> list[str]:
+    """`python -m dtk process <mp3 or link> --library <library>` with this interpreter."""
     return [sys.executable, "-m", "dtk", "process", str(mp3), "--library", str(library)]
 
 
@@ -31,15 +34,17 @@ class Jobs:
         self.proc: subprocess.Popen | None = None
         threading.Thread(target=self._worker, daemon=True).start()
 
-    def add(self, song_id: str, mp3: Path, name: str) -> dict:
-        """Queues the file unless the same song is already queued or running; returns its job."""
+    def add(self, song_id: str, mp3, name: str) -> dict:
+        """Queues the file (a Path) or link (a str) unless the same song is already queued or running; returns its job."""
         with self.lock:
             if self._busy(song_id):
                 return dict(self.jobs[song_id], done=list(self.jobs[song_id]["done"]))
             job = {"id": song_id, "name": name, "state": "queued", "stage": None, "done": [], "error": None,
                    "added": time.time(), "seconds": 0.0}
+            if isinstance(mp3, str):
+                job.update(link=True, progress=None, picked=None)
             self.jobs[song_id] = job
-            self.queue.put((song_id, Path(mp3)))
+            self.queue.put((song_id, mp3))
             return dict(job)
 
     def list(self) -> list[dict]:
@@ -76,8 +81,16 @@ class Jobs:
             line = line.strip()
             if not line:
                 continue
-            m = STAGE_LINE.fullmatch(line)
-            if m and m[1] in STAGES:
+            m, p, picked, info = (r.fullmatch(line) for r in (STAGE_LINE, PROGRESS_LINE, PICKED_LINE, INFO_LINE))
+            if p or picked:
+                self._set(song_id, **({"progress": int(p[1])} if p else {"picked": {"url": picked[1], "title": picked[2]}}))
+            elif info and self.jobs[song_id].get("link"):
+                self._set(song_id, **{"name" if info[1] == "title" else "song": info[2]})
+            elif m and m[1] == "download":
+                with self.lock:
+                    self.jobs[song_id]["done"].append("download")
+                    self.jobs[song_id]["stage"] = STAGES[0]
+            elif m and m[1] in STAGES:
                 with self.lock:
                     job = self.jobs[song_id]
                     job["done"].append(m[1])
@@ -93,7 +106,7 @@ class Jobs:
         while True:
             song_id, mp3 = self.queue.get()
             t0 = time.time()
-            self._set(song_id, state="running", stage=STAGES[0], started=t0)
+            self._set(song_id, state="running", stage="download" if isinstance(mp3, str) else STAGES[0], started=t0)
             try:
                 self.proc = subprocess.Popen(self.cmd(mp3, self.library), cwd=ROOT, stdout=subprocess.PIPE,
                                              stderr=subprocess.STDOUT, encoding="utf-8", errors="replace",
@@ -105,11 +118,13 @@ class Jobs:
             except OSError as e:
                 rc, tail = -1, [str(e)]
             error = None if rc == 0 else (next((l for l in reversed(tail) if "Error" in l), None) or (tail[-1] if tail else f"exit {rc}"))
+            if error and error.startswith("LinkError: "):  # already a message for the user
+                error = error[len("LinkError: "):]
             with self.lock:
                 self.jobs[song_id].update(state="error" if error else "done", stage=None, error=error,
                                           seconds=round(time.time() - t0, 1))
                 self.jobs[song_id].pop("started", None)
-            if mp3.is_dir():  # a library song brought up to date, not an upload
+            if isinstance(mp3, str) or mp3.is_dir():  # a link, or a library song brought up to date: not an upload
                 continue
             mp3.unlink(missing_ok=True)
             try:

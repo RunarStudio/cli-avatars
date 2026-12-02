@@ -24,6 +24,17 @@ def song_dir(library, mp3) -> Path:
     return d
 
 
+def find_link(library, key: str) -> Path | None:
+    """The song folder a link (its `link_key`) was imported into, or None."""
+    for meta in sorted(Path(library).glob("*/meta.json")):
+        try:
+            if key in json.loads(meta.read_text(encoding="utf-8")).get("links", ()):
+                return meta.parent
+        except (OSError, ValueError):
+            continue
+    return None
+
+
 def read_meta(song: Path) -> dict:
     p = song / "meta.json"
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"stages": {}}

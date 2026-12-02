@@ -1,5 +1,5 @@
 """HTTP server on 127.0.0.1: the song list, each song's files, the player page, the vendored alphaTab, renaming,
-adding an MP3 (processed by a queued `dtk process` job) and removing a song."""
+adding an MP3 or a YouTube or Spotify link (processed by a queued `dtk process` job) and removing a song."""
 from __future__ import annotations
 
 import hashlib
@@ -14,6 +14,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
+from dtk.process.fetch import LinkError, link_key
+from dtk.process.library import find_link
 from dtk.process.pipeline import stale
 
 from .jobs import Jobs, process_cmd
@@ -110,7 +112,7 @@ class Library:
         return {"id": d.name, "title": meta.get("title") or plain_name(source), "artist": meta.get("artist"),
                 "source": source, "seconds": tempo.get("end_s"), "bars": len(bars),
                 "bpm": round(bars[0]["bpm"]) if bars else None, "lyrics": (d / "lyrics.json").is_file(),
-                "stale": bool(stale(meta))}
+                "link": meta.get("link"), "stale": bool(stale(meta))}
 
 
 def plain_name(source: str) -> str | None:
@@ -143,7 +145,7 @@ class Handler(SimpleHTTPRequestHandler):
             return None
         if self.path.split("?")[0] == "/api/songs":
             jobs = self.jobs.list()
-            busy = {j["id"] for j in jobs if j["state"] in ("queued", "running")}
+            busy = {j.get("song", j["id"]) for j in jobs if j["state"] in ("queued", "running")}
             songs = [s for s in self.library.songs() if s["id"] not in busy]
             body = json.dumps({"songs": songs, "jobs": jobs}).encode()
             self.send_response(HTTPStatus.OK)
@@ -164,11 +166,12 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         """`POST /api/songs/<id>/title` with `{"title": "..."}` from this page only: 204, else 4xx;
-        `POST /api/songs` with an MP3 body adds a song."""
+        `POST /api/songs` with an MP3 body, or `{"url": "..."}`, adds a song."""
         if not self._local():
             return None
         if self.path.split("?")[0] == "/api/songs":
-            return self._add()
+            json_body = self.headers.get("Content-Type", "").split(";")[0].strip() == "application/json"
+            return self._add_link() if json_body else self._add()
         m = re.fullmatch(r"/api/songs/([^/]+)/title", self.path.split("?")[0])
         if not m:
             return self.send_error(HTTPStatus.NOT_FOUND)
@@ -220,6 +223,22 @@ class Handler(SimpleHTTPRequestHandler):
             part.replace(incoming / song_id / name)
         job = self.jobs.add(song_id, incoming / song_id / name, name)
         return self._json(HTTPStatus.ACCEPTED, {"id": song_id, "job": job})
+
+    def _add_link(self):
+        """`{"url": "<YouTube or Spotify track link>"}`: 200 `{"id", "cached": true}` when that link's song is ready,
+        400 `{"error"}` (Spanish) for a link DTK cannot import, else 202 `{"id", "job"}`, the job keyed by the link."""
+        try:
+            url = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4096)))["url"]
+            key = link_key(url)
+        except LinkError as e:
+            return self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return self._json(HTTPStatus.BAD_REQUEST, {"error": "Pega un enlace de YouTube o Spotify."})
+        song = find_link(self.library.root, key)
+        if song and self.library.ready(song.name):
+            return self._json(HTTPStatus.OK, {"id": song.name, "cached": True})
+        job = self.jobs.add(hashlib.sha256(key.encode()).hexdigest(), url.strip(), url.strip())
+        return self._json(HTTPStatus.ACCEPTED, {"id": job["id"], "job": job})
 
     def do_DELETE(self):
         """`DELETE /api/songs/<id>`: removes the song and its failed job; 409 while it is being processed."""
