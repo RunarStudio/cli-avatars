@@ -94,7 +94,8 @@ for _ in range(20):
     time.sleep(0.02)
 
 rooms = model_for(app).layout(time.time())["rooms"]
-check("floor_is_the_atelier_alone", [r["name"] for r in rooms] == ["Atelier"], [r.get("name") for r in rooms])
+check("floor_is_the_atelier_and_active_tasks", rooms[0]["name"] == "Atelier" and len(rooms) <= 7
+      and all(r.get("kind") == "task" or r.get("corridor") for r in rooms[1:]), [r.get("name") for r in rooms])
 check("dungeon_tab_shown", app.dungeon._center == "dungeon", app.dungeon._center)
 pane = app._chat_window._room
 check("chat_on_the_atelier", pane.room_id == tiers.ATELIER, pane.room_id)

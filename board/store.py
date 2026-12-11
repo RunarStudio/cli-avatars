@@ -55,12 +55,15 @@ ROTATION_NAME = re.compile(r"events\.([1-9][0-9]*)\.jsonl")
 
 
 class LocalStore:
-    """list / get / put / update / append_event / sync over local files."""
+    """list / get / put / update / append_event / sync over local files.
+
+    ``root`` is where the project folders are listed, ``data`` holds cards, events and the lock: one folder here.
+    """
 
     def __init__(self, directory: Path | None = None) -> None:
         base = Path(directory) if directory else app_data_dir()
         self.base = base.resolve()
-        self.root = self.base / BOARD_DIR_NAME
+        self.root = self.data = self.base / BOARD_DIR_NAME
 
     def list(self, project: str, column: str | None = None, assignee: str | None = None) -> list[dict]:
         """Cards of one board, newest ``updated`` first."""
@@ -78,9 +81,9 @@ class LocalStore:
         return sorted(cards, key=lambda c: c["updated"], reverse=True)
 
     def get(self, card_id: str) -> dict | None:
-        if not valid_uuid(card_id) or not self._safe_dir(self.root):
+        if not valid_uuid(card_id) or not self._safe_dir(self.data):
             return None
-        for project_dir in sorted(self.root.iterdir()):
+        for project_dir in sorted(self.data.iterdir()):
             cards_dir = self._dir(project_dir.name, "cards")
             if cards_dir is not None:
                 card = self._load(cards_dir / f"{card_id}.json")
@@ -199,8 +202,8 @@ class LocalStore:
         """Learnt rows of done cards, oldest ``done_at`` first; every board when ``project`` is None."""
         if project is not None:
             projects = [clean_board_project(project)]
-        elif self._safe_dir(self.root):
-            projects = sorted(p.name for p in self.root.iterdir() if self._dir(p.name, "cards") is not None)
+        elif self._safe_dir(self.data):
+            projects = sorted(p.name for p in self.data.iterdir() if self._dir(p.name, "cards") is not None)
         else:
             projects = []
         rows = [row for name in projects for row in map(learnt_row, self.list(name)) if row]
@@ -210,7 +213,7 @@ class LocalStore:
         """Rewrite ``board/learnt.jsonl`` (all boards) inside the board lock; atomic, owner-only."""
         with directory_lock(self._ensure_root(), timeout=timeout):
             rows = self.learnt()
-            path, tmp = self.root / LEARNT_FILE, self.root / (LEARNT_FILE + ".tmp")
+            path, tmp = self.data / LEARNT_FILE, self.data / (LEARNT_FILE + ".tmp")
             if path.is_symlink() or tmp.is_symlink():
                 raise EventRejected("schema")
             payload = "".join(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in rows)
@@ -260,26 +263,26 @@ class LocalStore:
         return "local"
 
     def _ensure_root(self) -> Path:
-        if self.root.is_symlink():
+        if self.data.is_symlink():
             raise EventRejected("schema")
-        return ensure_private_dir(self.root)
+        return ensure_private_dir(self.data)
 
     def _safe_dir(self, path: Path) -> bool:
         return not path.is_symlink() and path.is_dir()
 
     def _dir(self, project: str, *parts: str) -> Path | None:
         """An existing, non-symlinked directory under the root, or None."""
-        if not project or not self._safe_dir(self.root):
+        if not project or not self._safe_dir(self.data):
             return None
-        path = self.root
+        path = self.data
         for part in (project,) + parts:
             path = path / part
             if not self._safe_dir(path):
                 return None
-        return path if path.resolve().is_relative_to(self.root) else None
+        return path if path.resolve().is_relative_to(self.data) else None
 
     def _make_dir(self, project: str, *parts: str) -> Path:
-        path = self.root
+        path = self.data
         for part in (project,) + parts:
             path = path / part
             if path.is_symlink():
@@ -301,9 +304,9 @@ class LocalStore:
         return card
 
     def _card_file_exists(self, card_id: str) -> bool:
-        if not self._safe_dir(self.root):
+        if not self._safe_dir(self.data):
             return False
-        return any(os.path.lexists(d / "cards" / f"{card_id}.json") for d in self.root.iterdir())
+        return any(os.path.lexists(d / "cards" / f"{card_id}.json") for d in self.data.iterdir())
 
     def _write_card(self, card: dict) -> None:
         """Atomic write; the oldest history goes first while the file would pass 64 KiB."""

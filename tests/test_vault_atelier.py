@@ -189,9 +189,13 @@ class StartTest(_Data):
         self.assertFalse(self.root.exists())
 
     def test_vault_start_creates_the_vault_and_the_atelier_with_claude_once(self):
+        from registry import facade
+
         path = self._config(self.config)
+        self.addCleanup(facade.use_vault, None)
         notes = first_run.vault_start(self.data, path)
         self.assertEqual(len(notes), 1)
+        self.assertEqual(facade._VAULT[0], self.root)
         self.assertTrue((self.root / "CLAUDE.md").is_file() and (self.root / "1-Projects").is_dir())
         self.assertEqual(get_topic(self.data, tiers.ATELIER)["title"], "Atelier")
         self.assertIn("claude", load_room(self.data, tiers.ATELIER).participants)

@@ -21,6 +21,12 @@ from registry.thread import post_update
 from resources.store import ResourceStore
 
 _UNSET = object()
+_VAULT: list = [None]
+
+
+def use_vault(root: Path | str | None) -> None:
+    """VAULT.2: with ``vault.root`` set, every ``Registry`` of this process keeps its board in the vault."""
+    _VAULT[0] = Path(root) if root is not None else None
 
 
 def learnt_text(value: object) -> str:
@@ -70,7 +76,12 @@ class Registry:
     def __init__(self, directory: Path | str | None = None, *, agents_may_create: bool = False,
                  timeout: float = LOCK_TIMEOUT) -> None:
         self.directory = Path(directory) if directory is not None else app_data_dir()
-        self.store = LocalStore(self.directory)
+        if _VAULT[0] is None:
+            self.store = LocalStore(self.directory)
+        else:
+            from vault.board import VaultStore
+
+            self.store = VaultStore(_VAULT[0], self.directory)
         self.resources = ResourceStore(self.directory)
         self.agents_may_create = agents_may_create
         self.timeout = timeout

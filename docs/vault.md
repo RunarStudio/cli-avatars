@@ -75,6 +75,24 @@ Obsidian or any editor opens it as it is; sync is whatever holds the folder (Dri
 `vault/notes.py` reads frontmatter + body and writes it back keeping unknown keys as written. `vault/store.py` writes
 atomically and refuses a file changed since it was read (an Obsidian edit, a sync), so nothing is overwritten.
 
+## Rooms = tasks (phase 2, VAULT.2)
+
+- **Board on the vault**: with `vault.root` set, the board lives in the vault (`vault/board.py`, `VaultStore`, the
+  same calls as `LocalStore`). One task = one note `1-Projects/<project>/tasks/<slug>.md`; its frontmatter is the
+  card (`id`, `title`, `status`, `tags`, `assignee`, `topic`, `progress`, `note`, `learnt`, `summary`, `pr`,
+  `created`, `updated`), its body the card's text. History, checklist and chats, plus the events and the lock, stay
+  in `.dungeon/board/`. A note you make by hand (no `id`) is a card too.
+- **The thread**: each card event (created, moved, a comment, a chat reply) is appended to `<slug>.chat.md` next to
+  the note: the task's conversation and evolution, readable in Obsidian.
+- **Hand edits**: the note wins: an edit in Obsidian or a sync is read as it is. A write that finds the note changed
+  since it was read writes nothing (`changed`); unknown keys and untouched fields are kept byte for byte.
+- **Watcher** (`vault/watch.py`): one stat per task note and chat every 2 s, no reads.
+- **Floor**: each active task (`status: doing`, at most 3) gets a room east of the Atelier, following hand edits.
+- **Foro tab** (`vault/forum.py`, `app/forum_panel.py`): task threads by last activity (note or chat), with status
+  and tags; filter by status or `#tag`; click one to read its note and conversation. Read-only, text shown as data.
+- Only the app's own process uses the vault board in this phase; the MCP server and `cli_avatars_emit` still use the
+  app data folder (phase 3).
+
 ## Checks
 
 - Boot check: with a vault, three more rows: `vault_root` (folder, `CLAUDE.md`, `CONTEXT.md` readable; one temp file

