@@ -99,7 +99,43 @@ def mount(app, parent) -> dict:
 
     save.config(command=_save_folder)
     files = _files_row(app, parent, font)
-    return {"var": var, "chips": chips, "note": note, "entry": entry, "save": save, "where": where, **files}
+    return {"var": var, "chips": chips, "note": note, "entry": entry, "save": save, "where": where, **files,
+            **_grok_row(app, parent, font)}
+
+
+GROK_NOTE = ("Off by default: while the vault is on, nothing is ever sent to Grok. On: pick Grok or Claude on the "
+             "Atelier's Run row, per chat. Grok there is read-only (sandbox read-only, no commands, no file edits); "
+             "the same vault context goes to both.")
+
+
+def save_grok(app, on: bool) -> None:
+    """GROK-SECOND: ``vault.grok``, Grok as the Atelier's second backend; applies at once, starts nothing."""
+    config = dict(getattr(app, "config", None) or {})
+    config["vault"] = {**(config.get("vault") if isinstance(config.get("vault"), dict) else {}), "grok": bool(on)}
+    app.config = config
+    save_config_with(getattr(app, "_config_path", None), lambda data: {**data, "vault": {
+        **(data.get("vault") if isinstance(data.get("vault"), dict) else {}), "grok": bool(on)}})
+    pane = getattr(getattr(app, "_chat_window", None), "_room", None)
+    if pane is not None:
+        try:
+            pane.refresh_clis()
+        except tk.TclError:
+            pass
+
+
+def _grok_row(app, parent, font) -> dict:
+    from vault import layout
+
+    var = tk.BooleanVar(parent, layout.grok_from(getattr(app, "config", None)))
+    box = tk.Checkbutton(parent, text="Grok in the Atelier (second backend)", variable=var, bg=BG, fg=FG,
+                         selectcolor=SEL, activebackground=BG, activeforeground="white", font=font, anchor="w",
+                         highlightthickness=0, command=lambda: save_grok(app, var.get()))
+    box.pack(fill="x", padx=8, pady=(8, 0))
+    note = tk.Label(parent, text=GROK_NOTE, bg=BG, fg="#8899bb", font=font, anchor="w", justify="left",
+                    wraplength=520)
+    note.pack(fill="x", padx=12)
+    note.bind("<Configure>", lambda e: e.widget.config(wraplength=max(120, e.width - 4)))
+    return {"grok_var": var, "grok_box": box, "grok_note": note}
 
 
 def _files_row(app, parent, font) -> dict:

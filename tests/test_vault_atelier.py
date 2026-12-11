@@ -204,6 +204,9 @@ class StartTest(_Data):
         self.assertEqual((self.root / "CONTEXT.md").read_text(encoding="utf-8"), "mine\n")
 
 
+BASE = ["vault_root", "vault_notes", "vault_config", "chat_backends"]
+
+
 class BootRowsTest(_Data):
     CODE = ("import sys; from pathlib import Path; from cli_avatars.app.bootcheck import build_checks; "
             "rows = build_checks(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), 1); "
@@ -224,7 +227,7 @@ class BootRowsTest(_Data):
         self.assertEqual(len(names), 15)
         make_vault.make(self.root, "small", 7)
         names, statuses = self._rows(self.config)
-        self.assertEqual(names.split()[15:], ["vault_root", "vault_notes", "vault_config"])
+        self.assertEqual(names.split()[15:], BASE)
         self.assertEqual(statuses, "ok ok ok")
         for name in names.split()[15:]:
             self.assertNotIn("_", setup_checks.BOOT_LABELS[name])
@@ -236,7 +239,7 @@ class BootRowsTest(_Data):
         brain = Path(self._tmp) / "brain"
         config = {**self.config, "brain": {"root": str(brain)}}
         names, statuses = self._rows(config)
-        self.assertEqual(names.split()[15:], ["vault_root", "vault_notes", "vault_config", "vault_brain"])
+        self.assertEqual(names.split()[15:], [*BASE, "vault_brain"])
         self.assertEqual(statuses, "ok ok ok fail")
         self.assertIn("vault", self._detail(config, "vault_brain"))
         self.assertEqual(setup_checks.BOOT_LABELS["vault_brain"], "Brain folder")
@@ -249,7 +252,7 @@ class BootRowsTest(_Data):
         make_vault.make(self.root, "small", 7)
         config = {**self.config, "brain": {"commands": True}}
         names, statuses = self._rows(config)
-        self.assertEqual(names.split()[15:], ["vault_root", "vault_notes", "vault_config", "vault_commands"])
+        self.assertEqual(names.split()[15:], [*BASE, "vault_commands"])
         self.assertEqual(statuses, "ok ok ok ok")
         self.assertIn("git, ls, rg", self._detail(config, "vault_commands"))
         self.assertEqual(setup_checks.BOOT_LABELS["vault_commands"], "Brain commands")

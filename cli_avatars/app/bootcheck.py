@@ -170,15 +170,24 @@ def build_checks(sprites_dir, config_path, data_dir, port: int) -> list[Check]:
         Check("sprites_40", lambda: check_sprites_40(sprites_dir)),
         Check("sprites_32", lambda: check_sprites_32(sprites_dir)),
         Check("task_edit", check_task_edit),
-    ] + _vault_checks(config_path)
+    ] + _vault_checks(config_path, data_dir)
 
 
-def _vault_checks(config_path) -> list[Check]:
-    """VAULT.1: the vault rows 1-3, only when ``vault.root`` is set."""
+def _vault_checks(config_path, data_dir) -> list[Check]:
+    """VAULT.1: the vault rows 1-4, only when ``vault.root`` is set; row 4 looks binaries up, starts none."""
+    from chat_window import room_tools
     from cli_avatars.app.first_run import _read
+    from cli_avatars.model.room import load_binary_pin
     from vault.selfcheck import checks
 
-    return [Check(name, run) for name, run in checks(_read(config_path))]
+    def found(cli: str) -> bool:
+        tools = room_tools()
+        try:
+            return load_binary_pin(data_dir, cli) is not None or tools.resolve(cli, templated=True).found
+        except (OSError, tools.rejected):
+            return False
+
+    return [Check(name, run) for name, run in checks(_read(config_path), found)]
 
 
 def check_task_edit() -> tuple[str, str]:

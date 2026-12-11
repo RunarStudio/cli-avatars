@@ -321,17 +321,32 @@ def journal(request, prompt: str):
 
     keep("You", prompt)
     said: list[str] = []
+    grok = _grok_items() if request.cli == "grok" else None
 
     def line(text: str) -> None:
         on_line(text)
-        for item in parse_line(text):
-            if item.kind == TEXT:
-                said.append(item.text)
-            elif item.kind == RESULT:
-                keep(NAMES_CLI.get(request.cli, request.cli), "\n\n".join(said) or item.text)
+        for kind, value in grok(text) if grok else ((i.kind, i.text) for i in parse_line(text)):
+            if kind == TEXT:
+                said.append(value)
+            elif kind == RESULT:
+                keep(NAMES_CLI.get(request.cli, request.cli), "\n".join(said) if grok else "\n\n".join(said) or value)
                 said.clear()
 
     return line
+
+
+def _grok_items():
+    """GROK-SECOND: Grok's streaming-json lines as ``(TEXT, line)`` and ``(RESULT, "")`` items, via ``GrokTurn``."""
+    from cli_avatars.app.grok_stream import GrokTurn
+    from cli_avatars.model.room_stream import RESULT, TEXT
+
+    turn = GrokTurn("grok", "journal")
+
+    def items(text: str) -> list[tuple[str, str]]:
+        return [(TEXT, m.text) if m.icon == "speech" else (RESULT, "") for m in turn.feed(text)
+                if m.icon == "speech" or m.text.startswith("result:")]
+
+    return items
 
 
 def reply(window, room: str, texts: list[str], outcome: str) -> list[str]:

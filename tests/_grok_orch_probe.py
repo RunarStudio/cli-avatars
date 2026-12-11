@@ -102,6 +102,16 @@ check("new chat follows the switch", nc.cli.get() == ("claude" if claude_ok else
 nc.card.close()
 rows["chips"]["grok"].invoke()
 check("switch back to grok", tiers.main_cli(app.config) == "grok")
+refreshed: list = []
+pane.refresh_clis = lambda: refreshed.append(1)
+check("grok in the atelier off by default", rows["grok_var"].get() is False)
+rows["grok_box"].invoke()
+saved = json.loads(config_file.read_text(encoding="utf-8"))
+check("grok in the atelier saves vault.grok", saved["vault"] == {"grok": True} and app.config["vault"]["grok"]
+      and refreshed, saved)
+check("grok in the atelier says read-only", "read-only" in rows["grok_note"].cget("text"))
+rows["grok_box"].invoke()
+check("grok in the atelier turns off", json.loads(config_file.read_text(encoding="utf-8"))["vault"] == {"grok": False})
 tab.destroy()
 
 # Ask 3: Ask a bot from a task card; a fake answer file lands on the card and in its chat.

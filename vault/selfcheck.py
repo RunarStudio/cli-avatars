@@ -1,4 +1,4 @@
-"""VAULT.1: start-up self-check rows 1-3 for the vault, run inside the boot check when ``vault.root`` is set. No Tk.
+"""VAULT.1: start-up self-check rows 1-4 for the vault, run inside the boot check when ``vault.root`` is set. No Tk.
 
 Each check returns ``(status, detail)`` like the boot check's own: read-only, except one temp file written and
 removed in the vault root. Details stay in the boot check's plain alphabet (no paths).
@@ -17,18 +17,27 @@ NOTES_CAP = 200
 CONFLICT = ("conflict", "conflicted")
 
 
-def checks(config: object) -> list[tuple[str, object]]:
-    """``(name, callable)`` rows for ``config``; none when the vault is off."""
+def checks(config: object, found=None) -> list[tuple[str, object]]:
+    """``(name, callable)`` rows for ``config``; none when the vault is off. ``found(cli)`` adds ``chat_backends``."""
     root = layout.root_from(config)
     if root is None:
         return []
     rows = [("vault_root", lambda: check_root(root)), ("vault_notes", lambda: check_notes(root)),
             ("vault_config", lambda: check_config(root))]
+    rows += [("chat_backends", lambda: check_backends(config, found))] if found is not None else []
     brain = layout.brain_from(config)
     rows += [("vault_brain", lambda: check_brain(brain))] if brain is not None else []
     own = config.get("brain") if isinstance(config, dict) else None
     return rows + ([("vault_commands", lambda: check_commands(config))] if isinstance(own, dict)
                    and "commands" in own else [])
+
+
+def check_backends(config: object, found) -> tuple[str, str]:
+    """GROK-SECOND: per backend, on + binary found ok, off "off", on but missing fail. ``found(cli)`` looks up a
+    binary only (a pin or PATH); no CLI starts, no network opens, Grok is not looked up while off."""
+    claude = "found" if found("claude") else "missing"
+    grok = ("found" if found("grok") else "missing") if layout.grok_from(config) else "off"
+    return ("fail" if "missing" in (claude, grok) else "ok"), f"Claude {claude}, Grok {grok}"
 
 
 def check_commands(config: object) -> tuple[str, str]:

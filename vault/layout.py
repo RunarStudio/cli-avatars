@@ -3,6 +3,7 @@
 ``config.json`` ``vault.root`` (a full folder path) turns the vault on; without it the app behaves as before.
 ``brain.root`` (SECOND-BRAIN.1) is the whole folder the Atelier's AI runs in; the vault may sit inside it or not.
 ``brain.commands`` (``true`` or a list of command names) are the commands it may run there in acceptEdits.
+``vault.grok`` (GROK-SECOND, ``true`` only) lets Grok answer in the Atelier as a second, read-only backend.
 """
 
 from __future__ import annotations
@@ -63,6 +64,12 @@ def root_from(config: object) -> Path | None:
 def brain_from(config: object) -> Path | None:
     """``brain.root`` when it is a full folder path, else ``None``; it may not exist."""
     return _full(config, "brain")
+
+
+def grok_from(config: object) -> bool:
+    """``vault.grok`` is ``true``: Grok may run while the vault is on. Off by default."""
+    raw = config.get("vault") if isinstance(config, dict) else None
+    return isinstance(raw, dict) and raw.get("grok") is True
 
 
 def commands_from(config: object) -> tuple[str, ...] | None:

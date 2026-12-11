@@ -12,6 +12,10 @@ from types import SimpleNamespace
 
 from board.model import CHAT_CLIS
 
+GROK_OFF = ("Grok is off while the vault is on: nothing is sent to it. Settings › Chat › Grok in the Atelier turns it "
+            "on, read-only.")
+GROK_LOOSE = "Grok's command in config.json lacks --sandbox read-only; the Atelier runs Grok read-only only."
+
 
 def _tools():
     """The runner's non-launching checks, the way the pane gets them (``chat_window.room_tools``)."""
@@ -50,9 +54,22 @@ def template(config: object, cli: str) -> dict | None:
     if raw is None:
         return None
     try:
-        return tools.check_template(raw)
+        checked = tools.check_template(raw)
     except tools.rejected:
         return None
+    return None if _vault_blocks(config, cli, checked["argv"]) else checked
+
+
+def _vault_blocks(config: object, cli: str, argv: object) -> str:
+    """GROK-SECOND: with the vault on, why Grok may not run: off unless ``vault.grok``, read-only always."""
+    from vault import layout
+
+    if cli != "grok" or layout.root_from(config) is None:
+        return ""
+    if not layout.grok_from(config):
+        return GROK_OFF
+    argv = list(argv) if isinstance(argv, list) else []
+    return "" if ["--sandbox", "read-only"] in [argv[i:i + 2] for i in range(len(argv))] else GROK_LOOSE
 
 
 def state(directory, config: object, cli: str, resolve) -> SimpleNamespace:
@@ -65,8 +82,11 @@ def state(directory, config: object, cli: str, resolve) -> SimpleNamespace:
     tools = _tools()
     name = NAMES[cli]
     templated = not tools.enabled(cli)
+    if _vault_blocks(config, cli, None) == GROK_OFF:
+        return SimpleNamespace(cli=cli, enabled=False, ready=False, why=GROK_OFF, resolved=None)
     if templated and template(config, cli) is None:
-        why = f"{name}: no command set. Add chat.clis.{cli}.argv to config.json; Copy context works meanwhile."
+        why = GROK_LOOSE if _vault_blocks(config, cli, None) else (
+            f"{name}: no command set. Add chat.clis.{cli}.argv to config.json; Copy context works meanwhile.")
         return SimpleNamespace(cli=cli, enabled=False, ready=False, why=why, resolved=None)
     try:
         if load_binary_pin(directory, cli) is not None:

@@ -58,6 +58,21 @@ Cursor) saves `orchestrator.main` in `config.json` and applies at once: the next
 chat picks its lane, New chat picks it first. A chat already running keeps going; nothing is stopped. With Grok on the
 throne the app sends no `-m`/`--effort` unless `chat.tiers.main` names a model ([orchestrator-hierarchy.md](orchestrator-hierarchy.md)).
 
+## Grok in the Atelier (GROK-SECOND)
+
+With a vault on (`vault.root`, [vault.md](vault.md)) Grok is the Atelier's second backend next to Claude, **off by
+default**: until **Settings › Chat › Grok in the Atelier** is ticked (`vault.grok: true` in `config.json`), the Grok
+chip is greyed with how to turn it on and no Grok process is ever started (the chat, the phone, Summon and task chats
+all get no Grok command). On, pick **Grok** or **Claude** on the Atelier's Run row, per chat:
+
+- Grok gets the same capped vault context and order list as Claude; its reply's orders (`ROOM new`, …) apply the same
+  way and the day's journal keeps it as a `Grok` entry.
+- Grok stays **read-only** there: its command must carry `--sandbox read-only` (the default does), else it is refused
+  with why; it gets no `brain.commands` (Grok documents no allow-list).
+- The boot check's `chat_backends` row shows `Claude found, Grok off` (or `found`/`missing`); nothing starts for it.
+
+Without a vault, Grok works as before.
+
 ## Ask a bot
 
 From a Grok chat (or any chat or task card), **Ask a bot…** hands a question to one of Daniel's roster bots in their
@@ -101,4 +116,5 @@ focus mode like every cue.
 ## Tests
 
 `tests/test_grok_chat.py`, `tests/test_grok_topics.py` (stub `tests/grok_fake.py`: no real CLI, network or key),
-`tests/test_grok_orch.py`, `tests/test_grok_orch_ui.py`.
+`tests/test_grok_orch.py`, `tests/test_grok_orch_ui.py`; the Atelier switch: `AtelierSwitchTest`,
+`AtelierGrokReplyTest` and `ChatBackendsCheckTest` in `test_grok_chat`, `test_grok_orch`, `test_grok_sessions`.

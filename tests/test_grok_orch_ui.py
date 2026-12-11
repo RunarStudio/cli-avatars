@@ -19,7 +19,8 @@ class Desktop(unittest.TestCase):
             self.skipTest("tkinter has no display")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         for name in ("quick grok chat starts with nothing picked", "chat list shows it with resume", "reopen picks its cli",
-                     "switch saves config.json", "switch is live", "send writes the hand-off file", "two asks open at once",
+                     "switch saves config.json", "switch is live",
+                     "grok in the atelier saves vault.grok", "grok in the atelier says read-only", "send writes the hand-off file", "two asks open at once",
                      "answer lands", "answer cue plays", "slip shows answered and the answer", "answer in the task's chat",
                      "pages show the next action first", "the rest is folded", "more opens the rest",
                      "page kept as markdown", "nothing ran", "no new toplevel"):
