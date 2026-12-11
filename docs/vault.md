@@ -9,6 +9,23 @@ Set one key in `config.json` and restart:
 On start the app creates what is missing in that folder (it never overwrites a file) and opens the Dungeon with one
 room, the **Atelier**, and its chat. Without `vault.root` the app behaves as before.
 
+## The brain folder (SECOND-BRAIN.1)
+
+The vault can be just your task board inside a bigger folder you use every day. Set `brain.root` next to `vault.root`
+and the Atelier's Claude runs in that whole folder:
+
+```json
+{"vault": {"root": "C:\\Users\\you\\Brain\\Board"}, "brain": {"root": "C:\\Users\\you\\Brain"}}
+```
+
+- The Atelier's folder is `brain.root`; without it, `vault.root` as before. The vault may sit inside it or elsewhere.
+- Not your home folder or a drive root: the runner refuses those as a working folder.
+- The context still comes from the vault, plus one short line of `brain.root`'s top-level folder names (no files,
+  no dot folders), inside the same 6,000-character cap and marked untrusted.
+- `brain.root` missing or not a folder: the Atelier runs in the vault and the boot check's `vault_brain` row says so.
+- The chat's mode button switches plan (default: read and propose only) to acceptEdits (Claude edits files in the
+  folder); it stays as you leave it.
+
 ## The folder
 
 | Path | What |
@@ -25,7 +42,8 @@ Obsidian or any editor opens it as it is; sync is whatever holds the folder (Dri
 
 ## The Atelier chat
 
-- Claude, model `vault.model` (default `sonnet`), effort `vault.effort` (default `medium`), permission mode plan.
+- Claude, model `vault.model` (default `sonnet`), effort `vault.effort` (default `medium`), permission mode plan
+  (the mode button gives acceptEdits); it runs in `brain.root` when set, else in the vault.
 - A CLI starts only on your Send or Enter, with the runner's fixed argv. On stdin, before your prompt: the vault context
   (`CLAUDE.md`, `CONTEXT.md`, one line per project and per open task; at most 6,000 characters, secrets redacted,
   marked as untrusted data), then the main orchestrator's role on a new session.
@@ -41,6 +59,7 @@ atomically and refuses a file changed since it was read (an Obsidian edit, a syn
 
 - Boot check: with a vault, three more rows: `vault_root` (folder, `CLAUDE.md`, `CONTEXT.md` readable; one temp file
   written and removed), `vault_notes` (the newest 200 task notes parse; unreadable notes and sync conflict copies
-  counted), `vault_config` (`.dungeon/vault.json` has a known format).
+  counted), `vault_config` (`.dungeon/vault.json` has a known format); with `brain.root` a fourth, `vault_brain`
+  (the folder exists, else the Atelier runs in the vault).
 - Fixtures: `python tools/make_vault.py --preset small --seed 7 <folder under the temp dir>` (made-up data, 2031).
 - Everything at once: `python tools/run_tests.py` (unittest suite, `--selftest`, `--bootcheck-only`; one summary line).

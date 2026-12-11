@@ -21,6 +21,7 @@ BOOT_LABELS = {
     "registry_store": "Agent registry", "app_data": "Data folder", "scene_tick": "Map drawing speed",
     "sprites_40": "Avatar sprites", "sprites_32": "Subagent sprites", "task_edit": "Task edits in place",
     "vault_root": "Vault folder", "vault_notes": "Vault notes", "vault_config": "Vault settings",
+    "vault_brain": "Brain folder",
 }
 _DETAILS = {
     "missing": "not found", "display": "no screen to draw on", "minsize": "window too small",

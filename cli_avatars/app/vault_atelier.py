@@ -1,10 +1,12 @@
 """VAULT.1: with ``vault.root`` set the Dungeon opens with one room, the Atelier, and its orchestrator chat. No Tk.
 
-The Atelier is the topic ``atelier``: Claude is its participant and the vault is its folder. The floor shows only the
+The Atelier is the topic ``atelier``: Claude is its participant and its folder is ``brain.root``, else the vault. The floor shows only the
 Atelier (``AtelierRooms``); nothing is saved for it. Opening the chat starts no CLI: Send or Enter does.
 """
 
 from __future__ import annotations
+
+from pathlib import Path
 
 from cli_avatars.app import tiers
 from cli_avatars.app.dungeon_rooms import load_layout
@@ -44,9 +46,10 @@ def install(app) -> bool:
 
 
 def open_chat(app) -> bool:
-    """The Dungeon tab (the Atelier alone) and the chat dock on the Atelier, on Claude, with the vault as its folder.
+    """The Dungeon tab (the Atelier alone) and the chat dock on the Atelier, on Claude, in ``tiers.atelier_dir``.
     Starts nothing."""
-    root = tiers.vault_root(getattr(app, "config", None))
+    config = getattr(app, "config", None)
+    root, folder = tiers.vault_root(config), tiers.atelier_dir(config)
     if root is None:
         return False
     app.dungeon.show_center("dungeon")
@@ -55,7 +58,10 @@ def open_chat(app) -> bool:
     if pane is None:
         return False
     room = pane._room()
-    if room is not None and not room.working_dir:
-        pane.pick_folder(ask=lambda: str(root))
+    from vault import layout
+
+    ours = {Path(p).resolve() for p in (root, layout.brain_from(config)) if p is not None}
+    if room is not None and (not room.working_dir or Path(room.working_dir) in ours - {folder.resolve()}):
+        pane.pick_folder(ask=lambda: str(folder))
     pane.pick_target("claude")
     return True

@@ -1,6 +1,7 @@
 """VAULT.1: the vault folders and starter files. Creating fills only what is missing; nothing is overwritten. No Tk.
 
 ``config.json`` ``vault.root`` (a full folder path) turns the vault on; without it the app behaves as before.
+``brain.root`` (SECOND-BRAIN.1) is the whole folder the Atelier's AI runs in; the vault may sit inside it or not.
 """
 
 from __future__ import annotations
@@ -50,7 +51,16 @@ INBOX_MD = "# Inbox\n\nQuick capture: one line each, sorted later.\n"
 
 def root_from(config: object) -> Path | None:
     """``vault.root`` when it is a full folder path, else ``None`` (vault off)."""
-    raw = config.get("vault") if isinstance(config, dict) else None
+    return _full(config, "vault")
+
+
+def brain_from(config: object) -> Path | None:
+    """``brain.root`` when it is a full folder path, else ``None``; it may not exist."""
+    return _full(config, "brain")
+
+
+def _full(config: object, key: str) -> Path | None:
+    raw = config.get(key) if isinstance(config, dict) else None
     raw = raw.get("root") if isinstance(raw, dict) else None
     if not isinstance(raw, str) or not raw.strip() or any(ord(c) < 32 for c in raw):
         return None

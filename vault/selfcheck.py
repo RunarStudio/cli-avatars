@@ -22,8 +22,17 @@ def checks(config: object) -> list[tuple[str, object]]:
     root = layout.root_from(config)
     if root is None:
         return []
-    return [("vault_root", lambda: check_root(root)), ("vault_notes", lambda: check_notes(root)),
+    rows = [("vault_root", lambda: check_root(root)), ("vault_notes", lambda: check_notes(root)),
             ("vault_config", lambda: check_config(root))]
+    brain = layout.brain_from(config)
+    return rows + ([("vault_brain", lambda: check_brain(brain))] if brain is not None else [])
+
+
+def check_brain(brain: Path) -> tuple[str, str]:
+    """SECOND-BRAIN.1: ``brain.root`` is a folder; else the Atelier runs in the vault."""
+    if Path(brain).is_dir():
+        return "ok", "the Atelier runs in the brain folder"
+    return "fail", "brain folder missing, the Atelier runs in the vault"
 
 
 def check_root(root: Path) -> tuple[str, str]:

@@ -203,16 +203,25 @@ def vault_root(config: object):
     return layout.root_from(config)
 
 
+def atelier_dir(config: object):
+    """SECOND-BRAIN.1: the Atelier's folder: ``brain.root`` when it is a folder, else ``vault.root``."""
+    from vault import layout
+
+    brain = layout.brain_from(config)
+    return brain if brain is not None and brain.is_dir() else vault_root(config)
+
+
 def _atelier(config: object, cli: str, fresh: bool) -> dict:
-    """A launch from the Atelier: the main tier on ``atelier_row``, the vault's ICM context before the role, and the
-    day's journal that keeps the chat as .md."""
+    """A launch from the Atelier: the main tier on ``atelier_row``, the vault's ICM context (with the brain's folder
+    map) before the role, and the day's journal that keeps the chat as .md."""
     from vault import context, layout
 
-    root, row = vault_root(config), atelier_row(config)
+    root, row, folder = vault_root(config), atelier_row(config), atelier_dir(config)
     own = cli == row["cli"]
     rows = {**table(config), "main": row}
     return {"tier": "main", "model": row["model"] if own else None, "effort": row["effort"] if own else None,
-            "role": context.build(root) + (role("main", rows) if fresh else ""),
+            "role": context.build(root, brain=folder if folder != root else None) + (role("main", rows) if fresh
+                                                                                   else ""),
             "journal": str(layout.journal(root, time.strftime("%Y-%m-%d")))}
 
 

@@ -1,6 +1,6 @@
 """VAULT.1: the ICM context the Atelier's orchestrator gets on stdin, capped and marked untrusted. No Tk.
 
-L0 ``CLAUDE.md``, L1 ``CONTEXT.md``, one line per project (its ``CONTEXT.md`` goal) and one line per open task (the
+L0 ``CLAUDE.md``, L1 ``CONTEXT.md``, with ``brain`` its top-level folder names (SECOND-BRAIN.1), one line per project (its ``CONTEXT.md`` goal) and one line per open task (the
 newest 200 task notes, frontmatter only). Every piece is sanitised, secrets are redacted, the whole is capped.
 """
 
@@ -20,12 +20,14 @@ LINE_CAP = 160
 DONE = ("done", "archived", "dropped")
 
 
-def build(root: Path | str, cap: int = CAP) -> str:
+def build(root: Path | str, cap: int = CAP, brain: Path | str | None = None) -> str:
     """The context block; ``""`` when ``root`` is not a vault."""
     root = Path(root)
     if not layout.is_vault(root):
         return ""
     parts = [f"CLAUDE.md:\n{_file(root / 'CLAUDE.md')}", f"CONTEXT.md:\n{_file(root / 'CONTEXT.md')}"]
+    if brain is not None:
+        parts.append(_brain(Path(brain), root))
     projects = [_project(p) for p in sorted((root / layout.PROJECTS).glob("*/")) if p.is_dir()]
     parts.append("projects:\n" + ("\n".join(projects) if projects else "none yet"))
     open_tasks = [line for line in (_task(p) for p in store.tasks(root)) if line]
@@ -33,6 +35,18 @@ def build(root: Path | str, cap: int = CAP) -> str:
     inner = "\n\n".join(parts)
     room = max(0, cap - len(HEAD) - len(END) - 3)
     return f"{HEAD}\n{inner[:room]}\n{END}\n"
+
+
+def _brain(brain: Path, root: Path) -> str:
+    """The brain folder's top-level folder names (no files, no dot folders) and where the vault sits."""
+    try:
+        names = sorted(p.name for p in brain.iterdir() if p.is_dir() and not p.name.startswith("."))
+        where = f"the vault is {root.relative_to(brain).as_posix()}" if root.is_relative_to(brain) else \
+            "the vault is outside it"
+    except (OSError, ValueError):
+        return "brain folders: (unreadable)"
+    listed = ", ".join(_line(n) for n in names)[:LAYER_CAP]
+    return f"brain folders (your working folder; {where}):\n{listed or 'none'}"
 
 
 def _file(path: Path) -> str:
