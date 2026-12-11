@@ -139,6 +139,44 @@ class BrainTest(_Data):
         self.assertNotIn("brain folders", context.build(self.root))
 
 
+class CommandsTest(_Data):
+    """SECOND-BRAIN.1: ``brain.commands`` lets the Atelier's Claude run those command prefixes (Bash), nothing else."""
+
+    def setUp(self):
+        super().setUp()
+        self.brain = Path(self._tmp) / "brain"
+        self.root = self.brain / "Tablero"
+        make_vault.make(self.root, "small", 7)
+
+    def _launch(self, commands, cli="claude") -> list:
+        config = {**self.config, "brain": {"root": str(self.brain), "commands": commands}}
+        return tiers.launch(self.data, config, tiers.ATELIER, cli, fresh=False)["commands"]
+
+    def test_true_gives_the_default_prefixes_and_a_list_its_own(self):
+        self.assertEqual(self._launch(True), ["git", "ls", "rg"])
+        self.assertEqual(self._launch(["git", "python", "git"]), ["git", "python"])
+
+    def test_missing_empty_or_false_runs_no_command(self):
+        for raw in ([], False, None):
+            self.assertEqual(self._launch(raw), [], raw)
+        self.assertEqual(tiers.launch(self.data, self.config, tiers.ATELIER, "claude", fresh=False)["commands"], [])
+
+    def test_a_bad_value_runs_no_command(self):
+        for raw in (["git", "rm -rf /"], ["git;ls"], ["Bash(*)"], ["*"], ["-x"], [""], [1], "git", {"git": 1},
+                    ["a"] * 17 + ["b"]):
+            self.assertEqual(self._launch(raw), [], raw)
+
+    def test_only_claude_gets_commands_and_the_folder_stays_the_brain(self):
+        self.assertEqual(self._launch(True, cli="grok"), [])
+        self.brain.mkdir(exist_ok=True)
+        self.assertEqual(tiers.atelier_dir({**self.config, "brain": {"root": str(self.brain), "commands": True}}),
+                         self.brain)
+
+    def test_an_ordinary_room_gets_no_commands(self):
+        config = {"brain": {"root": str(self.brain), "commands": True}}
+        self.assertNotIn("commands", tiers.launch(self.data, config, "room-1", "claude", fresh=False))
+
+
 class StartTest(_Data):
     def _config(self, data: dict) -> Path:
         path = Path(self._tmp) / "config.json"
@@ -201,6 +239,20 @@ class BootRowsTest(_Data):
         brain.mkdir()
         self.assertEqual(self._rows(config)[1], "ok ok ok ok")
 
+    def test_commands_row_only_with_the_key_and_fails_on_a_bad_value(self):
+        from cli_avatars.app import setup_checks
+
+        make_vault.make(self.root, "small", 7)
+        config = {**self.config, "brain": {"commands": True}}
+        names, statuses = self._rows(config)
+        self.assertEqual(names.split()[15:], ["vault_root", "vault_notes", "vault_config", "vault_commands"])
+        self.assertEqual(statuses, "ok ok ok ok")
+        self.assertIn("git, ls, rg", self._detail(config, "vault_commands"))
+        self.assertEqual(setup_checks.BOOT_LABELS["vault_commands"], "Brain commands")
+        bad = {**self.config, "brain": {"commands": ["git", "rm -rf /"]}}
+        self.assertEqual(self._rows(bad)[1], "ok ok ok fail")
+        self.assertIn("no command runs", self._detail(bad, "vault_commands"))
+
     def _detail(self, config: dict, name: str) -> str:
         path = Path(self._tmp) / "config.json"
         path.write_text(json.dumps(config), encoding="utf-8")
@@ -251,7 +303,7 @@ class DungeonProbeTest(unittest.TestCase):
     def test_atelier_only_start_and_one_send_with_a_fake_claude(self):
         self._probe()
 
-    def test_with_brain_root_claude_runs_in_the_brain_and_the_mode_button_gives_accept_edits(self):
+    def test_with_brain_root_claude_runs_in_the_brain_and_accept_edits_gives_its_commands(self):
         self._probe("brain")
 
     def _probe(self, *extra):

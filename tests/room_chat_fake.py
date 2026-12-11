@@ -45,6 +45,12 @@ def emit(obj):
 emit({"type": "system", "subtype": "init", "session_id": session})
 emit({"type": "assistant", "session_id": session, "message": {"content": [
     {"type": "tool_use", "name": "Read", "input": {"file_path": "secret-input"}}]}})
+if "--allowedTools" in args:
+    emit({"type": "assistant", "session_id": session, "message": {"content": [
+        {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "git status --short"}}]}})
+    emit({"type": "user", "session_id": session, "message": {"content": [
+        {"type": "tool_result", "tool_use_id": "t1", "content": "?? Notas/idea.md"}]},
+        "tool_use_result": {"stdout": "?? Notas/idea.md", "stderr": ""}})
 for part in text.split("\\n\\n"):
     emit({"type": "assistant", "session_id": session, "message": {"content": [{"type": "text", "text": part}]}})
 emit({"type": "result", "subtype": "success", "is_error": False, "session_id": session,

@@ -54,7 +54,7 @@ folder = brain if BRAIN else vault
 settings = {"vault": {"root": str(vault)}, "desktop": {"bootcheck": False}}
 if BRAIN:
     (brain / "Notas").mkdir()
-    settings["brain"] = {"root": str(brain)}
+    settings["brain"] = {"root": str(brain), "commands": True}
 config = work / "config.json"
 config.write_text(json.dumps(settings), encoding="utf-8")
 shell.CONFIG_PATH = config
@@ -136,6 +136,14 @@ if BRAIN:
     argv = argvs()[-1] if len(popen_calls) == 2 else []
     check("second_send_runs_accept_edits", "--permission-mode" in argv
           and argv[argv.index("--permission-mode") + 1] == "acceptEdits", argv)
+    check("plan_runs_no_command", "--allowedTools" not in argvs()[0], argvs()[0])
+    check("accept_edits_runs_the_brain_commands", argv[-2:] == ["--allowedTools", "Bash(git:*),Bash(ls:*),Bash(rg:*)"],
+          argv)
+    shown = pane._term.get("1.0", "end")
+    check("transcript_shows_the_command_and_its_tail", "$ git status --short" in shown
+          and "\u21b3 ?? Notas/idea.md" in shown, shown[-600:])
+    check("commands_run_in_the_brain", Path(popen_calls[-1][1].get("cwd")).resolve() == brain.resolve(),
+          popen_calls[-1][1].get("cwd"))
 cli_runner.stop_all()
 app.root.destroy()
 print("done")

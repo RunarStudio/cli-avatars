@@ -358,6 +358,15 @@ class RunnerTest(unittest.TestCase):
             ["--permission-mode", "acceptEdits", "--resume", SESSION],
         )
 
+    def test_allowed_commands_reach_claude_and_never_a_template_cli(self) -> None:
+        self._mode("record")
+        run = self._start(permission_mode="acceptEdits", allowed_commands=("git", "rg"))
+        self.assertEqual(run.wait(timeout=5).outcome, "ok")
+        self.assertEqual(self._record()["argv"][-2:], ["--allowedTools", "Bash(git:*),Bash(rg:*)"])
+        pinned = confirm_binary(resolve_binary("grok", finder=lambda _name: str(self.script)))
+        with self.assertRaises(CliRejected):
+            self._start(cli="grok", binary=pinned, argv_template={"argv": ["-p"]}, allowed_commands=("git",))
+
     def test_bad_mode_is_rejected(self) -> None:
         self._mode("record")
         for mode in (
@@ -665,6 +674,19 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(DEFAULT_TIMEOUT_S, 600)
         self.assertEqual(DEFAULT_STDOUT_CAP_BYTES, 2 * 1024 * 1024)
         self.assertEqual(DEFAULT_STDERR_CAP_BYTES, 64 * 1024)
+
+    def test_commands_become_bash_prefixes_in_accept_edits_only(self) -> None:
+        argv = build_argv("claude-bin", "acceptEdits", None, commands=("git", "ls"))
+        self.assertEqual(argv[-2:], ["--allowedTools", "Bash(git:*),Bash(ls:*)"])
+        self.assertNotIn("--allowedTools", build_argv("claude-bin", "plan", None, commands=("git",)))
+        self.assertNotIn("--allowedTools", build_argv("claude-bin", "acceptEdits", None, commands=()))
+
+    def test_bad_command_prefixes_are_rejected(self) -> None:
+        for bad in ("git status", "rm;x", "*", "", "Bash(*)", "-x", "a,b", "a" * 40, 7):
+            with self.assertRaises(CliRejected):
+                build_argv("claude-bin", "acceptEdits", None, commands=(bad,))
+        with self.assertRaises(CliRejected):
+            build_argv("claude-bin", "acceptEdits", None, commands=("git",) * 17)
 
     def test_user_action_cannot_be_copied_or_pickled(self) -> None:
         import copy
