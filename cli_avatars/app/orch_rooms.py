@@ -25,6 +25,7 @@ AWAY = ("blocked", "error")
 COUNTED = ("todo", "doing", "review", "blocked")
 SIGN_CHARS = 28
 CLI_NAMES = {"claude": "Claude", "grok": "Grok"}
+TASK = "task:"
 
 
 @dataclass(frozen=True)
@@ -216,7 +217,24 @@ def door_sign(topic: str, cards, raw: bool = False) -> tuple[tuple[str, str, str
 
     row = topic_row(topic, "", "", cards, 0.0, 0.0)
     doing = row.doing or "no card in doing"
-    return (cut(topic), cut(doing), cut(row.note)), row.amber
+    head = next((c.get("project") for c in cards or () if topic.startswith(TASK) and c.get("topic") == topic), topic)
+    return (cut(head), cut(doing), cut(row.note)), row.amber
+
+
+def vault_cards(vault: Path | str) -> list[dict]:
+    """VAULT.2 task rooms: each active vault task as a card of its room's topic ``task:<slug>``."""
+    from vault import forum
+    from vault import store as files
+
+    out = []
+    for task in forum.active(vault):
+        try:
+            note = files.head(task.path).meta.get("note") or ""
+        except (OSError, ValueError):
+            note = ""
+        out.append({"topic": TASK + task.path.stem, "project": task.project, "title": task.title,
+                    "column": task.status, "status_note": str(note), "updated": str(task.last)})
+    return out
 
 
 def board_cards(directory: Path | str) -> list[dict]:

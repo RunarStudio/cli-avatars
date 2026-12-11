@@ -13,10 +13,11 @@ import sys
 import text_fonts as fonts
 from cli_avatars.app import art_words as words
 from cli_avatars.app import still
-from cli_avatars.app.orch_rooms import board_cards, door_sign
+from cli_avatars.app.orch_rooms import board_cards, door_sign, vault_cards
 from cli_avatars.app.throne_model import GOLD
 from cli_avatars.app.throne_px import Buf, t35, to_image, tone
 from cli_avatars.app.throttle import StoreThrottle
+from vault.layout import root_from
 
 TAG = "door-sign"
 READ_S = 2.0
@@ -152,8 +153,9 @@ class Signs:
         directory = getattr(app, "_chat_directory", None)
         if not callable(directory):
             return []
+        root = root_from(getattr(app, "config", None))
         try:
-            return self._read.get(lambda: board_cards(directory()))
+            return self._read.get(lambda: board_cards(directory()) + (vault_cards(root) if root else []))
         except Exception:
             return []
 

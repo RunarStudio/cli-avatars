@@ -306,6 +306,27 @@ class FloorTest(unittest.TestCase):
         self.assertEqual(tasks(100.5), [])
         self.assertEqual(tasks(103.0), ["Rake"])
 
+    def test_a_task_rooms_door_sign_reads_the_vault_task(self):
+        from types import SimpleNamespace
+
+        from cli_avatars.app import orch_rooms
+        from cli_avatars.app.door_signs import Signs
+
+        vault = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, vault, True)
+        layout.create(vault)
+        folder = vault / "1-Projects" / "garden" / "tasks"
+        folder.mkdir(parents=True)
+        (folder / "rake.md").write_text("---\ntitle: Rake the leaves\nstatus: doing\nnote: two corners left\n---\n",
+                                        encoding="utf-8")
+        lines, amber = orch_rooms.door_sign("task:rake", orch_rooms.vault_cards(vault))
+        self.assertEqual(lines, ("GARDEN", "RAKE THE LEAVES", "TWO CORNERS LEFT"))
+        self.assertFalse(amber)
+        data = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, data, True)
+        app = SimpleNamespace(_chat_directory=lambda: data, config={"vault": {"root": str(vault)}})
+        self.assertIn("task:rake", [c.get("topic") for c in Signs().cards(app)])
+
 
 class RegistryTest(unittest.TestCase):
     def test_registry_uses_the_vault_only_when_it_is_on(self):
