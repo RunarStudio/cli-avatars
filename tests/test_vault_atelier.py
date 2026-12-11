@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -134,6 +135,42 @@ class BootRowsTest(_Data):
         self.assertEqual(statuses, "ok ok ok")
         for name in names.split()[15:]:
             self.assertNotIn("_", setup_checks.BOOT_LABELS[name])
+
+
+class CastTest(unittest.TestCase):
+    """The previous version's looks in the Atelier: every Claude session wears Caine, Grok the amongo crewmate."""
+
+    def _agent(self, aid, source="claude", seen=0.0):
+        return SimpleNamespace(agent_id=aid, source=source, parent_id=None, last_seen=seen, name=aid)
+
+    def setUp(self):
+        from cli_avatars.app import av_roster
+
+        self.ar = av_roster
+        self.addCleanup(av_roster.set_main, "")
+        self.agents = {"c1": self._agent("c1", seen=3), "c2": self._agent("c2", seen=1),
+                       "g1": self._agent("g1", "grok", seen=5), "bot:x": self._agent("bot:x", "bot")}
+
+    def skins(self):
+        return {aid: self.ar.look_for(agent, {}).skin for aid, agent in self.agents.items()}
+
+    def test_in_the_atelier_claude_is_caine_and_grok_is_amongo(self):
+        self.ar.cast(self.agents, {"vault": {"root": str(Path(tempfile.gettempdir()) / "v")}})
+        self.assertEqual(self.skins(), {"c1": "caine", "c2": "caine", "g1": "amongo", "bot:x": "amongo"})
+        self.assertTrue((ROOT / "Sprites" / "caine.png").is_file())
+        self.assertTrue((ROOT / "Sprites" / "amongo.png").is_file())
+
+    def test_without_a_vault_the_looks_are_as_before(self):
+        self.ar.cast(self.agents, {"orchestrator": {"main": "grok"}})
+        self.assertEqual(self.skins(), {"c1": "michimaru", "c2": "michimaru", "g1": "caine", "bot:x": "amongo"})
+
+    def test_a_picked_skin_still_wins_in_the_atelier(self):
+        from cli_avatars.app import inside_roster
+
+        self.ar.cast(self.agents, {"vault": {"root": str(Path(tempfile.gettempdir()) / "v")}})
+        av = SimpleNamespace(agent=self.agents["c1"], dir=1)
+        with unittest.mock.patch.object(inside_roster, "fit_inside", lambda *_a: "own"):
+            self.assertEqual(inside_roster.dress(av, {}, 2, {}, {"c1": "ponmi"}), ("own", None))
 
 
 class DungeonProbeTest(unittest.TestCase):

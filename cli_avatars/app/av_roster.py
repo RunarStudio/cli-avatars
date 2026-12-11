@@ -48,7 +48,7 @@ LOOKS = {
     SUBAGENT: Look("bubble", 48, 32, 8, 8),
     CLAUDE: Look("michimaru", 51, 48, 0, 2, width=40),
 }
-_MAIN: dict = {"id": "", "ids": frozenset()}
+_MAIN: dict = {"id": "", "ids": frozenset(), "atelier": False}
 
 
 def main_id(agents: dict, config: object = None) -> str:
@@ -64,10 +64,18 @@ def main_id(agents: dict, config: object = None) -> str:
     return max(own, key=lambda row: (getattr(row[1], "last_seen", 0) or 0, row[0]))[0] if own else ""
 
 
-def set_main(aid: str, ids=()) -> None:
+def set_main(aid: str, ids=(), atelier: bool = False) -> None:
     """The Dungeon's tick names the main orchestrator among ``ids``; a session it has not seen yet wears Caine."""
     _MAIN["id"] = str(aid or "")
     _MAIN["ids"] = frozenset(ids)
+    _MAIN["atelier"] = bool(atelier)
+
+
+def cast(agents: dict, config: object = None) -> None:
+    """The Dungeon's tick: the main orchestrator, and with ``vault.root`` set the Atelier's cast (VAULT.1)."""
+    from cli_avatars.app.tiers import vault_root
+
+    set_main(main_id(agents, config), agents, vault_root(config) is not None)
 
 
 def kind_of(agent) -> str:
@@ -82,10 +90,12 @@ def kind_of(agent) -> str:
 
 def look_key(agent) -> str:
     """The look's name: the kind, ``claude`` for a Claude session that is not the main orchestrator, ``orchestrator``
-    for the main one (a Grok main included)."""
+    for the main one (a Grok main included). In the Atelier every Claude session is Caine and Grok the crewmate."""
     aid = str(getattr(agent, "agent_id", "") or "")
     main = _MAIN["id"] if aid in _MAIN["ids"] else ""
     kind = kind_of(agent)
+    if _MAIN["atelier"]:
+        return kind
     if main and aid == main and kind in (ORCHESTRATOR, GROK):
         return ORCHESTRATOR
     if kind == ORCHESTRATOR and main:

@@ -19,12 +19,11 @@ from cli_avatars.app.av_roster import (
     USER_ID,
     base_hue,
     bot_hues,
+    cast,
     kind_of,
     look_for,
     look_key,
-    main_id,
     roster_frame,
-    set_main,
 )
 from cli_avatars.app.needs_walk import Walker, beside, needing, read_rooms, stroll
 from cli_avatars.app.room_fit import fit_inside
@@ -238,7 +237,7 @@ class Hall:
         inside = self.book.app._inside
         agents = {aid: inside[aid].agent for aid in spots if aid in inside}
         self.hues = bot_hues(aid for aid, agent in agents.items() if kind_of(agent) == GROK)
-        set_main(main_id(agents, getattr(self.book.app, "config", None)), agents)
+        cast(agents, getattr(self.book.app, "config", None))
         self._meet(agents, now)
         topics, cards = self._rooms()
         from cli_avatars.app import body_view, boss_view, courier_view, life_view, you_view
@@ -395,7 +394,7 @@ class Hall:
         inside = self.book.app._inside
         agents = {aid: inside[aid].agent for aid in spots if aid in inside}
         self.hues = bot_hues(aid for aid, agent in agents.items() if kind_of(agent) == GROK)
-        set_main(main_id(agents, getattr(self.book.app, "config", None)), agents)
+        cast(agents, getattr(self.book.app, "config", None))
         topics, cards = self._rooms()
         need = set(needing(topics, cards, agents))
         user, gap = self.user_spot(), STEP * self._scale()
