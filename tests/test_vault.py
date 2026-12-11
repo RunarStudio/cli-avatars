@@ -190,9 +190,10 @@ class SelfcheckTest(_Vault):
 
     def test_three_rows_ok_on_the_fixture(self):
         rows = selfcheck.checks({"vault": {"root": str(self.root)}})
-        self.assertEqual([name for name, _ in rows], ["vault_root", "vault_notes", "vault_config"])
+        self.assertEqual([name for name, _ in rows],
+                         ["vault_root", "vault_notes", "vault_config", "memory_job", "vault_log"])
         results = [run() for _, run in rows]
-        self.assertEqual([r[0] for r in results], ["ok", "ok", "ok"], results)
+        self.assertEqual([r[0] for r in results], ["ok"] * 5, results)
         self.assertEqual(results[1][1], "12 notes, 0 unreadable, 0 conflict copies")
         self.assertEqual(sorted(p.name for p in self.root.iterdir() if p.name.startswith(".selfcheck")), [])
 

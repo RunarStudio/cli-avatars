@@ -312,12 +312,16 @@ def journal(request, prompt: str):
         return on_line
     from cli_avatars.model.room_stream import RESULT, TEXT, parse_line
     from vault import chatlog
+    from vault import log as vlog
 
     def keep(who: str, text: str) -> None:
         try:
             chatlog.append(path, who, text)
         except OSError:
             pass
+        # SECOND-BRAIN.1 phase 6: one log line per send and reply, the journal's name and a size, never the text
+        vlog.write(Path(path).parents[1], "you" if who == "You" else request.cli,
+                   "chat.send" if who == "You" else "chat.reply", ref=f"Journal/{Path(path).name}", chars=len(text))
 
     keep("You", prompt)
     said: list[str] = []

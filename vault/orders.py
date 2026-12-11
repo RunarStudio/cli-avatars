@@ -18,6 +18,7 @@ from pathlib import Path
 from bots.roster import SKINS
 from events import sanitize_text
 from vault import layout, notes
+from vault import log as vlog
 from vault import store as files
 
 LIMIT = 5
@@ -78,6 +79,7 @@ def apply_reply(config: object, texts: list[str], now: float | None = None) -> l
             wrote, done = _apply(root, verb, args, state)
         except (OSError, ValueError, files.Changed) as exc:
             out.append(f"{said}: refused ({exc})")
+            vlog.write(root, "orchestrator", "order.apply", ok=False, now=now)
             continue
         if verb != "UNDO":
             state["applied"] = [*recent, now]
@@ -85,6 +87,7 @@ def apply_reply(config: object, texts: list[str], now: float | None = None) -> l
             state["undo"] = [*state["undo"][-19:], wrote]
         _save(root, state)
         out.append(f"{said}: applied ({done})")
+        vlog.write(root, "orchestrator", "order.apply", ref=wrote[0] if wrote else "", now=now, files=len(wrote))
     return out
 
 

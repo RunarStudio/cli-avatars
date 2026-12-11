@@ -111,12 +111,40 @@ applies them at once as files, and the watcher makes the room appear:
 - Each order shows in the Atelier chat as one line: `✓ order ROOM new Bike | garden: applied (room opened)` or
   `… refused (<why>)`. Orders never start a CLI. Without `vault.root` nothing changes.
 
+## Log, memory job and themes (phase 6, SECOND-BRAIN.1)
+
+- **Log** (`vault/log.py`): one JSON line per action in `.dungeon/log/<YYYY-MM>.<pc>.jsonl`: time, PC, who (`you`,
+  `claude`/`grok`, `orchestrator`, `app`, `job:<name>`), verb (`chat.send`, `chat.reply`, `order.apply`, `file.write`,
+  `job.run`, `error`, `selfcheck`), a vault-relative ref, ok and numbers. Never chat text or a full path; every string
+  is redacted. Month files are deleted once their month ended more than `log.keep_days` (30) days ago.
+- **Clock** (`vault/jobs.py`): one clock for every periodic task, ticked each minute off the Tk thread while the app
+  is open or in the tray; one job at a time; a run missed while the app was closed is caught up once. State per PC in
+  `.dungeon/jobs.<pc>.json`.
+- **Memory job** (`vault/memjob.py`) on `3-Resources/Memory`: every `memory.job.every` (`24h`; `15m` to `7d`, or
+  `off`; Settings, Memory) or **Run now** on the Log tab. Only the keeper PC runs it: `memory.job.keeper` (`true` or
+  `false`) in that PC's config.json, else the first PC to run it is written into `.dungeon/vault.json` as `keeper`.
+  One run: deleted themes undone, the curator's merge of `Memory/inbox/cli-avatars-NOW.md` (no git), fold,
+  `MEMORY.md` rebuilt (Themes, Learnings, Topics), one `job.run` line with `items`, `folded`, `themes`,
+  `chars_before`, `chars_after`. A failure at any step puts every file back byte for byte; a second run with nothing
+  new changes 0 bytes. **0 tokens**: the job never starts a CLI.
+- **Folding** (`vault/fold.py`): two lines of `Memory/Learnings/*.md` share a theme with the same `#tag` or at least
+  60 % of their words (lower case, no accents, punctuation or stop-words). 3+ lines from 2+ sources (their
+  `[[Topics/…]]` link) become `Memory/Themes/<theme>.md` (`type: theme`, `covers`, `count`, `first`, `last`,
+  `sources`; one line ×N) and the originals move to `4-Archive/folded/<theme>.md`. 40-60 % matches are only
+  suggested. **Undo**: delete the theme note; the next run puts the lines back where they were and never folds that
+  theme again.
+- **Memory block**: the Atelier's context ends with the themes and learnings, at most 1,500 characters; a theme
+  repeated N times costs one line.
+- **Log tab** (with `vault.root`): the jobs (every, last run, next run, Run now; `Not the keeper PC` elsewhere) over
+  this PC's lines of the month, newest first (one month file, its last 64 KB).
+
 ## Checks
 
 - Boot check: with a vault, three more rows: `vault_root` (folder, `CLAUDE.md`, `CONTEXT.md` readable; one temp file
   written and removed), `vault_notes` (the newest 200 task notes parse; unreadable notes and sync conflict copies
   counted), `vault_config` (`.dungeon/vault.json` has a known format); with `brain.root` a fourth, `vault_brain`
   (the folder exists, else the Atelier runs in the vault); with `brain.commands` set, `vault_commands` (the list is
-  valid, and which commands it allows).
+  valid, and which commands it allows); then `memory_job` (state readable, last run ok, not overdue by more than 2
+  intervals; keeper or not) and `vault_log` (this PC's log takes the `selfcheck` line).
 - Fixtures: `python tools/make_vault.py --preset small --seed 7 <folder under the temp dir>` (made-up data, 2031).
 - Everything at once: `python tools/run_tests.py` (unittest suite, `--selftest`, `--bootcheck-only`; one summary line).

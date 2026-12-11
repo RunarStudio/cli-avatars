@@ -29,6 +29,8 @@ Turn it off with `desktop.bootcheck` set to `false` in `config.json`, or Setting
 | `chat_backends` | Only with `vault.root` set (GROK-SECOND): `Claude found, Grok off`; a backend that is on (Claude always, Grok with `vault.grok`) and has no pinned or PATH binary fails. Looks binaries up only: no CLI starts, no network; Grok is not looked up while off. |
 | `vault_brain` | Only with `vault.root` and `brain.root` set (SECOND-BRAIN.1): `brain.root` is a folder; else the Atelier runs in the vault. |
 | `vault_commands` | Only with `vault.root` and `brain.commands` set (SECOND-BRAIN.1): `true`, `false` or a list of command names; else no command runs. |
+| `memory_job` | Only with `vault.root` set (SECOND-BRAIN.1 phase 6): `off`, `not the keeper PC`, or `keeper, every 24h, last run 3h ago`; fails when the job state is unreadable, the last run failed or it is overdue by more than 2 intervals. Reads only; never claims the keeper role. |
+| `vault_log` | Only with `vault.root` set (SECOND-BRAIN.1 phase 6): this PC's log file of the month takes one line, the `selfcheck` line itself. |
 
 ## Results
 

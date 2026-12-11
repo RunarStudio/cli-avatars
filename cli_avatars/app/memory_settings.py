@@ -1,6 +1,6 @@
 """MEMORY.1: Settings > Memory: the notes folder (``memory.root``) with Create, the nightly time
 (``memory.consolidate_at``), Topic rooms' recent days (``rooms.topic_recent_days``) and the paste-ready scheduler
-lines. No new window."""
+lines; with a vault, how often the memory job runs (``memory.job.every``). No new window."""
 
 from __future__ import annotations
 
@@ -11,6 +11,8 @@ import text_fonts as fonts
 from cli_avatars.app import memory_actions as ma
 from cli_avatars.app import memory_notes as mn
 from cli_avatars.app import topic_rooms as tr
+from cli_avatars.app.tiers import vault_root
+from vault import memjob
 
 BG, FG, SEL, DIM, OK, BAD = "#0d0d1a", "#aaccff", "#223366", "#9a98b8", "#7dff8a", "#ff8866"
 
@@ -49,6 +51,9 @@ def mount(app, parent) -> dict:
     line, out["days"] = row("Topic rooms: recent for (days)", f"{tr.recent_days(config):g}", 6)
     out["save_days"] = button(line, "Save", lambda: flash(out["save_days"], _store(app, "rooms", "topic_recent_days",
                                                                                    _days(out["days"].get()))))
+    if vault_root(config) is not None:
+        line, out["every"] = row("Memory job (vault): every 15m to 7d, or off", memjob.label(memjob.every(config)), 6)
+        out["save_every"] = button(line, "Save", lambda: flash(out["save_every"], _every(app, out["every"].get())))
     tk.Label(parent, text="Nightly run: paste one line once (Windows: Command Prompt; macOS/Linux: crontab -e).",
              bg=BG, fg=DIM, font=small, anchor="w", justify="left", wraplength=320).pack(fill="x", padx=12,
                                                                                        pady=(10, 0))
@@ -72,6 +77,16 @@ def mount(app, parent) -> dict:
 def _clock(raw: str):
     value = ma.consolidate_at({"memory": {"consolidate_at": raw}})
     return value if value == raw.strip().zfill(5) else None
+
+
+def _every(app, raw: str) -> str:
+    raw = raw.strip().lower()
+    if not memjob.valid(raw):
+        return "Use 15m to 7d, or off."
+    config = getattr(app, "config", None)
+    own = config.get("memory") if isinstance(config, dict) and isinstance(config.get("memory"), dict) else {}
+    job = own.get("job") if isinstance(own.get("job"), dict) else {}
+    return _store(app, "memory", "job", {**job, "every": raw})
 
 
 def _days(raw: str):

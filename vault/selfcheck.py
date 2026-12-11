@@ -1,4 +1,4 @@
-"""VAULT.1: start-up self-check rows 1-4 for the vault, run inside the boot check when ``vault.root`` is set. No Tk.
+"""VAULT.1: start-up self-check rows 1-6 for the vault, run inside the boot check when ``vault.root`` is set. No Tk.
 
 Each check returns ``(status, detail)`` like the boot check's own: read-only, except one temp file written and
 removed in the vault root. Details stay in the boot check's plain alphabet (no paths).
@@ -9,9 +9,11 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import time
 from pathlib import Path
 
-from vault import layout, store
+from vault import jobs, layout, memjob, store
+from vault import log as vlog
 
 NOTES_CAP = 200
 CONFLICT = ("conflict", "conflicted")
@@ -28,8 +30,37 @@ def checks(config: object, found=None) -> list[tuple[str, object]]:
     brain = layout.brain_from(config)
     rows += [("vault_brain", lambda: check_brain(brain))] if brain is not None else []
     own = config.get("brain") if isinstance(config, dict) else None
-    return rows + ([("vault_commands", lambda: check_commands(config))] if isinstance(own, dict)
-                   and "commands" in own else [])
+    rows += [("vault_commands", lambda: check_commands(config))] if isinstance(own, dict) and "commands" in own else []
+    return rows + [("memory_job", lambda: check_memory_job(config, root, vlog.this_pc(), time.time())),
+                   ("vault_log", lambda: check_log(root, vlog.this_pc(), time.time()))]
+
+
+def check_memory_job(config: object, root: Path, pc: str, now: float) -> tuple[str, str]:
+    """Row 5: the job state reads, the last run was ok and not overdue by more than 2 intervals; keeper yes or no."""
+    seconds = memjob.every(config)
+    if seconds is None:
+        return "ok", "off"
+    if not memjob.keeper(config, root, pc, claim=False):
+        return "ok", "not the keeper PC"
+    try:
+        last = jobs.read_state(root, pc).get(memjob.NAME)
+    except ValueError:
+        return "fail", "job state unreadable"
+    head = f"keeper, every {memjob.label(seconds)}"
+    if not isinstance(last, dict) or not isinstance(last.get("last"), (int, float)):
+        return "ok", f"{head}, not run yet"
+    if not last.get("ok"):
+        return "fail", f"{head}, last run failed"
+    if now - last["last"] - seconds > 2 * seconds:
+        return "fail", f"{head}, overdue"
+    return "ok", f"{head}, last run {memjob.span(now - last['last'])} ago"
+
+
+def check_log(root: Path, pc: str, now: float) -> tuple[str, str]:
+    """Row 6: this PC's log file takes one line (this ``selfcheck`` line)."""
+    if vlog.write(root, "app", "selfcheck", pc=pc, now=now):
+        return "ok", "this PC's log takes lines"
+    return "fail", "this PC's log is not writable"
 
 
 def check_backends(config: object, found) -> tuple[str, str]:

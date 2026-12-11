@@ -205,6 +205,7 @@ class StartTest(_Data):
 
 
 BASE = ["vault_root", "vault_notes", "vault_config", "chat_backends"]
+TAIL = ["memory_job", "vault_log"]
 
 
 class BootRowsTest(_Data):
@@ -227,8 +228,8 @@ class BootRowsTest(_Data):
         self.assertEqual(len(names), 15)
         make_vault.make(self.root, "small", 7)
         names, statuses = self._rows(self.config)
-        self.assertEqual(names.split()[15:], BASE)
-        self.assertEqual(statuses, "ok ok ok")
+        self.assertEqual(names.split()[15:], [*BASE, *TAIL])
+        self.assertEqual(statuses, "ok ok ok ok")
         for name in names.split()[15:]:
             self.assertNotIn("_", setup_checks.BOOT_LABELS[name])
 
@@ -239,12 +240,12 @@ class BootRowsTest(_Data):
         brain = Path(self._tmp) / "brain"
         config = {**self.config, "brain": {"root": str(brain)}}
         names, statuses = self._rows(config)
-        self.assertEqual(names.split()[15:], [*BASE, "vault_brain"])
-        self.assertEqual(statuses, "ok ok ok fail")
+        self.assertEqual(names.split()[15:], [*BASE, "vault_brain", *TAIL])
+        self.assertEqual(statuses, "ok ok ok fail ok")
         self.assertIn("vault", self._detail(config, "vault_brain"))
         self.assertEqual(setup_checks.BOOT_LABELS["vault_brain"], "Brain folder")
         brain.mkdir()
-        self.assertEqual(self._rows(config)[1], "ok ok ok ok")
+        self.assertEqual(self._rows(config)[1], "ok ok ok ok ok")
 
     def test_commands_row_only_with_the_key_and_fails_on_a_bad_value(self):
         from cli_avatars.app import setup_checks
@@ -252,12 +253,12 @@ class BootRowsTest(_Data):
         make_vault.make(self.root, "small", 7)
         config = {**self.config, "brain": {"commands": True}}
         names, statuses = self._rows(config)
-        self.assertEqual(names.split()[15:], [*BASE, "vault_commands"])
-        self.assertEqual(statuses, "ok ok ok ok")
+        self.assertEqual(names.split()[15:], [*BASE, "vault_commands", *TAIL])
+        self.assertEqual(statuses, "ok ok ok ok ok")
         self.assertIn("git, ls, rg", self._detail(config, "vault_commands"))
         self.assertEqual(setup_checks.BOOT_LABELS["vault_commands"], "Brain commands")
         bad = {**self.config, "brain": {"commands": ["git", "rm -rf /"]}}
-        self.assertEqual(self._rows(bad)[1], "ok ok ok fail")
+        self.assertEqual(self._rows(bad)[1], "ok ok ok fail ok")
         self.assertIn("no command runs", self._detail(bad, "vault_commands"))
 
     def _detail(self, config: dict, name: str) -> str:

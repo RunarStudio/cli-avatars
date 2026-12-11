@@ -22,6 +22,7 @@ BOOT_LABELS = {
     "sprites_40": "Avatar sprites", "sprites_32": "Subagent sprites", "task_edit": "Task edits in place",
     "vault_root": "Vault folder", "vault_notes": "Vault notes", "vault_config": "Vault settings",
     "vault_brain": "Brain folder", "vault_commands": "Brain commands", "chat_backends": "Chat backends",
+    "memory_job": "Memory job", "vault_log": "Vault log",
 }
 _DETAILS = {
     "missing": "not found", "display": "no screen to draw on", "minsize": "window too small",
