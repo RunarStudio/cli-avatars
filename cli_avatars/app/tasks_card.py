@@ -415,7 +415,7 @@ class CardPanel:
     def show_errors(self, errors) -> None:
         for name, label in self.errors.items():
             label.config(text=errors.get(name, ""))
-            if errors.get(name):
+            if errors.get(name) and label.anchor_widget.winfo_manager():
                 label.pack(fill="x", padx=8, after=label.anchor_widget)
             else:
                 label.pack_forget()

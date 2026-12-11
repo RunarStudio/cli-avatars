@@ -201,7 +201,8 @@ class Tab(unittest.TestCase):
         if proc.returncode == 77:
             self.skipTest("tkinter has no display")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        for name in ("badge on card", "drop in done asks", "skip closes", "save learnt", "learnt shown"):
+        for name in ("badge on card", "drop in done asks", "skip closes", "save learnt", "learnt shown",
+                     "enter in hidden learnt box"):
             self.assertIn(f"ok {name}", proc.stdout)
 
 
