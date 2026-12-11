@@ -170,5 +170,7 @@ applies them at once as files, and the watcher makes the room appear:
   (the folder exists, else the Atelier runs in the vault); with `brain.commands` set, `vault_commands` (the list is
   valid, and which commands it allows); then `memory_job` (state readable, last run ok, not overdue by more than 2
   intervals; keeper or not) and `vault_log` (this PC's log takes the `selfcheck` line).
-- Fixtures: `python tools/make_vault.py --preset small --seed 7 <folder under the temp dir>` (made-up data, 2031).
-- Everything at once: `python tools/run_tests.py` (unittest suite, `--selftest`, `--bootcheck-only`; one summary line).
+- Fixtures: `python tools/make_vault.py --preset small|busy --seed 7 <folder under the temp dir>` (made-up data, 2031;
+  `small` 3 projects, 12 tasks, 20 notes; `busy` 5 projects, 100 tasks, 1,000 notes).
+- Everything at once: `python tools/run_tests.py` (unittest suite, `--selftest`, `--bootcheck-only`; one summary line);
+  `--slow` adds the wall-clock limits. What each limit guards: `docs/testing.md`.

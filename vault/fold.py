@@ -155,16 +155,21 @@ def undo_deleted(root: Path | str) -> list[str]:
     root = Path(root)
     state = _state(root)
     undone = [name for name in sorted(state["themes"]) if not (root / THEMES / f"{name}.md").exists()]
+    by_file: dict[str, list] = {}
     for name in undone:
-        rows = sorted(state["themes"].pop(name), key=lambda r: (r[0], r[1]))
-        by_file: dict[str, list] = {}
-        for rel, at, raw in rows:
+        for rel, at, raw in state["themes"].pop(name):
             by_file.setdefault(rel, []).append((at, raw))
-        for rel, items in by_file.items():
-            have = _read(root / rel).splitlines(keepends=True) if (root / rel).exists() else []
-            for at, raw in items:
-                have.insert(at, raw)
-            _write(root / rel, "".join(have))
+    # a line goes back above the lines of themes still folded, all undone lines of a file in their first order
+    folded: dict[str, list] = {}
+    for rows in state["themes"].values():
+        for rel, at, _raw in rows:
+            folded.setdefault(rel, []).append(at)
+    for rel, items in by_file.items():
+        have = _read(root / rel).splitlines(keepends=True) if (root / rel).exists() else []
+        for at, raw in sorted(items):
+            have.insert(at - sum(1 for other in folded.get(rel, ()) if other < at), raw)
+        _write(root / rel, "".join(have))
+    for name in undone:
         (root / FOLDED / f"{name}.md").unlink(missing_ok=True)
         state["skip"] = sorted({*state["skip"], name})
     if undone:

@@ -56,6 +56,8 @@ def write(root: Path | str, who: str, verb: str, ref: str = "", ok: bool = True,
     row.update({k: v for k, v in numbers.items()
                 if _NUMBER.match(k) and isinstance(v, (int, float)) and not isinstance(v, bool)})
     target = path(root, time.strftime("%Y-%m", time.localtime(moment)), name)
+    if not Path(root).is_dir():
+        return False
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
         with open(target, "a", encoding="utf-8", newline="\n") as handle:

@@ -110,25 +110,30 @@ def launch_cli(request, prompt: str, event=None):
     import importlib
 
     runner = _runner()
-    process = runner.start(
-        user_action=runner.UserAction.from_ui_event(event),
-        room_id=request.room_id,
-        cli=request.cli,
-        binary=runner.ConfirmedBinary(cli=request.cli, **request.pin),
-        working_dir=request.working_dir,
-        prompt=getattr(request, "preamble", "") + getattr(request, "role", "") + prompt,
-        topic_title=request.topic_title,
-        open_cards=request.open_cards,
-        permission_mode=request.mode,
-        session_id=request.session_id,
-        on_stdout_line=importlib.import_module("cli_avatars.app.tiers").watch(request, prompt),
-        on_done=request.on_done,
-        argv_template=getattr(request, "template", None),
-        model=getattr(request, "model", None),
-        effort=getattr(request, "effort", None),
-        new_session_id=getattr(request, "new_session_id", None),
-        allowed_commands=getattr(request, "commands", ()),
-    )
+    tiers = importlib.import_module("cli_avatars.app.tiers")
+    try:
+        process = runner.start(
+            user_action=runner.UserAction.from_ui_event(event),
+            room_id=request.room_id,
+            cli=request.cli,
+            binary=runner.ConfirmedBinary(cli=request.cli, **request.pin),
+            working_dir=request.working_dir,
+            prompt=getattr(request, "preamble", "") + getattr(request, "role", "") + prompt,
+            topic_title=request.topic_title,
+            open_cards=request.open_cards,
+            permission_mode=request.mode,
+            session_id=request.session_id,
+            on_stdout_line=tiers.watch(request, prompt),
+            on_done=tiers.ended(request),
+            argv_template=getattr(request, "template", None),
+            model=getattr(request, "model", None),
+            effort=getattr(request, "effort", None),
+            new_session_id=getattr(request, "new_session_id", None),
+            allowed_commands=getattr(request, "commands", ()),
+        )
+    except runner.CliRejected:
+        tiers.failed(request, "not started")
+        raise
     if not _STOP_ON_EXIT:
         _STOP_ON_EXIT.append(atexit.register(runner.stop_all))
     return process

@@ -339,6 +339,36 @@ def journal(request, prompt: str):
     return line
 
 
+def ended(request):
+    """``request.on_done``, plus one error line in an Atelier journal and the vault log when the run did not end ok."""
+    on_done = getattr(request, "on_done", None)
+    if not getattr(request, "journal", None):
+        return on_done
+
+    def done(result) -> None:
+        if result.outcome != "ok":
+            failed(request, result.outcome)
+        if on_done is not None:
+            on_done(result)
+
+    return done
+
+
+def failed(request, why: str) -> None:
+    """SECOND-BRAIN.1 phase 8 (L4): one ``App`` line in the Atelier journal and one ``error`` line in the vault log."""
+    path = getattr(request, "journal", None)
+    if not path:
+        return
+    from vault import chatlog
+    from vault import log as vlog
+
+    try:
+        chatlog.append(path, "App", f"The {NAMES_CLI.get(request.cli, request.cli)} run ended: {why}.")
+    except OSError:
+        pass
+    vlog.write(Path(path).parents[1], "app", "error", ref=f"Journal/{Path(path).name}", ok=False)
+
+
 def _grok_items():
     """GROK-SECOND: Grok's streaming-json lines as ``(TEXT, line)`` and ``(RESULT, "")`` items, via ``GrokTurn``."""
     from cli_avatars.app.grok_stream import GrokTurn

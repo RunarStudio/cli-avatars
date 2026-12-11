@@ -21,7 +21,8 @@ WORDS = ("bike", "garden", "lantern", "shelf", "pantry", "kettle", "attic", "win
          "stove", "ladder", "quilt", "barrel", "compass", "harbor", "meadow", "pebble", "willow")
 VERBS = ("fix", "paint", "sort", "plan", "clean", "measure", "order", "sketch", "mend", "label")
 STATUSES = ("todo", "doing", "blocked", "review", "done")
-PRESETS = {"small": (3, 12), "busy": (5, 100)}
+# projects, tasks, resource notes
+PRESETS = {"small": (3, 12, 20), "busy": (5, 100, 1000)}
 DAY = "2031-03-14"
 
 
@@ -33,7 +34,7 @@ def make(folder: Path, preset: str = "small", seed: int = 7) -> dict:
     if folder.exists() and any(folder.iterdir()):
         raise SystemExit("make_vault needs an empty folder")
     rng = random.Random(seed)
-    projects, count = PRESETS[preset]
+    projects, count, kept = PRESETS[preset]
     layout.create(folder)
     names = rng.sample(WORDS, projects)
     for name in names:
@@ -47,11 +48,15 @@ def make(folder: Path, preset: str = "small", seed: int = 7) -> dict:
         if n % 4 == 0:
             extra["next"] = f"{rng.choice(VERBS)} it with a friend"
         store.new_task(folder, project, title, status=STATUSES[n % len(STATUSES)], **extra)
+    for n in range(kept):
+        word = rng.choice(WORDS)
+        note = notes.Note(meta={"type": "note", "tags": [word]}, body=f"# {word.title()} note {n + 1}\n\nMade-up.\n")
+        store.write(folder / layout.RESOURCES / "Notes" / f"{word}-{n + 1}.md", note, None)
     journal = layout.journal(folder, DAY)
     base = 1_931_241_600.0  # 2031-03-14 UTC
     chatlog.append(journal, "You", "What is open in the garden project?", when=base)
     chatlog.append(journal, "Claude", "Two tasks are open; the fence one is blocked.", when=base + 60)
-    return {"projects": projects, "tasks": count}
+    return {"projects": projects, "tasks": count, "notes": kept}
 
 
 def main(argv=None) -> int:
@@ -61,7 +66,7 @@ def main(argv=None) -> int:
     parser.add_argument("folder")
     args = parser.parse_args(argv)
     made = make(Path(args.folder), args.preset, args.seed)
-    print(f"vault: {made['projects']} projects, {made['tasks']} tasks")
+    print(f"vault: {made['projects']} projects, {made['tasks']} tasks, {made['notes']} notes")
     return 0
 
 

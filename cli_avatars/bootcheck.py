@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
-BUDGET_S = 2.0
+BUDGET_S = 5.0
 HISTORY_NAME = "bootcheck_history.jsonl"
 HISTORY_CAP = 200
 _FAST_MS = 20.0

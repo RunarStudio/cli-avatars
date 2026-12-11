@@ -5,6 +5,7 @@ An Obsidian edit, a sync from another PC and the app's own writes all show up th
 
 from __future__ import annotations
 
+import stat
 from pathlib import Path
 
 from vault import layout
@@ -24,10 +25,10 @@ class Watcher:
         for part in (layout.PROJECTS, layout.AREAS):
             for path in (self.root / part).glob("*/tasks/*.md"):
                 try:
-                    if path.is_symlink():
-                        continue
-                    info = path.stat()
+                    info = path.lstat()
                 except OSError:
+                    continue
+                if stat.S_ISLNK(info.st_mode):
                     continue
                 found[path.relative_to(self.root).as_posix()] = (info.st_mtime_ns, info.st_size)
         return found

@@ -64,8 +64,8 @@ class Clock:
         return out
 
     def tick(self) -> list[str]:
-        """Run every due job, one after another; the names run. Nothing while a job runs."""
-        if not self._busy.acquire(blocking=False):
+        """Run every due job, one after another; the names run. Nothing while a job runs or the vault is gone."""
+        if not self.root.is_dir() or not self._busy.acquire(blocking=False):
             return []
         try:
             now = self.now()
@@ -79,7 +79,8 @@ class Clock:
 
     def run_now(self, name: str) -> bool:
         """Run one job now if it is allowed here and no job runs; ``True`` when it ran."""
-        if name not in self.jobs or not self.jobs[name][2]() or not self._busy.acquire(blocking=False):
+        if name not in self.jobs or not self.root.is_dir() or not self.jobs[name][2]() or \
+                not self._busy.acquire(blocking=False):
             return False
         try:
             self._run(name, self.now())

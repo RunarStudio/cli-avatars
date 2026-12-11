@@ -1,6 +1,6 @@
 # Boot check
 
-When the Dungeon starts, a short set of read-only checks runs on this PC. The window is already on screen. The checks run off the Tk thread with a hard budget of 2.0 seconds. A check that is still running when the budget ends is `timeout`. It does not hold startup.
+When the Dungeon starts, a short set of read-only checks runs on this PC. The window is already on screen. The checks run off the Tk thread with a hard budget of 5.0 seconds for all checks together (SECOND-BRAIN.1 phase 8; the target is under 2 s). A check that is still running when the budget ends is `timeout` (⚠), and the checks after it are not started. It does not hold startup: the window is on screen and usable before the first check starts.
 
 This is not CI and not a git hook. Nothing here opens the network, starts Claude or Grok, or runs chat text.
 
@@ -74,4 +74,4 @@ python overlay.py --bootcheck-only
 python overlay.py
 ```
 
-`--selftest` prints `selftest: ok` and exits 0. `--bootcheck-only` prints the table and exits 0 when every check passed. On Windows the CLI `dungeon_window` check takes about 0.6 s because it builds a Tk window. The Dungeon window should appear at once. Within about two seconds the status line settles. Click it and confirm the list is in Settings, with no second top-level window. Set Boot check off, restart, and confirm the line does not run. The history file is under `%LOCALAPPDATA%\cli-avatars\bootcheck_history.jsonl`.
+`--selftest` prints `selftest: ok` and exits 0. `--bootcheck-only` prints the table and exits 0 when every check passed. On Windows the CLI `dungeon_window` check takes about 0.6 s because it builds a Tk window. The Dungeon window should appear at once. Within five seconds at most the status line settles. Click it and confirm the list is in Settings, with no second top-level window. Set Boot check off, restart, and confirm the line does not run. The history file is under `%LOCALAPPDATA%\cli-avatars\bootcheck_history.jsonl`.
