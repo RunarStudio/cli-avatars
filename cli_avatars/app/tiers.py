@@ -213,7 +213,7 @@ def atelier_dir(config: object):
 
 def _atelier(config: object, cli: str, fresh: bool) -> dict:
     """A launch from the Atelier: the main tier on ``atelier_row``, the vault's ICM context (with the brain's folder
-    map) before the role, and the day's journal that keeps the chat as .md."""
+    map) before the role, the day's journal that keeps the chat as .md, and Claude's ``brain.commands``."""
     from vault import context, layout
 
     root, row, folder = vault_root(config), atelier_row(config), atelier_dir(config)
@@ -222,12 +222,13 @@ def _atelier(config: object, cli: str, fresh: bool) -> dict:
     return {"tier": "main", "model": row["model"] if own else None, "effort": row["effort"] if own else None,
             "role": context.build(root, brain=folder if folder != root else None) + (role("main", rows) if fresh
                                                                                    else ""),
-            "journal": str(layout.journal(root, time.strftime("%Y-%m-%d")))}
+            "journal": str(layout.journal(root, time.strftime("%Y-%m-%d"))),
+            "commands": list(layout.commands_from(config) or ()) if cli == "claude" else []}
 
 
 def launch(directory: Path | str, config: object, room: str, cli: str, fresh: bool) -> dict:
     """What a launch adds to its request: ``tier``, ``model`` and ``effort`` (``None`` off the tier's CLI), ``role``;
-    the Atelier's adds ``journal`` (VAULT.1)."""
+    the Atelier's adds ``journal`` (VAULT.1) and ``commands`` (SECOND-BRAIN.1)."""
     if room == ATELIER and vault_root(config) is not None:
         return _atelier(config, cli, fresh)
     tier = tier_of(directory, room)

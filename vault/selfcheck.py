@@ -25,7 +25,18 @@ def checks(config: object) -> list[tuple[str, object]]:
     rows = [("vault_root", lambda: check_root(root)), ("vault_notes", lambda: check_notes(root)),
             ("vault_config", lambda: check_config(root))]
     brain = layout.brain_from(config)
-    return rows + ([("vault_brain", lambda: check_brain(brain))] if brain is not None else [])
+    rows += [("vault_brain", lambda: check_brain(brain))] if brain is not None else []
+    own = config.get("brain") if isinstance(config, dict) else None
+    return rows + ([("vault_commands", lambda: check_commands(config))] if isinstance(own, dict)
+                   and "commands" in own else [])
+
+
+def check_commands(config: object) -> tuple[str, str]:
+    """SECOND-BRAIN.1: ``brain.commands`` is ``true``, ``false`` or a list of command names."""
+    names = layout.commands_from(config)
+    if names is None:
+        return "fail", "brain.commands is not true or a list of command names, no command runs"
+    return "ok", (f"in acceptEdits the Atelier may run {', '.join(names)}" if names else "no command runs")
 
 
 def check_brain(brain: Path) -> tuple[str, str]:

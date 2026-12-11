@@ -16,6 +16,7 @@ from events import redact_secrets, sanitize_text
 CHUNK_LIMIT = 2000
 MAX_CHUNKS = 20
 TOOL_LIMIT = 240
+TAIL_LINES = 3
 MAX_TOOL_LINES = 20
 MAX_LINE_CHARS = 1024 * 1024
 TRUNCATED = "[truncated]"
@@ -62,6 +63,8 @@ def parse_line(line: object) -> list[Item]:
         return _session(obj)
     if kind == "assistant":
         return _assistant(obj)
+    if kind == "user":
+        return _bash_result(obj)
     if kind == "result":
         return _result(obj) + _session(obj)
     return []
@@ -87,7 +90,7 @@ class Turn:
                 out.extend(self._text(item.text))
             elif item.kind == TOOL and self._tools < MAX_TOOL_LINES:
                 self._tools += 1
-                out.append(Message(self.sender, item.text, "typing"))
+                out.append(Message(self.sender, item.text, "warn" if item.outcome == "error" else "typing"))
             elif item.kind == RESULT:
                 self.outcome = item.outcome
                 out.append(Message(self.sender, item.text, "ok" if item.outcome == "ok" else "error"))
@@ -143,10 +146,30 @@ def _assistant(obj: dict) -> list[Item]:
             if text:
                 items.append(Item(TEXT, text))
         elif block.get("type") == "tool_use":
-            # The tool's input is never replayed; only its name is shown.
+            # A tool's input is never replayed, except a Bash call's command (SECOND-BRAIN.1), as display text.
             name = _clean(block.get("name"), 64) or "tool"
-            items.append(Item(TOOL, f"tool: {name}"[:TOOL_LIMIT]))
+            given = block.get("input")
+            command = _clean(given.get("command"), TOOL_LIMIT) if name == "Bash" and isinstance(given, dict) else ""
+            items.append(Item(TOOL, (f"tool: {name} $ {command}" if command else f"tool: {name}")[:TOOL_LIMIT]))
     return items
+
+
+def _bash_result(obj: dict) -> list[Item]:
+    """A Bash run's last ``TAIL_LINES`` output lines, or its refusal; other tools' results stay hidden."""
+    ran = obj.get("tool_use_result")
+    message = obj.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    block = content[0] if isinstance(content, list) and content and isinstance(content[0], dict) else {}
+    if isinstance(ran, dict) and "stdout" in ran:
+        text = "\n".join(str(ran.get(k) or "") for k in ("stdout", "stderr"))
+        outcome = ""
+    elif block.get("type") == "tool_result" and block.get("is_error") is True:
+        text, outcome = block.get("content"), "error"
+    else:
+        return []
+    lines = [line for line in _clean_lines(text, MAX_LINE_CHARS).splitlines() if line.strip()][-TAIL_LINES:]
+    tail = "\n".join(f"  \u21b3 {line.strip()[:TOOL_LIMIT // TAIL_LINES]}" for line in lines or ["(no output)"])
+    return [Item(TOOL, tail[:TOOL_LIMIT], outcome)]
 
 
 def _result(obj: dict) -> list[Item]:

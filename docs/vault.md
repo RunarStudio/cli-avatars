@@ -26,6 +26,26 @@ and the Atelier's Claude runs in that whole folder:
 - The chat's mode button switches plan (default: read and propose only) to acceptEdits (Claude edits files in the
   folder); it stays as you leave it.
 
+### Commands
+
+In acceptEdits the Atelier's Claude may also run shell commands in that folder, only those you list in
+`brain.commands`:
+
+```json
+{"brain": {"root": "C:\\Users\\you\\Brain", "commands": true}}
+{"brain": {"root": "C:\\Users\\you\\Brain", "commands": ["git", "ls", "rg", "python"]}}
+```
+
+- `true` allows `git`, `ls` and `rg`; a list allows exactly those command names (at most 16; one word each, no
+  spaces, wildcards or shell characters). Each becomes `Bash(<name>:*)`: the name and any arguments.
+- Missing, `[]` or `false`: no commands, as before. A bad value runs none and the boot check's `vault_commands` row
+  says so.
+- Plan mode never runs them; Grok in the Atelier stays read-only (its template has no allow-list).
+- Each command shows in the chat as `tool: Bash $ <command>`, then the last 3 lines of its output (`↳ …`); a command
+  not on the list shows Claude's refusal instead.
+- Claude Code may also run its own read-only commands and its own settings' allow rules; `python` or `node` in the
+  list run any code, so add them only when you want that.
+
 ## The folder
 
 | Path | What |
@@ -60,6 +80,7 @@ atomically and refuses a file changed since it was read (an Obsidian edit, a syn
 - Boot check: with a vault, three more rows: `vault_root` (folder, `CLAUDE.md`, `CONTEXT.md` readable; one temp file
   written and removed), `vault_notes` (the newest 200 task notes parse; unreadable notes and sync conflict copies
   counted), `vault_config` (`.dungeon/vault.json` has a known format); with `brain.root` a fourth, `vault_brain`
-  (the folder exists, else the Atelier runs in the vault).
+  (the folder exists, else the Atelier runs in the vault); with `brain.commands` set, `vault_commands` (the list is
+  valid, and which commands it allows).
 - Fixtures: `python tools/make_vault.py --preset small --seed 7 <folder under the temp dir>` (made-up data, 2031).
 - Everything at once: `python tools/run_tests.py` (unittest suite, `--selftest`, `--bootcheck-only`; one summary line).

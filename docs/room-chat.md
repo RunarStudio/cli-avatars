@@ -58,7 +58,8 @@ claude -p --output-format stream-json --verbose --permission-mode <mode> [--resu
 |------|------|
 | `<mode>` | `plan` or `acceptEdits`, from the room file, compared against those two constants. Anything else is rejected and nothing starts. |
 | `--resume <uuid>` | Only if the session id matches `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`. A missing id omits the flag. A present id that does not match is rejected and nothing starts. |
-| Never | `--dangerously-skip-permissions`, `--permission-mode bypassPermissions`, `--allowedTools`, `--add-dir`, or any flag taken from data. |
+| `--allowedTools Bash(<name>:*),…` | The Atelier only, in `acceptEdits`, from `brain.commands` (SECOND-BRAIN.1, [vault.md](vault.md#the-brain-folder-second-brain1)): each name matches `^[A-Za-z0-9][A-Za-z0-9._+-]{0,31}$`, at most 16; anything else is rejected and nothing starts. In `plan` it is omitted. |
+| Never | `--dangerously-skip-permissions`, `--permission-mode bypassPermissions`, any other `--allowedTools`, `--add-dir`, or any flag taken from data. |
 
 Every flag stays `TODO(SpiderHost)`: ROOM-CHAT.2 does not run the installed CLI to read `--help` (tests use a fake CLI, and this check must not start Claude). The Grok argv is defined in ROOM-CHAT.6 under the same rules.
 
@@ -114,7 +115,8 @@ stdout is parsed line by line as stream-json. Each line is data.
 | Stream item | Topic message |
 |-------------|---------------|
 | assistant text | `msg` on the topic channel, `from` `claude:<agent-id>` or `grok:<agent-id>`, sanitised, in chunks of at most 2,000 characters, at most 20 chunks per prompt, then `[truncated]`. |
-| tool use | One short line: tool name and a sanitised summary, at most 240 characters. No tool input is replayed. |
+| tool use | One short line: tool name and a sanitised summary, at most 240 characters. No tool input is replayed, except a Bash call's command (`tool: Bash $ <command>`). |
+| tool result | A Bash run's last 3 output lines (`↳ …`, `(no output)` when empty), or a refused or failed tool's message, at most 240 characters. Other results are dropped. |
 | result | One line with outcome, and cost and tokens if the CLI reports them. |
 | session init | `session_id` stored in the room file if it matches the UUID regex. |
 | anything else, or invalid JSON | Dropped. |

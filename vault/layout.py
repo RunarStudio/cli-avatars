@@ -2,6 +2,7 @@
 
 ``config.json`` ``vault.root`` (a full folder path) turns the vault on; without it the app behaves as before.
 ``brain.root`` (SECOND-BRAIN.1) is the whole folder the Atelier's AI runs in; the vault may sit inside it or not.
+``brain.commands`` (``true`` or a list of command names) are the commands it may run there in acceptEdits.
 """
 
 from __future__ import annotations
@@ -17,6 +18,10 @@ FOLDERS = (INBOX, PROJECTS, AREAS, RESOURCES, f"{RESOURCES}/People", f"{RESOURCE
            f"{APP}/log")
 SETTINGS = f"{APP}/vault.json"
 _SLUG = re.compile(r"[^a-z0-9]+")
+COMMANDS = ("git", "ls", "rg")
+COMMANDS_MAX = 16
+# Same pattern as the runner's command check: one command name, no space, wildcard or shell character.
+COMMAND = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,31}$")
 
 CLAUDE_MD = """# This vault
 
@@ -57,6 +62,22 @@ def root_from(config: object) -> Path | None:
 def brain_from(config: object) -> Path | None:
     """``brain.root`` when it is a full folder path, else ``None``; it may not exist."""
     return _full(config, "brain")
+
+
+def commands_from(config: object) -> tuple[str, ...] | None:
+    """``brain.commands``: ``true`` gives ``COMMANDS``, a list of names its own; missing, empty or ``false`` none;
+    ``None`` for a bad value (nothing runs then either)."""
+    raw = config.get("brain") if isinstance(config, dict) else None
+    raw = raw.get("commands") if isinstance(raw, dict) else None
+    if raw is True:
+        return COMMANDS
+    if raw is None or raw is False:
+        return ()
+    if not isinstance(raw, list) or len(raw) > COMMANDS_MAX:
+        return None
+    if not all(isinstance(name, str) and COMMAND.match(name) for name in raw):
+        return None
+    return tuple(dict.fromkeys(raw))
 
 
 def _full(config: object, key: str) -> Path | None:

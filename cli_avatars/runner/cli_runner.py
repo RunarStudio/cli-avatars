@@ -49,7 +49,8 @@ _log.addHandler(logging.NullHandler())
 # TODO(SpiderHost): confirm `-p`, `--output-format stream-json`, `--verbose`,
 # and `--permission-mode` against the installed CLI `--help`. Do not add
 # `--dangerously-skip-permissions`, `bypassPermissions`, `--allowedTools`,
-# or `--add-dir`.
+# or `--add-dir`; the one exception is `build_argv`'s own `--allowedTools`
+# of checked `Bash(<command>:*)` prefixes, in acceptEdits only (SECOND-BRAIN.1).
 CLI_CLAUDE = "claude"
 CLI_GROK = "grok"
 CLI_CURSOR = "cursor"
@@ -65,6 +66,8 @@ SESSION_SLOT = "{session}"
 TIER_SLOTS = {"model": "{model}", "effort": "{effort}"}
 CLAUDE_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 TIER_VALUE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$")
+COMMAND_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,31}$")
+COMMANDS_MAX = 16
 TEMPLATE_MAX_ARGS = 16
 _TEMPLATE_ARG = re.compile(r"^(?:-{1,2}[A-Za-z][A-Za-z0-9-]*(?:=[A-Za-z0-9._:-]+)?|[A-Za-z0-9][A-Za-z0-9._:-]*)$")
 _TEMPLATE_RESUME = re.compile(r"^(?:-{1,2}[A-Za-z][A-Za-z0-9-]*=)?\{session\}$")
@@ -657,13 +660,15 @@ def confirm_binary(resolved: ResolvedBinary) -> ConfirmedBinary:
 
 
 def build_argv(
-    binary: str, permission_mode: str, session_id: str | None, model: str | None = None, effort: str | None = None
+    binary: str, permission_mode: str, session_id: str | None, model: str | None = None, effort: str | None = None,
+    commands: Sequence[str] = (),
 ) -> list[str]:
     """Fixed command line. User text is not accepted here.
 
     A missing ``session_id`` omits ``--resume``. A value that is present
     and is not a lowercase session UUID is rejected. ``model`` and ``effort``
     (HIERARCHY.1) are checked tier values; a missing one omits its flag.
+    ``commands`` (SECOND-BRAIN.1) are command names, each allowed as ``Bash(<name>:*)`` in acceptEdits only.
     """
     if (
         not isinstance(binary, str)
@@ -698,6 +703,11 @@ def build_argv(
             part.startswith(flag + "=") for flag in _ARGV_FORBIDDEN
         ):
             raise CliRejected("refusing a forbidden flag")
+    names = [None] if isinstance(commands, str) else list(commands)
+    if len(names) > COMMANDS_MAX or not all(type(n) is str and COMMAND_NAME.fullmatch(n) for n in names):
+        raise CliRejected("a command is not a plain command name")
+    if names and permission_mode == PERMISSION_ACCEPT_EDITS:
+        argv.extend(["--allowedTools", ",".join(f"Bash({name}:*)" for name in names)])
     return argv
 
 
@@ -1002,6 +1012,7 @@ def start(
     model: str | None = None,
     effort: str | None = None,
     new_session_id: str | None = None,
+    allowed_commands: Sequence[str] = (),
 ) -> RoomProcess:
     """Start one allowlisted CLI for one explicit UI action.
 
@@ -1019,15 +1030,19 @@ def start(
     ``argv_template`` (CHAT-CTX.1); Claude refuses one and keeps its own argv.
     ``model`` and ``effort`` are the launch's tier (HIERARCHY.1), checked like every other argv part.
     ``new_session_id`` names a fresh session through the template's ``new`` piece (GROK-CHAT).
+    ``allowed_commands`` are Claude's ``Bash(<name>:*)`` prefixes in acceptEdits (SECOND-BRAIN.1); a template CLI
+    refuses them.
     """
     _consume_user_action(user_action)
     key_cli = _known_cli(cli)
     if CLI_ALLOWLIST[key_cli] == (argv_template is not None):
         raise CliRejected("cli is not enabled" if argv_template is None else "claude keeps its built-in argv")
+    if argv_template is not None and allowed_commands:
+        raise CliRejected("only claude takes allowed commands")
 
     def argv_for(path: str) -> list[str]:
         if argv_template is None:
-            return build_argv(path, mode, session_id, model, effort)
+            return build_argv(path, mode, session_id, model, effort, allowed_commands)
         if type(mode) is not str or mode not in PERMISSION_MODES:
             raise CliRejected("permission mode is not allowlisted")
         return build_template_argv(path, argv_template, session_id, model, effort, new_session_id)

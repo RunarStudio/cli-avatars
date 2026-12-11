@@ -105,7 +105,7 @@ def launch_cli(request, prompt: str, event=None):
     Argv is fixed by the runner; the prompt and the room context go on stdin, a task chat's
     context (``request.preamble``, TASK-CHAT.1) and a fresh session's tier role (``request.role``,
     HIERARCHY.1) before the prompt; the tier's ``model`` and ``effort`` go to the runner, and a model Claude refuses
-    adds one Reset line (``tiers.watch``). Raises ``CliRejected``.
+    adds one Reset line (``tiers.watch``); the Atelier's ``commands`` too (SECOND-BRAIN.1). Raises ``CliRejected``.
     """
     import importlib
 
@@ -127,6 +127,7 @@ def launch_cli(request, prompt: str, event=None):
         model=getattr(request, "model", None),
         effort=getattr(request, "effort", None),
         new_session_id=getattr(request, "new_session_id", None),
+        allowed_commands=getattr(request, "commands", ()),
     )
     if not _STOP_ON_EXIT:
         _STOP_ON_EXIT.append(atexit.register(runner.stop_all))
