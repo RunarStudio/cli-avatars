@@ -138,6 +138,30 @@ applies them at once as files, and the watcher makes the room appear:
 - **Log tab** (with `vault.root`): the jobs (every, last run, next run, Run now; `Not the keeper PC` elsewhere) over
   this PC's lines of the month, newest first (one month file, its last 64 KB).
 
+## PARA rituals, MCP and the Obsidian kit (phase 7, SECOND-BRAIN.1)
+
+- **Rituals** (`vault/rituals.py`), jobs on the same clock as the memory job, keeper PC only, **0 tokens** (no ritual
+  starts a CLI; each writes .md from vault data only). `rituals.<name>` in `config.json`: `15m`…`7d` or `off`.
+  - `morning` (every `24h`): `Journal/<date>.morning.md`: projects and areas with goal and next step, waiting-on,
+    habits, the Inbox count.
+  - `weekly` (every `7d`): `Journal/<date>.weekly.md`: tasks done in the last 7 days, projects and areas, waiting-on,
+    the Inbox count.
+  - `archive` (every `24h`): tasks with `status: done` whose `updated` (else the file time) is `rituals.archive_days`
+    (7) or more days old move, with their `.chat.md`, to `4-Archive/<project>/tasks/`.
+  A report that exists is never rewritten: a second run the same day changes 0 bytes. Each run is one `job.run` line.
+- **Waiting-on**: open tasks with `waiting:` in their frontmatter. **Habits**: `- [ ]` lines under `## Habits` in an
+  area's `CONTEXT.md`, copied unticked into the morning report.
+- **PARA tab** (with `vault.root`): the rituals (Run now), projects and areas (goal and next step: `CONTEXT.md`
+  `goal`/`next`, else the first open task's `next` or title), waiting-on, and the Inbox (`- ` lines of
+  `0-Inbox/inbox.md` and other notes in `0-Inbox`). **File…** moves an item to a project or area (it becomes a task),
+  `3-Resources` or `4-Archive`; only your click moves it (one `file.write` line).
+- **MCP**: `vault_list` and `vault_read` read the vault's .md notes (first 64 KB), read only; absolute paths, `..`,
+  links out of the vault, `.dungeon` and `.obsidian` are refused.
+- **Obsidian kit** (`vault/kit.py`, the **Obsidian kit** button): `.obsidian/snippets/cli-avatars.css` and
+  `3-Resources/Templates/{task,person,theme}.md`; no plugin. Only missing files are written; in a vault with no
+  `.obsidian` yet it also switches the snippet on and points Templates at the folder, otherwise turn the snippet on
+  in Obsidian (Settings > Appearance > CSS snippets). A second press changes 0 bytes.
+
 ## Checks
 
 - Boot check: with a vault, three more rows: `vault_root` (folder, `CLAUDE.md`, `CONTEXT.md` readable; one temp file

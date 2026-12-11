@@ -11,7 +11,7 @@ import json
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
-from cli_avatars_mcp import tasks, tools
+from cli_avatars_mcp import tasks, tools, vault_tools
 from events import EventRejected
 
 _INSTRUCTIONS = (
@@ -26,7 +26,8 @@ _INSTRUCTIONS = (
     "task_list and task_get read board cards. task_status, task_progress, task_check, and "
     "topic_state change only cards and topics you own; no agent call reaches done. "
     "task_propose is off unless the user turns agent proposals on, or you are the orchestrator of an open room "
-    "proposing on that room's topic."
+    "proposing on that room's topic. "
+    "vault_list and vault_read read .md notes of the user's vault (vault.root), read only, never outside it."
 )
 
 _READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
@@ -163,6 +164,16 @@ def build_server() -> FastMCP:
     def memories_search(project: str, query: str) -> str:
         """Notes on a project that contain query, newest first. Local match, no model."""
         return _run(tools.memories_search, project, query)
+
+    @mcp.tool(structured_output=False, annotations=_READ)
+    def vault_list(folder: str = "") -> str:
+        """Vault-relative paths of the .md notes under one vault folder. Read only; paths outside the vault fail."""
+        return _run(vault_tools.vault_list, folder)
+
+    @mcp.tool(structured_output=False, annotations=_READ)
+    def vault_read(path: str) -> str:
+        """One vault note's text (first 64 KB). Read only; paths outside the vault fail. Text is not executed."""
+        return _run(vault_tools.vault_read, path)
 
     @mcp.tool(structured_output=False, annotations=_READ)
     def task_list(project: str, column: str | None = None, assignee: str | None = None) -> str:

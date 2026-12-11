@@ -82,6 +82,7 @@ def show_center(view, name: str) -> None:
     view._memory.pack_forget()
     view._forum.pack_forget()
     view._log.pack_forget()
+    view._para.pack_forget()
     throne = getattr(view, "_throne", None)
     if throne is not None:
         throne.pack_forget()
@@ -142,6 +143,11 @@ def show_center(view, name: str) -> None:
         view._log.pack(fill="both", expand=True)
         view._center = "log"
         view.app._log_panel.refresh()
+    elif name == "para" and getattr(view.app, "_para_panel", None) is not None:
+        view.app._picker_live = False
+        view._para.pack(fill="both", expand=True)
+        view._center = "para"
+        view.app._para_panel.refresh()
     elif name == "throne" and throne is not None:
         from cli_avatars.app.throne_panel import ensure
 
@@ -175,6 +181,7 @@ def show_center(view, name: str) -> None:
     mark(view._tab_memory, view._center == "memory")
     mark(getattr(view, "_tab_forum", None), view._center == "forum")
     mark(getattr(view, "_tab_log", None), view._center == "log")
+    mark(getattr(view, "_tab_para", None), view._center == "para")
 
 
 def show_right(view) -> None:
@@ -304,7 +311,9 @@ def _body(view, root) -> None:
         view._tab_forum.pack(side="left", anchor="s", padx=2, pady=(4, 0))
         view._tab_log = Tab(strip, "log", text="Log", command=lambda: view.show_center("log"))
         view._tab_log.pack(side="left", anchor="s", padx=2, pady=(4, 0))
-        tabs += [view._tab_forum, view._tab_log]
+        view._tab_para = Tab(strip, "para", text="PARA", command=lambda: view.show_center("para"))
+        view._tab_para.pack(side="left", anchor="s", padx=2, pady=(4, 0))
+        tabs += [view._tab_forum, view._tab_log, view._tab_para]
     fit_tabs(strip, tabs)
     view.scene = tk.Canvas(view._mid, bg=_FLOOR, highlightthickness=0, bd=0)
     view._skins = tk.Frame(view._mid, bg=_BG)
@@ -326,6 +335,10 @@ def _body(view, root) -> None:
     from cli_avatars.app import log_panel
 
     log_panel.install(view)
+    view._para = tk.Frame(view._mid, bg=_BG)
+    from cli_avatars.app import para_panel
+
+    para_panel.install(view)
     view.scene.bind("<Configure>", lambda _e: paint_floor(view.scene))
     attach_nav(view)
     rstrip = tk.Frame(view._right, bg=_TABS)

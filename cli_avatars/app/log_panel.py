@@ -8,14 +8,14 @@ import threading
 import time
 import tkinter as tk
 
-from vault import jobs, memjob
+from vault import jobs, memjob, rituals
 from vault import log as vlog
 
 BG, CARD, INK, DIM, GOLD, OK, BAD, SEL = "#141018", "#1b1524", "#e8e6f4", "#9a98b8", "#ffcf4a", "#7dff8a", "#ff8866", \
     "#223366"
 SHOWN = 300
 TICK_MS = 60_000
-TITLES = {memjob.NAME: "Memory job"}
+TITLES = {memjob.NAME: "Memory job", **rituals.TITLES}
 
 
 def describe(name: str, seconds: int | None, last: dict | None, now: float) -> str:
@@ -112,6 +112,7 @@ def install(view) -> None:
         return
     clock = jobs.Clock(root, keep_days=vlog.keep_days(config))
     memjob.register(clock, lambda: getattr(view.app, "config", None), root)
+    rituals.register(clock, lambda: getattr(view.app, "config", None), root)
     panel = view.app._log_panel = LogPanel(view._log, root, clock)
 
     def tick() -> None:
