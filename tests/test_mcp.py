@@ -516,6 +516,8 @@ class TestStdio(unittest.TestCase):
                     "topic_show",
                     "topic_state",
                     "topics_list",
+                    "vault_list",
+                    "vault_read",
                 ])
                 result = await session.call_tool("projects_list", {})
                 self.assertFalse(result.isError)
