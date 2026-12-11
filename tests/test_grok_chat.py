@@ -199,5 +199,72 @@ class UnsetTest(_Grok):
         self.assertIn("chat.clis.grok.argv", why)
 
 
+class AtelierSwitchTest(_Grok):
+    """GROK-SECOND: with a vault, Grok is the Atelier's second backend: off by default, read-only, same context."""
+
+    def setUp(self):
+        super().setUp()
+        sys.path.insert(0, str(ROOT / "tools"))
+        import make_vault
+
+        self.vault = Path(self._tmp.name) / "vault"
+        make_vault.make(self.vault, "small", 7)
+        self.off = {"vault": {"root": str(self.vault)}}
+        self.on = {"vault": {"root": str(self.vault), "grok": True}}
+
+    def test_off_by_default_greys_grok_and_says_how_to_turn_it_on(self):
+        self.assertIsNone(chat_clis.template(self.off, "grok"))
+        off = chat_clis.state(self.dir, self.off, "grok", lambda *_a, **_k: None)
+        self.assertFalse(off.enabled)
+        self.assertIn("off", off.why)
+        self.assertIn("Settings", off.why)
+        self.assertEqual(chat_clis.template(self.on, "grok")["argv"], DEFAULT)
+        self.assertTrue(chat_clis.state(self.dir, self.on, "grok", lambda *_a, **_k: None).enabled)
+        self.assertEqual(chat_clis.template({}, "grok")["argv"], DEFAULT)
+        self.assertIsNotNone(chat_clis.template(self.off, "cursor"))
+
+    def test_off_no_grok_process_is_ever_spawned(self):
+        fields = chat_clis.launch(self.dir, self.off, "west-keep", "grok")
+        with unittest.mock.patch.object(subprocess, "Popen") as popen, self.assertRaises(CliRejected):
+            cli_runner.start(
+                user_action=cli_runner.UserAction.from_ui_event(None), room_id="west-keep", cli="grok",
+                binary=cli_runner.ConfirmedBinary(cli="grok", **self._pin()), working_dir=self.work, prompt=PROMPT,
+                session_id=None, argv_template=fields["template"], new_session_id=fields["new_session_id"],
+                on_stdout_line=lambda _l: None)
+        popen.assert_not_called()
+        self.assertFalse((self.work / "fake-turns.jsonl").exists())
+
+    def test_on_grok_gets_the_same_capped_vault_context_and_no_commands(self):
+        from cli_avatars.app import tiers
+        from vault import context
+
+        grok = tiers.launch(self.dir, self.on, tiers.ATELIER, "grok", fresh=True)
+        claude = tiers.launch(self.dir, self.on, tiers.ATELIER, "claude", fresh=True)
+        self.assertEqual((grok["role"], grok["journal"]), (claude["role"], claude["journal"]))
+        self.assertEqual(grok["commands"], [])
+        set_topic(self.dir, tiers.ATELIER, title="Atelier", status="open")
+        set_working_dir(self.dir, tiers.ATELIER, str(self.work), check=cli_runner.validate_working_dir)
+        fields = chat_clis.launch(self.dir, self.on, tiers.ATELIER, "grok")
+        proc = cli_runner.start(
+            user_action=cli_runner.UserAction.from_ui_event(None), room_id=tiers.ATELIER, cli="grok",
+            binary=cli_runner.ConfirmedBinary(cli="grok", **self._pin()), working_dir=self.work,
+            prompt=grok["role"] + "what is open?", session_id=None, argv_template=fields["template"],
+            new_session_id=fields["new_session_id"], on_stdout_line=lambda _l: None)
+        self.assertEqual(proc.wait(timeout=20).outcome, "ok")
+        sent = self.turns()[0]
+        block = sent["stdin"][sent["stdin"].index(context.HEAD):sent["stdin"].index(context.END) + len(context.END)]
+        self.assertLessEqual(len(block), context.CAP)
+        self.assertTrue(sent["stdin"].endswith("what is open?"))
+        self.assertEqual(sent["argv"][6:8], ["--sandbox", "read-only"])
+
+    def test_the_atelier_refuses_a_grok_command_that_is_not_read_only(self):
+        loose = ["-p", "--output-format", "streaming-json", "--permission-mode", "dontAsk"]
+        config = {**self.on, "chat": {"clis": {"grok": {"argv": loose}}}}
+        self.assertIsNone(chat_clis.template(config, "grok"))
+        why = chat_clis.state(self.dir, config, "grok", lambda *_a, **_k: None).why
+        self.assertIn("read-only", why)
+        self.assertEqual(chat_clis.template({"chat": config["chat"]}, "grok")["argv"], loose)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -408,5 +408,44 @@ class TestGrokHook(unittest.TestCase):
         self.assertFalse((self.data / "channel").exists())
 
 
+class ChatBackendsCheckTest(unittest.TestCase):
+    """GROK-SECOND: boot self-check 4 ``chat_backends``: on + found ok, off "off", on but missing fail. Starts nothing."""
+
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+        import make_vault
+
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name) / "vault"
+        make_vault.make(self.root, "small", 7)
+        self.asked = []
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _row(self, config, found=("claude", "grok")):
+        from vault import selfcheck
+
+        def look(cli):
+            self.asked.append(cli)
+            return cli in found
+
+        rows = dict(selfcheck.checks(config, look))
+        return rows["chat_backends"]() if "chat_backends" in rows else None
+
+    def test_rows(self):
+        from cli_avatars.app import setup_checks
+
+        off = {"vault": {"root": str(self.root)}}
+        on = {"vault": {"root": str(self.root), "grok": True}}
+        self.assertEqual(self._row(off), ("ok", "Claude found, Grok off"))
+        self.assertNotIn("grok", self.asked)
+        self.assertEqual(self._row(on), ("ok", "Claude found, Grok found"))
+        self.assertEqual(self._row(on, found=("claude",)), ("fail", "Claude found, Grok missing"))
+        self.assertEqual(self._row(off, found=()), ("fail", "Claude missing, Grok off"))
+        self.assertIsNone(self._row({}))
+        self.assertEqual(setup_checks.BOOT_LABELS["chat_backends"], "Chat backends")
+
+
 if __name__ == "__main__":
     unittest.main()

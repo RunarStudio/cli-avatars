@@ -131,6 +131,60 @@ class OrchestratorSetting(_Data):
         self.assertEqual(new_chat_model.default_cli({}, {"claude": True, "grok": False, "cursor": False}), "claude")
 
 
+class AtelierGrokReplyTest(_Data):
+    """GROK-SECOND: a Grok reply in the Atelier gives the same orders and journal as Claude's. Made-up stream."""
+
+    SID3 = "b2c3d4e5-0000-4000-8000-00000000f00d"
+
+    def setUp(self):
+        super().setUp()
+        sys.path.insert(0, str(ROOT / "tools"))
+        import make_vault
+
+        self.root = self.data / "vault"
+        make_vault.make(self.root, "small", 7)
+        self.config = {"vault": {"root": str(self.root), "grok": True}}
+
+    def _stream(self) -> list[str]:
+        chunks = ["Two rooms then.\nROOM new Polish the ", "copper kettles | orchard-works\n> ROOM new Quoted ",
+                  "| nope\nDone."]
+        lines = [{"type": "session_start", "sessionId": self.SID3}]
+        lines += [{"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": c}} for c in chunks]
+        return [json.dumps(x) for x in lines + [{"type": "result", "stopReason": "end_turn"}]]
+
+    def test_orders_parse_from_a_grok_reply(self):
+        from types import SimpleNamespace
+
+        from cli_avatars.app.grok_stream import GrokTurn
+
+        turn = GrokTurn("grok", "atelier")
+        texts = [m.text for line in self._stream() for m in turn.feed(line) if m.icon == "speech"]
+        window = SimpleNamespace(_config=lambda: self.config, directory=lambda: self.data)
+        said = tiers.reply(window, tiers.ATELIER, texts, turn.outcome)
+        self.assertEqual(len(said), 1)
+        self.assertIn("Polish the copper kettles", said[0])
+        tasks = list((self.root / "1-Projects" / "orchard-works" / "tasks").glob("polish-the-copper-kettles*.md"))
+        self.assertEqual(len([t for t in tasks if not t.name.endswith(".chat.md")]), 1)
+        self.assertEqual(tiers.reply(window, tiers.ATELIER, texts, "error"), [])
+
+    def test_the_journal_keeps_a_grok_reply(self):
+        from types import SimpleNamespace
+
+        from vault import chatlog
+
+        path = self.root / "Journal" / "2031-03-15.md"
+        seen = []
+        request = SimpleNamespace(on_line=seen.append, journal=str(path), cli="grok", model=None, tier="main")
+        line = tiers.watch(request, "What is open?")
+        for text in self._stream():
+            line(text)
+        self.assertEqual(len(seen), len(self._stream()))
+        rows = chatlog.tail(path)
+        self.assertEqual([r[1] for r in rows], ["You", "Grok"])
+        self.assertIn("ROOM new Polish the copper kettles | orchard-works", rows[1][2])
+        self.assertIn("Done.", rows[1][2])
+
+
 if __name__ == "__main__":
     unittest.main()
 
