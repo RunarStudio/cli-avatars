@@ -9,20 +9,20 @@ from __future__ import annotations
 from pathlib import Path
 
 from cli_avatars.app import tiers
+from cli_avatars.app.atelier_stamp import structure
 from cli_avatars.app.dungeon_rooms import load_layout
-from cli_avatars.app.room_skins import dress
 from cli_avatars.app.session_rooms import SessionRooms
 
 NAME = "Atelier"
-SKIN = "scribes-nook"
 SIZE = (12, 9)
 
 
 def layout() -> dict:
-    """One room, the Atelier, dressed in code; it is the orchestrator's room (``throne``)."""
+    """One room, the Atelier, dressed as ATELIER.1's backroom; it is the orchestrator's room (``throne``)."""
     w, h = SIZE
-    room = {"name": NAME, "origin": [0, 0], "size": [w, h], "floor": 0, "structure": dress(SKIN, w, h, {}),
-            "kind": "main", "cli": "claude", "session": tiers.ATELIER}
+    room = {"name": NAME, "origin": [0, 0], "size": [w, h], "floor": 0, "structure": structure(w, h),
+            "atelier": True, "prop_slots": {"bench": [7.3, 1]}, "kind": "main", "cli": "claude",
+            "session": tiers.ATELIER}
     return {"schema_version": 1, "name": "atelier", "tiling": (load_layout() or {}).get("tiling"), "rooms": [room]}
 
 

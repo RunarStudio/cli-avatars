@@ -181,8 +181,8 @@ def compose(layout: dict, manifest: dict, open_image=None):
 
 
 def _stamped(room: dict) -> bool:
-    """Rooms whose art is painted over the kit after composing (throne, park, sandbox) keep their pieces flat."""
-    return bool(room.get("throne")) or room.get("kind") in ("park", "sandbox")
+    """Rooms whose art is painted over the kit after composing (throne, atelier, park, sandbox) keep pieces flat."""
+    return bool(room.get("throne") or room.get("atelier")) or room.get("kind") in ("park", "sandbox")
 
 
 def fit_scale(image_size: tuple[int, int], box: tuple[int, int]) -> int:
@@ -219,6 +219,7 @@ class RoomsPainter:
             self.layout = layout
             self._base = compose(layout, manifest) if layout and manifest else None
             if self._base is not None and self._source is not None:
+                from cli_avatars.app.atelier_stamp import stamp_ateliers
                 from cli_avatars.app.park_art import stamp as stamp_park
                 from cli_avatars.app.sandbox_art import stamp as stamp_sandboxes
                 from cli_avatars.app.throne_stamp import stamp_thrones
@@ -226,6 +227,7 @@ class RoomsPainter:
                 stamp_thrones(self._base, layout)
                 stamp_sandboxes(self._base, layout)
                 stamp_park(self._base, layout)
+                stamp_ateliers(self._base, layout)
             self._failed = self._base is None
         return self._base
 
