@@ -1,7 +1,9 @@
 """Child process for ``test_vault_atelier``: the whole Dungeon started on a fixture vault, then one Send to a fake
 Claude. Exit 77 without Tk.
 
-    python tests/_vault_atelier_probe.py <repo root> <work root>
+    python tests/_vault_atelier_probe.py <repo root> <work root> [brain]
+
+With ``brain`` the vault sits inside a ``brain.root`` folder: Claude runs there, then the mode button gives acceptEdits.
 
 Prints ``ok <check>`` per check; a failed check exits 1. No real CLI, network or key; HOME and the data folder are
 temporary (set by the test).
@@ -44,10 +46,17 @@ work.mkdir(parents=True)
 data = Path(os.environ["CLI_AVATARS_DATA_DIR"])
 data.mkdir(parents=True, exist_ok=True)
 Path(os.environ["HOME"]).mkdir(parents=True, exist_ok=True)
-vault = work / "vault"
+BRAIN = sys.argv[3:] == ["brain"]
+brain = work / "brain"
+vault = brain / "Tablero" if BRAIN else work / "vault"
 make_vault.make(vault, "small", 7)
+folder = brain if BRAIN else vault
+settings = {"vault": {"root": str(vault)}, "desktop": {"bootcheck": False}}
+if BRAIN:
+    (brain / "Notas").mkdir()
+    settings["brain"] = {"root": str(brain)}
 config = work / "config.json"
-config.write_text(json.dumps({"vault": {"root": str(vault)}, "desktop": {"bootcheck": False}}), encoding="utf-8")
+config.write_text(json.dumps(settings), encoding="utf-8")
 shell.CONFIG_PATH = config
 (data / "bots").mkdir()
 (data / "bots" / "source.json").write_text(json.dumps({"kind": "folder", "folder": "status-local"}), encoding="utf-8")
@@ -90,7 +99,7 @@ check("dungeon_tab_shown", app.dungeon._center == "dungeon", app.dungeon._center
 pane = app._chat_window._room
 check("chat_on_the_atelier", pane.room_id == tiers.ATELIER, pane.room_id)
 check("claude_picked", pane.cli_target() == "claude", pane.cli_target())
-check("vault_is_the_folder", Path(load_room(data, tiers.ATELIER).working_dir) == vault.resolve())
+check("atelier_folder", Path(load_room(data, tiers.ATELIER).working_dir) == folder.resolve())
 check("opening_starts_nothing", not popen_calls, argvs())
 
 app._chat_window._entry.insert(0, "What is open this week?")
@@ -105,7 +114,7 @@ argv = kwargs.get("args", args[0] if args else None)
 check("argv_fixed_with_sonnet", kwargs.get("shell") is False and argv[1:] == [
     "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "plan", "--model", "sonnet",
     "--effort", "medium"], argv)
-turn = json.loads((vault / "fake-turns.jsonl").read_text(encoding="utf-8").splitlines()[0])
+turn = json.loads((folder / "fake-turns.jsonl").read_text(encoding="utf-8").splitlines()[0])
 stdin = turn["stdin"]
 check("stdin_has_the_marked_vault_context", context.HEAD in stdin and "This vault" in stdin and "[doing]" in stdin)
 check("prompt_last_on_stdin", stdin.endswith("What is open this week?"))
@@ -114,6 +123,19 @@ journal = vault / "Journal" / (time.strftime("%Y-%m-%d") + ".md")
 rows = chatlog.tail(journal, 5)
 check("journal_keeps_prompt_and_reply", [r[1] for r in rows] == ["You", "Claude"]
       and rows[0][2] == "What is open this week?" and "Turn 1 reply" in rows[1][2], rows)
+if BRAIN:
+    check("stdin_maps_the_brain", "brain folders" in stdin and "Notas" in stdin and "Tablero" in stdin)
+    pane.toggle_mode()
+    check("mode_button_gives_accept_edits", load_room(data, tiers.ATELIER).permission_mode == "acceptEdits")
+    app._chat_window._entry.insert(0, "Ordena mis notas")
+    app._chat_window._on_enter(SimpleNamespace())
+    deadline = time.time() + 20
+    while time.time() < deadline and (pane._runs or len(popen_calls) < 2):
+        app.root.update()
+        time.sleep(0.02)
+    argv = argvs()[-1] if len(popen_calls) == 2 else []
+    check("second_send_runs_accept_edits", "--permission-mode" in argv
+          and argv[argv.index("--permission-mode") + 1] == "acceptEdits", argv)
 cli_runner.stop_all()
 app.root.destroy()
 print("done")

@@ -88,6 +88,57 @@ class LaunchTest(_Data):
         self.assertIs(tiers.watch(request, "hi"), on_line)
 
 
+class BrainTest(_Data):
+    """SECOND-BRAIN.1: ``brain.root`` is the Atelier's folder; the vault stays the context source and the journal."""
+
+    def setUp(self):
+        super().setUp()
+        self.brain = Path(self._tmp) / "brain"
+        self.root = self.brain / "Tablero"
+        make_vault.make(self.root, "small", 7)
+        for name in ("Notas", "Codigo", ".git"):
+            (self.brain / name).mkdir()
+        (self.brain / "suelto.txt").write_text("x", encoding="utf-8")
+        self.config = {"vault": {"root": str(self.root)}, "brain": {"root": str(self.brain)}}
+
+    def test_brain_root_is_the_atelier_folder(self):
+        self.assertEqual(tiers.atelier_dir(self.config), self.brain)
+
+    def test_without_brain_root_the_vault_is_the_folder(self):
+        self.assertEqual(tiers.atelier_dir({"vault": {"root": str(self.root)}}), self.root)
+
+    def test_brain_missing_or_a_file_falls_back_to_the_vault(self):
+        for raw in (str(self.brain / "gone"), str(self.brain / "suelto.txt"), "relative"):
+            self.assertEqual(tiers.atelier_dir({**self.config, "brain": {"root": raw}}), self.root, raw)
+
+    def test_vault_outside_the_brain_works(self):
+        outside = Path(self._tmp) / "elsewhere"
+        make_vault.make(outside, "small", 7)
+        config = {**self.config, "vault": {"root": str(outside)}}
+        self.assertEqual(tiers.atelier_dir(config), self.brain)
+        fields = tiers.launch(self.data, config, tiers.ATELIER, "claude", fresh=False)
+        self.assertIn("Notas", fields["role"])
+        self.assertTrue(str(fields["journal"]).startswith(str(outside)))
+
+    def test_context_is_the_vault_plus_the_brain_top_folders_inside_the_cap(self):
+        fields = tiers.launch(self.data, self.config, tiers.ATELIER, "claude", fresh=False)
+        role = fields["role"]
+        self.assertTrue(role.startswith(context.HEAD))
+        self.assertIn("This vault", role)
+        block = role[role.index("brain folders"):role.index(context.END)]
+        for name in ("Codigo", "Notas", "Tablero"):
+            self.assertIn(name, block)
+        self.assertNotIn("suelto", block)
+        self.assertNotIn(".git", block)
+        self.assertTrue(str(fields["journal"]).startswith(str(self.root)))
+        for i in range(400):
+            (self.brain / f"carpeta-{i:03d}-con-un-nombre-largo").mkdir()
+        self.assertLessEqual(len(context.build(self.root, brain=self.brain)), context.CAP + 1)
+
+    def test_no_brain_no_brain_map(self):
+        self.assertNotIn("brain folders", context.build(self.root))
+
+
 class StartTest(_Data):
     def _config(self, data: dict) -> Path:
         path = Path(self._tmp) / "config.json"
@@ -136,6 +187,29 @@ class BootRowsTest(_Data):
         for name in names.split()[15:]:
             self.assertNotIn("_", setup_checks.BOOT_LABELS[name])
 
+    def test_brain_row_only_with_brain_root_and_says_the_vault_is_used_when_missing(self):
+        from cli_avatars.app import setup_checks
+
+        make_vault.make(self.root, "small", 7)
+        brain = Path(self._tmp) / "brain"
+        config = {**self.config, "brain": {"root": str(brain)}}
+        names, statuses = self._rows(config)
+        self.assertEqual(names.split()[15:], ["vault_root", "vault_notes", "vault_config", "vault_brain"])
+        self.assertEqual(statuses, "ok ok ok fail")
+        self.assertIn("vault", self._detail(config, "vault_brain"))
+        self.assertEqual(setup_checks.BOOT_LABELS["vault_brain"], "Brain folder")
+        brain.mkdir()
+        self.assertEqual(self._rows(config)[1], "ok ok ok ok")
+
+    def _detail(self, config: dict, name: str) -> str:
+        path = Path(self._tmp) / "config.json"
+        path.write_text(json.dumps(config), encoding="utf-8")
+        code = ("import sys; from pathlib import Path; from cli_avatars.app.bootcheck import build_checks; "
+                "print(next(c.fn()[1] for c in build_checks(Path(sys.argv[1]), Path(sys.argv[2]), "
+                f"Path(sys.argv[3]), 1) if c.name == {name!r}))")
+        return subprocess.run([sys.executable, "-c", code, str(ROOT), str(path), str(self.data)], cwd=ROOT,
+                              capture_output=True, text=True, timeout=30, check=True).stdout
+
 
 class CastTest(unittest.TestCase):
     """The previous version's looks in the Atelier: every Claude session wears Caine, Grok the amongo crewmate."""
@@ -175,10 +249,17 @@ class CastTest(unittest.TestCase):
 
 class DungeonProbeTest(unittest.TestCase):
     def test_atelier_only_start_and_one_send_with_a_fake_claude(self):
+        self._probe()
+
+    def test_with_brain_root_claude_runs_in_the_brain_and_the_mode_button_gives_accept_edits(self):
+        self._probe("brain")
+
+    def _probe(self, *extra):
         with tempfile.TemporaryDirectory() as tmp:
             env = dict(os.environ, CLI_AVATARS_DATA_DIR=str(Path(tmp) / "appdata"), HOME=str(Path(tmp) / "home"))
             result = subprocess.run(
-                [sys.executable, str(ROOT / "tests" / "_vault_atelier_probe.py"), str(ROOT), str(Path(tmp) / "w")],
+                [sys.executable, str(ROOT / "tests" / "_vault_atelier_probe.py"), str(ROOT), str(Path(tmp) / "w"),
+                 *extra],
                 capture_output=True, text=True, timeout=110, env=env,
             )
         if result.returncode == 77:
