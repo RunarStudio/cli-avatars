@@ -135,8 +135,23 @@ class ApplyTest(Base):
         self.assertEqual(sorted(p.relative_to(self.tmp) for p in self.tmp.rglob("*")), before)
 
     def test_the_atelier_launch_tells_the_orchestrator_the_orders(self):
+        from cli_avatars.app import tiers
+
+        fields = tiers.launch(self.tmp, self.config, tiers.ATELIER, "claude", True)
+        self.assertIn(orders.HELP, fields["role"])
         self.assertIn("ROOM new", orders.HELP)
-        self.assertIn("5", orders.HELP)
+
+    def test_the_atelier_turn_applies_orders_one_line_each(self):
+        from types import SimpleNamespace
+
+        from cli_avatars.app import tiers
+
+        window = SimpleNamespace(_config=lambda: self.config, directory=lambda: self.tmp)
+        lines = tiers.reply(window, tiers.ATELIER, ["Opening it.\nROOM new Bike | garden"], "ok")
+        self.assertEqual(lines, ["order ROOM new Bike | garden: applied (room opened)"])
+        self.assertEqual(tiers.reply(window, tiers.ATELIER, ["ROOM new Late | garden"], "error"), [])
+        self.assertEqual(tiers.reply(window, "west-keep", ["ROOM new Other | garden"], "ok"), [])
+        self.assertFalse((self.root / "1-Projects/garden/tasks/other.md").exists())
 
 
 if __name__ == "__main__":

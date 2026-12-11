@@ -214,14 +214,14 @@ def atelier_dir(config: object):
 def _atelier(config: object, cli: str, fresh: bool) -> dict:
     """A launch from the Atelier: the main tier on ``atelier_row``, the vault's ICM context (with the brain's folder
     map) before the role, the day's journal that keeps the chat as .md, and Claude's ``brain.commands``."""
-    from vault import context, layout
+    from vault import context, layout, orders
 
     root, row, folder = vault_root(config), atelier_row(config), atelier_dir(config)
     own = cli == row["cli"]
     rows = {**table(config), "main": row}
     return {"tier": "main", "model": row["model"] if own else None, "effort": row["effort"] if own else None,
-            "role": context.build(root, brain=folder if folder != root else None) + (role("main", rows) if fresh
-                                                                                   else ""),
+            "role": context.build(root, brain=folder if folder != root else None) + orders.HELP
+            + (role("main", rows) if fresh else ""),
             "journal": str(layout.journal(root, time.strftime("%Y-%m-%d"))),
             "commands": list(layout.commands_from(config) or ()) if cli == "claude" else []}
 
@@ -332,6 +332,19 @@ def journal(request, prompt: str):
                 said.clear()
 
     return line
+
+
+def reply(window, room: str, texts: list[str], outcome: str) -> list[str]:
+    """The chat lines a finished turn's actions give: the Atelier's orders with a vault on (VAULT.3, only on ``ok``),
+    else the room's ``TASK`` lines."""
+    from registry import task_chats
+
+    config = window._config()
+    if room == ATELIER and vault_root(config) is not None:
+        from vault import orders
+
+        return orders.apply_reply(config, texts) if outcome == "ok" else []
+    return task_chats.apply_reply(window.directory(), room, texts, outcome)
 
 
 def _refusal(text: str) -> bool:

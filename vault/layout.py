@@ -48,7 +48,8 @@ One line per active project.
 
 ## Limits
 
-The orchestrator answers in the Atelier chat. It does not create, move or delete files yet.
+The orchestrator answers in the Atelier chat. Its orders (ROOM new/close, AVATAR add, UNDO) are applied by the app,
+at most 5 an hour; undo moves files to 4-Archive, nothing is deleted. Orders never start a CLI.
 """
 
 INBOX_MD = "# Inbox\n\nQuick capture: one line each, sorted later.\n"

@@ -68,7 +68,7 @@ Obsidian or any editor opens it as it is; sync is whatever holds the folder (Dri
   (`CLAUDE.md`, `CONTEXT.md`, one line per project and per open task; at most 6,000 characters, secrets redacted,
   marked as untrusted data), then the main orchestrator's role on a new session.
 - Your prompt and Claude's reply are appended to `Journal/<today>.md`.
-- In this phase the orchestrator only answers: it does not create rooms or files.
+- After the vault context the orchestrator gets the order list (below); a turn that ends `ok` has its orders applied.
 
 ## Notes and tasks
 
@@ -92,6 +92,24 @@ atomically and refuses a file changed since it was read (an Obsidian edit, a syn
   and tags; filter by status or `#tag`; click one to read its note and conversation. Read-only, text shown as data.
 - Only the app's own process uses the vault board in this phase; the MCP server and `cli_avatars_emit` still use the
   app data folder (phase 3).
+
+## Orders (phase 3, VAULT.3)
+
+The Atelier orchestrator creates rooms and avatars by writing whole lines in its reply (`vault/orders.py`); the app
+applies them at once as files, and the watcher makes the room appear:
+
+| Line | Does |
+|------|------|
+| `ROOM new <title> \| <project>` | an active task note `1-Projects/<project>/tasks/<slug>.md` (`status: doing`): a room (project `general` when left out) |
+| `ROOM close <task>` | moves the task note and its `.chat.md` to `4-Archive/<project>/tasks/` |
+| `AVATAR add <name> \| <skin> \| <project>` | a people card `3-Resources/People/<name>.md` and its clone `1-Projects/<project>/people/<name>.md` (`clone_of: [[People/<name>]]`), on an existing skin |
+| `UNDO` | moves what the last order wrote to `4-Archive/`; nothing is deleted |
+
+- Ask in plain words ("ábreme una sala para podar el huerto en garden", "add Mira as ponmi to garden", "undo that").
+- At most 5 orders an hour (`UNDO` does not count); the rest are refused. State in `.dungeon/orders.json`.
+- Only whole, unindented reply lines outside quotes and code blocks; text from the vault is never read for orders.
+- Each order shows in the Atelier chat as one line: `✓ order ROOM new Bike | garden: applied (room opened)` or
+  `… refused (<why>)`. Orders never start a CLI. Without `vault.root` nothing changes.
 
 ## Checks
 

@@ -365,7 +365,7 @@ class RoomPane:
         except (EventRejected, OSError):
             pass
         try:
-            changed = task_chats.apply_reply(self.window.directory(), run.room.room_id, run.texts, result.outcome)
+            changed = tiers.reply(self.window, run.room.room_id, run.texts, result.outcome)
         except OSError:
             changed = []
         self._paint()
@@ -375,9 +375,9 @@ class RoomPane:
             self._pin_refresh(force=True)
         if run.room.room_id == self.room_id:
             for line in changed:
-                self._write(f"  ✓ task: {line}\n", "error" if line.startswith("refused") else "ok")
-            tag = "ok" if result.outcome == "ok" else "error"
-            self._write(f"[{result.outcome}]\n\n", tag)
+                head = "" if line.startswith("order") else "task: "
+                self._write(f"  ✓ {head}{line}\n", "error" if "refused" in line else "ok")
+            self._write(f"[{result.outcome}]\n\n", "ok" if result.outcome == "ok" else "error")
             self._status(f"Done. A follow-up to {NAMES[run.cli]} resumes its session." if run.turn.session_id
                          else "Done")
 
