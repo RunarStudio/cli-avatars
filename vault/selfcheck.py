@@ -1,0 +1,70 @@
+"""VAULT.1: start-up self-check rows 1-3 for the vault, run inside the boot check when ``vault.root`` is set. No Tk.
+
+Each check returns ``(status, detail)`` like the boot check's own: read-only, except one temp file written and
+removed in the vault root. Details stay in the boot check's plain alphabet (no paths).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+from pathlib import Path
+
+from vault import layout, store
+
+NOTES_CAP = 200
+CONFLICT = ("conflict", "conflicted")
+
+
+def checks(config: object) -> list[tuple[str, object]]:
+    """``(name, callable)`` rows for ``config``; none when the vault is off."""
+    root = layout.root_from(config)
+    if root is None:
+        return []
+    return [("vault_root", lambda: check_root(root)), ("vault_notes", lambda: check_notes(root)),
+            ("vault_config", lambda: check_config(root))]
+
+
+def check_root(root: Path) -> tuple[str, str]:
+    """The folder and CLAUDE.md, CONTEXT.md are readable; one temp file is written and removed."""
+    if not Path(root).is_dir():
+        return "fail", "vault folder missing"
+    for name in ("CLAUDE.md", "CONTEXT.md"):
+        try:
+            (Path(root) / name).read_bytes()
+        except OSError:
+            return "fail", f"{name} unreadable"
+    try:
+        handle, temp = tempfile.mkstemp(prefix=".selfcheck.", dir=root)
+        os.close(handle)
+        os.unlink(temp)
+    except OSError:
+        return "fail", "vault folder not writable"
+    return "ok", "readable and writable"
+
+
+def check_notes(root: Path) -> tuple[str, str]:
+    """The newest 200 task notes parse; counts unreadable notes and sync conflict copies."""
+    paths = store.tasks(root, NOTES_CAP)
+    bad = conflicts = 0
+    for path in paths:
+        if any(word in path.stem.lower() for word in CONFLICT):
+            conflicts += 1
+        try:
+            store.read(path)
+        except (OSError, ValueError):
+            bad += 1
+    detail = f"{len(paths)} notes, {bad} unreadable, {conflicts} conflict copies"
+    return ("fail" if bad or conflicts else "ok"), detail
+
+
+def check_config(root: Path) -> tuple[str, str]:
+    """``.dungeon/vault.json`` is an object with a known ``format``."""
+    try:
+        data = json.loads((Path(root) / layout.SETTINGS).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "fail", "vault.json missing or not JSON"
+    if not isinstance(data, dict) or data.get("format") != layout.FORMAT:
+        return "fail", "vault.json format unknown"
+    return "ok", f"format {layout.FORMAT}"

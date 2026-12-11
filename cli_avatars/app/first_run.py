@@ -190,6 +190,23 @@ def run(directory: Path | str, config_path: Path | None, tools=None, which=shuti
     return notes
 
 
+def vault_start(directory: Path | str, config_path) -> list[str]:
+    """VAULT.1, each start with ``vault.root`` set: create what is missing, and the Atelier topic with Claude."""
+    from cli_avatars.app import tiers
+    from cli_avatars.model.room import add_participant
+    from topics import get_topic, set_topic
+    from vault import layout as vault_layout
+
+    root = tiers.vault_root(_read(config_path))
+    if root is None:
+        return []
+    made = vault_layout.create(root)
+    if get_topic(directory, tiers.ATELIER) is None:
+        set_topic(directory, tiers.ATELIER, title="Atelier", status="open")
+    add_participant(directory, tiers.ATELIER, "claude")
+    return [f"vault: created {len(made)} folders and files"] if made else []
+
+
 def _read(config_path) -> dict:
     try:
         data = json.loads(Path(config_path).read_text(encoding="utf-8")) if config_path else {}

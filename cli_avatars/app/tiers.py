@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from pathlib import Path
 
 from board.model import CHAT_CLIS
@@ -56,6 +57,9 @@ GLYPHS = {
 
 
 MAIN_DEFAULT = "grok"
+ATELIER = "atelier"
+ATELIER_MODEL = "sonnet"
+NAMES_CLI = {"claude": "Claude", "grok": "Grok", "cursor": "Cursor"}
 MODELS = {"claude": ("fable", "opus", "sonnet", "haiku")}
 REFUSED = re.compile(r"issue with the selected model|may not have access to it|is not available on your")
 
@@ -183,8 +187,40 @@ def main_sid(directory: Path | str) -> str:
     return found if isinstance(found, str) else ""
 
 
+def atelier_row(config: object) -> dict:
+    """VAULT.1: the Atelier's orchestrator: Claude, ``vault.model`` (default Sonnet) and ``vault.effort``."""
+    raw = config.get("vault") if isinstance(config, dict) else None
+    raw = raw if isinstance(raw, dict) else {}
+    model, effort = raw.get("model"), raw.get("effort")
+    return {"cli": "claude", "model": model if isinstance(model, str) and VALUE.match(model) else ATELIER_MODEL,
+            "effort": effort if effort in EFFORTS else "medium"}
+
+
+def vault_root(config: object):
+    """``vault.root`` when the vault is on, else ``None``."""
+    from vault import layout
+
+    return layout.root_from(config)
+
+
+def _atelier(config: object, cli: str, fresh: bool) -> dict:
+    """A launch from the Atelier: the main tier on ``atelier_row``, the vault's ICM context before the role, and the
+    day's journal that keeps the chat as .md."""
+    from vault import context, layout
+
+    root, row = vault_root(config), atelier_row(config)
+    own = cli == row["cli"]
+    rows = {**table(config), "main": row}
+    return {"tier": "main", "model": row["model"] if own else None, "effort": row["effort"] if own else None,
+            "role": context.build(root) + (role("main", rows) if fresh else ""),
+            "journal": str(layout.journal(root, time.strftime("%Y-%m-%d")))}
+
+
 def launch(directory: Path | str, config: object, room: str, cli: str, fresh: bool) -> dict:
-    """What a launch adds to its request: ``tier``, ``model`` and ``effort`` (``None`` off the tier's CLI), ``role``."""
+    """What a launch adds to its request: ``tier``, ``model`` and ``effort`` (``None`` off the tier's CLI), ``role``;
+    the Atelier's adds ``journal`` (VAULT.1)."""
+    if room == ATELIER and vault_root(config) is not None:
+        return _atelier(config, cli, fresh)
     tier = tier_of(directory, room)
     rows = table(config)
     own = rows[tier]["cli"] == cli
@@ -240,9 +276,11 @@ def refused(tier: str, model: str) -> str:
             "Claude model.")
 
 
-def watch(request):
-    """``request.on_line``, plus one ``refused`` line when Claude turns down the model this launch sent."""
-    on_line, model = getattr(request, "on_line", None), getattr(request, "model", None)
+def watch(request, prompt: str = ""):
+    """``request.on_line``, plus one ``refused`` line when Claude turns down the model this launch sent; an Atelier
+    launch also keeps the prompt and the reply in its journal .md (VAULT.1)."""
+    on_line = journal(request, prompt)
+    model = getattr(request, "model", None)
     if on_line is None or not model or request.cli != "claude" or getattr(request, "tier", None) not in TIERS:
         return on_line
     told = []
@@ -253,6 +291,35 @@ def watch(request):
             told.append(True)
             on_line(json.dumps({"type": "assistant", "message": {"content": [
                 {"type": "text", "text": refused(request.tier, model)}]}}))
+
+    return line
+
+
+def journal(request, prompt: str):
+    """``request.on_line``, plus the prompt now and the reply's text at its result line in ``request.journal``."""
+    on_line, path = getattr(request, "on_line", None), getattr(request, "journal", None)
+    if not path or on_line is None:
+        return on_line
+    from cli_avatars.model.room_stream import RESULT, TEXT, parse_line
+    from vault import chatlog
+
+    def keep(who: str, text: str) -> None:
+        try:
+            chatlog.append(path, who, text)
+        except OSError:
+            pass
+
+    keep("You", prompt)
+    said: list[str] = []
+
+    def line(text: str) -> None:
+        on_line(text)
+        for item in parse_line(text):
+            if item.kind == TEXT:
+                said.append(item.text)
+            elif item.kind == RESULT:
+                keep(NAMES_CLI.get(request.cli, request.cli), "\n\n".join(said) or item.text)
+                said.clear()
 
     return line
 

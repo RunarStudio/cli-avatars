@@ -20,6 +20,7 @@ BOOT_LABELS = {
     "event_bus": "Event messages", "hook_port": "Hook port", "board_store": "Task board",
     "registry_store": "Agent registry", "app_data": "Data folder", "scene_tick": "Map drawing speed",
     "sprites_40": "Avatar sprites", "sprites_32": "Subagent sprites", "task_edit": "Task edits in place",
+    "vault_root": "Vault folder", "vault_notes": "Vault notes", "vault_config": "Vault settings",
 }
 _DETAILS = {
     "missing": "not found", "display": "no screen to draw on", "minsize": "window too small",

@@ -236,10 +236,16 @@ def main(argv: Optional[list[str]] = None) -> int:
     except Exception as exc:
         ops.log_crash(data, "first run", exc)
     try:
+        for note in first_run.vault_start(data, shell.CONFIG_PATH):
+            ops.log_line(data, note)
+    except Exception as exc:
+        ops.log_crash(data, "vault", exc)
+    try:
         app = OverlayApp()
     except Exception as exc:
         ops.log_crash(data, "start", exc)
         raise
+    app.root.after(0, lambda: _open_atelier(app, data))
     ops.attach(app, data)
     phone_ui.start_from_config(app)
     try:
@@ -251,3 +257,13 @@ def main(argv: Optional[list[str]] = None) -> int:
         phone_ui.stop(app)
         ops.log_line(data, f"stopped pid {os.getpid()}")
     return 0
+
+
+def _open_atelier(app, data) -> None:
+    """VAULT.1: with a vault, the chat dock opens on the Atelier once the window is up."""
+    from cli_avatars.app import ops, vault_atelier
+
+    try:
+        vault_atelier.open_chat(app)
+    except Exception as exc:
+        ops.log_crash(data, "atelier", exc)

@@ -25,6 +25,7 @@ Turn it off with `desktop.bootcheck` set to `false` in `config.json`, or Setting
 | `sprites_40` | `amongo.png` loads as 40×40 frames. |
 | `sprites_32` | Each subagent sheet in the manifest loads as 32×32 frames. |
 | `task_edit` | Editing a task keeps its widgets: a title change updates the tile in place and an unchanged part of the open card is not rebuilt, so nothing blinks. |
+| `vault_root`, `vault_notes`, `vault_config` | Only with `vault.root` set (VAULT.1): the vault folder, its notes and `.dungeon/vault.json`. See `docs/vault.md`. |
 
 ## Results
 

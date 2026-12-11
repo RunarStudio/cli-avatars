@@ -170,7 +170,15 @@ def build_checks(sprites_dir, config_path, data_dir, port: int) -> list[Check]:
         Check("sprites_40", lambda: check_sprites_40(sprites_dir)),
         Check("sprites_32", lambda: check_sprites_32(sprites_dir)),
         Check("task_edit", check_task_edit),
-    ]
+    ] + _vault_checks(config_path)
+
+
+def _vault_checks(config_path) -> list[Check]:
+    """VAULT.1: the vault rows 1-3, only when ``vault.root`` is set."""
+    from cli_avatars.app.first_run import _read
+    from vault.selfcheck import checks
+
+    return [Check(name, run) for name, run in checks(_read(config_path))]
 
 
 def check_task_edit() -> tuple[str, str]:
