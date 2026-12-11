@@ -46,6 +46,7 @@ The installer chooses:
 | Program files | `%LOCALAPPDATA%\Programs\CLI Avatars` |
 | Start menu | CLI Avatars |
 | Desktop shortcut | Optional, off by default |
+| Start with Windows | Optional, off by default: an `HKCU\...\Run` value `CLI Avatars` that starts the app with `--tray`, opening in the tray. Settings, Display, "Start with Windows" turns it on or off later; off deletes the value, and so does uninstall |
 | App data | The existing per-user directory, `%LOCALAPPDATA%\cli-avatars` |
 
 App data is not inside the program folder. Uninstall removes the program folder. It deletes app data only when the uninstall checkbox is ticked. A silent uninstall leaves app data in place. That directory holds chat, settings, the boot-check history, the update log, and the source clone.

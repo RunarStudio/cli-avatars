@@ -122,6 +122,17 @@ class SecondLaunchTest(_Base):
         self.assertNotIn("started pid", log)
         self.assertIn("already runs", log)
 
+    def test_a_start_with_windows_launch_still_meets_the_gate(self):
+        app = _FakeApp(self.data)
+        self.addCleanup(app.close)
+        self.hold(port=app.port)
+        env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+        env["CLI_AVATARS_DATA_DIR"] = str(self.data)
+        proc = subprocess.run([sys.executable, str(ROOT / "overlay.py"), "--tray"], cwd=ROOT, env=env,
+                              capture_output=True, text=True, timeout=60, shell=False)
+        self.assertEqual(proc.returncode, 0, proc.stderr[-800:])
+        self.assertIn("already runs", (self.data / ops.APP_LOG).read_text(encoding="utf-8"))
+
     def test_gate_asks_the_holder_on_its_recorded_port(self):
         self.hold_in_child(60, port=4321)
         asked = []

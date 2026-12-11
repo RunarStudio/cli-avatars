@@ -211,7 +211,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     if "--selftest" in args:
         return run_selftest()
     from cli_avatars.app import ops
-    from cli_avatars.desktop import single_instance
+    from cli_avatars.desktop import autostart, single_instance
     from events import app_data_dir
 
     data = app_data_dir()
@@ -246,6 +246,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         ops.log_crash(data, "start", exc)
         raise
     app.root.after(0, lambda: _open_atelier(app, data))
+    if autostart.FLAG in args:
+        from cli_avatars.app.close_choice import minimize
+
+        app.root.after(0, lambda: autostart.start_in_tray(app, minimize))
     ops.attach(app, data)
     phone_ui.start_from_config(app)
     try:

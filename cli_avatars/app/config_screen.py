@@ -179,6 +179,14 @@ def _build_config_ui(self, win):
                   activeforeground="white", font=FONT, relief="flat", padx=6, cursor="hand2")
         for text, command in (("Start check", lambda: start_card.reopen(self)), ("Tour", lambda: tour.start(self)))])
     mount_close_setting(self, td)
+    from cli_avatars.desktop import autostart
+
+    v_auto = tk.BooleanVar(win, autostart.enabled())
+    row(td, "Start with Windows", lambda p: tk.Checkbutton(
+        p, variable=v_auto, text="in the tray" if autostart.supported() else "in the tray (Windows only)",
+        command=lambda: v_auto.set(autostart.set_enabled(bool(v_auto.get()))),
+        state="normal" if autostart.supported() else "disabled", bg=BG, fg=FG, selectcolor=SEL,
+        activebackground=BG, activeforeground="white", font=FONT, highlightthickness=0).pack(side="left"))
     mount_diagnostics(self, td)
 
     current = getattr(self, "bubbles_cfg", None) or bubble_settings(getattr(self, "config", {}))
