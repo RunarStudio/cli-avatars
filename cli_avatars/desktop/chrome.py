@@ -95,7 +95,7 @@ def detach_overlay(widget) -> None:
     try:
         import ctypes
 
-        hwnd = int(widget.winfo_id())
+        hwnd = _top_hwnd(widget)
         user = ctypes.WinDLL("user32", use_last_error=True)
         # GWLP_HWNDPARENT. 32-bit Windows only has SetWindowLongW.
         setter = getattr(user, "SetWindowLongPtrW", None) or user.SetWindowLongW
@@ -112,3 +112,15 @@ def _top_hwnd(widget) -> int:
     hwnd = int(widget.winfo_id())
     root = ctypes.windll.user32.GetAncestor(hwnd, 2)  # GA_ROOT
     return int(root or hwnd)
+
+
+def top_visible(widget) -> bool | None:
+    """``IsWindowVisible`` on the top-level frame. ``None`` off Windows or when it cannot be read."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+
+        return bool(ctypes.windll.user32.IsWindowVisible(_top_hwnd(widget)))
+    except Exception:
+        return None

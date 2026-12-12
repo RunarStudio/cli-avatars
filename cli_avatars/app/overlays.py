@@ -11,6 +11,8 @@ tkinter is imported inside the methods that open a window. Importing this
 module from the tick must not load tkinter.
 """
 
+import sys
+
 from cli_avatars.desktop.monitors import list_monitors
 from cli_avatars.desktop.settings import active_monitors
 from cli_avatars.tuning import CHROMA_KEY, TUNING
@@ -42,6 +44,7 @@ class OverlayBoard:
         self._extras: dict[str, _Slot] = {}
         self._root_slot: _Slot | None = None
         self._legacy = None
+        self._woken: set = set()
 
     def slots(self) -> list:
         if self.legacy or self._root_slot is None:
@@ -108,11 +111,12 @@ class OverlayBoard:
         if not getattr(self.app, "desktop_escape", True):
             self._hide_legacy()
             return
+        woken = self._woken_while_minimized()
         if self.legacy:
             window = self._legacy[0] if self._legacy is not None else None
             if window is None:
                 return
-            _set_mapped(window, bool(boxes))
+            _set_mapped(window, bool(boxes), woken)
             return
         occupied = set()
         for box in boxes:
@@ -121,7 +125,18 @@ class OverlayBoard:
                 if _intersects(rect, slot.monitor.rect):
                     occupied.add(slot.key)
         for slot in self.slots():
-            _set_mapped(slot.window, slot.key in occupied)
+            _set_mapped(slot.window, slot.key in occupied, woken)
+
+    def _woken_while_minimized(self):
+        """Windows, Dungeon minimized: each overlay is mapped at most once. A retry every tick flashes the taskbar."""
+        try:
+            minimized = sys.platform == "win32" and self.root.state() == "iconic"
+        except Exception:
+            minimized = False
+        if not minimized:
+            self._woken.clear()
+            return None
+        return self._woken
 
     def lift_overlays(self) -> None:
         """Keep avatars above the Dungeon, including when the Dungeon is pinned."""
@@ -330,22 +345,39 @@ def _intersects(box, rect) -> bool:
     return x1 < right and x2 > left and y1 < bottom and y2 > top
 
 
-def _set_mapped(window, shown: bool) -> None:
-    """Map or withdraw on a change only. On Windows each ``deiconify`` shows and raises the overlay again."""
+def _set_mapped(window, shown: bool, woken=None) -> None:
+    """Map or withdraw on a change only. On Windows each ``deiconify`` shows and raises the overlay again.
+
+    ``woken`` holds the overlays already mapped while the Dungeon is minimized; they are not mapped again.
+    """
     import tkinter as tk
 
     try:
-        if (window.state() != "withdrawn") == shown:
+        if _mapped(window) == shown:
             return
         if shown:
+            if woken is not None:
+                if str(window) in woken:
+                    return
+                woken.add(str(window))
             window.deiconify()
             from cli_avatars.desktop.chrome import mark_toolwindow
 
             mark_toolwindow(window)
         else:
+            if woken is not None:
+                woken.discard(str(window))
             window.withdraw()
     except tk.TclError:
         pass
+
+
+def _mapped(window) -> bool:
+    """Windows reads the frame's own visibility: Tk's state misses an owner that hid the overlay."""
+    from cli_avatars.desktop.chrome import top_visible
+
+    visible = top_visible(window)
+    return window.state() != "withdrawn" if visible is None else visible
 
 
 def _attr(window, name: str, value) -> None:
