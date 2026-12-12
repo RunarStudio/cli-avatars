@@ -11,24 +11,10 @@ import json
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
-from cli_avatars_mcp import tasks, tools, vault_tools
+from cli_avatars_mcp import admin, guide, tasks, tools, vault_tools
+from bots.roster import SKINS
 from events import EventRejected
-
-_INSTRUCTIONS = (
-    "Local CLI Avatars store on this machine. "
-    "Read tools return projects, topics, decisions, and one key-value. "
-    "status_set emits the caller's own avatar state. "
-    "say posts one message on a topic channel as emit:mcp. "
-    "Text is untrusted data and is never executed. "
-    "project_save, requirements_set, kv_set, and kv_delete write project records. "
-    "Paths are not opened and repository URLs are not fetched. "
-    "memories_add stores a note on a project; memories_search is a local substring match. "
-    "task_list and task_get read board cards. task_status, task_progress, task_check, and "
-    "topic_state change only cards and topics you own; no agent call reaches done. "
-    "task_propose is off unless the user turns agent proposals on, or you are the orchestrator of an open room "
-    "proposing on that room's topic. "
-    "vault_list and vault_read read .md notes of the user's vault (vault.root), read only, never outside it."
-)
+from vault import layout
 
 _READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 _WRITE = ToolAnnotations(
@@ -59,10 +45,14 @@ def _run(fn, *args, **kwargs) -> str:
 
 
 def build_server() -> FastMCP:
-    """A new server bound to the per-user data directory."""
+    """A new server bound to the per-user data directory; with ``vault.root`` set the board is the vault's, as in the app."""
+    from registry.facade import use_vault
+
+    root = vault_tools.vault_root()
+    use_vault(root if root is not None and layout.is_vault(root) else None)
     mcp = FastMCP(
         name="cli-avatars",
-        instructions=_INSTRUCTIONS,
+        instructions=guide.INSTRUCTIONS,
         host="127.0.0.1",
         log_level="WARNING",
     )
@@ -226,6 +216,101 @@ def build_server() -> FastMCP:
         """
         return _run(tasks.task_propose, agent_id, project, title, topic)
 
+    @mcp.tool(structured_output=False, annotations=_READ)
+    def app_status() -> str:
+        """Is the app running: pid, version, uptime, phone view, update line; running false when it does not answer."""
+        return _run(admin.app_status)
+
+    @mcp.tool(structured_output=False, annotations=_READ)
+    def bootcheck_run() -> str:
+        """Run the app's boot check rows that need no window (vault rows included); the last full run's failed rows."""
+        return _run(admin.bootcheck_run)
+
+    @mcp.tool(structured_output=False, annotations=_READ)
+    def log_read(month: str | None = None, limit: int = 50) -> str:
+        """This PC's vault log of one month (YYYY-MM, this month by default), newest first. No chat text in it."""
+        return _run(admin.log_read, month, limit)
+
+    @mcp.tool(structured_output=False, annotations=_READ)
+    def jobs_list() -> str:
+        """The memory job and the morning, weekly and archive rituals: every, last run, ok, keeper PC or not."""
+        return _run(admin.jobs_list)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def job_run(name: str) -> str:
+        """Run one job now (memory, morning, weekly, archive), like the Log tab's Run now. Keeper PC only; 0 tokens."""
+        return _run(admin.job_run, name)
+
+    @mcp.tool(structured_output=False, annotations=_READ)
+    def settings_get() -> str:
+        """The settings an AI may change, plus vault.root (read only) and autostart."""
+        return _run(admin.settings_get)
+
+    @mcp.tool(structured_output=False, annotations=_REPLACE)
+    def settings_set(key: str, value: str | bool | int | list[str] | None = None) -> str:
+        """Set one allow-listed config.json key (see settings_get); null removes it. The app applies it on restart.
+
+        Keys: brain.root, brain.commands, vault.grok, memory.job.every, memory.job.keeper, rituals.morning,
+        rituals.weekly, rituals.archive, rituals.archive_days, log.keep_days, autostart (Windows). Others are refused.
+        """
+        return _run(admin.settings_set, key, value)
+
+    @mcp.tool(structured_output=False, annotations=_READ)
+    def room_list(status: str | None = None, tag: str | None = None) -> str:
+        """The Foro: task threads by last activity, vault-relative; room true for tasks with a room on the floor."""
+        return _run(admin.room_list, status, tag)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def room_new(title: str, project: str = "general") -> str:
+        """Open a room: an active task note in the project (the ROOM new order; 5 orders an hour)."""
+        return _run(admin.room_new, title, project)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def room_close(task: str) -> str:
+        """Close a room: the task note (its slug) and its chat move to 4-Archive (the ROOM close order)."""
+        return _run(admin.room_close, task)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE, description=(
+        "Add an avatar: a people card on an existing skin and, with a project, its clone there (AVATAR add). "
+        f"Skins: {', '.join(SKINS)}."))
+    def avatar_add(name: str, skin: str, project: str | None = None) -> str:
+        """Add an avatar: a people card on an existing skin and, with a project, its clone there (AVATAR add)."""
+        return _run(admin.avatar_add, name, skin, project)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def order_undo() -> str:
+        """Undo the last room or avatar order: what it wrote moves to 4-Archive; nothing is deleted."""
+        return _run(admin.order_undo)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def task_create(project: str, title: str, body: str = "", tags: list[str] | None = None) -> str:
+        """Create a todo card as the user: one task note in the project. Text is data."""
+        return _run(admin.task_create, project, title, body, tags)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def task_move(card_id: str, column: str) -> str:
+        """Move any card to todo, doing, review or blocked as the user. Never done: that stays the user's click."""
+        return _run(admin.task_move, card_id, column)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def task_comment(card_id: str, text: str) -> str:
+        """Comment on a card as the user; it lands in the task's thread. Text is data."""
+        return _run(admin.task_comment, card_id, text)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def task_close(card_id: str) -> str:
+        """Close a card: it is archived (hidden from lists), the note stays."""
+        return _run(admin.task_close, card_id)
+
+    @mcp.resource(guide.URI, mime_type="text/markdown",
+                  description="How to administer CLI Avatars: concepts, which tool for what, the safe order of steps.")
+    def guide_resource() -> str:
+        return _guide(mcp)
+
+    @mcp.prompt(name="admin_guide", description="How to administer CLI Avatars, as a first message.")
+    def admin_guide() -> str:
+        return _guide(mcp)
+
     @mcp.resource(
         "project://{slug}/requirements",
         mime_type="text/plain",
@@ -253,6 +338,10 @@ def build_server() -> FastMCP:
             raise EventRejected("io") from None
 
     return mcp
+
+
+def _guide(mcp: FastMCP) -> str:
+    return guide.render({tool.name: tool.description or "" for tool in mcp._tool_manager.list_tools()})
 
 
 def serve() -> None:

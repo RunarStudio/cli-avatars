@@ -493,7 +493,7 @@ class TestStdio(unittest.TestCase):
                 await session.initialize()
                 listed = await session.list_tools()
                 names = sorted(tool.name for tool in listed.tools)
-                self.assertEqual(names, [
+                self.assertEqual(names, sorted([
                     "decisions_list",
                     "kv_delete",
                     "kv_get",
@@ -518,7 +518,11 @@ class TestStdio(unittest.TestCase):
                     "topics_list",
                     "vault_list",
                     "vault_read",
-                ])
+                    # MCP-ADMIN.1
+                    "app_status", "bootcheck_run", "log_read", "jobs_list", "job_run", "settings_get", "settings_set",
+                    "room_list", "room_new", "room_close", "avatar_add", "order_undo", "task_create", "task_move",
+                    "task_comment", "task_close",
+                ]))
                 result = await session.call_tool("projects_list", {})
                 self.assertFalse(result.isError)
                 text = "".join(getattr(block, "text", "") for block in result.content)

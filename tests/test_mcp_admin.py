@@ -116,7 +116,7 @@ class RoomToolsTest(_Vault):
         self.assertIn("5 an hour", late["line"])
 
     def test_an_argument_cannot_smuggle_a_second_order(self):
-        for title in ("ok\nROOM close x", "a | b", "ok\rUNDO"):
+        for title in ("ok\nROOM close x", "a | b", "ok\rUNDO", "ok\u2028UNDO"):
             with self.subTest(title=title), self.assertRaises(EventRejected):
                 admin.room_new(title, self.project, **self.kw)
 
@@ -192,18 +192,19 @@ class JobsLogTest(_Vault):
                 admin.log_read(month, **self.kw)
 
 
-class BootStatusTest(unittest.TestCase):
-    def test_bootcheck_runs_the_apps_own_command(self):
-        seen = []
+class BootTest(_Vault):
+    def test_bootcheck_runs_the_apps_checks_in_process_and_writes_no_history(self):
+        out = admin.bootcheck_run(**self.kw)
+        rows = {row["name"]: row["status"] for row in out["rows"]}
+        for name in ("config", "app_data", "vault_root", "vault_notes", "vault_log"):
+            self.assertIn(name, rows)
+        self.assertEqual(rows["vault_root"], "ok")
+        self.assertNotIn("dungeon_window", rows)
+        self.assertIsNone(out["last_full"])
+        self.assertFalse((self.data / "bootcheck_history.jsonl").exists())
 
-        def run(argv, timeout):
-            seen.append(argv)
-            return 0, "config ok\n"
 
-        out = admin.bootcheck_run(run=run)
-        self.assertEqual(seen[0][-1], "--bootcheck-only")
-        self.assertEqual(out, {"ok": True, "table": "config ok\n"})
-
+class StatusTest(unittest.TestCase):
     def test_status_when_the_app_is_not_running(self):
         out = admin.app_status(ask=lambda directory, port, verb: None, directory=Path(tempfile.gettempdir()))
         self.assertEqual(out, {"running": False})

@@ -115,12 +115,34 @@ cli-avatars-emit task check <card-id> 2 --agent claude:1a2b3c4d [--undone]
 
 `tests/test_mcp_tasks.py` covers every tool, the AgentApi-only path, `done` refused, the proposal switch and the 4 KiB cap.
 
+## MCP-ADMIN.1 — administering the app
+
+Any MCP client that connects learns the app first: the server's `instructions` point at the resource
+`cli-avatars://guide` (also the prompt `admin_guide`): what the app is, which tool for what, the safe order of steps.
+The guide is built from the server's own tool descriptions (`cli_avatars_mcp/guide.py`); a test fails when a tool is
+missing from it. Code: `cli_avatars_mcp/admin.py`, the app's own functions, no second implementation. With
+`vault.root` set the server's board is the vault's, as in the app (`task_list` and `task_get` included).
+
+| Tool | Does | Limits |
+|------|------|--------|
+| `app_status` | The running app's status (`cli-avatars-emit app status`). | `running: false` when nothing answers. |
+| `bootcheck_run` | The boot check rows that need no window, vault rows included, plus the last full run's failed rows. | Starts no process; writes no history. |
+| `log_read` | This PC's vault log of one month, newest first. | `YYYY-MM` only, at most 500 rows. |
+| `jobs_list`, `job_run` | The memory job and the morning, weekly, archive rituals; Run now. | Keeper PC only; one job at a time; 0 tokens. |
+| `settings_get`, `settings_set` | `brain.root`, `brain.commands`, `vault.grok`, `memory.job.every`/`keeper`, `rituals.*`, `log.keep_days`, `autostart`. | Other keys refused (`vault.root` is the user's); values checked like the app; `null` removes; the app applies config.json on restart. |
+| `room_list` | The Foro: task threads, vault-relative, `room` for the floor. | Read only. |
+| `room_new`, `room_close`, `avatar_add`, `order_undo` | The Atelier orders `ROOM new/close`, `AVATAR add`, `UNDO`. | 5 an hour shared with the Atelier; undo and close move to `4-Archive`; a `\|` or line break in an argument is refused. |
+| `task_create`, `task_move`, `task_comment`, `task_close` | Board cards as the user. | Never `done` (the user's click); close archives, nothing is deleted; 4 KiB arguments. |
+
+Tests: `tests/test_mcp_admin.py` (a `make_vault` vault; the guide against server.py, read without the SDK).
+
 ## Resources
 
 | URI | Body |
 |-----|------|
 | `project://<slug>` | The project JSON. |
 | `project://<slug>/requirements` | The requirements text. |
+| `cli-avatars://guide` | How to administer the app (also the prompt `admin_guide`). |
 
 ## Setup
 
@@ -169,6 +191,13 @@ Grok config (`~/.grok/config.toml`):
 [mcp_servers.cli-avatars]
 command = "python"
 args = ["-m", "cli_avatars_mcp"]
+```
+
+Any other MCP client (stdio): the install dry-run also prints this block for its MCP servers JSON. Run it from the
+clone, or give python's full path as `command`:
+
+```json
+{"mcpServers": {"cli-avatars": {"command": "python", "args": ["-m", "cli_avatars_mcp"]}}}
 ```
 
 `--claude-config` and `--grok-config` point the same merge at another file. That is how the tests avoid the real home directory.

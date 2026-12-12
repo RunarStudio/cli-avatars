@@ -118,10 +118,17 @@ def _render(
         GROK_BLOCK.rstrip("\n"),
         _state(action, grok_changed, apply, grok_existed, "block"),
         "",
+        *(_generic() if action == "install" else []),
         "applied" if apply else "dry-run: no files written",
         "",
     ]
     return "\n".join(lines)
+
+
+def _generic() -> list[str]:
+    """MCP-ADMIN.1: the block any other MCP client takes; printed only, never written."""
+    return ["Any other MCP client: add this to its MCP servers JSON (run from a clone, or give python's full path)",
+            json.dumps({"mcpServers": {SERVER_NAME: CLAUDE_ENTRY}}, indent=2), ""]
 
 
 def _state(action: str, changed: bool, apply: bool, existed: bool, noun: str) -> str:
