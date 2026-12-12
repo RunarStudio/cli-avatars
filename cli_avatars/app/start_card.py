@@ -20,6 +20,8 @@ from cli_avatars.app import setup_checks as sc
 POLL_MS = 60
 SPIN_MS = 140
 CLOSE_MS = 1400
+# Space kept above and below the card on a short Dungeon.
+FIT_MARGIN = 8
 
 
 def card(app):
@@ -66,7 +68,8 @@ class StartCard:
         self._saved = False
         self.card = kc.Card(app.root, "Start check", width=600, on_close=self._closed)
         body = self.card.body
-        kc.note(body, "What the app needs at start. Rows turn ✓ when ready; a row that needs you has its fix here.")
+        intro = kc.note(
+            body, "What the app needs at start. Rows turn ✓ when ready; a row that needs you has its fix here.")
         self.app_heading = kc.heading(body, "The app")
         self.boot_box = tk.Frame(body, bg=kc.PARCH)
         self.boot_box.pack(fill="x")
@@ -76,7 +79,8 @@ class StartCard:
         self.save_row = self._save_folder(body)
         self.bridge_row = self._bridge(body)
         foot = tk.Frame(body, bg=kc.PARCH)
-        foot.pack(fill="x", pady=(8, 0))
+        # Packed first at the bottom: a card cut to the Dungeon's height keeps its Close row.
+        foot.pack(side="bottom", fill="x", pady=(8, 0), before=intro)
         self.status = tk.Label(foot, text="Checking…", bg=kc.PARCH, fg=kc.SOFT, font="DungeonText", anchor="w")
         self.status.pack(side="left", fill="x", expand=True)
         kc.button(foot, "Close", self.card.close, bg=kc.WOOD).pack(side="right", padx=(4, 0))
@@ -348,11 +352,22 @@ class StartCard:
     def _tick(self) -> None:
         if not self.card.alive():
             return
+        self._fit()
         self._spin += 1
         for row in self.rows.values():
             if row["status"] == "wait":
                 row["icon"].config(text=kc.SPIN[self._spin % len(kc.SPIN)])
         self._after(SPIN_MS, self._tick)
+
+    def _fit(self) -> None:
+        """Never taller than the Dungeon: the title's ✕ and the Close row stay on screen."""
+        outer = self.card.outer
+        try:
+            room = self.app.root.winfo_height() - 2 * FIT_MARGIN
+            cut = room > 0 and outer.winfo_reqheight() > room
+            outer.place_configure(height=room if cut else "")
+        except tk.TclError:
+            return
 
     def _cue(self, name: str) -> None:
         from cli_avatars.app import chime_cues
