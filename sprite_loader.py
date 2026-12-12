@@ -105,6 +105,8 @@ ANIM_ROW: dict[str, int] = {
     "error":    3,   # stand animation fallback (add row 5 for custom error anim)
     "blocked":  3,   # stand, until a blocked row exists; the amber mark tells it from done
 }
+# Orchestrator sheet rows by index (Stream Avatars order); ANIM_ROW picks among them.
+ROW_NAMES = ("idle", "run", "sit", "stand", "jump")
 
 # A cell is "blank" if the sum of all alpha pixel values is below this threshold.
 # Increase if your sprite sheet has very faint frames you want to keep.
@@ -298,7 +300,7 @@ class SpriteSheet:
         if self.role == "subagent":
             anim_names = ["idle", "working", "dying"]
         else:
-            anim_names = ["idle", "run", "sit", "stand", "jump"]
+            anim_names = list(ROW_NAMES)
         anim_names = anim_names + [f"custom{i}" for i in range(1, 20)]
         lines = [
             f"SpriteSheet '{self.path.name}'",

@@ -90,8 +90,8 @@ atomically and refuses a file changed since it was read (an Obsidian edit, a syn
 - **Floor**: each active task (`status: doing`, at most 3) gets a room east of the Atelier, following hand edits.
 - **Foro tab** (`vault/forum.py`, `app/forum_panel.py`): task threads by last activity (note or chat), with status
   and tags; filter by status or `#tag`; click one to read its note and conversation. Read-only, text shown as data.
-- Only the app's own process uses the vault board in this phase; the MCP server and `cli_avatars_emit` still use the
-  app data folder (phase 3).
+- The app and the MCP server use the vault board when `vault.root` is set (MCP-ADMIN.1); `cli_avatars_emit` still
+  uses the app data folder.
 
 ## Orders (phase 3, VAULT.3)
 

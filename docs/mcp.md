@@ -136,6 +136,21 @@ missing from it. Code: `cli_avatars_mcp/admin.py`, the app's own functions, no s
 
 Tests: `tests/test_mcp_admin.py` (a `make_vault` vault; the guide against server.py, read without the SDK).
 
+## MCP-CREATE.1 — creating rooms and characters
+
+The guide's "Create a room" and "Create a character" sections give the safe order: requirements, draw the sheet,
+validate, create, check. Its animation table is built from `sprite_loader` (`ROW_NAMES`, `ANIM_ROW`), the code that
+draws avatars, so it cannot drift. Code: `cli_avatars_mcp/avatars.py`, `cli_avatars_mcp/create.py`.
+
+| Tool | Does | Limits |
+|------|------|--------|
+| `room_create` | A built room through `SessionRooms.add_room` (the Dungeon's and the phone's model): name, size S/M/L, one of 30 skins, the door `point` (side + tile, as `e4`) of room `at`. A running app re-reads it (control verb `rooms_reload`). | Vault off only (vault on: `room_new`); up to 8 built rooms; a free spot; a refusal lists sizes, skins and free points. |
+| `avatar_requirements` | The animation rows (idle, run, sit, stand, jump required; row 5+ custom), the sheet layout and the built-in skins. | Read only. |
+| `avatar_validate` | A sheet sliced by the app's `SpriteSheet`: size, cell grid, transparent background, each required row has a frame; `missing` names the absent animations. | PNG inside `vault.root` or `brain.root`; cells 8 to 256 px; 2 MB, 4096 px a side. |
+| `character_create` | A people card through `AVATAR add` with `role`, and a built-in `skin` or a `sheet` (+ `frame`) that passed `avatar_validate`. | A failing sheet writes nothing; 5 orders an hour; `order_undo` archives it. The card is a vault note: the Dungeon does not draw people cards yet (skin or sheet). |
+
+Tests: `tests/test_mcp_create.py` (generated placeholder sheets on a `make_vault` vault).
+
 ## Resources
 
 | URI | Body |

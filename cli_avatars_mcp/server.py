@@ -11,7 +11,7 @@ import json
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
-from cli_avatars_mcp import admin, guide, tasks, tools, vault_tools
+from cli_avatars_mcp import admin, avatars, create, guide, tasks, tools, vault_tools
 from bots.roster import SKINS
 from events import EventRejected
 from vault import layout
@@ -281,6 +281,40 @@ def build_server() -> FastMCP:
     def order_undo() -> str:
         """Undo the last room or avatar order: what it wrote moves to 4-Archive; nothing is deleted."""
         return _run(admin.order_undo)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def room_create(name: str, size: str, skin: str, at: str = "Apothecary", point: str = "", topic: str = "") -> str:
+        """Build a room (vault off): size S, M or L, one of 30 skins, its door at point (side + tile, as e4) of room at.
+
+        Same rules as the app: up to 8 built rooms, a free spot. A refusal says why and lists the sizes, skins and
+        free points.
+        """
+        return _run(create.room_create, name, size, skin, at, point, topic)
+
+    @mcp.tool(structured_output=False, annotations=_READ)
+    def avatar_requirements() -> str:
+        """The animations an avatar sprite sheet needs (rows, names, required), the sheet layout and the built-in skins.
+
+        Read from the code that draws avatars.
+        """
+        return _run(avatars.requirements)
+
+    @mcp.tool(structured_output=False, annotations=_READ)
+    def avatar_validate(sheet: str, frame_w: int, frame_h: int | None = None) -> str:
+        """Check a sprite sheet inside the vault or brain folder: size, cell grid, each required animation present.
+
+        Says what is missing; ok is true when the app will find every animation.
+        """
+        return _run(avatars.validate, sheet, frame_w, frame_h)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def character_create(name: str, role: str, skin: str | None = None, sheet: str | None = None,
+                         frame_w: int | None = None, frame_h: int | None = None, project: str | None = None) -> str:
+        """Create a character: a people card with its role and a built-in skin or a sheet that passes avatar_validate.
+
+        It is the AVATAR add order (5 an hour, order_undo archives it); a sheet that fails is refused, nothing written.
+        """
+        return _run(create.character_create, name, role, skin, sheet, frame_w, frame_h, project)
 
     @mcp.tool(structured_output=False, annotations=_WRITE)
     def task_create(project: str, title: str, body: str = "", tags: list[str] | None = None) -> str:

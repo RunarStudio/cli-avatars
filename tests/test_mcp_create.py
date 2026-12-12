@@ -215,10 +215,10 @@ class RoomCreateTest(unittest.TestCase):
             at, point = spots[0]
             got = create.room_create(f"Room {n}", "S", "ember-hall", at, point, **self.kw)
             made += got["created"]
-        self.assertLessEqual(made, MAX_CUSTOM)
-        if made == MAX_CUSTOM:
-            got = create.room_create("One More", "S", "ember-hall", APOTHECARY, "n1", **self.kw)
-            self.assertFalse(got["created"])
+        self.assertEqual(made, MAX_CUSTOM)
+        got = create.room_create("One More", "S", "ember-hall", APOTHECARY, "n1", **self.kw)
+        self.assertFalse(got["created"])
+        self.assertIn(str(MAX_CUSTOM), got["why"])
 
     def test_vault_on_points_at_room_new(self):
         root = Path(tempfile.mkdtemp())

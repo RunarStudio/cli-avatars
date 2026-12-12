@@ -104,6 +104,17 @@ def wait_for_exit(pid: int, timeout: float = 30.0) -> bool:
     return True
 
 
+def reload_rooms(app) -> str:
+    """Re-read the built rooms another process (the MCP server) saved; ``""`` when done, else why not."""
+    from cli_avatars.app.session_rooms import load_custom
+
+    model = getattr(app, "_session_rooms", None)
+    if model is None or model.path is None:
+        return "No room file: the vault's Atelier keeps no built rooms."
+    model.rooms, model.looks = load_custom(model.path)
+    return ""
+
+
 def reload_phone_address(app) -> str:
     """Take the Phone address ``app phone refresh`` saved in config.json; ``""`` when done, else why not."""
     from webui.config import web_settings
@@ -146,6 +157,8 @@ class Control:
                 why = self._call(lambda: raise_window(self.app))
             elif verb == "phone_reload":
                 why = self._call(lambda: reload_phone_address(self.app))
+            elif verb == "rooms_reload":
+                why = self._call(lambda: reload_rooms(self.app))
             else:
                 why = ""
         except Exception:

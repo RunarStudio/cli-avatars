@@ -522,6 +522,8 @@ class TestStdio(unittest.TestCase):
                     "app_status", "bootcheck_run", "log_read", "jobs_list", "job_run", "settings_get", "settings_set",
                     "room_list", "room_new", "room_close", "avatar_add", "order_undo", "task_create", "task_move",
                     "task_comment", "task_close",
+                    # MCP-CREATE.1
+                    "room_create", "avatar_requirements", "avatar_validate", "character_create",
                 ]))
                 result = await session.call_tool("projects_list", {})
                 self.assertFalse(result.isError)
