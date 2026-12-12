@@ -218,13 +218,22 @@ def step_avatars(self, frame: object) -> None:
             self._dying_subs.append(sv)
 
     if book is not None:
-        book.draw_inside()
-        from cli_avatars.app import dungeon_nav, status_ink, timelapse_view
+        if not _dungeon_hidden(self):
+            book.draw_inside()
+            from cli_avatars.app import dungeon_nav, status_ink, timelapse_view
 
-        status_ink.sweep(book)
-        timelapse_view.paint(book)
-        dungeon_nav.paint(book)
+            status_ink.sweep(book)
+            timelapse_view.paint(book)
+            dungeon_nav.paint(book)
         book.note_positions()
+
+
+def _dungeon_hidden(self) -> bool:
+    """Minimized or in the tray: the rooms are not seen, so they are not painted. Restore paints on the next tick."""
+    try:
+        return self.root.state() in ("iconic", "withdrawn")
+    except Exception:
+        return False
 
 
 class PoolController:
