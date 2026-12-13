@@ -28,12 +28,12 @@ STEPS = (
     Step("new_chat", "_new_chat_btn", "Make a new chat",
          "New chat: pick a topic, the CLI and, if you like, a task, then Start. Your recent chats are one click "
          "there too. Right-click a room on the map for the same card."),
-    Step("rooms", "dungeon._left", "Your rooms",
-         "Sessions and every topic live here, on the left. Click a topic to open its chat."),
+    Step("rooms", "dungeon.scene", "Your rooms",
+         "Every room and topic is on the map. Click a room to open its topic's chat."),
     Step("to_line", "_chat_window._to_btn", "Who you are talking to",
          "To: avatar · room · CLI. Hover it for what each part means; click it to pick another orchestrator."),
-    Step("summon", "dungeon._sessions.summon_btn", "Summon",
-         "Summon puts the main orchestrator on the throne and starts it in one click."),
+    Step("summon", "dungeon._more_btn", "Summon",
+         "⋯ → Sessions: Summon puts the main orchestrator on the throne and starts it in one click."),
     Step("start_check", "_bootcheck_label", "Start check",
          "Click here to see what is ready and to set up what is missing."),
 )

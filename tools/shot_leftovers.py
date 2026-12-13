@@ -45,7 +45,7 @@ def main(out: Path, label: str) -> int:
         at(3.0, first_start)
         at(4.0, lambda: sm.grab().save(out / f"tour-{label}.png"))
         at(4.2, lambda: app._tour.close())
-        at(4.4, lambda: (app.dungeon.set_left(True), app.dungeon.set_right(True, "chat"),
+        at(4.4, lambda: (app.dungeon.set_right(True, "chat"),
                          app.dungeon.show_center("memory")))
         at(5.4, lambda: sm.grab().save(out / f"memory-{label}.png"))
         at(5.6, lambda: (app.dungeon.set_right(True, "settings"), _settings_tab(app, "Chat")))

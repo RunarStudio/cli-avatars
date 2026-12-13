@@ -85,8 +85,6 @@ class Stage:
         root.geometry(f"{W}x{H}+0+0")
         for _ in range(3):
             root.update()
-        host._build_rooms_win()
-        host._update_rooms_win(True)
         self.book = host.places = PlaceBook(host, path=None)
         self.book.attach()
         for aid in self.agents:

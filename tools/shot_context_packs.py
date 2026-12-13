@@ -115,7 +115,6 @@ def film(base: Path, out: Path) -> None:
     view.build(offscreen=True)
     root.deiconify()
     root.geometry(f"{W}x{H}+0+0")
-    view.set_left(False)
     view.set_right(False)
     view.show_center("tasks")
     root.update()

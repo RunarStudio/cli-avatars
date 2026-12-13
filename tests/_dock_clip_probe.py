@@ -120,7 +120,6 @@ view.build(offscreen=True)
 root.deiconify()
 root.geometry(f"{WIDTH}x1080+0+0")
 root.update()
-view.set_left(True)
 host._show_chat(topic_id="lantern")
 for _ in range(4):
     root.update()
@@ -128,8 +127,7 @@ pane = host._chat_window._room
 pane.pick_target("grok")
 for _ in range(3):
     root.update()
-check("chat docked on the room", host._chat_window._topic_id == "lantern" and view._right.winfo_ismapped()
-      and view._left.winfo_ismapped())
+check("chat docked on the room", host._chat_window._topic_id == "lantern" and view._right.winfo_ismapped())
 check("Grok strip shown", pane.grok.frame.winfo_ismapped() and len(pane.grok.rows) >= 2, pane.grok.rows)
 snap("chat")
 run_row = pane.chips["grok"].master

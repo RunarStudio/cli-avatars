@@ -92,8 +92,6 @@ class Stage:
         view.build(offscreen=True)
         root.deiconify()
         self.size(W, H)
-        host._build_rooms_win()
-        host._update_rooms_win(True)
         view.set_right(True, "needs")
         self.book = host.places = PlaceBook(host, path=None)
         self.book.attach()
@@ -233,20 +231,16 @@ def resize(stage: Stage, out: Path) -> None:
     def drag(frame, low, high, xs, text):
         for x in xs:
             view.drag_dock(frame, SimpleNamespace(x_root=body.winfo_rootx() + x, y_root=0, x=0, y=0), low, high)
-            sash = view._sash_l if frame is view._left else view._sash_r
-            stage.cursor = (sash.winfo_rootx() - stage.root.winfo_rootx() + 3, 300)
+            stage.cursor = (view._sash_r.winfo_rootx() - stage.root.winfo_rootx() + 3, 300)
             film.shoot(STEP, text)
 
-    film.shoot(0.8, "Splitters between the map and each column (ember grip)")
-    drag(view._left, 160, 640, range(282, 480, 18), "Drag the Topics splitter wider")
-    drag(view._left, 160, 640, range(480, 170, -24), "... and narrower (160 px minimum)")
+    film.shoot(0.8, "Splitter between the map and the right column (ember grip)")
     right = body.winfo_width()
     drag(view._right, 200, 720, range(right - 362, right - 640, -24), "Drag the Chat / Needs you splitter wider")
     drag(view._right, 200, 720, range(right - 640, right - 230, 30), "... and narrower")
     drag(view._right, 200, 720, (right - 120, right - 60), "Under half the minimum it collapses to a thin edge")
     film.shoot(0.8, "Under half the minimum it collapses to a thin edge")
     dungeon_sash.reset(view, "right")
-    dungeon_sash.reset(view, "left")
     film.shoot(1.0, "Double-click a splitter: back to the default width")
     stage.cursor = None
     for width in (1300, 1180, 1060, 960, 900, 820, 760):

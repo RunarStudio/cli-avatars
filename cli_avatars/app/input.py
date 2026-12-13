@@ -217,6 +217,8 @@ class InputController:
                 return
             if you_view.click(app, event, inside):
                 return
+            if inside is None and map_doors.room_chat(app, event.x, event.y):
+                return
         if kind == "click" and inside is not None:
             from cli_avatars.app.avatar_menu import open_for
 

@@ -68,8 +68,8 @@ def hit(x, y):
 
 opened = []
 app = SimpleNamespace(
-    root=root, config={}, desktop_escape=False, _quit=noop, _toggle_rooms=noop, _toggle_chat=noop,
-    _create_hud_win=noop, _rooms_shown=False, _chat_shown=False, avatars={}, _inside={agent.agent_id: av},
+    root=root, config={}, desktop_escape=False, _quit=noop, _toggle_chat=noop,
+    _create_hud_win=noop, _chat_shown=False, avatars={}, _inside={agent.agent_id: av},
     _gesture=PointerGesture(), _drag_av=None, _press_av=None, _drag_off=(0, 0), _drag_prev=(0, 0),
     places=SimpleNamespace(hit=hit, lands=lambda *a: False, past_client=lambda *a: False, _hall=hall),
     scanner=SimpleNamespace(get_agents=lambda: dict(agents), _lock=threading.Lock(), _agents=agents),
@@ -203,7 +203,7 @@ check("esc closes panel", panel() is None)
 
 click(224, 174)
 press_item(menu(), "Skin")
-app._rooms_btn.event_generate("<ButtonPress-1>")
+app._chat_btn.event_generate("<ButtonPress-1>")
 root.update()
 check("outside click closes panel", panel() is None)
 

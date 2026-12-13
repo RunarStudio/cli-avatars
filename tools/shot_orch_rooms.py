@@ -1,4 +1,4 @@
-"""ORCH.ROOM evidence: two orchestrators meet, the Topics rows and door signs, a proposed card.
+"""ORCH.ROOM evidence: two orchestrators meet, the door signs, a proposed card.
 
 Made-up rooms, names and cards in a temporary data folder; no real session, chat or board is read.
 Draws the real Dungeon floor on a Tk canvas and grabs the screen, so run it under Xvfb:
@@ -27,7 +27,6 @@ from PIL import Image, ImageDraw, ImageGrab  # noqa: E402
 
 from cli_avatars.app import inside_roster  # noqa: E402
 from cli_avatars.app import orch_rooms as orch  # noqa: E402
-from cli_avatars.app import orch_dock  # noqa: E402
 from cli_avatars.app import session_rooms as sr  # noqa: E402
 from cli_avatars.app.dungeon_rooms import RoomsPainter  # noqa: E402
 from cli_avatars.app.places import PlaceBook  # noqa: E402
@@ -151,14 +150,6 @@ def meeting(stage: Stage, out: Path) -> None:
                    optimize=True)
 
 
-def tracker(stage: Stage, out: Path) -> None:
-    stage.tick(1.0)
-    rows = orch_dock.rows(stage.app)
-    orch_dock.render(stage.app, stage.dock, rows)
-    stage.tick(0.5)
-    stage.grab().save(out / "tracker.png")
-
-
 def propose(stage: Stage, out: Path) -> None:
     """The Tasks board of release-train after its orchestrator proposed a card; another topic is refused."""
     from cli_avatars.app.tasks_panel import TasksPanel
@@ -193,7 +184,6 @@ def main() -> None:
     stage = Stage(root)
     stage.tick(12.0)
     meeting(stage, out)
-    tracker(stage, out)
     propose(stage, out)
     root.destroy()
     print("wrote", ", ".join(p.name for p in sorted(out.iterdir())))

@@ -1,6 +1,5 @@
 """Orchestrator rooms list. Run: python -m unittest discover -s tests"""
 
-import json
 import subprocess
 import sys
 import tempfile
@@ -18,14 +17,11 @@ from rooms import (  # noqa: E402
     IDLE_AFTER,
     VIOLET,
     build_rooms,
-    config_with_rooms,
     dot_color,
     load_config,
     meta_line,
     project_folder,
-    rooms_from_config,
     sample_agents,
-    save_rooms_pref,
     warn_icon,
     write_rooms_preview,
 )
@@ -236,38 +232,14 @@ class TestRoomsModel(unittest.TestCase):
 
 
 class TestConfig(unittest.TestCase):
-    def test_rooms_pref_is_written_only_when_config_exists(self):
+    def test_load_config_reads_an_object_or_gives_empty(self):
         with tempfile.TemporaryDirectory() as name:
-            missing = Path(name) / "config.json"
-            self.assertFalse(save_rooms_pref(missing, True))
-            self.assertFalse(missing.exists())
-            self.assertEqual(load_config(missing), {})
-
-            missing.write_text('{"fps": 20}\n', encoding="utf-8")
-            original = dict(load_config(missing))
-            self.assertTrue(save_rooms_pref(missing, True))
-            saved = load_config(missing)
-            self.assertEqual(saved["fps"], 20)
-            self.assertIs(saved["rooms"], True)
-            self.assertEqual(original, {"fps": 20})
-            self.assertTrue(rooms_from_config(saved))
-            self.assertTrue(save_rooms_pref(missing, True))
-            self.assertEqual(load_config(missing), saved)
-
-            broken = Path(name) / "broken.json"
-            broken.write_text("{", encoding="utf-8")
-            self.assertFalse(save_rooms_pref(broken, True))
-            self.assertEqual(broken.read_text(encoding="utf-8"), "{")
-
-    def test_only_a_real_boolean_turns_rooms_on(self):
-        self.assertFalse(rooms_from_config({}))
-        self.assertFalse(rooms_from_config(None))
-        self.assertFalse(rooms_from_config({"rooms": "yes"}))
-        self.assertFalse(rooms_from_config({"rooms": 1}))
-        self.assertTrue(rooms_from_config({"rooms": True}))
-        copied = config_with_rooms({"fps": 20}, False)
-        self.assertEqual(copied, {"fps": 20, "rooms": False})
-        self.assertIs(copied["rooms"], False)
+            path = Path(name) / "config.json"
+            self.assertEqual(load_config(path), {})
+            path.write_text('{"fps": 20}\n', encoding="utf-8")
+            self.assertEqual(load_config(path), {"fps": 20})
+            path.write_text("{", encoding="utf-8")
+            self.assertEqual(load_config(path), {})
 
 
 class TestPreview(unittest.TestCase):
@@ -307,18 +279,15 @@ class TestPreview(unittest.TestCase):
 
 
 class TestOverlayWiring(unittest.TestCase):
-    def test_topics_dock_sits_in_the_dungeon(self):
+    def test_dungeon_toolbar_and_the_rooms_slot(self):
         root = Path(__file__).resolve().parent.parent
         dungeon = (root / "cli_avatars" / "app" / "dungeon_panes.py").read_text(encoding="utf-8")
         rooms = (root / "cli_avatars" / "app" / "rooms_panel.py").read_text(encoding="utf-8")
         pool = (root / "cli_avatars" / "app" / "pool.py").read_text(encoding="utf-8")
-        topics = dungeon.index('text="Topics"')
-        chat = dungeon.index('text="Chat"')
-        self.assertLess(topics, chat)
+        self.assertNotIn('text="Topics"', dungeon)
+        self.assertIn('text="Chat"', dungeon)
         self.assertNotIn('text="Skins"', dungeon)
         self.assertIn('text="Settings"', dungeon)
-        self.assertIn("build_rooms(", rooms)
-        self.assertIn("save_rooms_pref", rooms)
         self.assertNotIn("tk.Toplevel", rooms)
         self.assertIn("av.draw(self.canvas, canvas_photos(self))", pool)
 

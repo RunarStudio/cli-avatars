@@ -18,7 +18,7 @@ class DockTabs(unittest.TestCase):
         if proc.returncode == 77:
             self.skipTest("tkinter has no display")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        for name in ("both side panels open", "Pop out inside the right panel", "every right tab left of Pop out",
+        for name in ("right panel open", "Pop out inside the right panel", "every right tab left of Pop out",
                      "Settings built", "every Settings tab name reads in full", "a tab name opens its tab",
                      "the selected tab is marked"):
             self.assertIn(f"ok {name}", proc.stdout)

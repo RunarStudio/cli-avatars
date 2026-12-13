@@ -103,21 +103,17 @@ class Tracker(unittest.TestCase):
         _card("Old one", "done"),
     ]
 
-    def test_a_topics_row_says_who_what_where_and_the_counts(self):
+    def test_a_room_row_says_who_what_where_and_the_counts(self):
         row = orch.topic_row("release-train", "Orrin", "claude", self.CARDS, last_seen=0.0,
                              now=orch.iso_ts("2026-11-25T06:12:00Z"))
-        self.assertEqual(orch.row_lines(row), [
-            "Orrin · release-train · Claude",
-            "doing: Mend the gate",
-            "step 2 of 3: hinges oiled",
-            "todo 2 · doing 1 · review 1 · blocked 0",
-            "moved Mend the gate to doing · 2m ago",
-        ])
+        self.assertEqual((row.name, row.topic, row.cli, row.doing, row.note, row.counts, row.last), (
+            "Orrin", "release-train", "claude", "Mend the gate", "step 2 of 3: hinges oiled", (2, 1, 1, 0),
+            "moved Mend the gate to doing · 2m ago"))
         self.assertFalse(row.amber)
 
     def test_a_row_with_no_session_and_no_cards(self):
         row = orch.topic_row("harbor-map", "", "grok", [], last_seen=0.0, now=1000.0)
-        self.assertEqual(orch.row_lines(row)[:2], ["no session · harbor-map · Grok", "doing: nothing yet"])
+        self.assertEqual((row.name, row.doing, row.counts, row.last), ("", "", (0, 0, 0, 0), ""))
 
     def test_the_door_sign_shows_topic_doing_card_and_note_amber_when_blocked(self):
         lines, amber = orch.door_sign("release-train", self.CARDS)
@@ -315,68 +311,5 @@ class PhoneSigns(unittest.TestCase):
         self.assertNotIn("sign", rooms[sr.APOTHECARY])
 
 
-def _dock_probe() -> None:
-    """Child process: Topics rows come from the open rooms; a click selects the topic and frames the room."""
-    import tkinter as tk
-
-    from cli_avatars.app import orch_dock
-    from cli_avatars.app.room_glow import glow_for
-
-    root = tk.Tk()
-    root.withdraw()
-    data = Path(tempfile.mkdtemp())
-    try:
-        picked = []
-        agents = {"a1b2c3d4": AgentInfo("a1b2c3d4", "Orrin", source="claude", project="release-train",
-                                        last_seen=1.0)}
-        app = SimpleNamespace(dungeon=SimpleNamespace(_offscreen=True), _chat_directory=lambda: data,
-                              scanner=SimpleNamespace(get_agents=lambda: agents), places=SimpleNamespace(),
-                              _select_topic=picked.append)
-        model = sr.model_for(app)
-        model.open(sr.MAIN, "claude", "release-train")
-        model.open(sr.SIMPLE, "grok", "harbor-map")
-        ensure_topic(data, "release-train", ts=1)
-        reg = Registry(data)
-        reg.task_move(reg.task_create("release-train", "Mend the gate", topic="release-train")["id"], "doing")
-        rows = orch_dock.rows(app)
-        assert [(r.topic, r.name, r.cli, r.doing) for r in rows] == [
-            ("release-train", "Orrin", "claude", "Mend the gate"), ("harbor-map", "", "grok", "")], rows
-        parent = tk.Frame(root)
-        parent.pack()
-        orch_dock.render_row(app, parent, rows[0])
-        root.deiconify()
-        root.update()
-        frame = parent.winfo_children()[0]
-        texts = [w.cget("text") for w in frame.winfo_children()]
-        assert texts[:2] == ["Orrin · release-train · Claude", "doing: Mend the gate"], texts
-        frame.winfo_children()[1].event_generate("<Button-1>")
-        root.update()
-        assert picked == ["release-train"], picked
-        assert glow_for(app.places).lit == "release-train"
-    finally:
-        shutil.rmtree(data, ignore_errors=True)
-        root.destroy()
-
-
-class Dock(unittest.TestCase):
-    def test_topics_rows_for_the_open_rooms_and_a_click_frames_the_room(self):
-        import subprocess  # noqa: TID251  # the Tk probe runs in a child so this process never imports tkinter
-
-        proc = subprocess.run([sys.executable, str(Path(__file__).resolve()), "dock"], cwd=str(ROOT),
-                              capture_output=True, text=True, timeout=60, shell=False)
-        if proc.returncode == 77:
-            self.skipTest("no display")
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-
-
 if __name__ == "__main__":
-    if sys.argv[1:] == ["dock"]:
-        import tkinter as tk
-
-        try:
-            tk.Tk().destroy()
-        except tk.TclError:
-            sys.exit(77)
-        _dock_probe()
-        sys.exit(0)
     unittest.main()

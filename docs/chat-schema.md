@@ -168,7 +168,7 @@ python -m cli_avatars_emit topic leave hooks --agent abcd1234
 
 The summary and the pins are data. The overlay does not execute them and does not call a model. An agent writes the summary with `topic summary`. The person pins an answered decision from its card. That pin is kind `decision`. It is not written when they only choose a letter.
 
-The chat window shows the newest 200 messages for the selected topic, the summary, and the pins. Topics in the left column carry an unread count (channel lines newer than the last time that topic was on screen, not counting the person's own lines) and the open-decision count.
+The chat window shows the newest 200 messages for the selected topic, the summary, and the pins. A click on a room's title on the map opens that room's topic here; the room's hover tip says its counts.
 
 ## Task sessions `task_sessions.json`
 

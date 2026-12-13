@@ -45,7 +45,7 @@ def tree(widget):
 vault = WORK / "vault"
 layout.create(vault)
 app = SimpleNamespace(
-    root=root, config={"vault": {"root": str(vault)}}, desktop_escape=False, _quit=noop, _toggle_rooms=noop,
+    root=root, config={"vault": {"root": str(vault)}}, desktop_escape=False, _quit=noop,
     _toggle_chat=noop, _create_hud_win=noop, _chat_window=SimpleNamespace(_topic_id="quiet"),
     _chat_directory=lambda: DATA,
 )
@@ -60,9 +60,9 @@ check("map in the middle", view._center == "dungeon" and view.scene.winfo_manage
       and view._back.winfo_manager() == "")
 menu = view._more_menu
 labels = [menu.entrycget(i, "label") for i in range(menu.index("end") + 1)]
-check("more menu", labels == ["Throne", "Recap", "Mailroom", "Repos", "Projects", "Memory", "Foro", "Log", "PARA"],
+check("more menu", labels == ["Throne", "Recap", "Mailroom", "Repos", "Projects", "Memory", "Sessions", "Memory map", "Foro", "Log", "PARA"],
       str(labels))
-for i, name in enumerate(("throne", "recap", "mailroom", "repos", "projects", "memory", "forum", "log", "para")):
+for i, name in enumerate(("throne", "recap", "mailroom", "repos", "projects", "memory", "sessions", "memmap", "forum", "log", "para")):
     menu.invoke(i)
     root.update()
     check(f"{name} opens", view._center == name and view._back.winfo_manager() == "pack"

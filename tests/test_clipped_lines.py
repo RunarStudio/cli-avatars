@@ -18,7 +18,7 @@ class ClippedLines(unittest.TestCase):
         if proc.returncode == 77:
             self.skipTest("tkinter has no display")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        for name in ("both side panels open", "update lines shown", "every Settings update line reads in full",
+        for name in ("right panel open", "update lines shown", "every Settings update line reads in full",
                      "memory cards shown", "every Memory card line reads in full", "cards grow to fit"):
             self.assertIn(f"ok {name}", proc.stdout)
 

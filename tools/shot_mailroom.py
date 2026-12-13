@@ -90,7 +90,6 @@ def film(data: Path, out: Path) -> None:
     view.build(offscreen=True)
     root.deiconify()
     root.geometry(f"{W}x{H}+0+0")
-    view.set_left(False)
     view.set_right(True, "needs")
     view.show_center("mailroom")
     root.update()

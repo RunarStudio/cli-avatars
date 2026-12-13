@@ -43,7 +43,6 @@ DOT_COLOR = {
     BLOCKED: AMBER,
 }
 
-ROOMS_KEY = "rooms"
 _SUB_CAP = 16
 _NAME_LIMIT = 80
 
@@ -321,20 +320,6 @@ def meta_line(card: RoomCard) -> str:
     return card.source
 
 
-def rooms_from_config(config: object) -> bool:
-    """True only when the config has a real boolean ``rooms`` flag."""
-    if not isinstance(config, Mapping):
-        return False
-    return config.get(ROOMS_KEY) is True
-
-
-def config_with_rooms(config: object, shown: bool) -> dict:
-    """Copy ``config`` and set the rooms flag. The input mapping is not changed."""
-    data = dict(config) if isinstance(config, Mapping) else {}
-    data[ROOMS_KEY] = bool(shown)
-    return data
-
-
 def load_config(path: Path | str) -> dict:
     """JSON object at ``path``, or ``{}`` when the file is missing or unreadable."""
     try:
@@ -344,33 +329,6 @@ def load_config(path: Path | str) -> dict:
     if not isinstance(data, dict):
         return {}
     return data
-
-
-def save_rooms_pref(path: Path | str, shown: bool) -> bool:
-    """Store the rooms flag when a JSON config file is already there.
-
-    A missing file is not created. A file that is not a JSON object is
-    left untouched. Other keys are kept.
-    """
-    target = Path(path)
-    if not target.is_file():
-        return False
-    try:
-        parsed = json.loads(target.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError):
-        return False
-    if not isinstance(parsed, dict):
-        return False
-    shown_flag = bool(shown)
-    if parsed.get(ROOMS_KEY) is shown_flag:
-        return True
-    updated = config_with_rooms(parsed, shown_flag)
-    try:
-        text = json.dumps(updated, indent=2) + "\n"
-    except (TypeError, ValueError):
-        return False
-    target.write_text(text, encoding="utf-8")
-    return True
 
 
 def idle_thumbnail(skin: object, size: int = 32):

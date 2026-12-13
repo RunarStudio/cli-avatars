@@ -33,8 +33,8 @@ def noop(*_args, **_kwargs) -> None:
 
 
 app = SimpleNamespace(
-    root=root, config={}, desktop_escape=True, _quit=noop, _toggle_rooms=noop, _toggle_chat=noop,
-    _create_hud_win=noop, _rooms_shown=True, _chat_shown=False,
+    root=root, config={}, desktop_escape=True, _quit=noop, _toggle_chat=noop,
+    _create_hud_win=noop, _chat_shown=True,
 )
 view = DungeonWindow(app)
 view.build(offscreen=True)
@@ -42,10 +42,10 @@ root.deiconify()
 root.geometry("1100x600")
 root.update()
 
-plates = app._rooms_btn.master.master.pack_slaves()
+plates = app._chat_btn.master.master.pack_slaves()
 captions = [w.pack_slaves()[0].cget("text") for w in plates]
 check("three groups", captions == ["PANELS", "WINDOW", "DESKTOP"], str(captions))
-panel_keys = [getattr(w, "_kit_key", None) for w in app._rooms_btn.master.pack_slaves()]
+panel_keys = [getattr(w, "_kit_key", None) for w in app._chat_btn.master.pack_slaves()]
 check("tasks and more are panel controls", panel_keys[-2:] == ["board", "more"]
       and not [w for w in view._mid.winfo_children() if isinstance(w, Tab)], str(panel_keys))
 view._ensure_tasks = noop
@@ -53,9 +53,9 @@ view.show_center("tasks")
 root.update()
 gold = "#ffcf4a"
 check("tasks lit while open", app._tasks_btn.cget("relief") == "sunken")
-lit = (app._rooms_btn.cget("relief"), app._chat_btn.cget("relief"))
-paint(app._chat_btn, True)
-check("panel lamp", lit == ("sunken", "raised") and app._chat_btn.cget("relief") == "sunken", str(lit))
+lit = (app._chat_btn.cget("relief"), app._new_chat_btn.cget("relief"))
+paint(app._chat_btn, False)
+check("panel lamp", lit == ("sunken", "raised") and app._chat_btn.cget("relief") == "raised", str(lit))
 view.toggle_pin()
 check("pin lit", view._pin.cget("text") == "Pinned" and view._pin.cget("fg") == "#ffcf4a")
 view._right_tab = "settings"

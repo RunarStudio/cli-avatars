@@ -535,15 +535,11 @@ class TestPreviewAndBoundary(unittest.TestCase):
         ):
             self.assertNotIn(name, text)
         root = Path(__file__).resolve().parent.parent
-        dungeon = (root / "cli_avatars" / "app" / "dungeon_panes.py").read_text(encoding="utf-8")
-        rooms = (root / "cli_avatars" / "app" / "rooms_panel.py").read_text(encoding="utf-8")
         window = (root / "chat_window.py").read_text(encoding="utf-8")
         self.assertIn("latest_per_topic(", window)
         self.assertIn('text="Pin"', window)
         self.assertIn('text="Unpin"', window)
         self.assertIn("pin_answered(", window)
-        self.assertIn("build_rooms(", rooms)
-        self.assertIn('text="Topics"', dungeon)
 
 
 def topics_path() -> Path:

@@ -49,14 +49,13 @@ view.build(offscreen=True)
 root.deiconify()
 root.geometry("1366x768+0+0")
 root.update()
-view.set_left(True)
 view.set_right(True, "chat")
 root.update()
 
-# UI-FORGE: Tasks and ⋯ sit in the window with both side panels open; Memory opens from ⋯ under the back bar
+# UI-FORGE: Tasks and ⋯ sit in the window with the right panel open; Memory opens from ⋯ under the back bar
 whole = box(root)
 controls = [host._tasks_btn, view._more_btn]
-check("both side panels open", view._left.winfo_ismapped() and view._right.winfo_ismapped())
+check("right panel open", view._right.winfo_ismapped())
 out = [w._kit_key for w in controls if not w.winfo_ismapped() or box(w)[2] > whole[2] or box(w)[0] < whole[0]]
 check("every centre tab inside the strip", not out, f"{out} root={whole}")
 hidden = [w._kit_key for w in controls if root.winfo_containing(w.winfo_rootx() + 4, w.winfo_rooty() + 4) is not w]
@@ -92,7 +91,7 @@ root.update()
 check("a row added later scrolls it too", canvas.yview()[1] < 1.0, canvas.yview())
 holder.destroy()
 
-# First tour callout stays off the centre view (the Throne Room's top-left)
+# First tour callout stays inside the window over the Throne Room
 view.show_center("throne")
 root.update()
 t = tour.start(host)
@@ -100,7 +99,7 @@ root.update()
 card = box(t.card.outer)
 mid = box(view._mid)
 check("tour first step shown", t.alive() and t.shown == ["chat"])
-check("callout off the centre view", card[2] <= mid[0], f"card={card} mid={mid}")
+check("callout inside the window", mid[0] <= card[0] and card[2] <= mid[2], f"card={card} mid={mid}")
 t.close()
 root.destroy()
 print("done")

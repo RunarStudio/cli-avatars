@@ -448,17 +448,12 @@ class _ProbeHost:
         self.config: dict = {}
         self._config_path = None
         self._offscreen = True
-        self._rooms_shown = False
         self._chat_shown = False
-        self._rooms_btn = None
         self._chat_btn = None
         self.scanner = None
         self.dungeon = None
 
     def _quit(self):
-        return None
-
-    def _toggle_rooms(self):
         return None
 
     def _toggle_chat(self):

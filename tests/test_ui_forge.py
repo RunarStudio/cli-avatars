@@ -81,9 +81,9 @@ class MoreMenu(unittest.TestCase):
     def test_every_former_tab_stays_reachable(self):
         plain = [name for name, _label in toolbar_kit.more_views(vault=False)]
         vault = [name for name, _label in toolbar_kit.more_views(vault=True)]
-        self.assertEqual(plain, ["throne", "recap", "mailroom", "repos", "projects", "memory"])
+        self.assertEqual(plain, ["throne", "recap", "mailroom", "repos", "projects", "memory", "sessions", "memmap"])
         self.assertEqual(vault, plain + ["forum", "log", "para"])
-        self.assertEqual(OLD_TABS - {"dungeon", "tasks"}, set(vault))
+        self.assertEqual(OLD_TABS - {"dungeon", "tasks"}, set(vault) - {"sessions", "memmap"})
 
     def test_tasks_and_more_are_panel_controls(self):
         self.assertEqual(toolbar_kit.kind("board"), toolbar_kit.PANEL)

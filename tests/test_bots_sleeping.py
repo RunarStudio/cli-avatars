@@ -1,9 +1,7 @@
-"""SLEEPINGBOTS: bots idle past ``bots.hide_after_hours`` sit in one "Sleeping (N)" row of the Bots dock; the row
-toggles them and saves ``bots.show_sleeping``; the dock signature changes only when a bot enters or leaves the
-row, so the tick repaints then and never while nothing changes. Made-up roster; Tk runs in a child."""
+"""SLEEPINGBOTS: the roster signature changes only when a bot crosses ``bots.hide_after_hours``, so the tick
+repaints then and never while nothing changes. Made-up roster. (LEFT-COL retired the Bots dock's Sleeping row.)"""
 
 import json
-import subprocess  # noqa: TID251  # the Tk dock runs in a child, like test_bot_dots
 import sys
 import tempfile
 import unittest
@@ -74,21 +72,6 @@ class SleepingSignature(unittest.TestCase):
         first = self.sig(T0 + 3 * HOUR + 60)
         repaints = sum(self.sig(T0 + 3 * HOUR + 60 + step) != first for step in range(1, 31))
         self.assertEqual(repaints, 0)
-
-
-class SleepingRow(unittest.TestCase):
-    def test_sleeping_row_counts_toggles_and_saves(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            proc = subprocess.run(
-                [sys.executable, str(ROOT / "tests" / "_bots_sleeping_probe.py"), str(ROOT), tmp],
-                cwd=ROOT, capture_output=True, text=True, timeout=120, shell=False,
-            )
-        if proc.returncode == 77:
-            self.skipTest("tkinter has no display")
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        for check in ("one row counts the sleeping bots", "sleeping bots are not listed one by one",
-                      "click shows them and saves", "click again hides them and saves", "no sleeping bots no row"):
-            self.assertIn(f"ok {check}", proc.stdout)
 
 
 if __name__ == "__main__":

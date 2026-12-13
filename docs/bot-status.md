@@ -1,6 +1,6 @@
 # Bot roster and status
 
-Grok Bot cloud assistants show up in the Topics dock, grouped by topic, with a live status dot. The roster and the status files live in the per-user data directory (`bots/` under `events.app_data_dir()`). They are not committed. The shipped sample is `docs/examples/bots-roster.example.json` and it has names only.
+Grok Bot cloud assistants stand on the map with their nameplates; Settings › Bots groups them by topic. The roster and the status files live in the per-user data directory (`bots/` under `events.app_data_dir()`). They are not committed. The shipped sample is `docs/examples/bots-roster.example.json` and it has names only.
 
 The overlay pulls. It does not open a port for this, and it does not start Claude or Grok.
 
@@ -24,7 +24,7 @@ The overlay pulls. It does not open a port for this, and it does not start Claud
 
 Settings, on the Bots tab: add, rename, reorder, and collapse groups; assign a bot to a group and a skin; save the status source; import the example. Import replaces the roster.
 
-The Topics dock draws a **Bots** area. Each group collapses. Each bot is a 40×40 idle frame of its skin, hue-shifted from its id, with the name, a status dot, and one line under the name. Talk bubbles stay icons. This line is the only status text.
+The Topics dock and its **Bots** area are gone (LEFT-COL): each bot stands on the map with its nameplate, and **Settings › Bots** keeps the groups, with **Show group in Dungeon** per group.
 
 **Show group in Dungeon** puts that group's avatars on the floor. If the floor exposes `bot_areas()` as `(group id, centre x, centre y)` in scene pixels, each group stands in its area. The empty floor has no rooms, so each group is its own cluster. Session avatars stay on the centre ring. A bot does not walk out through the door on its own.
 
@@ -136,6 +136,4 @@ Use a folder when `bot-status` is not on the remote yet. No extra input driver i
 2. Set Kind to `folder`, Local folder to `status-local`, and save. Fetch interval stays at least 30 seconds (or copy [`bots-source.folder.example.json`](examples/bots-source.folder.example.json) into `<datadir>/bots/source.json` and restart).
 3. Under `<datadir>`, create `bots/status-local/status/`.
 4. Drop one JSON file per bot, named with the slug (`grok-bot.json`, …). Use the shape in **Status file** or [`bot-status.grok-bot.example.json`](examples/bot-status.grok-bot.example.json).
-5. Open Topics. The group sections, the 40×40 faces, the dots, and the lines update on the next poll. Turn on **Show group in Dungeon** for a group to stand them on the floor.
-
-`python tools/shot_bot_groups.py` draws the same Topics dock from the example and a few files under a temporary data directory. It does not fetch.
+5. Open Settings › Bots. The groups and their bots update on the next poll. Turn on **Show group in Dungeon** for a group to stand them on the floor.

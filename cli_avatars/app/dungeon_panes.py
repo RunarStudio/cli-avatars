@@ -16,8 +16,6 @@ _BG = "#141018"
 _BAR = "#111018"
 _INK = "#e8e6f4"
 _DIM = "#9a98b8"
-_SEL = "#223366"
-_FG = "#aaccff"
 _FLOOR = "#1a1422"
 _TABS = "#0c0a10"
 
@@ -55,15 +53,10 @@ def mount(view) -> None:
 
 
 def repack(view) -> None:
-    """Show or hide the side docks without destroying them. A hidden dock keeps its splitter as a thin edge."""
-    view._left.pack_forget()
-    view._sash_l.pack_forget()
+    """Show or hide the right dock without destroying it. Hidden, it keeps its splitter as a thin edge."""
     view._mid.pack_forget()
     view._sash_r.pack_forget()
     view._right.pack_forget()
-    if getattr(view.app, "_rooms_shown", True):
-        view._left.pack(side="left", fill="y")
-    view._sash_l.pack(side="left", fill="y")
     if getattr(view, "_right_open", True):
         view._right.pack(side="right", fill="y")
     view._sash_r.pack(side="right", fill="y")
@@ -89,6 +82,8 @@ def show_center(view, name: str) -> None:
     view._forum.pack_forget()
     view._log.pack_forget()
     view._para.pack_forget()
+    view._sessions.pack_forget()
+    view._memmap.pack_forget()
     throne = getattr(view, "_throne", None)
     if throne is not None:
         throne.pack_forget()
@@ -149,6 +144,12 @@ def show_center(view, name: str) -> None:
         view._para.pack(fill="both", expand=True)
         view._center = "para"
         view.app._para_panel.refresh()
+    elif name in ("sessions", "memmap"):
+        from cli_avatars.app import memmap_panel, session_panel
+
+        view.app._picker_live = False
+        (session_panel if name == "sessions" else memmap_panel).show(view)
+        view._center = name
     elif name == "throne" and throne is not None:
         from cli_avatars.app.throne_panel import ensure
 
@@ -230,9 +231,7 @@ def _toolbar(view, root) -> None:
     bar.pack(fill="x")
     app = view.app
     panels = group(bar, PANEL)
-    app._rooms_btn = control(panels, "topics", text="Topics", command=app._toggle_rooms)
     app._chat_btn = control(panels, "chat", text="Chat", command=app._toggle_chat)
-    mark(app._rooms_btn, getattr(app, "_rooms_shown", True))
     mark(app._chat_btn, getattr(app, "_chat_shown", False))
     app._new_chat_btn = control(panels, "new_chat", text="New chat", command=lambda: _help(app, "new_chat"))
     center_bar.mount_controls(view, panels)
@@ -264,18 +263,11 @@ def _help(app, name: str) -> None:
 def _body(view, root) -> None:
     body = tk.Frame(root, bg=_BG)
     body.pack(fill="both", expand=True)
-    view._left = tk.Frame(body, bg=_BG, width=280)
-    view._left.pack_propagate(False)
     view._right = tk.Frame(body, bg=_BG, width=360)
     view._right.pack_propagate(False)
-    view._sash_l = sash(view, body, "left")
     view._sash_r = sash(view, body, "right")
     body.bind("<Configure>", lambda _e: reflow(view))
     view._mid = tk.Frame(body, bg=_BG)
-    _header(view._left, "Topics", lambda: view.set_left(False))
-    view._topics = tk.Frame(view._left, bg=_BG)
-    view._topics.pack(fill="both", expand=True)
-    view.app._rooms_parent = view._topics
     center_bar.mount_back(view)
     view.scene = tk.Canvas(view._mid, bg=_FLOOR, highlightthickness=0, bd=0)
     view._skins = tk.Frame(view._mid, bg=_BG)
@@ -297,6 +289,8 @@ def _body(view, root) -> None:
 
     log_panel.install(view)
     view._para = tk.Frame(view._mid, bg=_BG)
+    view._sessions = tk.Frame(view._mid, bg=_BG)
+    view._memmap = tk.Frame(view._mid, bg=_BG)
     from cli_avatars.app import para_panel
 
     para_panel.install(view)
@@ -365,17 +359,3 @@ def _call_home(app) -> None:
     if book is not None:
         book.call_everyone()
 
-
-def _btn(parent, text, command):
-    return tk.Button(
-        parent, text=text, command=command, bg=_SEL, fg=_FG,
-        activebackground="#334477", activeforeground="white",
-        font="DungeonText", relief="flat", padx=8, pady=2, cursor="hand2",
-    )
-
-
-def _header(parent, text, hide) -> None:
-    row = tk.Frame(parent, bg=_BAR)
-    row.pack(fill="x")
-    tk.Label(row, text="  " + text, bg=_BAR, fg="#88aaff", font="DungeonTitle").pack(side="left")
-    _btn(row, text="Hide", command=hide).pack(side="right", padx=4, pady=2)

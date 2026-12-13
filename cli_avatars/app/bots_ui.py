@@ -1,8 +1,7 @@
-"""Bots in the Topics dock, and the Settings tab that edits the roster.
+"""The Settings tab that edits the bot roster. No new window.
 
-No new window. Thumbnails are 40×40 idle frames of a shipped sheet, hue
-shifted per bot. The status line sits under the name. Icon bubbles stay
-icons; this text is the one line the status file is allowed to carry.
+LEFT-COL: the Bots list in the left column is gone; the bots stand on the map, and each group's
+Show group in Dungeon switch sits here.
 """
 
 from __future__ import annotations
@@ -11,12 +10,9 @@ import time
 import tkinter as tk
 
 import text_fonts as fonts
-from bots.roster import SKINS, hue_degrees
+from bots.roster import SKINS
 from bots.status_source import SourceConfig, valid_branch, valid_url
-from cli_avatars.app import status_ink
 from cli_avatars.app.toolbar_widgets import wrap_tabs
-from cli_avatars.desktop.capabilities import HAS_PIL
-from rooms import fade_hex, idle_thumbnail
 
 _BG = "#0d0d1a"
 _INK = "#e8e6f4"
@@ -26,56 +22,6 @@ _SEL = "#223366"
 _GREY = "#5a5870"
 _FONT = fonts.face(9)
 _SMALL = fonts.face(8)
-_THUMB = 40
-
-
-def bot_signature(app) -> tuple:
-    service = getattr(app, "bots", None)
-    if service is None:
-        return ()
-    try:
-        return service.signature()
-    except Exception:
-        return ()
-
-
-def render_bot_sections(app, parent) -> None:
-    """Pack the Bots area into the Topics list. The caller clears ``parent``."""
-    service = getattr(app, "bots", None)
-    if service is None:
-        return
-    photos = getattr(app, "_bot_photos", None)
-    if photos is None:
-        photos = []
-        app._bot_photos = photos
-    photos.clear()
-    vars_ = getattr(app, "_bot_vars", None)
-    if vars_ is None:
-        vars_ = []
-        app._bot_vars = vars_
-    vars_.clear()
-    tk.Label(
-        parent, text="Bots", bg=_BG, fg=_ACCENT, font=fonts.face(10, "bold"), anchor="w",
-    ).pack(anchor="w", padx=12, pady=(12, 2))
-    try:
-        sections = service.sections()
-    except Exception:
-        tk.Label(parent, text="Roster unavailable", bg=_BG, fg=_DIM, font=_FONT).pack(anchor="w", padx=12)
-        return
-    if not sections:
-        tk.Label(
-            parent, text="No bots yet. Import the example in Settings.",
-            bg=_BG, fg=_DIM, font=_FONT, anchor="w", justify="left", wraplength=240,
-        ).pack(anchor="w", padx=12, pady=4)
-        return
-    hidden = getattr(service, "hidden", None)
-    asleep = []
-    for group, bots in sections:
-        awake = [pair for pair in bots if hidden is None or not hidden(pair[0].id)]
-        asleep += [pair for pair in bots if pair not in awake]
-        _group_block(app, parent, service, group, awake, photos, vars_, len(bots) - len(awake))
-    if asleep:
-        _sleeping_block(app, parent, asleep, photos)
 
 
 def build_bots_settings(app, parent) -> None:
@@ -103,133 +49,6 @@ def build_bots_settings(app, parent) -> None:
         _settings_body(app, body, service, refill)
 
     refill()
-
-
-def _group_block(app, parent, service, group, bots, photos, vars_, asleep=0) -> None:
-    head = tk.Frame(parent, bg=_BG)
-    head.pack(fill="x", padx=10, pady=(6, 0))
-    mark = "▸" if group.collapsed else "▾"
-    tk.Button(
-        head, text=f"{mark} {group.name}", command=lambda: _collapse(app, service, group),
-        bg=_BG, fg=_ACCENT, activebackground=_BG, activeforeground="white",
-        font=fonts.face(10, "bold"), relief="flat", anchor="w", cursor="hand2",
-    ).pack(side="left")
-    shown = tk.BooleanVar(value=group.show_in_dungeon)
-    vars_.append(shown)
-    tk.Checkbutton(
-        parent, text="Show group in Dungeon", variable=shown,
-        command=lambda gid=group.id, var=shown: _show(app, service, gid, var),
-        bg=_BG, fg=_DIM, selectcolor=_SEL, activebackground=_BG, activeforeground=_INK,
-        font=_SMALL, highlightthickness=0, anchor="w",
-    ).pack(anchor="w", padx=18)
-    if group.collapsed:
-        return
-    if not bots:
-        if not asleep:
-            tk.Label(parent, text="No bots", bg=_BG, fg=_DIM, font=_SMALL).pack(anchor="w", padx=22)
-        return
-    for bot, status in bots:
-        _bot_row(parent, bot, status, photos)
-
-
-def _sleeping_block(app, parent, asleep, photos) -> None:
-    """SLEEPINGBOTS: one row for the bots past ``bots.hide_after_hours``; a click shows or hides them."""
-    config = getattr(app, "config", None)
-    saved = config.get("bots") if isinstance(config, dict) else None
-    shown = isinstance(saved, dict) and saved.get("show_sleeping") is True
-    tk.Button(
-        parent, text=f"{'▾' if shown else '▸'} Sleeping ({len(asleep)})",
-        command=lambda: _show_sleeping(app, not shown),
-        bg=_BG, fg=_DIM, activebackground=_BG, activeforeground="white",
-        font=fonts.face(10, "bold"), relief="flat", anchor="w", cursor="hand2",
-    ).pack(anchor="w", padx=10, pady=(6, 0))
-    if shown:
-        for bot, status in asleep:
-            _bot_row(parent, bot, status, photos)
-
-
-def _show_sleeping(app, shown) -> None:
-    """Save ``bots.show_sleeping`` like ``hide_after_hours`` and repaint the dock."""
-    from cli_avatars.app.config_file import save_config_with
-
-    config = dict(getattr(app, "config", None) or {})
-    app.config = {**config, "bots": {**(config.get("bots") or {}), "show_sleeping": shown}}
-    target = getattr(app, "_config_path", None)
-    if target is not None:
-        save_config_with(target, lambda data: {**data, "bots": {**(data.get("bots") or {}), "show_sleeping": shown}})
-    _refresh_topics(app)
-
-
-def _bot_row(parent, bot, status, photos) -> None:
-    row = tk.Frame(parent, bg=_BG)
-    row.pack(fill="x", padx=16, pady=2)
-    photo = _thumb(bot)
-    if photo is not None:
-        photos.append(photo)
-        shot = tk.Label(row, image=photo, bg=_BG, width=_THUMB, height=_THUMB)
-        shot.image = photo
-        shot.pack(side="left")
-    else:
-        tk.Label(
-            row, text=(bot.emoji or bot.name[:1] or "?"), bg=_SEL, fg=_INK,
-            font=_FONT, width=4, height=2,
-        ).pack(side="left")
-    text = tk.Frame(row, bg=_BG)
-    text.pack(side="left", fill="x", expand=True, padx=(8, 0))
-    title = f"{bot.emoji} {bot.name}".strip()
-    line = tk.Frame(text, bg=_BG)
-    line.pack(anchor="w")
-    tk.Label(line, text=title, bg=_BG, fg=_INK, font=_FONT).pack(side="left")
-    tk.Label(line, text="●", bg=_BG, fg=_dot(status), font=_FONT).pack(side="left", padx=(6, 0))
-    if status.line:
-        tk.Label(text, text=status.line, bg=_BG, fg=_DIM, font=_SMALL).pack(anchor="w")
-
-
-def _dot(status) -> str:
-    """The bot's avatar state in the one palette; offline is the idle grey, dimmed."""
-    ink = status_ink.colour(status.avatar_state)
-    return fade_hex(ink) if status.state == "offline" else ink
-
-
-def _thumb(bot):
-    if not HAS_PIL:
-        return None
-    try:
-        from PIL import ImageTk
-
-        from sprite_loader import hue_rotate_image
-    except Exception:
-        return None
-    image = idle_thumbnail(bot.skin, _THUMB)
-    if image is None:
-        return None
-    hue = hue_degrees(bot.id)
-    if hue:
-        try:
-            image = hue_rotate_image(image, hue)
-        except Exception:
-            pass
-    try:
-        return ImageTk.PhotoImage(image)
-    except Exception:
-        return None
-
-
-def _collapse(app, service, group) -> None:
-    service.set_collapsed(group.id, not group.collapsed)
-    _refresh_topics(app)
-
-
-def _show(app, service, group_id, var) -> None:
-    service.set_show(group_id, bool(var.get()))
-    _refresh_topics(app)
-
-
-def _refresh_topics(app) -> None:
-    app._rooms_sig = None
-    refresh = getattr(app, "_update_rooms_win", None)
-    if refresh is not None:
-        refresh(True)
 
 
 def _settings_body(app, parent, service, refill) -> None:
@@ -305,10 +124,10 @@ def _group_editor(app, parent, service, group, refill) -> None:
         row, text="Down", command=lambda: _move(app, service, group.id, 1, refill),
         bg=_SEL, fg="#aaccff", font=_SMALL, relief="flat",
     )
-    collapsed = tk.BooleanVar(value=group.collapsed)
+    shown = tk.BooleanVar(value=group.show_in_dungeon)
     fold = tk.Checkbutton(
-        row, text="Collapse", variable=collapsed,
-        command=lambda gid=group.id, var=collapsed: _set_collapsed(app, service, gid, var, refill),
+        row, text="Show group in Dungeon", variable=shown,
+        command=lambda gid=group.id, var=shown: _set_shown(app, service, gid, var, refill),
         bg=_BG, fg=_DIM, selectcolor=_SEL, activebackground=_BG, font=_SMALL, highlightthickness=0,
     )
     rename = tk.Button(
@@ -366,7 +185,6 @@ def _ago(seconds: float) -> str:
 def _pin(app, service, bot_id, var, refill) -> None:
     service.set_always_show(bot_id, bool(var.get()))
     refill()
-    _refresh_topics(app)
 
 
 def _hide_row(app, parent, service) -> None:
@@ -446,25 +264,21 @@ def _add_group(app, service, name, refill) -> None:
     service.add_group(name.get())
     name.set("")
     refill()
-    _refresh_topics(app)
 
 
 def _move(app, service, group_id, delta, refill) -> None:
     service.move_group(group_id, delta)
     refill()
-    _refresh_topics(app)
 
 
 def _rename(app, service, group_id, name, refill) -> None:
     service.rename_group(group_id, name.get())
     refill()
-    _refresh_topics(app)
 
 
-def _set_collapsed(app, service, group_id, var, refill) -> None:
-    service.set_collapsed(group_id, bool(var.get()))
+def _set_shown(app, service, group_id, var, refill) -> None:
+    service.set_show(group_id, bool(var.get()))
     refill()
-    _refresh_topics(app)
 
 
 def _assign(app, service, bot_id, group_var, skin_var, names, ids, refill) -> None:
@@ -475,7 +289,6 @@ def _assign(app, service, bot_id, group_var, skin_var, names, ids, refill) -> No
     service.assign(bot_id, group_id)
     service.set_skin(bot_id, skin_var.get())
     refill()
-    _refresh_topics(app)
 
 
 def _import(app, service, refill) -> None:
@@ -484,4 +297,3 @@ def _import(app, service, refill) -> None:
     except Exception:
         return
     refill()
-    _refresh_topics(app)

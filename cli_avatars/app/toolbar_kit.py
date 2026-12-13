@@ -21,11 +21,11 @@ CONTROLS: dict[str, tuple[str, str]] = {
     "forum": (TAB, "Tab: the Foro: every task thread of the vault by last activity, with its conversation"),
     "log": (TAB, "Tab: the Log: who did what in the vault, and the memory job with Run now"),
     "para": (TAB, "Tab: PARA: the rituals, projects and areas, waiting-on and the Inbox to file"),
-    "topics": (PANEL, "Panel: show or hide Topics on the left"),
     "chat": (PANEL, "Panel: show or hide Chat on the right"),
     "new_chat": (PANEL, "Panel: go back to a chat or start a new one"),
     "board": (PANEL, "Panel: the task board (Kanban) in its own window; the Atelier's board on the map opens it too"),
-    "more": (PANEL, "Panel: every other room: the Throne, Recap, Mailroom, Repos, Projects and Memory"),
+    "more": (PANEL, "Panel: every other room: the Throne, Recap, Mailroom, Repos, Projects, Memory, Sessions and the "
+                    "Memory map"),
     "door": (DESKTOP, "Desktop: open lets agents step out onto the desktop, closed keeps them in"),
     "home": (DESKTOP, "Desktop: every avatar on the desktop walks back in"),
     "update": (WINDOW, "Window: update the app to the latest dev build"),
@@ -40,7 +40,7 @@ CONTROLS: dict[str, tuple[str, str]] = {
 
 # UI-FORGE: the views the ⋯ menu opens in the centre, in order; the vault adds its own three
 MORE = (("throne", "Throne"), ("recap", "Recap"), ("mailroom", "Mailroom"), ("repos", "Repos"),
-        ("projects", "Projects"), ("memory", "Memory"))
+        ("projects", "Projects"), ("memory", "Memory"), ("sessions", "Sessions"), ("memmap", "Memory map"))
 MORE_VAULT = (("forum", "Foro"), ("log", "Log"), ("para", "PARA"))
 
 
@@ -232,15 +232,6 @@ ICONS: dict[str, tuple[str, ...]] = {
         "kkkkkkkk",
         "ks....sk",
         "kk....kk",
-    ),
-    "topics": (
-        "...k.....",
-        "..kk..kk.",
-        ".kwk.kllk",
-        "kwwkkllLk",
-        ".kwk.kLLk",
-        "..kk..kk.",
-        "...k.....",
     ),
     "chat": (
         ".....k...",

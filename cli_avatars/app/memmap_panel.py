@@ -1,11 +1,9 @@
-"""Memory map section under Topics in the Dungeon left dock (MEMMAP.4, Decision L).
+"""Memory map view in the centre, from ⋯ (MEMMAP.4; LEFT-COL moved it out of the left dock).
 
-A header ``Memory map [-] expand``, a window row, the graph canvas, a kind
-legend and the metrics strip. ``[-]`` folds the section to its header;
-``expand`` gives it the whole dock and shrinks Topics to their header. A sash
-sets the section height. State and node positions live in
-``ui/memmap_layout.json``. Aggregation and layout run on a worker thread; the
-Tk thread only draws, at most once a second, reusing canvas items.
+A window row, the graph canvas, a kind legend and the metrics strip. The window
+and node positions live in ``ui/memmap_layout.json``. Aggregation and layout run
+on a worker thread; the Tk thread only draws, at most once a second, reusing
+canvas items.
 
 Nothing here opens a file: clicking a node highlights it and lists sessions.
 """
@@ -22,15 +20,7 @@ import text_fonts as fonts
 from cli_avatars.app import memmap_view as mv
 from cli_avatars.app.memmap_feed import MapFeed, Request, Result, strongest_edges
 from cli_avatars.app.memmap_items import Items
-from cli_avatars.app.memmap_store import (
-    MAX_HEIGHT,
-    MIN_HEIGHT,
-    PanelState,
-    clamp_height,
-    load_state,
-    save_state,
-    with_positions,
-)
+from cli_avatars.app.memmap_store import PanelState, load_state, save_state, with_positions
 from memmap.graph import WINDOWS
 
 REFRESH_S = 1.0
@@ -74,14 +64,12 @@ class MemmapPanel:
         self.frame = None
 
     # Build
-    def mount(self, left, topics) -> None:
-        """Pack the section at the bottom of ``left``, under ``topics``."""
-        self._left, self._topics = left, topics
-        self.sash = tk.Frame(left, bg="#2a2436", height=4, cursor="sb_v_double_arrow")
-        self.frame = tk.Frame(left, bg=mv.BG, height=self.state.height)
-        self.frame.pack_propagate(False)
-        self._header()
+    def mount(self, host) -> None:
+        """Fill ``host`` with the map."""
+        self.frame = tk.Frame(host, bg=mv.BG)
+        self.frame.pack(fill="both", expand=True)
         self.body = tk.Frame(self.frame, bg=mv.BG)
+        self.body.pack(fill="both", expand=True)
         self._window_row()
         self.canvas = tk.Canvas(self.body, bg=mv.BG, highlightthickness=0, bd=0, height=120)
         self._label_font = fonts.tk_font(self.canvas, 8)
@@ -104,22 +92,11 @@ class MemmapPanel:
         self._tip_text = self.canvas.create_text(0, 0, text="", fill=mv.INK, font=FONT, anchor="nw", state="hidden",
                                                  tags="tip")
         self._empty = self.canvas.create_text(8, 8, text="No .md reads yet", fill=mv.DIM, font=FONT, anchor="nw")
-        self.sash.bind("<B1-Motion>", self._on_sash)
-        self.sash.bind("<ButtonRelease-1>", lambda _e: self._schedule_save())
         self._apply_state()
 
     def _button(self, parent, text, command):
         return tk.Button(parent, text=text, command=command, bg=mv.SEL, fg=mv.FG, activebackground=mv.ON,
                          activeforeground="white", font=FONT, relief="flat", padx=6, pady=0, cursor="hand2")
-
-    def _header(self) -> None:
-        row = tk.Frame(self.frame, bg=mv.BAR)
-        row.pack(fill="x", side="top")
-        tk.Label(row, text="  Memory map", bg=mv.BAR, fg=mv.HEAD, font=fonts.face(11, "bold")).pack(side="left")
-        self.expand_btn = self._button(row, "expand", self.toggle_expanded)
-        self.expand_btn.pack(side="right", padx=(2, 4), pady=2)
-        self.fold_btn = self._button(row, "[-]", self.toggle_collapsed)
-        self.fold_btn.pack(side="right", padx=2, pady=2)
 
     def _window_row(self) -> None:
         row = tk.Frame(self.body, bg=mv.BG)
@@ -158,43 +135,14 @@ class MemmapPanel:
 
     # State
     def _apply_state(self) -> None:
-        state = self.state
-        self.fold_btn.config(text="[+]" if state.collapsed else "[-]")
-        self.expand_btn.config(text="restore" if state.expanded else "expand")
         for name, btn in self.window_btns.items():
-            on = name == state.window
+            on = name == self.state.window
             btn.config(bg=mv.ON if on else mv.SEL, fg=fonts.OFF_WHITE if on else mv.FG)
-        self.frame.pack_forget()
-        self.sash.pack_forget()
-        if state.collapsed:
-            self.body.pack_forget()
-            self.frame.pack_propagate(True)
-        else:
-            self.body.pack(fill="both", expand=True)
-            self.frame.pack_propagate(False)
-            self.frame.configure(height=state.height)
-        try:
-            self._topics.pack_forget()
-        except tk.TclError:
-            pass
-        if state.expanded and not state.collapsed:
-            self.frame.pack(side="top", fill="both", expand=True)
-        else:
-            self.frame.pack(side="bottom", fill="x")
-            if not state.collapsed:
-                self.sash.pack(side="bottom", fill="x")
-            self._topics.pack(side="top", fill="both", expand=True)
 
     def _set(self, **changes) -> None:
         self.state = replace(self.state, **changes)
         self._apply_state()
         self._schedule_save()
-
-    def toggle_collapsed(self) -> None:
-        self._set(collapsed=not self.state.collapsed, expanded=False)
-
-    def toggle_expanded(self) -> None:
-        self._set(expanded=not self.state.expanded, collapsed=False)
 
     def set_window(self, window: str) -> None:
         if window not in WINDOWS:
@@ -202,19 +150,6 @@ class MemmapPanel:
         self._set(window=window)
         self._last_ask = 0.0
         self.refresh()
-
-    def _on_sash(self, event) -> None:
-        if self.state.collapsed or self.state.expanded:
-            return
-        try:
-            bottom = self.frame.winfo_rooty() + self.frame.winfo_height()
-            top_limit = self._left.winfo_height() - 80
-        except tk.TclError:
-            return
-        height = clamp_height(int(bottom - event.y_root))
-        height = max(MIN_HEIGHT, min(height, MAX_HEIGHT, max(MIN_HEIGHT, top_limit)))
-        self.state = replace(self.state, height=height)
-        self.frame.configure(height=height)
 
     def _schedule_save(self) -> None:
         if self._state_path is None or self.frame is None:
@@ -277,7 +212,7 @@ class MemmapPanel:
             ready, self._pending = self._pending, None
         if ready is not None:
             self._take(ready)
-        if self.state.collapsed or not self._visible():
+        if not self._visible():
             return
         now = time.monotonic()
         if now - self._last_ask < REFRESH_S:
@@ -483,18 +418,20 @@ class MemmapPanel:
         self._show_tip("\n".join(lines[:8]), 0, max(0, height - 20 - 14 * min(8, len(lines))))
 
 
-def attach(app, topics) -> MemmapPanel | None:
-    """Mount the panel under the Topics frame once. A failure leaves Topics as they were."""
-    panel = getattr(app, "_memmap_panel", None)
+def show(view) -> MemmapPanel | None:
+    """The map in the centre, built on first use. A failure leaves the view empty."""
+    view._memmap.pack(fill="both", expand=True)
+    panel = getattr(view.app, "_memmap_panel", None)
     if panel is not None:
+        panel.refresh()
         return panel
     try:
         from events import app_data_dir
         from sessions import live_cwds
 
-        panel = MemmapPanel(app, state_path=app_data_dir() / "ui" / "memmap_layout.json", cwds=live_cwds)
-        panel.mount(topics.master, topics)
+        panel = MemmapPanel(view.app, state_path=app_data_dir() / "ui" / "memmap_layout.json", cwds=live_cwds)
+        panel.mount(view._memmap)
     except Exception:
         return None
-    app._memmap_panel = panel
+    view.app._memmap_panel = panel
     return panel

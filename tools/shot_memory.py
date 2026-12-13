@@ -143,7 +143,7 @@ def main(out: Path) -> int:
         at(17.5, lambda: _go(app, "compost"))
         at(19.5, lambda: _marked(app, grab()).save(out / "topic-rooms.png"))
         at(19.8, lambda: root.geometry(f"{W}x{TALL}+0+0"))
-        at(20.0, lambda: (app.dungeon.set_left(True), app.dungeon.set_right(True, "settings"), _bots_tab(app)))
+        at(20.0, lambda: (app.dungeon.set_right(True, "settings"), _bots_tab(app)))
         at(22.0, lambda: grab(TALL).save(out / "inactive-bots.png"))
         at(22.5, root.destroy)
         for seconds, fn in steps:
@@ -187,7 +187,6 @@ def _go(app, room: str) -> None:
     from cli_avatars.app import dungeon_nav
 
     app.dungeon.show_center("dungeon")
-    app.dungeon.set_left(False)
     app.dungeon.set_right(False)
     app.root.update()
     if not dungeon_nav.jump(app, room):

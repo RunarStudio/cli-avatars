@@ -35,9 +35,8 @@ only when its numbers change, so nothing blinks.
 
 - **Room tip** (NO-FLOAT): no box floats over the map; hover a room or an avatar for one parchment (`room_tip.py`)
   with the room's door sign words, its model, every count in words and its repos. It is a canvas item, not a window.
-- **Behind the doors**: a strip at the top of the Topics dock, built once: **All projects** and up to six projects, each
-  with its plaque (`door_plaque.py`: five icons with their numbers, a zero dims; a pending decision turns the rim red
-  and adds a wax seal with the count). Hover a row for the breakdown in words. Rows are added or dropped only when a project comes or goes.
+- **Behind the doors**: the Topics dock strip and its plaques left with the dock (LEFT-COL); the room tip says each
+  room's counts and the Kanban holds the column totals.
 
 ## Phone
 
@@ -54,7 +53,7 @@ rising bell on the phone, so the counts add no cue of their own.
 
 ## Code and tests
 
-`cli_avatars/app/door_counts.py` (no Tk: `build`, `read`, `breakdown`), `door_plaque.py` (plaque art),
-`room_tip.py` (the hover tip), `door_totals.py` (Topics strip), `webui/scene.py` (`counts_now`), `webui/server.py` (the `counts` event),
-`webui/static/app.js` (`drawCounts`, `paintTotals`). Tests: `tests/test_door_counts.py`, `tests/test_door_plaque.py`, `tests/test_room_tip.py`,
-`tests/test_phone_counts.py`. Evidence: `xvfb-run -a python tools/shot_door_counts.py <out-dir>` (made-up data).
+`cli_avatars/app/door_counts.py` (no Tk: `build`, `read`, `breakdown`),
+`room_tip.py` (the hover tip), `webui/scene.py` (`counts_now`), `webui/server.py` (the `counts` event),
+`webui/static/app.js` (`drawCounts`, `paintTotals`). Tests: `tests/test_door_counts.py`, `tests/test_room_tip.py`,
+`tests/test_phone_counts.py`.

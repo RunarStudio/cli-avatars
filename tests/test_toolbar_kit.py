@@ -21,9 +21,7 @@ class Kinds(unittest.TestCase):
             self.assertEqual(kit.kind(key), kit.TAB)
 
     def test_panel_tips_say_which_side_opens(self):
-        self.assertIn("left", kit.tip("topics"))
         self.assertIn("right", kit.tip("chat"))
-        self.assertEqual(kit.icon_side("topics"), "left")
         self.assertEqual(kit.icon_side("chat"), "right")
 
     def test_pop_out_says_separate_window_and_dock_says_back(self):
@@ -32,7 +30,7 @@ class Kinds(unittest.TestCase):
         self.assertIn("back in this panel", kit.tip("pop", "Dock"))
 
     def test_toolbar_plates_group_by_kind(self):
-        self.assertEqual([kit.kind(k) for k in ("topics", "chat")], [kit.PANEL] * 2)
+        self.assertEqual([kit.kind(k) for k in ("board", "chat")], [kit.PANEL] * 2)
         self.assertEqual([kit.kind(k) for k in ("door", "home")], [kit.DESKTOP] * 2)
         self.assertEqual([kit.kind(k) for k in ("pin", "menu")], [kit.WINDOW] * 2)
         self.assertEqual(set(kit.CAPTIONS), {kit.PANEL, kit.DESKTOP, kit.WINDOW})
@@ -40,7 +38,7 @@ class Kinds(unittest.TestCase):
     def test_states_look_different(self):
         self.assertNotEqual(kit.colors("dungeon", True), kit.colors("dungeon", False))
         self.assertNotEqual(kit.colors("chat", True), kit.colors("chat", False))
-        self.assertEqual((kit.relief("topics", True), kit.relief("topics", False)), ("sunken", "raised"))
+        self.assertEqual((kit.relief("chat", True), kit.relief("chat", False)), ("sunken", "raised"))
         self.assertEqual(kit.relief("skins", True), "flat")
         self.assertEqual(kit.relief("pop", False), "raised")
 
@@ -56,7 +54,7 @@ class Icons(unittest.TestCase):
             self.assertLessEqual(len(rows), 8, name)
 
     def test_lit_icons_change_colour_and_keep_the_shape(self):
-        for name in ("dungeon", "topics", "chat", "pin"):
+        for name in ("dungeon", "chat", "pin"):
             off, on = kit.icon_rows(name, False), kit.icon_rows(name, True)
             self.assertNotEqual(off, on, name)
             self.assertEqual([[c is None for c in r] for r in off], [[c is None for c in r] for r in on], name)

@@ -19,22 +19,22 @@
 
 **Tracker (ask 4).**
 
-- **Topics dock:** an **Orchestrator rooms** section at the top, one row per open session room: orchestrator, topic, CLI; the `doing` card; its status note (amber, the blocked card's note, while a card is blocked); counts of todo, doing, review and blocked; the last board line and how long ago. A click selects the topic everywhere (chat, Tasks, Throne) and frames its room on the Dungeon floor: the camera glides there in about a fifth of a second (NAV.1; from the whole map it zooms one level in first) and the room lights up for about two seconds, the same light as a drag. A soft `whoosh` plays on the jump (Windows, with **Sound cues**), held while a task is in focus. How to move around the floor: `windowed-dungeon.md`, "Moving around the floor (NAV.1)".
+- **Map:** the Topics dock rows are gone (LEFT-COL): each room's title says what it is on, a click on it opens the topic's chat, and an orchestrator in warning puts the warn mark beside its room's title (`room_warn.py`).
 - **Door signs:** hover a session room (or one of its avatars) for its room tip: topic, doing card, status note and the tier's model. The note turns amber while a card is blocked. No sign floats over the map (NO-FLOAT).
 - **Throne tab:** shows the selected topic's room and its lord (the newest top-level session there). With no orchestrator room selected, it shows every agent as before.
 - **Phone:** each session room's label on the map has its door sign under it (doing card and note, amber when blocked). The phone has no Topics rows yet.
 - **Data:** cards by topic from every board and the newest event in the cards' own history (the same events as `events.jsonl`, without reading the whole log). Reads go through `StoreThrottle`: every 2 seconds for the dock and the signs.
 
-**Rising light (SELECT-LIGHT.1).** The light of a selected room (a Topics row click, or the room of a dragged avatar) does not just fade in: it rises from the floor like rain falling upwards. A burst of small warm drops leaves random spots of the room's floor, each a short glint on the tiles, then a white-hot head over a dithered amber tail climbing to about wall height and fading near the top, while the room's torchlight ramps up under them. Once the glow is in, a few drops a second keep rising while the light holds (a sparse loop); at most 48 at once. A deselect stops new drops and fades the rest with the glow; picking another room moves them there. A soft `shimmer` (glassy pings rising over a faint swell) plays when the drops start (Windows, with **Sound cues**). While a task is in focus the drops and the cue wait. `config.json` `"room_glow": {"drops": false}` turns the drops off and keeps the glow. The phone map draws the same drops on the picked room (held in focus; the switch is desktop only). Code: `room_rise.py` (drops, sprites drawn once per look and scale, pooled canvas items, the cue), `webui/static/rise.js`. Evidence with made-up data: `tools/shot_rising_light.py`, `tools/shot_phone_rise.js`.
+**Rising light (SELECT-LIGHT.1).** The light of a selected room (the room of a dragged avatar) does not just fade in: it rises from the floor like rain falling upwards. A burst of small warm drops leaves random spots of the room's floor, each a short glint on the tiles, then a white-hot head over a dithered amber tail climbing to about wall height and fading near the top, while the room's torchlight ramps up under them. Once the glow is in, a few drops a second keep rising while the light holds (a sparse loop); at most 48 at once. A deselect stops new drops and fades the rest with the glow; picking another room moves them there. A soft `shimmer` (glassy pings rising over a faint swell) plays when the drops start (Windows, with **Sound cues**). While a task is in focus the drops and the cue wait. `config.json` `"room_glow": {"drops": false}` turns the drops off and keeps the glow. The phone map draws the same drops on the picked room (held in focus; the switch is desktop only). Code: `room_rise.py` (drops, sprites drawn once per look and scale, pooled canvas items, the cue), `webui/static/rise.js`. Evidence with made-up data: `tools/shot_rising_light.py`, `tools/shot_phone_rise.js`.
 
 **Board (ask 5).** With the agents switch off, `task_propose` is allowed only on the topic of an open session room, by an agent that the topic lists, 5 an hour. Another room's topic is refused (`not_owner`); a topic with no open room is refused (`switched_off`). With the switch on, nothing changed.
 
-**Code:** `cli_avatars/app/orch_rooms.py` (no Tk: binding, meeting and home rules, row and sign text), `cues.py` (the sound), `door_signs.py`, `orch_dock.py` (Topics rows), `inside_roster.py` (the walks), `room_glow.py` (the frame), `throne_model.py` and `throne_panel.py` (the lord), `registry/policy.py` and `registry/agent_api.py` (propose), `webui/scene.py` and `static/app.js` (phone signs). `tools/shot_orch_rooms.py` draws the evidence with made-up data. No change to `overlay.py` or the core packages.
+**Code:** `cli_avatars/app/orch_rooms.py` (no Tk: binding, meeting and home rules, row and sign text), `cues.py` (the sound), `door_signs.py`, `room_warn.py` (the warn mark), `inside_roster.py` (the walks), `room_glow.py` (the frame), `throne_model.py` and `throne_panel.py` (the lord), `registry/policy.py` and `registry/agent_api.py` (propose), `webui/scene.py` and `static/app.js` (phone signs). `tools/shot_orch_rooms.py` draws the evidence with made-up data. No change to `overlay.py` or the core packages.
 
 ## Session rooms (START.1, built)
 
 - The Dungeon starts with one room, the **Apothecary** (the old Pantry). With no sessions open, every avatar and you roam it. Hall, Pit and Atelier are not drawn on the Dungeon floor any more; the Atelier stays on the Throne tab, through the throne room door.
-- **Sessions** panel, at the top of the Topics dock (no new window): Simple room or Main: throne, Claude or Grok, Folder… (the project folder; its name is the topic), Open session. Each open session has a row with End.
+- **Sessions** panel, a ⋯ → Sessions view (no new window): Simple room or Main: throne, Claude or Grok, Folder… (the project folder; its name is the topic), Open session. Each open session has a row with End.
 - Opening a session adds its room at once, with a short build-in (the floor rises out of the dark, a band of dust, the torchlight flares and settles). A **simple** session gets a mid room (10x8). The **main** session gets the large throne room (14x10, dais, throne, carpet). Only the main orchestrator gets the large room, and only one main is open at a time: a second main is refused and the panel says to open it as simple. Up to three simple rooms.
 - Rooms sit on fixed spots around the Apothecary (main north, simple east, south, west), each joined by a short corridor with an arch at each end. Rooms never overlap.
 - **Binding.** A live top-level session whose CLI and project folder match lives in that room, its subagents with it. Other avatars stay in the Apothecary. A room you picked with Move to room still wins.
@@ -79,7 +79,7 @@
 - One orchestrator has one room, and one topic has one room. Deleting the room deletes the orchestrator. Its board and topic stay.
 - **Binding.** A live top-level session whose topic and CLI match a room sits on that room's throne. If several match, the newest `last_seen` is the lord and the others stand in the room. Its subagents stand beside it.
 - **Running session with no room.** A top-level session in a folder that has no room shows in the Topics dock with **+ Give it a room**. One click fills the panel. Rooms are never created automatically: a short session would leave a permanent room on the map.
-- The Throne tab shows the room the camera is on, or the selected Topics row, instead of the first agent by id.
+- The Throne tab shows the room the camera is on, or the selected topic, instead of the first agent by id.
 
 New field on a room in `building/maps/main.json`:
 
@@ -91,7 +91,7 @@ New field on a room in `building/maps/main.json`:
 | Field | Rule |
 |-------|------|
 | `orchestrator` | Optional. Allowed only on a `large` room with a `topic`. At most one room per topic. |
-| `orchestrator.name` | `^[a-z0-9][a-z0-9-]{0,23}$`. Shown on the name tag and the Topics row. |
+| `orchestrator.name` | `^[a-z0-9][a-z0-9-]{0,23}$`. Shown on the name tag. |
 | `orchestrator.cli` | `claude` or `grok`. With the topic, it picks the session to bind. |
 
 ## 3. Chats interacting: avatars meet

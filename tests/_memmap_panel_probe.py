@@ -26,20 +26,17 @@ from test_memmap_graph import _synthetic  # noqa: E402
 
 TMP = Path(sys.argv[2])
 root.geometry("300x700+20000+20000")
-left = tk.Frame(root, width=300, height=700)
-left.pack_propagate(False)
-left.pack(fill="both", expand=True)
-topics = tk.Frame(left, height=200)
-topics.pack(fill="both", expand=True)
+host = tk.Frame(root, width=300, height=700)
+host.pack_propagate(False)
+host.pack(fill="both", expand=True)
 
 
 def panel(name: str) -> MemmapPanel:
     data = TMP / name
-    for child in list(left.winfo_children()):
-        if child is not topics:
-            child.destroy()
+    for child in list(host.winfo_children()):
+        child.destroy()
     made = MemmapPanel(None, directory=data, state_path=data / "ui" / "memmap_layout.json", threaded=False)
-    made.mount(left, topics)
+    made.mount(host)
     root.update()
     return made
 
@@ -68,20 +65,15 @@ p.set_window("7d")
 check("window button", p.state.window == "7d")
 check("dup list", bool(p.metric_lines("dup")))
 
-p.toggle_expanded()
-root.update()
-check("expand hides topics", not topics.winfo_ismapped() and p.expand_btn.cget("text") == "restore")
-p.toggle_expanded()
-root.update()
-check("restore shows topics", bool(topics.winfo_ismapped()))
-
-p.toggle_collapsed()
-root.update()
-check("collapse hides body", p.state.collapsed and not p.body.winfo_ismapped())
-check("collapse saved", p.save_now())
+p.set_window("30d")
+check("window saved", p.save_now())
 again = panel("demo")
-check("collapse survives relaunch", again.state.collapsed and again.fold_btn.cget("text") == "[+]")
-again.toggle_collapsed()
+check("window survives relaunch", again.state.window == "30d", again.state.window)
+again._set(collapsed=True)
+again._last_ask = 0.0
+again.refresh()
+check("a stored fold from the old dock does not stop refresh", again._last_ask > 0.0)
+again._set(collapsed=False, window="7d")
 again.save_now()
 
 

@@ -53,7 +53,7 @@ from cli_avatars.tuning import TUNING
 from cli_avatars.world.scanner import SessionScanner
 from cli_avatars.world.terrain import WindowTerrain
 from portal import PortalPlayer
-from rooms import load_config, rooms_from_config
+from rooms import load_config
 from routing import PointerGesture
 
 
@@ -77,14 +77,6 @@ class OverlayApp:
         self.desktop = desktop_settings(self.config)
         self.bubbles_cfg = bubble_settings(self.config)
         self._subskin_rng = random.Random()
-        self._rooms_shown = rooms_from_config(self.config)
-        self._rooms_win = None
-        self._rooms_btn = None
-        self._rooms_sig = None
-        self._rooms_thumbs = {}
-        self._rooms_warns = {}
-        self._bot_photos = []
-        self._bot_vars = []
         try:
             from chat_window import install_bot_redactor
             install_bot_redactor()
@@ -332,68 +324,11 @@ class OverlayApp:
     def _draw_blocked_marks(self):
         return _draw_blocked_marks(self)
 
-    def _remember_rooms(self):
-        return self._ctrl("rooms", RoomsPanel)._remember_rooms()
-
-    def _paint_rooms_button(self):
-        return self._ctrl("rooms", RoomsPanel)._paint_rooms_button()
-
-    def _toggle_rooms(self):
-        return self._ctrl("rooms", RoomsPanel)._toggle_rooms()
-
-    def _close_rooms(self):
-        return self._ctrl("rooms", RoomsPanel)._close_rooms()
-
-    def _open_rooms_win(self):
-        return self._ctrl("rooms", RoomsPanel)._open_rooms_win()
-
     def _rooms_records(self):
         return self._ctrl("rooms", RoomsPanel)._rooms_records()
 
-    def _scroll_rooms(self, event):
-        return self._ctrl("rooms", RoomsPanel)._scroll_rooms(event)
-
-    def _bind_rooms_scroll(self, widget):
-        return self._ctrl("rooms", RoomsPanel)._bind_rooms_scroll(widget)
-
-    def _room_thumb(self, skin, dimmed):
-        return self._ctrl("rooms", RoomsPanel)._room_thumb(skin, dimmed)
-
-    def _room_warn(self, dimmed):
-        return self._ctrl("rooms", RoomsPanel)._room_warn(dimmed)
-
-    def _build_rooms_win(self):
-        return self._ctrl("rooms", RoomsPanel)._build_rooms_win()
-
-    def _update_rooms_win(self, force=False):
-        return self._ctrl("rooms", RoomsPanel)._update_rooms_win(force)
-
-    def _topic_rows(self):
-        return self._ctrl("rooms", RoomsPanel)._topic_rows()
-
-    def _sync_topics(self, force):
-        return self._ctrl("rooms", RoomsPanel)._sync_topics(force)
-
-    def _render_topic_groups(self, groups, cards, counts):
-        return self._ctrl("rooms", RoomsPanel)._render_topic_groups(groups, cards, counts)
-
-    def _render_topic_card(self, parent, topic, decisions):
-        return self._ctrl("rooms", RoomsPanel)._render_topic_card(parent, topic, decisions)
-
-    def _bind_topic_click(self, widget, topic_id):
-        return self._ctrl("rooms", RoomsPanel)._bind_topic_click(widget, topic_id)
-
     def _select_topic(self, topic_id):
         return self._ctrl("rooms", RoomsPanel)._select_topic(topic_id)
-
-    def _member_face(self, agent_id):
-        return self._ctrl("rooms", RoomsPanel)._member_face(agent_id)
-
-    def _live_agent(self, agent_id):
-        return self._ctrl("rooms", RoomsPanel)._live_agent(agent_id)
-
-    def _render_orchestrator_dot(self, parent, card):
-        return self._ctrl("rooms", RoomsPanel)._render_orchestrator_dot(parent, card)
 
     def _chat_directory(self):
         return self._ctrl("chat", ChatController)._chat_directory()

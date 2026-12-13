@@ -67,9 +67,7 @@ def run_selftest() -> int:
         host.root = root
         host._offscreen = True
         host.scanner = SimpleNamespace(bubbles=BubbleBoard())
-        host._rooms_shown = False
         host._chat_shown = False
-        host._rooms_btn = None
         host._chat_btn = None
         host._hud_drag_origin = None
         host.config = {}
@@ -173,7 +171,7 @@ def _selftest_tasks(root) -> list[str]:
 
 
 def _selftest_memmap(host) -> list[str]:
-    """Memory map section under Topics, filled from fixture records in a temp data dir."""
+    """Memory map view, filled from fixture records in a temp data dir."""
     import tempfile
     import time
 
@@ -182,14 +180,13 @@ def _selftest_memmap(host) -> list[str]:
     from memmap import store
     from memmap.demo import records
 
-    left = getattr(host.dungeon, "_left", None)
-    topics = getattr(host.dungeon, "_topics", None)
-    if left is None or topics is None:
-        return ["memmap: no left dock"]
+    frame = getattr(host.dungeon, "_memmap", None)
+    if frame is None:
+        return ["memmap: no Memory map view"]
     with tempfile.TemporaryDirectory() as tmp:
         store.append_records(tmp, "selftest", records(time.time()))
         panel = MemmapPanel(host, directory=tmp, threaded=False)
-        panel.mount(left, topics)
+        panel.mount(frame)
         host.root.update_idletasks()
         result = panel.compute_now(Request(window="7d"))
         if result is None or not result.graph.nodes or not panel._nodes:

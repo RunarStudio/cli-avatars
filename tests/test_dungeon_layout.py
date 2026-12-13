@@ -1,11 +1,11 @@
-"""LAYOUT.1: resizable side columns. The right splitter used to stick at its minimum; the docks did not reflow.
+"""LAYOUT.1: the resizable right column. The right splitter used to stick at its minimum; the docks did not reflow.
 
 Splitter drags are fed plain events (no Tk in this process). Window resizes run in a child with a real Tk root.
 """
 
 from __future__ import annotations
 
-import subprocess  # noqa: TID251  # the Tk window runs in a child, like test_rooms_dock
+import subprocess  # noqa: TID251  # the Tk window runs in a child, like test_dock_tabs
 import sys
 import tempfile
 import unittest
@@ -38,13 +38,9 @@ class _Frame:
 def _view():
     body = _Frame(None, 0, BODY_W)
     view = SimpleNamespace(_schedule_save=lambda: None)
-    view.app = SimpleNamespace(_rooms_shown=True)
     view._right_open = True
-    view._left = _Frame(body, 0, 280)
     view._right = _Frame(body, BODY_W - 360, 360)
-    view._sash_l = _Frame(body, 280, 6)
     view._sash_r = _Frame(body, BODY_W - 366, 6)
-    view.set_left = lambda open_: setattr(view.app, "_rooms_shown", bool(open_))
     view.set_right = lambda open_, tab=None: setattr(view, "_right_open", bool(open_))
     return view
 
@@ -61,19 +57,12 @@ class SplitterDrag(unittest.TestCase):
         dungeon_sash.drag(view, view._right, _at(BODY_W - 250), 200, 720)
         self.assertEqual(view._right.width, 250)
 
-    def test_the_left_splitter_follows_the_pointer(self):
-        view = _view()
-        dungeon_sash.drag(view, view._left, _at(400), 160, 640)
-        self.assertEqual(view._left.width, 400)
-
     def test_widths_stay_within_min_and_max_and_leave_the_map_room(self):
         view = _view()
-        dungeon_sash.drag(view, view._left, _at(150), 160, 640)
-        self.assertEqual(view._left.width, 160)
+        dungeon_sash.drag(view, view._right, _at(BODY_W - 150), 200, 720)
+        self.assertEqual(view._right.width, 200)
         dungeon_sash.drag(view, view._right, _at(BODY_W - 2000), 200, 720)
         self.assertEqual(view._right.width, 720)
-        dungeon_sash.drag(view, view._left, _at(1200), 160, 640)
-        self.assertLessEqual(view._left.width + view._right.width + 12, BODY_W - 200)
 
     def test_dragging_a_column_almost_shut_collapses_it_to_its_edge(self):
         view = _view()
@@ -82,8 +71,6 @@ class SplitterDrag(unittest.TestCase):
         dungeon_sash.drag(view, view._right, _at(BODY_W - 300), 200, 720)
         self.assertTrue(view._right_open)
         self.assertEqual(view._right.width, 300)
-        dungeon_sash.drag(view, view._left, _at(30), 160, 640)
-        self.assertFalse(view.app._rooms_shown)
 
 
 class WindowResize(unittest.TestCase):
@@ -96,11 +83,11 @@ class WindowResize(unittest.TestCase):
         if proc.returncode == 77:
             self.skipTest("tkinter has no display")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        for name in ("wide window keeps the chosen widths", "narrow window shrinks the docks, map keeps room",
+        for name in ("wide window keeps the chosen widths", "narrow window keeps the map room",
                      "map refits to the narrow pane", "wide again restores the chosen widths",
                      "right splitter drag widens the chat", "collapsed column keeps a thin edge",
                      "double-click resets the default width", "widths survive a restart",
-                     "zoom and pan survive a restart", "topics row click glides to its room"):
+                     "zoom and pan survive a restart"):
             self.assertIn(f"ok {name}", proc.stdout)
 
 

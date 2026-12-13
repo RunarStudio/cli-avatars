@@ -278,11 +278,12 @@ class Hall:
             av.frame, av.dir = anim_clock.at(av, now, walked), face
             moved[aid] = self._spot(feet, av)
         self._publish(plan)
-        from cli_avatars.app import focus_veil, room_tip, room_title, sandbox_view
+        from cli_avatars.app import focus_veil, room_tip, room_title, room_warn, sandbox_view
 
         body_view.paint(self.book, self.book._scene(), self, now)
         life_view.paint(self.book, self.book._scene(), self, now)
         room_title.paint(self.book, self.book._scene(), self, now)
+        room_warn.paint(self.book, self.book._scene(), self, now)
         sandbox_view.paint(self.book, self.book._scene(), self, now)
         courier_view.paint(self.book, self.book._scene(), self, now)
         boss_view.paint(self.book, self.book._scene(), self, now)

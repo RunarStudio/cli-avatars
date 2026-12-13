@@ -81,10 +81,9 @@ view.build(offscreen=True)
 root.deiconify()
 root.geometry("1366x768+0+0")
 root.update()
-view.set_left(True)
 view.set_right(True, "settings")
 root.update()
-check("both side panels open", view._left.winfo_ismapped() and view._right.winfo_ismapped())
+check("right panel open", view._right.winfo_ismapped())
 
 host._update_block = "PyInstaller is not installed (python -m PyInstaller --version failed)"
 host._check = CheckResult(PHASE_NEWS, "3 new commits on dev since this build", 3,

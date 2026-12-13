@@ -84,10 +84,6 @@ class DungeonWindow:
                 pass
             return
         self._import_legacy_chat()
-        self._fill_topics()
-        from cli_avatars.app.session_panel import mount as mount_sessions
-
-        self._sessions = mount_sessions(self)
         try:
             root.update_idletasks()
             use_dark_titlebar(root)
@@ -147,9 +143,6 @@ class DungeonWindow:
         if focus is not None and _inside(focus, getattr(self, "_right", None)):
             self.set_right(False)
             return "break"
-        if focus is not None and _inside(focus, getattr(self, "_left", None)):
-            self.set_left(False)
-            return "break"
         return "break"
 
     def raise_window(self) -> None:
@@ -176,14 +169,6 @@ class DungeonWindow:
             save_topmost(path, self._topmost)
             self.app.config = config_with_topmost(getattr(self.app, "config", {}), self._topmost)
         self.raise_window()
-
-    def set_left(self, open_: bool) -> None:
-        self.app._rooms_shown = bool(open_)
-        if open_:
-            self._fill_topics()
-        repack(self)
-        self._schedule_save()
-        _call(self.app, "_paint_rooms_button")
 
     def set_right(self, open_: bool, tab: str | None = None) -> None:
         if tab in ("chat", "needs", "settings"):
@@ -295,8 +280,6 @@ class DungeonWindow:
             default_layout(rect, zoom),
             state=self._window_state(),
             pan=pan,
-            left_open=bool(getattr(self.app, "_rooms_shown", True)),
-            left_width=prefs(self)["left"],
             right_open=bool(self._right_open),
             right_width=prefs(self)["right"],
             right_tab=self._right_tab,
@@ -304,14 +287,6 @@ class DungeonWindow:
         )
         self._store = remember_layout(self._store, self._signature, layout)
         save_store(self._path(), self._store)
-
-    def _fill_topics(self) -> None:
-        if getattr(self.app, "_rooms_list", None) is not None:
-            return
-        try:
-            self.app._build_rooms_win()
-        except Exception:
-            return
 
     def _ensure_chat(self) -> None:
         if getattr(self.app, "_chat_window", None) is not None:
@@ -367,19 +342,15 @@ class DungeonWindow:
 
     def _apply_saved_docks(self, saved, window_w: int) -> None:
         if saved is None:
-            config = getattr(self.app, "config", {})
-            if not isinstance(config, dict) or not isinstance(config.get("rooms"), bool):
-                self.app._rooms_shown = True
             self._right_tab = "chat"
-            left_w, right_w = 280, 360
+            right_w = 360
         else:
-            self.app._rooms_shown = saved.left_open
             self._right_tab = saved.right_tab
             dungeon_nav.restore(self, saved.zoom, saved.pan)
-            left_w, right_w = saved.left_width, saved.right_width
+            right_w = saved.right_width
         # UI-FORGE: the chat starts hidden; Chat in the toolbar shows it
         self._right_open = False
-        prefs(self).update(left=left_w, right=right_w)
+        prefs(self).update(right=right_w)
         repack(self)
         show_center(self, "dungeon")
         if self._right_open:

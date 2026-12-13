@@ -18,10 +18,10 @@ class LeftoversUi(unittest.TestCase):
         if proc.returncode == 77:
             self.skipTest("tkinter has no display")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        for name in ("both side panels open", "every centre tab inside the strip", "every centre tab on top, clickable",
+        for name in ("right panel open", "every centre tab inside the strip", "every centre tab on top, clickable",
                      "Memory tab shown",
                      "tab content is taller than the tab", "starts at the top", "the wheel scrolls it",
-                     "a row added later scrolls it too", "tour first step shown", "callout off the centre view"):
+                     "a row added later scrolls it too", "tour first step shown", "callout inside the window"):
             self.assertIn(f"ok {name}", proc.stdout)
 
 

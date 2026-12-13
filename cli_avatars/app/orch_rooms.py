@@ -1,4 +1,4 @@
-"""ORCH.ROOM: orchestrators meet, the Topics rows and door signs say what each room is on. No Tk.
+"""ORCH.ROOM: orchestrators meet, and the room tips say what each room is on. No Tk.
 
 An orchestrator is a live top-level session bound to a session room (START.1). When orchestrator A
 asks B (``say --to`` or ``reply``) and B answers within ``MEET_S``, B walks to A's room as a guest; A
@@ -24,7 +24,6 @@ HUB = APOTHECARY
 AWAY = ("blocked", "error")
 COUNTED = ("todo", "doing", "review", "blocked")
 SIGN_CHARS = 28
-CLI_NAMES = {"claude": "Claude", "grok": "Grok"}
 TASK = "task:"
 
 
@@ -39,7 +38,7 @@ class Talk:
 
 @dataclass(frozen=True)
 class Row:
-    """What a Topics row shows for one orchestrator room."""
+    """What a room is on: its doing card, note, counts and last sign of life."""
 
     topic: str
     name: str
@@ -182,7 +181,7 @@ def _ago(seconds: float) -> str:
 
 
 def topic_row(topic: str, name: str, cli: str, cards, last_seen: float, now: float) -> Row:
-    """One Topics row from the topic's open cards and the orchestrator's last sign of life."""
+    """One room's row from the topic's open cards and the orchestrator's last sign of life."""
     cards = [c for c in cards or () if isinstance(c, dict) and c.get("topic") == topic]
     doing, blocked = _newest(cards, "doing"), _newest(cards, "blocked")
     note = (blocked or doing or {}).get("status_note") or ""
@@ -191,18 +190,6 @@ def topic_row(topic: str, name: str, cli: str, cards, last_seen: float, now: flo
     at = max(at, float(last_seen or 0.0))
     last = f"{line} · {_ago(now - at)}" if line else (f"seen {_ago(now - at)}" if at else "")
     return Row(topic, name, cli, str((doing or {}).get("title") or ""), str(note), counts, last, blocked is not None)
-
-
-def row_lines(row: Row) -> list[str]:
-    """The text of a Topics row, line by line."""
-    head = f"{row.name or 'no session'} · {row.topic} · {CLI_NAMES.get(row.cli, row.cli)}"
-    lines = [head, f"doing: {row.doing or 'nothing yet'}"]
-    if row.note:
-        lines.append(row.note)
-    lines.append(" · ".join(f"{col} {n}" for col, n in zip(COUNTED, row.counts, strict=True)))
-    if row.last:
-        lines.append(row.last)
-    return lines
 
 
 def door_sign(topic: str, cards, raw: bool = False) -> tuple[tuple[str, str, str], bool]:

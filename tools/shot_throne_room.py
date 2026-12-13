@@ -96,7 +96,6 @@ def main() -> None:
     host.dungeon = DungeonWindow(host)
     host.dungeon.build(offscreen=True)
     host.dungeon._right_open = False
-    host.dungeon.set_left(False)
     root.deiconify()
     root.geometry(sys.argv[1] if len(sys.argv) > 1 else "1560x1000+0+0")
     host.dungeon.show_center("throne")

@@ -1,4 +1,4 @@
-"""START.1: the Sessions panel at the top of the Topics dock. No new window.
+"""START.1: the Sessions panel, a view in the centre from ⋯ (LEFT-COL). No new window.
 
 Open a simple or a main orchestrator session (Claude or Grok, a project folder as its topic) and
 its room appears in the Dungeon; End takes the room away. Opening starts no CLI: the chat opens on
@@ -170,11 +170,13 @@ def _button(parent, text: str, command, bg: str = SEL) -> tk.Button:
                      activeforeground="white", font="DungeonText", relief="flat", padx=8, pady=1, cursor="hand2")
 
 
-def mount(view) -> SessionPanel | None:
-    """Pack the panel at the top of the Topics dock, above the topics list."""
-    left, topics = getattr(view, "_left", None), getattr(view, "_topics", None)
-    if left is None or topics is None:
-        return None
-    panel = SessionPanel(view.app, left)
-    panel.frame.pack(fill="x", before=topics)
+def show(view) -> SessionPanel:
+    """The panel in the centre, built on first use, its rows read again."""
+    panel = getattr(view, "_session_panel", None)
+    if panel is None:
+        panel = view._session_panel = SessionPanel(view.app, view._sessions)
+        panel.frame.pack(anchor="n", pady=12, ipadx=8)
+    else:
+        panel.refresh()
+    view._sessions.pack(fill="both", expand=True)
     return panel

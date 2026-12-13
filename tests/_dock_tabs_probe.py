@@ -57,10 +57,9 @@ view.build(offscreen=True)
 root.deiconify()
 root.geometry("1366x768+0+0")
 root.update()
-view.set_left(True)
 view.set_right(True, "settings")
 root.update()
-check("both side panels open", view._left.winfo_ismapped() and view._right.winfo_ismapped())
+check("right panel open", view._right.winfo_ismapped())
 check("Pop out inside the right panel", inside(view._pop_btn, view._right),
       f"pop={box(view._pop_btn)} req={view._pop_btn.winfo_reqwidth()} right={box(view._right)}")
 tabs = [view._rtab_chat, view._rtab_needs, view._rtab_settings]

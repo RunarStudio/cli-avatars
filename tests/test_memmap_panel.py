@@ -222,8 +222,8 @@ class Panel(unittest.TestCase):
         if proc.returncode == 77:
             self.skipTest("tkinter has no display")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        for name in ("fixture drawn", "items reused", "click lists sessions", "expand hides topics",
-                     "collapse survives relaunch", "warm redraw makes no Tcl calls",
+        for name in ("fixture drawn", "items reused", "click lists sessions", "window survives relaunch",
+                     "a stored fold from the old dock does not stop refresh", "warm redraw makes no Tcl calls",
                      "first build budget", "draw budget", "update budget"):
             self.assertIn(f"ok {name}", proc.stdout)
         self.assertNotIn("tkinter", sys.modules)

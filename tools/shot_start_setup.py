@@ -115,7 +115,6 @@ def build(root):
     from cli_avatars.app import session_rooms as sr
     from cli_avatars.app.bootcheck import _ProbeHost
     from cli_avatars.app.dungeon_window import DungeonWindow
-    from cli_avatars.app.session_panel import mount as mount_sessions
 
     host = _ProbeHost(root)
     host.scanner = SimpleNamespace(bubbles=BubbleBoard())
@@ -134,11 +133,10 @@ def build(root):
     host.dungeon.build(offscreen=True)
     host._chat_host = host.dungeon._chat_host
     host.dungeon._offscreen = False
-    host.dungeon._sessions = mount_sessions(host.dungeon)
     host._status_parent = __import__("tkinter").Frame(root, bg="#111018", height=24)
     root.deiconify()
     root.geometry(f"{W}x{H}+0+0")
-    host.dungeon.set_left(True)
+    host.dungeon.show_center("sessions")
     host._show_chat(topic_id="west-keep")
     root.update()
     return host

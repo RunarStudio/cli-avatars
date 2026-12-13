@@ -348,7 +348,7 @@ class Controls(unittest.TestCase):
 
 
 class RoomJump(unittest.TestCase):
-    """A Topics row click calls this jump (the Tk dock itself is checked in ``_dungeon_layout_probe``)."""
+    """A Memory note's room link calls this jump."""
 
     def test_a_session_room_jump_glides_the_camera_there_with_a_cue(self):
         clock = Clock()

@@ -140,7 +140,7 @@ Door closed: a needing avatar stays in, hops at the door and the arch flashes. S
 | Today | In the Dungeon | Notes |
 |-------|----------------|-------|
 | HUD window (2) | Toolbar + status bar | Same rows (`hud.hud_status_lines`, talks, decisions caption). The HUD `Toplevel` is removed. The overlay bubble icon raises the Dungeon. |
-| Topics panel (3) | Left dock, collapsible | `_build_rooms_win` builds into a `Frame` instead of a `Toplevel`. |
+| Topics panel (3) | Gone (LEFT-COL) | Rooms and topics are on the map: a click on a room's title opens its topic chat; Sessions and the Memory map are ⋯ views. |
 | Chat (4) | Right dock tab "Chat", collapsible, with **Pop out** | `ChatWindow` takes a parent container; pop out re-parents into a framed `Toplevel` whose box is remembered (today's `chat.window`). Avatar click opens the dock tab, not a new window. |
 | Config (6) | Right dock tab "Settings" | `_build_config_ui(win)` already takes a container. Not topmost. |
 | Skins picker (5) | Central tab "Skins" beside "Dungeon" | `_build_picker_ui(win)` already takes a container. The picker's own frame timer stops when the tab is hidden. |
@@ -158,12 +158,12 @@ always lies over the map: it never leaves the view.
 | `+` / `-` (also `=`, keypad) | Zoom one level in or out around the middle |
 | Drag on empty floor | Pan: the map follows the hand (dragging an avatar still moves the avatar) |
 | `W` `A` `S` `D` / arrow keys | Pan 48 px a press the way the key points (click the floor first so it has the keys) |
-| Topics row click | Select the topic, glide to its room (zooming one level in from the whole map), light it |
+| Click a room's title (or its floor) | Open that room's topic chat |
 | Double-click a room on empty floor | Glide to that room and light it |
 | Map control (bottom right) | Mini-map with the view box: click or drag on it to move there; `-`, `+`, and the corners button for the whole map |
 | `Home` (also `0`) | The whole map again |
 
-Moves that jump (Topics row, double-click, Home, a mini-map click) ease over 220 ms; drags and keys move
+Moves that jump (a Memory note's room link, double-click, Home, a mini-map click) ease over 220 ms; drags and keys move
 at once. A room jump plays a soft `whoosh` (air and one muffled footstep; Windows, with **Sound cues**),
 held while a task is in focus; panning and zooming are silent. Zoom and pan are stored per monitor layout
 in `ui/dungeon_window.json` (`zoom`, `pan`) and come back after a restart. Every floor layer (actors,
@@ -240,7 +240,7 @@ Tests: `tests/test_daily_recap_desktop.py`.
 Each room on the Dungeon floor carries a small code-drawn plaque on its door (under a session room's door sign, on the
 Apothecary's back wall): orchestrators, agents, subagents, conversations and open topics as tiny icons and numbers, and a
 red wax seal with the count while decisions wait. Hover shows the full breakdown on a parchment on the canvas; a click
-pins it. The top of the Topics dock holds **Behind the doors**: the total and each project as plaques. Images change only
+pins it. Images change only
 when a count changes (no blink); no window opens and no sound plays. Details: [door-counts.md](door-counts.md).
 
 #### Focus mode (FOCUS)
