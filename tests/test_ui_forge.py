@@ -37,7 +37,7 @@ def _app(layout, corner=(100.0, 50.0, 2)):
 class MapDoors(unittest.TestCase):
     def test_atelier_board_opens_the_kanban(self):
         doors = dict(map_doors.boxes(vault_atelier.layout()))
-        self.assertEqual(set(doors), {"tasks"})
+        self.assertEqual({name for name in doors if not name.startswith("forge")}, {"tasks"})
         x, y = _middle(doors["tasks"])
         self.assertEqual(map_doors.hit(vault_atelier.layout(), (0.0, 0.0, 1), x, y), "tasks")
         self.assertIsNone(map_doors.hit(vault_atelier.layout(), (0.0, 0.0, 1), x + 400, y + 400))

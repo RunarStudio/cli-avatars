@@ -12,7 +12,7 @@ import sys
 
 import text_fonts as fonts
 from cli_avatars.app import art_words as words
-from cli_avatars.app import door_counts, still
+from cli_avatars.app import door_counts, forge, still
 from cli_avatars.app.throne_px import Buf, t35, to_image, tone
 
 TAG = "room-tip"
@@ -140,6 +140,8 @@ class Tip:
 
         app, layout = book.app, scene._rooms_painter.layout
         room = next((r for r in (layout or {}).get("rooms") or [] if isinstance(r, dict) and r.get("name") == name), {})
+        if room.get("kind") == forge.KIND:
+            return list(forge.TIP), False
         directory = getattr(app, "_chat_directory", None)
         directory = directory() if callable(directory) else None
         topic, sign, amber, model = room.get("session"), None, False, ""

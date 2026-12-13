@@ -233,6 +233,9 @@ class LifeView:
             at = (corner[0] + box[0] * scale, corner[1] + box[1] * scale)
             keep.add("fx")
             self._image(scene, "fx", ("fx", id(layout), int(now * FX_HZ) % park_art.FX_STEPS, scale), at, FX, inputs)
+        from cli_avatars.app import forge_view
+
+        forge_view.paint(self, scene, painter, now, keep)
         taken = self.life.taken()
         for obj in self.objs:
             used = bool(taken.get(obj.oid)) and self._there(hall, taken[obj.oid])
@@ -274,6 +277,10 @@ class LifeView:
             scale = key[-1]
             if key[0] == "fx":
                 image, ax, ay = park_art.fx(str(key[1]), key[2], *extra), 0, 0
+            elif key[0] == "forge":
+                from cli_avatars.app import forge_art
+
+                image, ax, ay = forge_art.fx(*key[1:4]), 0, 0
             elif key[0] == "prop":
                 sprite = idle_art.frame(key[2], key[1], key[3])
                 image, ax, ay = sprite.image, sprite.ax, sprite.ay

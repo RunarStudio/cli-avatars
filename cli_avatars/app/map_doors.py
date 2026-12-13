@@ -1,4 +1,5 @@
-"""UI-FORGE: map pieces that open a view: the Atelier's pinned board opens the Kanban, the throne the Throne. No Tk.
+"""UI-FORGE: map pieces that open a view: the Atelier's pinned board opens the Kanban, the throne the Throne, the
+Forja's forge the start card (its bellows and lava only puff and pop). No Tk.
 
 Boxes are in world pixels, the frame ``to_canvas`` maps with the painter's corner: ``x0 + wx * s``.
 """
@@ -23,9 +24,9 @@ def _union(a, b):
 
 def boxes(layout: dict | None) -> list[tuple[str, tuple[float, float, float, float]]]:
     """``(view, box)`` for each Atelier's board (``tasks``) and each throne room's dais and throne (``throne``)."""
-    from cli_avatars.app import atelier_stamp, throne_stamp
+    from cli_avatars.app import atelier_stamp, forge, throne_stamp
 
-    found = []
+    found = forge.boxes(layout)
     for room in (layout or {}).get("rooms") or []:
         origin = room.get("origin") if isinstance(room, dict) else None
         if not isinstance(origin, list) or len(origin) != 2:
@@ -66,6 +67,10 @@ def open_at(app, x: float, y: float) -> bool:
     name = _under(view, x, y)
     if name is None:
         return False
+    if name.startswith("forge"):
+        from cli_avatars.app import forge_view
+
+        return forge_view.act(app, name)
     view.show_center(name)
     return True
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from cli_avatars.app import tiers
+from cli_avatars.app import forge, tiers
 from cli_avatars.app.atelier_stamp import structure
 from cli_avatars.app.dungeon_rooms import load_layout
 from cli_avatars.app.session_rooms import SessionRooms
@@ -22,7 +22,7 @@ HALL = (4, 3)
 
 def layout(tasks=()) -> dict:
     """The Atelier, dressed as ATELIER.1's backroom (the orchestrator's room), and a room per ``(title, slug)`` task in
-    a row to the east, each joined to the one before by a short hall."""
+    a row to the east, each joined to the one before by a short hall; the Forja to the south."""
     from cli_avatars.app.session_rooms import _CORRIDOR_LOOK, _SIMPLE_LOOKS, _shell
 
     w, h = SIZE
@@ -38,7 +38,8 @@ def layout(tasks=()) -> dict:
         task.update(kind="task", session=f"task:{slug}")
         rooms += [hall, task]
         x += cw + tw
-    return {"schema_version": 1, "name": "atelier", "tiling": (load_layout() or {}).get("tiling"), "rooms": rooms}
+    built = {"schema_version": 1, "name": "atelier", "tiling": (load_layout() or {}).get("tiling"), "rooms": rooms}
+    return forge.extend(built)
 
 
 class AtelierRooms(SessionRooms):

@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 
+from cli_avatars.app.forge import NAME as FORJA
 from cli_avatars.app.room_floor import Plan
 
 STORE = ("ui", "you_avatar.json")
@@ -55,13 +56,13 @@ def facing(way: tuple[float, float], last: int = 1) -> int:
 
 
 def home_room(layout: dict | None, plan: Plan) -> str | None:
-    """The throne room (the main session's), else the Apothecary, else the last room."""
+    """The throne room (the main session's), else the Apothecary, else the last room (never the Forja)."""
     for room in (layout or {}).get("rooms") or []:
         if isinstance(room, dict) and room.get("throne") and plan.floor(str(room.get("name"))) is not None:
             return str(room["name"])
     if plan.floor(HOME) is not None:
         return HOME
-    rooms = plan.names()
+    rooms = [name for name in plan.names() if name != FORJA]
     return rooms[-1] if rooms else None
 
 
