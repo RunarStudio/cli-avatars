@@ -96,6 +96,15 @@ class Place(unittest.TestCase):
         a, b = got["on floor"], got["same spot"]
         self.assertFalse(a[0] < b[0] + 60 and b[0] < a[0] + 60 and a[1] < b[1] + 30 and b[1] < a[1] + 30, got)
 
+    def test_a_title_with_no_free_spot_is_left_out_never_stacked(self):
+        from PIL import Image as PILImage
+
+        body = PILImage.new("L", (60, 30), 255)
+        cover = PILImage.new("L", (40, 40), 255)
+        cover = cover.resize((2000, 2000))
+        got = room_title.place(cover, [("boxed in", (900, 900), body)])
+        self.assertNotIn("boxed in", got)
+
     def test_strips_follow_the_slant_so_a_plate_above_the_letters_stays_free(self):
         image = room_title.title_image("", "Paint the window 7")
         strips = room_title.strips(room_title.body(image), 1)
