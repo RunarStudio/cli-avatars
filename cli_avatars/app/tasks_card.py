@@ -14,6 +14,7 @@ import tkinter as tk
 import text_fonts as fonts
 from board.model import COLUMNS, effective_progress
 from cli_avatars.app import memory_panel
+from cli_avatars.app.task_notes_card import NotesSection
 from cli_avatars.app.tasks_edit import history_lines
 from cli_avatars.app.tasks_keep import changed, field_values, fill_checks, follow, swap_badge
 from cli_avatars.app.tasks_view import STATUS_BADGES, summary_age, ts_epoch
@@ -214,6 +215,7 @@ class CardPanel:
         self.comment_entry.pack(side="left", fill="x", expand=True)
         self.comment_entry.bind("<Return>", lambda _e: self._comment())
         self._error("comment")
+        self.notes = NotesSection(self)
         self._chats_section()
         if self._pack_dir is not None:
             from cli_avatars.app.sandbox_card import SandboxSection
@@ -262,7 +264,7 @@ class CardPanel:
         self._fill_where(card)
         self._fill_chats(card)
         self._fill_decisions(card)
-        for slip in (self.pack, self.sandbox, self.asks):
+        for slip in (self.pack, self.sandbox, self.asks, self.notes):
             if slip is not None:
                 slip.fill(card)
 

@@ -13,7 +13,8 @@ import time
 from pathlib import Path
 from typing import Callable, Mapping
 
-from board.model import COLUMNS, LEARNT_LIMIT, PERSON, new_card, new_event, valid_assignee, validate_card
+from board.model import (COLUMNS, LEARNT_LIMIT, NOTE_LIMIT, PERSON, new_card, new_event, now_ts, valid_assignee,
+                         validate_card)
 from board.store import LocalStore
 from events import LOCK_TIMEOUT, EventRejected, app_data_dir
 from registry.policy import ARCHIVED_LABEL, check_progress
@@ -64,6 +65,10 @@ def card_events(old: Mapping, new: Mapping, actor: str, via: str | None = None) 
     for chat in new.get("chats") or []:
         if chat["id"] not in known:
             events.append(new_event("chat", actor, card, room=chat["room"], target=chat["cli"], **extra))
+    kept = {(n["ts"], n["text"]) for n in old.get("notes") or []}
+    for added in new.get("notes") or []:
+        if (added["ts"], added["text"]) not in kept:
+            events.append(new_event("commented", actor, card, text=added["text"], **extra))
     texts = [item["text"] for item in old["checklist"]], [item["text"] for item in new["checklist"]]
     if any(old[k] != new[k] for k in ("title", "body", "labels", "topic", "pr")) or texts[0] != texts[1]:
         events.append(new_event("edited", actor, card, **extra))
@@ -154,6 +159,18 @@ class Registry:
             return {**card, "labels": card["labels"] + [ARCHIVED_LABEL]}
 
         return self.change(card_id, change, PERSON)
+
+    def task_reopen(self, card_id: str) -> dict:
+        """Undo an archive: the card is back on the board in its column, with its notes."""
+        return self.change(card_id, lambda card: {**card, "labels": [x for x in card["labels"] if x != ARCHIVED_LABEL]},
+                           PERSON)
+
+    def task_note(self, card_id: str, text: str, actor: str = PERSON) -> dict:
+        """One note kept on the card through close and reopen; also a line in the task's thread."""
+        if not isinstance(text, str) or not text.strip() or len(text.strip()) > NOTE_LIMIT:
+            raise EventRejected("schema")
+        note = {"ts": now_ts(), "by": actor, "text": text.strip()}
+        return self.change(card_id, lambda card: {**card, "notes": [*card["notes"], note]}, actor)
 
     def decision_answer(self, decision_id: str, choice: str | None = None, text: str | None = None) -> dict:
         """Answer a task decision (DECIDE.1): a letter, free text, or both. Text is stored, not run."""

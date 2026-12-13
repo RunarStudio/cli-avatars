@@ -133,6 +133,7 @@ missing from it. Code: `cli_avatars_mcp/admin.py`, the app's own functions, no s
 | `room_list` | The Foro: task threads, vault-relative, `room` for the floor. | Read only. |
 | `room_new`, `room_close`, `avatar_add`, `order_undo` | The Atelier orders `ROOM new/close`, `AVATAR add`, `UNDO`. | 5 an hour shared with the Atelier; undo and close move to `4-Archive`; a `\|` or line break in an argument is refused. |
 | `task_create`, `task_move`, `task_comment`, `task_close` | Board cards as the user. | Never `done` (the user's click); close archives, nothing is deleted; 4 KiB arguments. |
+| `task_update` | One task by the id from the Kanban's Copy id, as the user: `status`, `title`, `note` (kept on the task through close and reopen) and `activity` (the line its room shows on the map). | Never `done`; at least one field; the vault's board when `vault.root` is set, else the app's; 4 KiB arguments. |
 
 Tests: `tests/test_mcp_admin.py` (a `make_vault` vault; the guide against server.py, read without the SDK).
 

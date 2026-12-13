@@ -14,7 +14,7 @@ import re
 import time
 from pathlib import Path
 
-from board.model import COLUMNS
+from board.model import COLUMNS, PERSON
 from events import EventRejected, app_data_dir, default_port
 from vault import layout, memjob
 from vault import log as vlog
@@ -114,6 +114,29 @@ def task_comment(card_id: str, text: str, *, config_path=None, directory=None) -
 def task_close(card_id: str, *, config_path=None, directory=None) -> dict:
     """Archive the card (label ``archived``); the note stays."""
     return _registry(config_path, directory).task_archive(card_id)
+
+
+def task_update(card_id: str, status: str | None = None, title: str | None = None, note: str | None = None,
+                activity: str | None = None, *, config_path=None, directory=None) -> dict:
+    """One task by the id copied from the Kanban, as the user: status (never done), title, a kept note, and the
+    activity line its room shows on the map. The board is the vault's when ``vault.root`` is set, else the app's."""
+    from registry.facade import Registry, use_vault
+
+    _capped(card_id=card_id, status=status, title=title, note=note, activity=activity)
+    if (status is not None and status not in MOVES) or (title is not None and not str(title).strip()) or \
+            (status, title, note, activity) == (None, None, None, None):
+        raise EventRejected("schema")
+    root = layout.root_from(_config(config_path))
+    use_vault(root if root is not None and layout.is_vault(root) else None)
+    registry = Registry(directory)
+    if registry.task_get(card_id) is None:
+        raise EventRejected("missing")
+    if note is not None:
+        registry.task_note(card_id, note)
+    changes = {k: v for k, v in (("column", status), ("title", title), ("status_note", activity)) if v is not None}
+    if not changes:
+        return registry.task_get(card_id)
+    return registry.change(card_id, lambda card: {**card, **changes}, PERSON)
 
 
 def room_list(status: str | None = None, tag: str | None = None, *, config_path=None, directory=None) -> list[dict]:

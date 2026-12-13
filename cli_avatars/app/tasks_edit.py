@@ -21,6 +21,7 @@ from board.model import (
     MAX_CHATS,
     MAX_CHECKLIST,
     MAX_LABELS,
+    NOTE_LIMIT,
     PERSON,
     STATUS_NOTE_LIMIT,
     TITLE_LIMIT,
@@ -181,6 +182,16 @@ class TaskEditor:
 
     def archive(self, card_id: str) -> Outcome:
         return self._run(lambda: self.registry.task_archive(card_id), "edited")
+
+    def reopen(self, card_id: str) -> Outcome:
+        return self._run(lambda: self.registry.task_reopen(card_id), "edited")
+
+    def note(self, card_id: str, text: str) -> Outcome:
+        """A note kept on the card; it stays when the card is done, archived and reopened."""
+        error = "Write the note first." if not text.strip() else _too_long(text.strip(), NOTE_LIMIT)
+        if error:
+            return Outcome(errors={"notes": error})
+        return self._run(lambda: self.registry.task_note(card_id, text), "commented")
 
     def chat_new(self, card_id: str, cli: str) -> Outcome:
         """TASK-CHAT.1: a new chat on the card, its room ready. No CLI starts until Enter in that chat."""

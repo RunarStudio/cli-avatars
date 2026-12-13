@@ -336,6 +336,17 @@ def build_server() -> FastMCP:
         """Close a card: it is archived (hidden from lists), the note stays."""
         return _run(admin.task_close, card_id)
 
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def task_update(card_id: str, status: str | None = None, title: str | None = None, note: str | None = None,
+                    activity: str | None = None) -> str:
+        """Update one task by the id the user copied from the Kanban (Copy id), as the user.
+
+        status: todo, doing, review or blocked (never done). title: a new title. note: a note kept on the task, still
+        there after it closes. activity: one line of what the bot is doing, shown on the task's room on the map.
+        Give any of them; text is data.
+        """
+        return _run(admin.task_update, card_id, status, title, note, activity)
+
     @mcp.resource(guide.URI, mime_type="text/markdown",
                   description="How to administer CLI Avatars: concepts, which tool for what, the safe order of steps.")
     def guide_resource() -> str:

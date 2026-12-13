@@ -41,6 +41,8 @@ LEARNT_LIMIT = 240
 MAX_CHATS = 12
 SUMMARY_LINES = 3
 SUMMARY_LINE_LIMIT = 120
+NOTE_LIMIT = 1000
+MAX_NOTES = 50
 
 _LABEL = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 _MACHINE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,62}$")
@@ -187,6 +189,16 @@ def validate_chat(obj: object) -> dict[str, object]:
     return {"id": obj["id"], "cli": obj["cli"], "created": obj["created"], "room": obj["room"]}
 
 
+def validate_note(obj: object) -> dict[str, object]:
+    """One note kept on the card (UI-FORGE): when, who, and the text; it stays through close and reopen."""
+    if not isinstance(obj, Mapping) or not valid_ts(obj.get("ts")) or not valid_assignee(obj.get("by")):
+        raise _reject()
+    text = sanitize_body(_redacted(obj.get("text")), NOTE_LIMIT)
+    if not text:
+        raise _reject()
+    return {"ts": obj["ts"], "by": obj["by"], "text": text}
+
+
 def validate_card(obj: object) -> dict[str, object]:
     if not isinstance(obj, Mapping):
         raise _reject()
@@ -214,6 +226,7 @@ def validate_card(obj: object) -> dict[str, object]:
         "summary_at": obj.get("summary_at"),
         "checklist": [],
         "chats": [],
+        "notes": [],
         "created": obj["created"],
         "updated": obj["updated"],
         "history": [],
@@ -250,6 +263,10 @@ def validate_card(obj: object) -> dict[str, object]:
     if not isinstance(chats, list) or len(chats) > MAX_CHATS:
         raise _reject()
     card["chats"] = [validate_chat(chat) for chat in chats]
+    notes = obj.get("notes", [])
+    if not isinstance(notes, list):
+        raise _reject()
+    card["notes"] = [validate_note(note) for note in notes[-MAX_NOTES:]]
     history = obj.get("history", [])
     if not isinstance(history, list):
         raise _reject()

@@ -1,6 +1,7 @@
 """UI-FORGE: map pieces that open a view: the Atelier's pinned board opens the Kanban, the throne the Throne, the
 Forja's forge the start card (its bellows and lava only puff and pop). LEFT-COL: a click on a room's title (or on
-its floor, when your keeper does not walk there) opens the room's topic chat. No Tk.
+its floor, when your keeper does not walk there) opens the room's topic chat; a vault task room also opens its card in
+the Kanban, with its kept notes. No Tk.
 
 Boxes are in world pixels, the frame ``to_canvas`` maps with the painter's corner: ``x0 + wx * s``.
 """
@@ -111,6 +112,10 @@ def room_chat(app, x: float, y: float) -> bool:
     if topic is None:
         return False
     app._select_topic(topic)
+    if topic.startswith("task:"):
+        from cli_avatars.app import kanban_window
+
+        kanban_window.open_room_card(app, topic)
     return True
 
 

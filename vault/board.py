@@ -98,6 +98,14 @@ class VaultStore(LocalStore):
             return sorted(rows, key=lambda r: (r["done_at"], r["card"]))
         return super().learnt(project)
 
+    def note_card(self, slug: str) -> dict | None:
+        """The card of the task note ``<project>/tasks/<slug>.md`` (a task room's topic is ``task:<slug>``)."""
+        for project in self._projects():
+            path = self.root / project / "tasks" / f"{slug}.md"
+            if path in self._notes(project):
+                return self._load_note(path, project)
+        return None
+
     def sync(self) -> str:
         return "vault"
 

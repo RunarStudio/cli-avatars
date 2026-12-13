@@ -1,13 +1,15 @@
 """UI-FORGE: the Kanban window: the task board and the open tasks, each with Copy id, beside the Dungeon.
 
 Opened from Tasks in the toolbar or the Atelier's board on the map. Closing or Escape hides it, so the board keeps its
-filters and open card. Copy id puts a card's id on the clipboard to paste into a Claude or Grok chat.
+filters and open card. Copy id puts a card's id on the clipboard to paste into a Claude or Grok chat. Archive completed
+archives every done task at once (Undo right after; Reopen on any archived task); nothing is deleted.
 """
 
 from __future__ import annotations
 
 import tkinter as tk
 
+from cli_avatars.app import tasks_archive
 from cli_avatars.app.capture_strip import HOTKEY
 from cli_avatars.app.tasks_card import GOLD
 from cli_avatars.app.tasks_view import ALL, STATUS_BADGES, open_tasks
@@ -60,18 +62,19 @@ def close(view, _event=None):
 
 
 def refresh_list(view) -> None:
-    """Redraw the open tasks only when they changed."""
+    """Redraw the open tasks and the archived ones only when they changed."""
     try:
         rows = open_tasks(view.app._chat_directory())
+        gone = tasks_archive.archived(view.app._chat_directory())
     except (OSError, AttributeError, TypeError):
-        rows = []
-    if rows == view._kanban_rows:
+        rows, gone = [], []
+    if (rows, gone) == view._kanban_rows:
         return
-    view._kanban_rows = rows
+    view._kanban_rows = rows, gone
     text = view._kanban_text
     text.configure(state="normal")
     text.delete("1.0", "end")
-    view._kanban_copy = {}
+    view._kanban_copy, view._kanban_reopen = {}, {}
     for row in rows:
         badge, color = STATUS_BADGES[row.column]
         title = row.title if len(row.title) <= TITLE_MAX else row.title[: TITLE_MAX - 1] + "…"
@@ -85,8 +88,69 @@ def refresh_list(view) -> None:
         text.window_create("end", window=button)
         text.insert("end", f"  {short(row.id)}\n", ("id",))
     if not rows:
-        text.insert("end", "Nothing open: every task is done.", ("id",))
+        text.insert("end", "Nothing open: every task is done.\n", ("id",))
+    if gone:
+        text.insert("end", "Archived\n", ("head",))
+    for row in gone:
+        title = row.title if len(row.title) <= TITLE_MAX else row.title[: TITLE_MAX - 1] + "…"
+        button = _small(text, "Reopen", lambda i=row.id: reopen(view, [i], open_card=True))
+        view._kanban_reopen[row.id] = button
+        text.insert("end", f"{title}\n", ("gone",))
+        text.window_create("end", window=button)
+        text.insert("end", "\n", ("id",))
     text.configure(state="disabled")
+
+
+def _small(parent, label: str, command) -> tk.Button:
+    return tk.Button(parent, text=label, command=command, bg=_BG, fg=GOLD, activebackground=GOLD, activeforeground=_BG,
+                     relief="flat", bd=0, padx=6, pady=0, font="DungeonBubble", cursor="hand2", takefocus=0)
+
+
+def archive_done(view) -> None:
+    """Every done task to the archive in one click; Undo stays offered until it is used or the window rebuilds."""
+    ids = tasks_archive.archive_done(view.app._chat_directory())
+    view._kanban_batch = ids
+    if ids:
+        view._kanban_undo.configure(text=f"Undo ({len(ids)})")
+        view._kanban_undo.pack(side="left", padx=(6, 0))
+    _after_change(view, ids)
+
+
+def undo(view) -> None:
+    view._kanban_undo.pack_forget()
+    reopen(view, view._kanban_batch)
+    view._kanban_batch = []
+
+
+def reopen(view, ids, open_card: bool = False) -> None:
+    done = tasks_archive.reopen(view.app._chat_directory(), ids)
+    _after_change(view, [])
+    panel = getattr(view.app, "_tasks_panel", None)
+    if open_card and done and panel is not None:
+        panel.open_card(done[0])
+
+
+def _after_change(view, archived_ids) -> None:
+    panel = getattr(view.app, "_tasks_panel", None)
+    if panel is not None:
+        card = panel.card_panel.card if panel.card_panel.open else None
+        if card is not None and card["id"] in archived_ids:
+            panel.close_card()
+        panel.refresh(force=True)
+    refresh_list(view)
+
+
+def open_room_card(app, topic: str) -> bool:
+    """A vault task room's click: the Kanban with that task's card open (its kept notes in it)."""
+    view = getattr(app, "dungeon", None)
+    card_id = tasks_archive.room_card(app._chat_directory(), topic) if view is not None else None
+    if card_id is None:
+        return False
+    open_window(view)
+    panel = getattr(app, "_tasks_panel", None)
+    if panel is not None:
+        panel.open_card(card_id)
+    return True
 
 
 def short(card_id: str) -> str:
@@ -118,13 +182,23 @@ def _build(view):
                                                                                             pady=(8, 0))
     tk.Label(side, text="Copy id, then paste it in a Claude or Grok chat.", bg=_SIDE, fg=_DIM, font="DungeonBubble",
              anchor="w", justify="left", wraplength=LIST_W - 20).pack(fill="x", padx=10, pady=(0, 6))
+    row = tk.Frame(side, bg=_SIDE)
+    row.pack(fill="x", padx=10, pady=(0, 6))
+    view._kanban_archive = tk.Button(row, text="Archive completed", command=lambda: archive_done(view), bg=GOLD,
+                                     fg=_BG, activebackground=_INK, activeforeground=_BG, relief="flat", bd=0, padx=8,
+                                     pady=1, font="DungeonText", cursor="hand2", takefocus=0)
+    view._kanban_archive.pack(side="left")
+    view._kanban_undo = _small(row, "Undo", lambda: undo(view))
+    view._kanban_batch = []
     text = tk.Text(side, bg=_SIDE, fg=_INK, font="DungeonText", relief="flat", bd=0, wrap="word", cursor="arrow",
                    highlightthickness=0, padx=10, takefocus=0)
     text.tag_configure("id", foreground=_DIM, font="DungeonBubble", spacing3=10)
+    text.tag_configure("head", foreground=GOLD, font="DungeonTitle", spacing1=8)
+    text.tag_configure("gone", foreground=_DIM)
     text.pack(fill="both", expand=True)
     view._tasks = tk.Frame(top, bg=_BG)
     view._tasks.pack(side="left", fill="both", expand=True)
-    view._kanban, view._kanban_text, view._kanban_rows, view._kanban_copy = top, text, None, {}
+    view._kanban, view._kanban_text, view._kanban_rows, view._kanban_copy, view._kanban_reopen = top, text, None, {}, {}
     top.protocol("WM_DELETE_WINDOW", lambda: close(view))
     top.bind("<Escape>", lambda e: close(view) if e.widget is top or not _typing(e.widget) else None)
     top.bind(HOTKEY, lambda _e: _capture(view))
