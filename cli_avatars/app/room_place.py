@@ -6,6 +6,7 @@ START.1 session corridors are. Two rectangles that touch along the way are joine
 back wall of the one further along ``u`` (or ``v``); it opens onto the other's floor. Doors that line
 up give one straight corridor; offset ones a jog of three pieces. Longer than ``MAX_CORRIDOR``
 tiles, or crossing a taken rectangle: that spot does not fit.
+DUNGEON-MAP.1: those numbers are the defaults of ``RULES``; a vault's ``.dungeon/map.json`` sets them (``map_file``).
 """
 
 from __future__ import annotations
@@ -21,6 +22,31 @@ _POINT = re.compile(r"^([nesw])(\d{1,2})$")
 SIDES = {"n": (1, -1), "s": (1, 1), "e": (0, 1), "w": (0, -1)}
 
 Rect = tuple[int, int, int, int]
+
+
+@dataclass(frozen=True)
+class Corridors:
+    """The corridor rules: across, shortest run, longest corridor per level, free tiles around a new room."""
+
+    width: int = WIDE
+    min_len: int = MIN_RUN
+    max_project: int = MAX_CORRIDOR
+    max_task: int = MAX_CORRIDOR
+    room_gap: int = 0
+    allow_jog: bool = True
+    auto_reflow: bool = False
+
+    def max_for(self, level: str) -> int:
+        return self.max_project if level == "project" else self.max_task
+
+
+RULES = Corridors()
+
+
+def configure(rules: Corridors | None) -> None:
+    """Use ``rules`` for every placement from now on; ``None`` restores the defaults."""
+    global RULES
+    RULES = rules or Corridors()
 
 
 @dataclass(frozen=True)
@@ -95,43 +121,47 @@ def _build(anchor: Rect, side: str, pieces, crossings: list[int]) -> tuple[list[
     return rects, doors
 
 
-def _candidates(c: int, size: tuple[int, int], axis: int):
-    """``(cost, pieces, crossings)`` for every straight and jog spot, cheapest first."""
+def _candidates(c: int, size: tuple[int, int], axis: int, longest: int):
+    """``(cost, pieces, crossings)`` for every straight and jog spot up to ``longest`` tiles, cheapest first."""
     room_along, room_across = (size[0], size[1]) if axis == 0 else (size[1], size[0])
+    wide, shortest = RULES.width, RULES.min_len
     found = []
-    for run in range(MIN_RUN, MAX_CORRIDOR + 1):
+    for run in range(shortest, longest + 1):
         for b0 in range(c - room_across + 1, c):
             shift = abs(b0 - (c - room_across // 2))
-            found.append(((run, 0, shift), [(run, c - 1, WIDE), (room_along, b0, room_across)], [c, c]))
-    runs = [0, *range(MIN_RUN, MAX_CORRIDOR + 1)]
+            found.append(((run, 0, shift), [(run, c - 1, wide), (room_along, b0, room_across)], [c, c]))
+    runs = [0, *range(shortest, longest + 1)] if RULES.allow_jog else []
     for first in runs:
         for last in runs:
-            for c2 in range(c - MAX_CORRIDOR, c + MAX_CORRIDOR + 1):
-                length = first + WIDE + last + abs(c2 - c)
-                if c2 == c or length > MAX_CORRIDOR:
+            for c2 in range(c - longest, c + longest + 1):
+                length = first + wide + last + abs(c2 - c)
+                if c2 == c or not shortest <= length <= longest:
                     continue
-                pieces = [(first, c - 1, WIDE)] if first else []
-                pieces.append((WIDE, min(c, c2) - 1, abs(c2 - c) + WIDE))
+                pieces = [(first, c - 1, wide)] if first else []
+                pieces.append((wide, min(c, c2) - 1, abs(c2 - c) + wide))
                 if last:
-                    pieces.append((last, c2 - 1, WIDE))
+                    pieces.append((last, c2 - 1, wide))
                 pieces.append((room_along, c2 - room_across // 2, room_across))
                 found.append(((length, 1, abs(c2 - c)), pieces, [c] * (1 + bool(first)) + [c2] * (1 + bool(last))))
     found.sort(key=lambda row: row[0])
     return found
 
 
-def place(anchor: Rect, point: str, size: tuple[int, int], taken: list[Rect]) -> Placement | None:
-    """The cheapest spot for a ``size`` room off ``point`` of ``anchor`` that crosses nothing in ``taken``."""
+def place(anchor: Rect, point: str, size: tuple[int, int], taken: list[Rect], level: str = "task") -> Placement | None:
+    """The cheapest spot for a ``size`` room off ``point`` of ``anchor`` that crosses nothing in ``taken``, its room
+    ``RULES.room_gap`` tiles clear of it; ``level`` (``project`` or ``task``) picks the longest corridor."""
     parsed = parse_point(anchor, point)
     if parsed is None or not all(isinstance(n, int) and 0 < n <= 32 for n in size):
         return None
     side, c = parsed
-    axis = SIDES[side][0]
-    for (length, _jog, _shift), pieces, crossings in _candidates(c, size, axis):
-        if length > MAX_CORRIDOR:
+    axis, gap, longest = SIDES[side][0], RULES.room_gap, RULES.max_for(level)
+    for (length, _jog, _shift), pieces, crossings in _candidates(c, size, axis, longest):
+        if length > longest:
             continue
         rects, doors = _build(anchor, side, pieces, crossings)
-        if any(overlaps(r, t) for r in rects[1:] for t in taken):
+        u, v, w, h = rects[-1]
+        clear = (u - gap, v - gap, w + 2 * gap, h + 2 * gap)
+        if any(overlaps(r, t) for r in [*rects[1:-1], clear] for t in taken):
             continue
         return Placement(rects[-1], tuple(rects[1:-1]), tuple(doors), length)
     return None

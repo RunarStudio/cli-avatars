@@ -57,6 +57,7 @@ In acceptEdits the Atelier's Claude may also run shell commands in that folder, 
 | `2-Areas/`, `3-Resources/` (`People`, `Memory`), `4-Archive/` | PARA |
 | `Journal/<date>.md` | the Atelier chat of that day, append-only |
 | `.dungeon/vault.json` | app settings for this vault (`format`) |
+| `.dungeon/map.json` | optional: the map's corridor rules ([dungeon-map.md](dungeon-map.md)) |
 
 Obsidian or any editor opens it as it is; sync is whatever holds the folder (Drive, git).
 

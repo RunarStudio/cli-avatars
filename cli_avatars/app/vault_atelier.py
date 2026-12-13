@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from cli_avatars.app import forge, tiers
+from cli_avatars.app import forge, map_file, tiers
+from cli_avatars.app import room_place as rp
 from cli_avatars.app.atelier_stamp import structure
 from cli_avatars.app.dungeon_rooms import load_layout
 from cli_avatars.app.session_rooms import SessionRooms
@@ -62,10 +63,11 @@ class AtelierRooms(SessionRooms):
 
 
 def install(app) -> bool:
-    """Before the Dungeon is built: the Atelier-only room model when the vault is on."""
+    """Before the Dungeon is built: the Atelier-only room model when the vault is on, with its map's corridor rules."""
     root = tiers.vault_root(getattr(app, "config", None))
     if root is None:
         return False
+    rp.configure(map_file.load(root))
     app._session_rooms = AtelierRooms(root)
     return True
 
