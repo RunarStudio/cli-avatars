@@ -8,6 +8,11 @@ from __future__ import annotations
 
 import text_fonts as fonts
 
+FULL, NAME, HIDDEN = 0, 1, 2  # the whole plate, its name line, none
+CALM = 10  # frames with room for every whole plate before the status lines come back
+HUDDLE = 72  # px between heads sharing one "+N" chip
+MORE, MORE_INK = "plate-more", "#ffcc66"
+
 
 def plate_pixels(scene, text: str) -> tuple[int, int]:
     """Measured nameplate size. The 7 pt bold text face, the same one the sprite draws."""
@@ -43,7 +48,8 @@ def seat_inside(scene, settled, spots, inside, dragging, avoid=()) -> None:
     WALKPLATES: one picker for standing and walking plates. A plate keeps its last spot while that stays clear, else
     picks the nearest clear one, and goes home above the head once home is clear. Avatars longest at rest go first
     (then front first), so a walker's plate moves off a stander's, never the other way. Plates keep a 1 px gap from
-    each other and from the HUD boxes in ``avoid``.
+    each other, from the HUD boxes in ``avoid`` and from the other avatars standing still. A plate with no clear spot
+    hides and is counted on a "+N" chip; while any hides, every plate is its name alone.
     """
     bounds = scene_bounds(scene)
     rows = []
@@ -60,42 +66,129 @@ def seat_inside(scene, settled, spots, inside, dragging, avoid=()) -> None:
             x = center[0] - av.aw / 2.0
             y = center[1] - av.ah / 2.0
         try:
-            text = av.plate_text()
-            width, height = plate_pixels(scene, text)
+            text = getattr(av, "plate_full", av.plate_text)()
+            sizes = (plate_pixels(scene, text), plate_pixels(scene, text.split("\n")[0]))
         except Exception:
             av._label_box = None
             continue
-        # The sprite paints at int(x), int(y): anchor there too, or the offset flips by a pixel.
-        left = int(x) + int(av.aw) // 2 - width // 2
-        top = int(y) - 4 - height
         if av is dragging:
-            av._label_box = (*_pick([(left, top)], width, height, bounds, []), width, height)
+            # The sprite paints at int(x), int(y): anchor there too, or the offset flips by a pixel.
+            width, height = sizes[FULL]
+            spot = _pick([(int(x) + int(av.aw) // 2 - width // 2, int(y) - 4 - height)], width, height, bounds, [])
+            av._plate_mode, av._label_box = FULL, (*spot, width, height)
             continue
         at = (int(x), int(y))
         av._plate_rest = getattr(av, "_plate_rest", 0) + 1 if getattr(av, "_plate_at", None) == at else 0
         av._plate_at = at
-        rows.append((av, left, top, width, height, int(y) + int(av.ah), y + av.ah))
-    rows.sort(key=lambda row: (-row[0]._plate_rest, -row[6]))
-    placed: dict[int, tuple[int, int, int, int]] = {}
+        rows.append((av, at, sizes, y + av.ah))
+    rows.sort(key=lambda row: (-row[0]._plate_rest, -row[3]))
+    still = {id(av): body(at[0], at[1], int(av.aw), int(av.ah)) for av, at, *_ in rows if av._plate_rest}
+    placed = _seat(rows, (FULL, NAME), bounds, avoid, still)
+    calm = getattr(scene, "_plates_calm", CALM)
+    calm = 0 if any(mode == HIDDEN for mode, _ in placed.values()) else calm + 1 if type(calm) is int else CALM
+    if calm < CALM:
+        placed = _seat(rows, (NAME,), bounds, avoid, still)
+    try:
+        scene._plates_calm = calm
+    except Exception:
+        pass
+    hidden = []
+    for av, at, sizes, _ in rows:
+        mode, box = placed[id(av)]
+        av._plate_mode = mode
+        if mode == HIDDEN:
+            av._plate_off, av._label_box = None, None
+            hidden.append((at[0] + int(av.aw) // 2, at[1]))
+            continue
+        left, top = _home(av, at, sizes[mode])
+        av._plate_off = (mode, box[0] - left, box[1] - top)
+        av._label_box = (box[0], box[1], *sizes[mode])
+    _chips(scene, hidden, bounds, [*avoid, *still.values(), *(box for _, box in placed.values() if box)])
+
+
+def body(x: int, y: int, width: int, height: int) -> tuple[int, int, int, int]:
+    """The part of a sprite cell its figure fills: the middle three fifths, from a fifth down."""
+    return (x + width // 5, y + height // 5, x + width - width // 5, y + height)
+
+
+def _home(av, at, size) -> tuple[int, int]:
+    """Top-left of a plate of ``size`` centred above the head."""
+    return at[0] + int(av.aw) // 2 - size[0] // 2, at[1] - 4 - size[1]
+
+
+def _seat(rows, modes, bounds, avoid, still) -> dict[int, tuple[int, tuple | None]]:
+    """Each row's ``(mode, box)``: its kept spot while clear, else the first clear one, home again once home is clear."""
+    placed: dict[int, tuple[int, tuple | None]] = {}
+
+    def taken(av):
+        return [*avoid, *(b for k, b in still.items() if k != id(av)),
+                *(b for k, (_, b) in placed.items() if k != id(av) and b)]
+
     later = []
     for row in rows:
-        av, left, top, width, height = row[:5]
+        av, at, sizes, _ = row
         kept = getattr(av, "_plate_off", None)
-        box = None if kept is None else _box(left + kept[0], top + kept[1], width, height, bounds)
-        if box is not None and not _hits(box, [*avoid, *placed.values()]):
-            placed[id(av)] = box
+        box = None
+        if kept is not None and kept[0] in modes:
+            left, top = _home(av, at, sizes[kept[0]])
+            box = _box(left + kept[1], top + kept[2], *sizes[kept[0]], bounds)
+        if box is not None and not _hits(box, taken(av)):
+            placed[id(av)] = (kept[0], box)
         else:
             later.append(row)
-    for av, left, top, width, height, feet, _ in later:
-        spot = _pick(_options(left, top, width, height, feet), width, height, bounds, [*avoid, *placed.values()])
-        placed[id(av)] = (*spot, spot[0] + width, spot[1] + height)
-    for av, left, top, width, height, *_ in rows:
-        home = _box(left, top, width, height, bounds)
-        if placed[id(av)] != home and not _hits(home, [*avoid, *(b for k, b in placed.items() if k != id(av))]):
-            placed[id(av)] = home
-        box = placed[id(av)]
-        av._plate_off = (box[0] - left, box[1] - top)
-        av._label_box = (box[0], box[1], width, height)
+    for av, at, sizes, feet in later:
+        tries = [(mode, _options(*_home(av, at, sizes[mode]), *sizes[mode], at[1] + int(av.ah)), *sizes[mode])
+                 for mode in modes]
+        placed[id(av)] = fit(tries, bounds, taken(av))
+    for av, at, sizes, _ in rows:
+        home = _box(*_home(av, at, sizes[modes[0]]), *sizes[modes[0]], bounds)
+        if placed[id(av)] != (modes[0], home) and not _hits(home, taken(av)):
+            placed[id(av)] = (modes[0], home)
+    return placed
+
+
+def fit(tries, bounds, taken) -> tuple[int, tuple[int, int, int, int] | None]:
+    """``(mode, box)`` of the first ``(mode, options, width, height)`` with a spot clear of ``taken``, else hidden."""
+    for mode, options, width, height in tries:
+        for left, top in options:
+            box = _box(left, top, width, height, bounds)
+            if not _hits(box, taken):
+                return mode, box
+    return HIDDEN, None
+
+
+def _chips(scene, hidden, bounds, taken) -> None:
+    """One "+N" chip per huddle of hidden plates, above its first head; written only on a change."""
+    huddles: list[list] = []
+    for x, y in hidden:
+        near = next((h for h in huddles if abs(h[0][0] - x) <= HUDDLE and abs(h[0][1] - y) <= HUDDLE), None)
+        if near is None:
+            huddles.append([(x, y)])
+        else:
+            near.append((x, y))
+    items = getattr(scene, "_plate_more", None)
+    if not isinstance(items, list):
+        if not huddles:
+            return
+        items = scene._plate_more = []
+    want = []
+    for huddle in huddles:
+        text = f"+{len(huddle)}"
+        width, height = plate_pixels(scene, text)
+        x, y = huddle[0]
+        left, top = _pick(_options(x - width // 2, y - 4 - height, width, height, y + 44), width, height, bounds, taken)
+        taken = [*taken, (left, top, left + width, top + height)]
+        want.append((left + width // 2, top + height // 2, text))
+    while len(items) > len(want):
+        scene.delete(items.pop()[0])
+    for index, key in enumerate(want):
+        if index == len(items):
+            items.append([scene.create_text(key[0], key[1], text=key[2], fill=MORE_INK, font="DungeonF7b",
+                                            tags=(MORE,)), key])
+        elif items[index][1] != key:
+            scene.coords(items[index][0], key[0], key[1])
+            scene.itemconfigure(items[index][0], text=key[2])
+            items[index][1] = key
 
 
 def _options(left: int, top: int, width: int, height: int, feet: int) -> list[tuple[int, int]]:

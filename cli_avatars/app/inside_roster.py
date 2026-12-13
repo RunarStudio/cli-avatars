@@ -171,7 +171,8 @@ class Hall:
         if plan.floor(APOTHECARY) is not None:
             return APOTHECARY
         key = str(getattr(agent, "project", "") or aid) if getattr(agent, "source", "") == "bot" else aid
-        return plan.floors[zlib.crc32(key.encode("utf-8")) % len(plan.floors)].name
+        rooms = [f for f in plan.floors if not f.corridor] or plan.floors
+        return rooms[zlib.crc32(key.encode("utf-8")) % len(rooms)].name
 
     def home_room(self, aid: str) -> str | None:
         """DRAG.GLOW: the room ``aid`` was moved to, else the room it stands in, else its picked room."""

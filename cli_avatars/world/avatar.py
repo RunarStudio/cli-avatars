@@ -471,6 +471,11 @@ class Avatar:
         ink["sig"], ink["at"], ink["plate"] = sig, (px, py), plate
 
     def plate_text(self) -> str:
+        """The nameplate as seated: whole, its name alone in a crowd, or none (``nameplates``)."""
+        mode = getattr(self, "_plate_mode", 0)
+        return "" if mode == 2 else self.plate_full().split("\n")[0] if mode == 1 else self.plate_full()
+
+    def plate_full(self) -> str:
         """The nameplate. A spring child is just the name. The rest is what it is on (BOTDOING)."""
         if self.spring_mode:
             return self.agent.name or ""

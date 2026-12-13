@@ -109,7 +109,8 @@ def paint(book, scene, hall, now: float) -> None:
 
 
 def anchors(layout: dict | None, plan) -> dict[str, tuple[float, float]]:
-    """Session topic to the floor point (tiles) of the door between its room and its corridor."""
+    """Session topic to the back corner (tiles) of its room on the door's side: the sign floats above that wall,
+    off the floor, so it covers no avatar."""
     out = {}
     rooms = [r for r in (layout or {}).get("rooms") or [] if isinstance(r, dict) and r.get("session")]
     corridors = {r["session"]: r.get("name") for r in rooms if r.get("corridor")}
@@ -119,9 +120,10 @@ def anchors(layout: dict | None, plan) -> dict[str, tuple[float, float]]:
         topic = room["session"]
         pair = {room.get("name"), corridors.get(topic)}
         door = next((d for d in plan.doors if {d.a, d.b} == pair), None)
-        if door is not None:
-            u0, v0, u1, v1 = door.rect
-            out[topic] = ((u0 + u1) / 2.0, (v0 + v1) / 2.0)
+        floor = plan.floor(room.get("name") or "")
+        if door is not None and floor is not None:
+            far = door.rect[0] > floor.u0 + floor.w / 2.0
+            out[topic] = (float(floor.u0 + (floor.w if far else 0)), float(floor.v0))
     return out
 
 
@@ -185,7 +187,7 @@ class Signs:
             x, y = round(at[0]), round(at[1] - LIFT * scale)
             item = self._items.get(topic)
             if item is None or not scene.find_withtag(item):
-                self._items[topic] = scene.create_image(x, y, image=photo, anchor="s", tags=(TAG,))
+                self._items[topic] = scene.create_image(x, y, image=photo, anchor="sw", tags=(TAG,))
             else:
                 if self._keys.get(topic) != key:
                     scene.itemconfigure(item, image=photo)
