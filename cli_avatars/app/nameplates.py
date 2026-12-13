@@ -9,7 +9,6 @@ from __future__ import annotations
 import text_fonts as fonts
 
 FULL, NAME, HIDDEN = 0, 1, 2  # the whole plate, its name line, none
-CALM = 10  # frames with room for every whole plate before the status lines come back
 HUDDLE = 72  # px between heads sharing one "+N" chip
 MORE, MORE_INK = "plate-more", "#ffcc66"
 
@@ -49,7 +48,7 @@ def seat_inside(scene, settled, spots, inside, dragging, avoid=()) -> None:
     picks the nearest clear one, and goes home above the head once home is clear. Avatars longest at rest go first
     (then front first), so a walker's plate moves off a stander's, never the other way. Plates keep a 1 px gap from
     each other, from the HUD boxes in ``avoid`` and from the other avatars standing still. A plate with no clear spot
-    hides and is counted on a "+N" chip; while any hides, every plate is its name alone.
+    shrinks to its name; with none for that either it hides and is counted on a "+N" chip.
     """
     bounds = scene_bounds(scene)
     rows = []
@@ -84,14 +83,6 @@ def seat_inside(scene, settled, spots, inside, dragging, avoid=()) -> None:
     rows.sort(key=lambda row: (-row[0]._plate_rest, -row[3]))
     still = {id(av): body(at[0], at[1], int(av.aw), int(av.ah)) for av, at, *_ in rows if av._plate_rest}
     placed = _seat(rows, (FULL, NAME), bounds, avoid, still)
-    calm = getattr(scene, "_plates_calm", CALM)
-    calm = 0 if any(mode == HIDDEN for mode, _ in placed.values()) else calm + 1 if type(calm) is int else CALM
-    if calm < CALM:
-        placed = _seat(rows, (NAME,), bounds, avoid, still)
-    try:
-        scene._plates_calm = calm
-    except Exception:
-        pass
     hidden = []
     for av, at, sizes, _ in rows:
         mode, box = placed[id(av)]
