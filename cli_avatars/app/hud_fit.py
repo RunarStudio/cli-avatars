@@ -60,5 +60,7 @@ def labels_under(scene, inside: dict) -> None:
 
 
 def seat(book, scene, settled, spots, dragging) -> None:
-    """This frame's nameplates, seated clear of the HUD once it is pulled inside the view."""
-    seat_inside(scene, settled, spots, book.app._inside, dragging, keep_in_view(book, scene))
+    """This frame's nameplates, seated clear of the HUD once it is pulled inside the view, and of the room titles."""
+    from cli_avatars.app.room_title import boxes
+
+    seat_inside(scene, settled, spots, book.app._inside, dragging, keep_in_view(book, scene) + boxes(book, scene))

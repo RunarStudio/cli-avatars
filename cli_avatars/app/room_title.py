@@ -3,7 +3,7 @@ dark beside its front wall.
 
 The letters are a 5x7 pixel face drawn here, sheared along the wall's 2:1 line, with a block depth, a lit top
 bevel, a dark rim and a banded torch glow. One image per (words, scale), cached: an idle frame writes nothing.
-``SAMPLE`` rooms get a title until the look is approved for every room.
+Every room gets one; ``place`` seats each in the dark, clear of the floors, the door signs and the titles before it.
 """
 
 from __future__ import annotations
@@ -15,13 +15,15 @@ from cli_avatars.app import still
 from cli_avatars.app.throne_px import INKC, col, mix
 
 TAG = "room-title"
-SAMPLE = 1
 BIG, SMALL = 3, 1  # letter pixel size of a title that fits two rows of 12 (else 2) and of the line above it
 CHARS = 18
 ROW = 12  # letter pixels from one row's top to the next
 DEPTH = 2
 PAD = 7
 DROP = 14  # px under the front wall's foot, at 1x
+GAP = 4  # px kept free around floors, signs and other titles, at 1x
+MARGIN = 400  # px of dark around the map a title may use, at 1x
+STRIP = 8  # px wide columns of a title's outline for the nameplates to keep clear of, at 1x
 FACE = ("#fff3c4", "#ffd978", "#f4b13c", "#d9822b")  # top to bottom
 TOP, SIDE = "#8a4a1c", "#4a2214"  # the body, from its far end to the face
 KICK, KICK_TOP, KICK_SIDE = "#c9b8ff", "#6a58b8", "#3d2f78"
@@ -184,10 +186,9 @@ def _under(image, y: int, width: int):
 
 
 def rooms(layout: dict | None) -> list[dict]:
-    """The rooms that get a title: the first ``SAMPLE`` task rooms, else session rooms."""
-    found = [r for r in (layout or {}).get("rooms") or [] if isinstance(r, dict) and not r.get("corridor")]
-    tasks = [r for r in found if r.get("kind") == "task"]
-    return (tasks or [r for r in found if r.get("session")])[:SAMPLE]
+    """The rooms that get a title: every room but the corridors."""
+    return [r for r in (layout or {}).get("rooms") or [] if isinstance(r, dict) and not r.get("corridor")
+            and r.get("name")]
 
 
 def words(room: dict, cards) -> tuple[str, str]:
@@ -198,11 +199,53 @@ def words(room: dict, cards) -> tuple[str, str]:
     return "", str(room.get("name") or "")
 
 
+def body(image):
+    """The title's solid part, letters and rim, as a 1-bit cover: the glow left out."""
+    return image.getchannel("A").point(lambda a: 255 if a == 255 else 0)
+
+
+def strips(mask, scale: int) -> list[tuple[int, int, int, int]]:
+    """``mask``'s outline as ``STRIP`` px columns, each its own box, at ``scale``: they follow the slant."""
+    out = []
+    for x in range(0, mask.width, STRIP):
+        box = mask.crop((x, 0, min(mask.width, x + STRIP), mask.height)).getbbox()
+        if box:
+            out.append(((x + box[0]) * scale, box[1] * scale, (x + box[2]) * scale, box[3] * scale))
+    return out
+
+
+def place(cover, wants) -> dict[str, tuple[int, int]]:
+    """Name to top-left of each ``(name, default top-left, body)`` in ``cover``'s px: the nearest spot along and
+    under the wall whose body keeps ``GAP`` clear of ``cover`` and of the titles placed before it, else the default."""
+    from PIL import Image, ImageChops, ImageFilter
+
+    edge = MARGIN
+    taken = Image.new("L", (cover.width + 2 * edge, cover.height + 2 * edge), 0)
+    taken.paste(cover.filter(ImageFilter.MaxFilter(2 * GAP + 1)), (edge, edge))
+    spots = sorted((abs(k) + j, j, k) for j in range(10) for k in range(-4, 16))
+    out = {}
+    for name, (x, y), mask in wants:
+        out[name] = (x, y)
+        for _cost, j, k in spots:
+            tx, ty = x + 8 * k + edge, y + 4 * k + 6 * j + edge
+            if ImageChops.multiply(taken.crop((tx, ty, tx + mask.width, ty + mask.height)), mask).getbbox() is None:
+                out[name] = (tx - edge, ty - edge)
+                break
+        taken.paste(255, (out[name][0] + edge, out[name][1] + edge), mask.filter(ImageFilter.MaxFilter(2 * GAP + 1)))
+    return out
+
+
 def paint(book, scene, hall, now: float) -> None:
     try:
         _titles(book).paint(book, scene, hall)
     except Exception:
         return
+
+
+def boxes(book, scene) -> list[tuple[int, int, int, int]]:
+    """Canvas boxes of every shown title's outline, a column each, for the nameplates to keep clear of."""
+    found = getattr(book, "_room_titles", None)
+    return found.boxes(scene) if found is not None else []
 
 
 def _titles(book) -> "Titles":
@@ -212,11 +255,21 @@ def _titles(book) -> "Titles":
     return found
 
 
+def _base_px(painter, u: float, v: float) -> tuple[int, int]:
+    """Pixel of tile ``(u, v)`` in the composed map, at 1x."""
+    from cli_avatars.app.dungeon_rooms import TILE_HALF_H, TILE_HALF_W
+
+    left, top = painter._base.info.get("origin", (0, 0))
+    return round((u - v) * TILE_HALF_W - left), round((u + v) * TILE_HALF_H - top)
+
+
 class Titles:
     def __init__(self) -> None:
         self._items: dict[str, int] = {}
         self._keys: dict[str, tuple] = {}
         self._photos: dict[tuple, object] = {}
+        self._bodies: dict[tuple, object] = {}
+        self._seats: tuple = (None, {})
 
     def paint(self, book, scene, hall) -> None:
         tk = sys.modules.get("tkinter")
@@ -226,7 +279,7 @@ class Titles:
 
         painter = getattr(scene, "_rooms_painter", None)
         plan = hall.plan()
-        shown = {r["name"]: r for r in rooms(painter.layout)} if plan is not None else {}
+        shown = {r["name"]: r for r in rooms(painter.layout)} if plan is not None and painter._base else {}
         for name in [n for n in self._items if n not in shown]:
             scene.delete(self._items.pop(name))
             self._keys.pop(name, None)
@@ -234,13 +287,14 @@ class Titles:
             return
         cards = signs_for(book).cards(book.app)
         scale = max(1, int(painter._scale))
-        for name, room in shown.items():
-            floor = plan.floor(name)
-            at = painter.to_canvas(floor.u0, floor.v0 + floor.h) if floor is not None else None
+        said = {name: words(room, cards) for name, room in shown.items()}
+        seats = self._seat(book, scene, painter, plan, said, scale)
+        for name, (du, dv, dx, dy) in seats.items():
+            at = painter.to_canvas(du, dv)
             if at is None:
                 continue
-            key = (*words(room, cards), scale)
-            x, y = round(at[0]) - PAD * scale, round(at[1]) + (DROP - PAD) * scale
+            key = (*said[name], scale)
+            x, y = round(at[0]) + dx * scale, round(at[1]) + dy * scale
             item = self._items.get(name)
             if item is None or not scene.find_withtag(item):
                 self._items[name] = scene.create_image(x, y, image=self._photo(scene, key), anchor="nw", tags=(TAG,))
@@ -249,6 +303,59 @@ class Titles:
                     scene.itemconfigure(item, image=self._photo(scene, key))
                 still.move(scene, item, x, y)
             self._keys[name] = key
+
+    def _seat(self, book, scene, painter, plan, said: dict, scale: int) -> dict:
+        """Room name to ``(u, v, dx, dy)``: its front wall's foot and the title's offset from it, at 1x; worked out
+        again only when the map, the words or the door signs change."""
+        from cli_avatars.app.door_signs import LIFT, anchors, signs_for
+
+        signs = []
+        spots = anchors(painter.layout, plan)
+        for topic, item in signs_for(book)._items.items():
+            box = scene.bbox(item) if topic in spots else None
+            if box:
+                x, y = _base_px(painter, *spots[topic])
+                w, h = (box[2] - box[0]) // scale, (box[3] - box[1]) // scale
+                signs.append((x, y - LIFT - h, x + w, y - LIFT))
+        key = (id(painter._base), tuple(sorted(said.items())), tuple(signs))
+        if self._seats[0] == key:
+            return self._seats[1]
+        cover = painter._base.getchannel("A")
+        for sign in signs:
+            cover.paste(255, sign)
+        feet, wants = {}, []
+        for name in said:
+            floor = plan.floor(name)
+            if floor is None:
+                continue
+            feet[name] = (floor.u0, floor.v0 + floor.h)
+            x, y = _base_px(painter, *feet[name])
+            wants.append((name, (x - PAD, y + DROP - PAD), self._body(said[name])))
+        found = place(cover, wants)
+        out = {}
+        for name, (u, v) in feet.items():
+            x, y = _base_px(painter, u, v)
+            out[name] = (u, v, found[name][0] - x, found[name][1] - y)
+        self._seats = (key, out)
+        return out
+
+    def _body(self, said: tuple):
+        found = self._bodies.get(said)
+        if found is None:
+            found = self._bodies[said] = body(title_image(*said))
+            if len(self._bodies) > 64:
+                self._bodies.pop(next(iter(self._bodies)))
+        return found
+
+    def boxes(self, scene) -> list[tuple[int, int, int, int]]:
+        out = []
+        for name, item in self._items.items():
+            key = self._keys.get(name)
+            at = scene.coords(item) if key else None
+            if at:
+                x, y = round(at[0]), round(at[1])
+                out += [(x + a, y + b, x + c, y + d) for a, b, c, d in strips(self._body(key[:2]), key[2])]
+        return out
 
     def _photo(self, scene, key: tuple):
         found = self._photos.get(key)

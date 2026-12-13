@@ -20,13 +20,39 @@ except Exception:
     raise SystemExit(77)
 
 import shot_room_titles as shot  # noqa: E402
-from cli_avatars.app import inside_roster, nameplates  # noqa: E402
+from cli_avatars.app import inside_roster, nameplates, room_title  # noqa: E402
 
 FRAMES, GAP_S = 24, 0.25
 
 
 def hit(a, b) -> bool:
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def bodies(scene, holder) -> dict:
+    """Room name to (canvas left, top, body mask) of each title, its glow left out."""
+    out = {}
+    for name, item in holder._items.items():
+        x, y = scene.coords(item)
+        out[name] = (round(x), round(y), room_title.body(room_title.title_image(*holder._keys[name])))
+    return out
+
+
+def on(body, box) -> bool:
+    x, y, mask = body
+    return mask.crop((box[0] - x, box[1] - y, box[2] - x, box[3] - y)).getbbox() is not None
+
+
+def touch(a, b) -> bool:
+    from PIL import ImageChops
+
+    (ax, ay, am), (bx, by, bm) = a, b
+    left, top = max(ax, bx), max(ay, by)
+    right, bottom = min(ax + am.width, bx + bm.width), min(ay + am.height, by + bm.height)
+    if left >= right or top >= bottom:
+        return False
+    crop = (lambda x, y, m: m.crop((left - x, top - y, right - x, bottom - y)))
+    return ImageChops.multiply(crop(ax, ay, am), crop(bx, by, bm)).getbbox() is not None
 
 
 def main() -> None:
@@ -37,8 +63,9 @@ def main() -> None:
     plan = hall.plan()
     bad: dict[str, list] = {k: [] for k in ("bots_stand_in_rooms", "plates_apart", "plates_off_the_hud",
                                            "plates_off_other_sprites", "signs_off_sprites", "hidden_plates_counted",
-                                           "one_room_title_kept", "title_off_sprites_and_signs")}
+                                           "every_room_titled", "titles_apart", "titles_off_sprites_signs_plates")}
     titles = set()
+    rooms = {r["name"] for r in app.dungeon.scene._rooms_painter.layout["rooms"] if not r.get("corridor")}
     was: dict = {}
     for frame in range(FRAMES):
         shot.settle(app, GAP_S)
@@ -64,11 +91,15 @@ def main() -> None:
         bad["signs_off_sprites"] += [(frame, aid, box) for box in signs for aid in sprites if hit(box, sprites[aid])]
         title = scene.find_withtag("room-title")
         titles.add((title, tuple(scene.itemcget(i, "image") for i in title)))
-        if len(title) != 1 or len(titles) != 1:
-            bad["one_room_title_kept"].append((frame, title, len(titles)))
-        box = scene.bbox(title[0]) if title else None
-        clear = (box[0] + 7, box[1] + 7, box[2] - 7, box[3] - 7) if box else (0, 0, 0, 0)  # without its glow
-        bad["title_off_sprites_and_signs"] += [(frame, clear, b) for b in [*signs, *at.values()] if hit(clear, b)]
+        holder = hall.book._room_titles
+        if len(title) != len(rooms) or set(holder._items) != rooms or len(titles) != 1:
+            bad["every_room_titled"].append((frame, len(title), sorted(rooms - set(holder._items)), len(titles)))
+        shown = bodies(scene, holder)
+        keys = sorted(shown)
+        bad["titles_apart"] += [(frame, a, b) for i, a in enumerate(keys) for b in keys[i + 1:]
+                                if touch(shown[a], shown[b])]
+        bad["titles_off_sprites_signs_plates"] += [(frame, n, b) for n in keys
+                                                   for b in [*signs, *at.values(), *plates.values()] if on(shown[n], b)]
         hidden = len(inside) - len(plates)
         more = sum(int(scene.itemcget(i, "text").lstrip("+")) for i in scene.find_withtag("plate-more"))
         if hidden != more:
