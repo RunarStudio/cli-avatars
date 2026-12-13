@@ -162,7 +162,7 @@ class Model(unittest.TestCase):
         model = sr.SessionRooms()
         model.add_room("Loom", "", "S", "cinder-stock", sr.APOTHECARY, "e7")
         rid = model.rooms[0].rid
-        with patch.object(rp, "MAX_CORRIDOR", 0):
+        with patch.object(rp, "RULES", rp.Corridors(max_task=0)):
             self.assertIn("no spot", model.edit_room(rid, size="L").lower())
         self.assertEqual(_room(model, "Loom")["size"], [6, 6])
 
