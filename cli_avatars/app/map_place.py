@@ -6,7 +6,9 @@ so the rooms read apart and their titles find room. Points sit every second
 tile of each side, so a crowded room still has doors. When no point fits, the room goes past the map's east edge: the
 map grows, no room is dropped. ``auto_reflow`` false keeps the rooms of the last layout where they are and fills the
 gaps with the new ones; true lays the whole map again. Same wants, same map.
-Step 3 hook: a ``Want`` may later name its parent (a project room) to hang off it first.
+DUNGEON-MAP.3: a ``project`` want hangs off the root or the newest project (a chain); a want with a ``parent`` hangs off that
+room only (longer corridors, then the map grows off it); the rest hang off the root or another such room, else any
+room. ``Spot.at`` keeps the tree: ``subtree`` is what moves with a room.
 """
 
 from __future__ import annotations
@@ -18,13 +20,14 @@ from cli_avatars.app import room_place as rp
 
 ROOT = ""
 SPACE = 3  # tiles of dark tried first between rooms, for their titles; then ``room_gap``
+PROJECT_SPACE = 10  # tried first around a project room, for its tasks
 SIDES = ("e", "s", "n", "w")
 
 
 @dataclass(frozen=True)
 class Want:
     """A room to place: a stable ``key``, its size in tiles, the root points it may use (all when empty), its level,
-    whether later rooms may hang off it, the patch its title keeps."""
+    whether later rooms may hang off it, the patch its title keeps, the room it hangs off (``""``: free)."""
 
     key: str
     size: tuple[int, int]
@@ -32,6 +35,7 @@ class Want:
     level: str = "task"
     anchor: bool = True
     title: rp.Rect | None = None  # kept dark for its title once placed, from the room's origin
+    parent: str = ""
 
 
 @dataclass(frozen=True)
@@ -66,24 +70,61 @@ def lay(root: rp.Rect, wants, kept: dict[str, Spot] | None = None, reserved=()) 
             reserved.append((u + du, v + dv, w, h))
         taken.extend([spot.placed.room, *spot.placed.corridors])
 
+    by = {w.key: w for w in wants}
     sizes = {w.key: tuple(w.size) for w in wants}
     hubs = {w.key: w.anchor for w in wants}
     titles = {w.key: w.title for w in wants}
     if kept and not rp.RULES.auto_reflow:
         for key, spot in kept.items():
             mine = [spot.placed.room, *spot.placed.corridors]
-            if sizes.get(key) == spot.placed.room[2:] and spot.at in rects \
+            if sizes.get(key) == spot.placed.room[2:] and any(spot.at in pool for pool in _pools(by[key], rects, by)) \
                     and not any(rp.overlaps(r, t) for r in mine for t in taken):
                 take(key, spot)
     failed: set = set()
     for want in wants:
         if want.key not in spots:
-            spot = _find(want, rects, taken, reserved, failed, max(SPACE, rp.RULES.room_gap)) \
-                or _find(want, rects, taken, reserved, failed, rp.RULES.room_gap) \
-                or _grow(want, rects, taken + reserved)
+            spot = _spot(want, _pools(want, rects, by), taken, reserved, failed) or _grow(want, rects, taken + reserved)
             if spot is not None:
                 take(want.key, spot)
     return spots
+
+
+def subtree(spots: dict[str, Spot], key: str) -> list[str]:
+    """``key`` and every room hanging off it, through ``Spot.at``: what moves with it."""
+    out, more = [key], True
+    while more:
+        more = [child for child, spot in spots.items() if spot.at in out and child not in out]
+        out += more
+    return out
+
+
+def _pools(want: Want, rects: dict, by: dict) -> list[dict]:
+    """The anchors ``want`` may hang off, first choice first."""
+    if want.parent:
+        return [{k: r for k, r in rects.items() if k == want.parent}]
+    if want.level == "project":
+        spine = [k for k in rects if k != ROOT and by.get(k, want).level == "project"][::-1]  # newest first: a chain
+        return [{k: rects[k] for k in [ROOT, *spine]}]
+    free = {k: r for k, r in rects.items() if k == ROOT or (k in by and by[k].level != "project" and not by[k].parent)}
+    return [free, rects]
+
+
+def _spot(want: Want, pools: list, taken: list, reserved: list, failed: set) -> Spot | None:
+    """``SPACE`` clear (``PROJECT_SPACE`` for a project), then ``room_gap``, in each pool; a parent's room with
+    corridors up to 24; else the map grows off the pool."""
+    gap = rp.RULES.room_gap
+    clears = (PROJECT_SPACE, max(SPACE, gap), gap) if want.level == "project" else (max(SPACE, gap), gap)
+    for pool in pools:
+        for clear in clears:
+            spot = _find(want, pool, taken, reserved, failed, clear)
+            if spot is not None:
+                return spot
+    if want.parent:
+        with _rules(max_project=24, max_task=24):
+            spot = _find(want, pools[0], taken, reserved, failed, gap)
+        if spot is not None:
+            return spot
+    return next((s for s in (_grow(want, p, taken + reserved) for p in pools if p) if s), None)
 
 
 @contextmanager
@@ -109,7 +150,7 @@ def _first(want: Want, rects: dict, taken: list, reserved: list, failed: set) ->
     for anchor, rect in rects.items():
         best = None
         for point in want.points if anchor == ROOT and want.points else points(rect):
-            key = (anchor, point, size, want.level, rp.RULES.room_gap)
+            key = (anchor, point, size, want.level, rp.RULES.room_gap, rp.RULES.max_for(want.level))
             if key in failed:
                 continue
             near = _near(rect, taken, size, want.level)
