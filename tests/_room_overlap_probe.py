@@ -36,7 +36,9 @@ def main() -> None:
     hall = inside_roster.hall(app.places)
     plan = hall.plan()
     bad: dict[str, list] = {k: [] for k in ("bots_stand_in_rooms", "plates_apart", "plates_off_the_hud",
-                                           "plates_off_other_sprites", "signs_off_sprites", "hidden_plates_counted")}
+                                           "plates_off_other_sprites", "signs_off_sprites", "hidden_plates_counted",
+                                           "one_room_title_kept", "title_off_sprites_and_signs")}
+    titles = set()
     was: dict = {}
     for frame in range(FRAMES):
         shot.settle(app, GAP_S)
@@ -60,6 +62,13 @@ def main() -> None:
         bad["plates_off_other_sprites"] += [(frame, a, b) for a in names for b in sprites
                                             if a != b and hit(plates[a], sprites[b])]
         bad["signs_off_sprites"] += [(frame, aid, box) for box in signs for aid in sprites if hit(box, sprites[aid])]
+        title = scene.find_withtag("room-title")
+        titles.add((title, tuple(scene.itemcget(i, "image") for i in title)))
+        if len(title) != 1 or len(titles) != 1:
+            bad["one_room_title_kept"].append((frame, title, len(titles)))
+        box = scene.bbox(title[0]) if title else None
+        clear = (box[0] + 7, box[1] + 7, box[2] - 7, box[3] - 7) if box else (0, 0, 0, 0)  # without its glow
+        bad["title_off_sprites_and_signs"] += [(frame, clear, b) for b in [*signs, *at.values()] if hit(clear, b)]
         hidden = len(inside) - len(plates)
         more = sum(int(scene.itemcget(i, "text").lstrip("+")) for i in scene.find_withtag("plate-more"))
         if hidden != more:
