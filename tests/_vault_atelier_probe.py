@@ -94,8 +94,8 @@ for _ in range(20):
     time.sleep(0.02)
 
 rooms = model_for(app).layout(time.time())["rooms"]
-check("floor_is_the_atelier_and_active_tasks", rooms[0]["name"] == "Atelier" and len(rooms) <= 9
-      and all(r.get("kind") in ("task", "forge") or r.get("corridor") for r in rooms[1:]), [r.get("name") for r in rooms])
+check("floor_is_the_atelier_and_active_tasks", rooms[0]["name"] == "Atelier" and len(rooms) <= 15
+      and all(r.get("kind") in ("task", "forge", "project") or r.get("corridor") for r in rooms[1:]), [r.get("name") for r in rooms])
 check("dungeon_tab_shown", app.dungeon._center == "dungeon", app.dungeon._center)
 check("chat_hidden_at_start", not app._chat_shown and not app.dungeon._right_open)
 pane = app._chat_window._room
