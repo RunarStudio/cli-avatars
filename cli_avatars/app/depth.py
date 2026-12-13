@@ -163,9 +163,7 @@ def stack(book, scene, painter, dragging=None, building=()) -> None:
 
 
 def settle(book, scene, dragging, now) -> None:
-    """End of a frame: the floor at the bottom, the standing pieces and moving things in depth order, labels under
-    the HUD."""
-    from cli_avatars.app.hud_fit import labels_under
+    """End of a frame: the floor at the bottom, the standing pieces and moving things in depth order."""
     from cli_avatars.app.place_markers import settle as end_marks
     from cli_avatars.app.room_build import build_for
 
@@ -173,6 +171,5 @@ def settle(book, scene, dragging, now) -> None:
     painter = getattr(scene, "_rooms_painter", None)
     try:
         stack(book, scene, painter, dragging, build_for(book).active(painter, now) if painter else ())
-        labels_under(scene, book.app._inside)
     except Exception:
         return

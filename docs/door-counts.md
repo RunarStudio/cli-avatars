@@ -1,7 +1,7 @@
 # Door counts (DOOR-COUNTS, CHAT-COUNTS)
 
-What is behind each room's door, at a glance: a small plaque on every room of the Dungeon floor, the
-same plaque per project and in total at the top of Topics, and the same counts on the phone map. Read-only.
+What is behind each room's door, at a glance: the room tip when you hover a room of the Dungeon floor, a plaque per
+project and in total at the top of Topics, and the same counts on the phone map. Read-only.
 
 ## The counts
 
@@ -33,13 +33,11 @@ only when its numbers change, so nothing blinks.
 
 ## Desktop
 
-- **Door plaque**: a wooden board on two iron chains, code-drawn (`door_plaque.py`), hanging under a session room's door
-  sign, on a built room's door, and on the Apothecary's back wall. Five icons with their numbers (a zero dims); a
-  pending decision turns the rim red and adds a wax seal with the count.
-- **Breakdown**: hover a plaque for a parchment on the floor with the room and every count in words; a click pins it,
-  a second click unpins it. It is a canvas item, not a window.
+- **Room tip** (NO-FLOAT): no box floats over the map; hover a room or an avatar for one parchment (`room_tip.py`)
+  with the room's door sign words, its model, every count in words and its repos. It is a canvas item, not a window.
 - **Behind the doors**: a strip at the top of the Topics dock, built once: **All projects** and up to six projects, each
-  with its plaque. Hover a row for the breakdown in words. Rows are added or dropped only when a project comes or goes.
+  with its plaque (`door_plaque.py`: five icons with their numbers, a zero dims; a pending decision turns the rim red
+  and adds a wax seal with the count). Hover a row for the breakdown in words. Rows are added or dropped only when a project comes or goes.
 
 ## Phone
 
@@ -52,11 +50,11 @@ only when its numbers change, so nothing blinks.
 ## Sound
 
 None for steady counts. A room's first decision already rings: the `decide` bell on the desktop (DECIDE.1) and the
-rising bell on the phone, so the plaque adds no cue of its own.
+rising bell on the phone, so the counts add no cue of their own.
 
 ## Code and tests
 
-`cli_avatars/app/door_counts.py` (no Tk: `build`, `read`, `breakdown`), `door_plaque.py` (plaque, parchment, floor
-items), `door_totals.py` (Topics strip), `webui/scene.py` (`counts_now`), `webui/server.py` (the `counts` event),
-`webui/static/app.js` (`drawCounts`, `paintTotals`). Tests: `tests/test_door_counts.py`, `tests/test_door_plaque.py`,
+`cli_avatars/app/door_counts.py` (no Tk: `build`, `read`, `breakdown`), `door_plaque.py` (plaque art),
+`room_tip.py` (the hover tip), `door_totals.py` (Topics strip), `webui/scene.py` (`counts_now`), `webui/server.py` (the `counts` event),
+`webui/static/app.js` (`drawCounts`, `paintTotals`). Tests: `tests/test_door_counts.py`, `tests/test_door_plaque.py`, `tests/test_room_tip.py`,
 `tests/test_phone_counts.py`. Evidence: `xvfb-run -a python tools/shot_door_counts.py <out-dir>` (made-up data).

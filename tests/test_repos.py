@@ -148,7 +148,7 @@ class Tk(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         for name in ("repos tab", "empty list", "missing folder refused", "added row shows the folder",
                      "no full path shown", "seal dark when idle", "seal lit with caine and a subagent",
-                     "rune cue once", "room badge", "badge image", "removed", "no new toplevel"):
+                     "rune cue once", "room badge", "removed", "no new toplevel"):
             self.assertIn(f"ok {name}", proc.stdout)
 
 

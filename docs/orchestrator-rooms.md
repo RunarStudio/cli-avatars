@@ -20,7 +20,7 @@
 **Tracker (ask 4).**
 
 - **Topics dock:** an **Orchestrator rooms** section at the top, one row per open session room: orchestrator, topic, CLI; the `doing` card; its status note (amber, the blocked card's note, while a card is blocked); counts of todo, doing, review and blocked; the last board line and how long ago. A click selects the topic everywhere (chat, Tasks, Throne) and frames its room on the Dungeon floor: the camera glides there in about a fifth of a second (NAV.1; from the whole map it zooms one level in first) and the room lights up for about two seconds, the same light as a drag. A soft `whoosh` plays on the jump (Windows, with **Sound cues**), held while a task is in focus. How to move around the floor: `windowed-dungeon.md`, "Moving around the floor (NAV.1)".
-- **Door signs:** a wooden sign hangs over each session room's door, in the throne room's pixel font at the floor's own scale: topic, doing card, status note. The rim and the note turn amber while a card is blocked.
+- **Door signs:** hover a session room (or one of its avatars) for its room tip: topic, doing card, status note and the tier's model. The note turns amber while a card is blocked. No sign floats over the map (NO-FLOAT).
 - **Throne tab:** shows the selected topic's room and its lord (the newest top-level session there). With no orchestrator room selected, it shows every agent as before.
 - **Phone:** each session room's label on the map has its door sign under it (doing card and note, amber when blocked). The phone has no Topics rows yet.
 - **Data:** cards by topic from every board and the newest event in the cards' own history (the same events as `events.jsonl`, without reading the whole log). Reads go through `StoreThrottle`: every 2 seconds for the dock and the signs.
@@ -111,7 +111,7 @@ New field on a room in `building/maps/main.json`:
 ![Topics dock and door signs](img/orch-tracker-preview.png)
 
 - **Topics dock.** This is today's left dock (`rooms_panel.py`, TASKBACK 1.1) with bigger rows. No new tab or store. Each row shows: orchestrator, topic, CLI, the `doing` card, its `status_note`, the counts (todo, doing, review, blocked) and the last board line. Clicking a row moves the camera to that room, frames the room and selects the topic everywhere.
-- **Door sign** over each room's door: the topic, the `doing` card title, and the `status_note` (amber when a card is blocked).
+- **Door sign** in each room's hover tip: the topic, the `doing` card title, and the `status_note` (amber when a card is blocked).
 - **Data.** Board cards by `topic` (`LocalStore.list`), the doing card's `status_note`, and the newest event in `events.jsonl`. "Last activity" is the newer of the newest board event and the session's `last_seen`. These are read with the existing `StoreThrottle`, the same way as the throne board.
 - **Who writes.** The AI writes the column, progress, status note and checklist. You do the rest.
 

@@ -12,7 +12,7 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from cli_avatars.app import body_spots, depth, dungeon_rooms, hud_fit, idle_props, nameplates  # noqa: E402
+from cli_avatars.app import body_spots, depth, dungeon_rooms, idle_props, nameplates  # noqa: E402
 from cli_avatars.app import session_rooms as sr  # noqa: E402
 from cli_avatars.app.room_skins import SKINS, dress  # noqa: E402
 
@@ -209,13 +209,6 @@ class Labels(unittest.TestCase):
         for box in self._seat(spots, hud).values():
             for bar in hud:
                 self.assertFalse(depth.overlap(box, bar), (box, bar))
-
-    def test_hud_bar_pulled_inside_the_view(self):
-        view = (0, 0, 715, 660)
-        self.assertEqual(hud_fit.shift((60, -30, 210, 60), view), (0, 30), "half off the top edge")
-        self.assertEqual(hud_fit.shift((640, 100, 790, 160), view), (-75, 0), "half off the right edge")
-        self.assertEqual(hud_fit.shift((60, -300, 210, -200), view), (0, 0), "a room off screen keeps its HUD there")
-        self.assertEqual(hud_fit.shift((60, 100, 210, 160), view), (0, 0))
 
 
 if __name__ == "__main__":

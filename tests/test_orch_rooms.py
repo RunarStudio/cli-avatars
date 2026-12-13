@@ -183,7 +183,6 @@ class HallMeetings(unittest.TestCase):
                    patch.object(cues, "_player", lambda name, app: self.played.append(name)),
                    patch("cli_avatars.app.nameplates.seat_inside", lambda *a: None),
                    patch("cli_avatars.app.places.canvas_photos", lambda _app: None),
-                   patch("cli_avatars.app.door_signs.paint", lambda *a: None),
                    patch.object(inside_roster.Hall, "paint_marks", lambda *a: None),
                    patch.object(inside_roster.Hall, "paint_user", lambda *a: None),
                    patch.object(RoomsPainter, "paint", lambda own, _canvas: setattr(own, "_photo", object()) or True))

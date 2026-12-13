@@ -1,11 +1,10 @@
-"""Child process for ``test_door_plaque``: the pointer rests on a plaque's edge, next to its tip. Exit 77 without Tk.
+"""Child process for ``test_room_tip``: no floating boxes on the Dungeon floor; hover shows one room tip. Exit 77 without Tk.
 
-    python tests/_door_plaque_hover_probe.py <repo root> <data dir>
+    python tests/_room_tip_probe.py <repo root> <data dir>
 
-Prints ``ok <check>``; a failed check, or a show/leave loop, exits 1.
+Made-up rooms, sessions and a decision in the given data dir. Prints ``ok <check>``; a failed check exits 1.
 """
 
-import os
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,15 +17,15 @@ try:
 except Exception:
     raise SystemExit(77)
 
-from cli_avatars.app import cues, door_plaque, inside_roster  # noqa: E402
+from cli_avatars.app import cues, inside_roster, room_tip  # noqa: E402
 from cli_avatars.app import session_rooms as sr  # noqa: E402
 from cli_avatars.app.dungeon_rooms import RoomsPainter  # noqa: E402
 from cli_avatars.app.places import PlaceBook  # noqa: E402
 from cli_avatars.app.render import PhotoCache  # noqa: E402
-from cli_avatars.app.throttle import StoreThrottle  # noqa: E402
 from cli_avatars.model.agent import AgentInfo  # noqa: E402
 from cli_avatars.model.place import INSIDE, Place  # noqa: E402
 from cli_avatars.world.avatar import Avatar  # noqa: E402
+from decisions import ask_decision  # noqa: E402
 from topics import set_topic  # noqa: E402
 
 
@@ -78,39 +77,39 @@ def tick(n: int = 4) -> None:
     root.update()
 
 
+def tips() -> tuple:
+    return canvas.find_withtag(room_tip.TAG)
+
+
+tick(8)
+floating = [t for t in ("door-sign", "door-plaque", "repo-badge") if canvas.find_withtag(t)]
+check("no floating boxes", not floating, str(floating))
+check("titles stay", len(canvas.find_withtag("room-title")) >= 3)
+check("no tip at rest", not tips())
+floor = hall.plan().floor("glass-orchard")
+x, y = canvas._rooms_painter.to_canvas(floor.u0 + floor.w / 2.0, floor.v0 + floor.h / 2.0)
+canvas.event_generate("<Motion>", x=round(x), y=round(y))
 tick()
-plaques = door_plaque.plaques_for(book)
-plaques._read = StoreThrottle(0.0)
+tip = room_tip.tip_for(book)
+check("hover room shows", len(tips()) == 1 and tip.room == "glass-orchard", f"{tips()} {tip.room}")
+check("tip says the sign and counts", any("glass-orchard" in t for t in tip.lines)
+      and any("CLAUDE" in t.upper() for t in tip.lines) and any("agent" in t for t in tip.lines), str(tip.lines))
+check("tip on top", canvas.find_all()[-1] == tips()[0])
+item, image = tips()[0], canvas.itemcget(tips()[0], "image")
+tick(10)
+check("steady", tips() == (item,) and canvas.itemcget(item, "image") == image)
+ask_decision(data, agent="claude:e5f6a7b8", room="glass-orchard", question="Oak or ash?", options=["a=oak", "b=ash"])
+clock[0] += 3.0
 tick()
-calls = {"show": 0, "leave": 0}
-show, leave = plaques.show, plaques.leave
-
-
-def counted_show(*args) -> None:
-    calls["show"] += 1
-    if calls["show"] > 20:
-        print(f"FAIL show loops {calls}", flush=True)
-        os._exit(1)
-    show(*args)
-
-
-def counted_leave(*args) -> None:
-    calls["leave"] += 1
-    leave(*args)
-
-
-plaques.show, plaques.leave = counted_show, counted_leave
-for item in plaques._items.values():
-    canvas.delete(item)
-plaques._items.clear()
+check("in place", tips() == (item,) and canvas.itemcget(item, "image") != image
+      and any("decision waits" in t for t in tip.lines), str(tip.lines))
+av = app._inside["a1b2c3d4"]
+canvas.event_generate("<Motion>", x=round(av.x + av.aw / 2.0), y=round(av.y + av.ah / 2.0))
 tick()
-x0, y0, x1, y1 = canvas.bbox(plaques._items["glass-orchard"])
-canvas.event_generate("<Motion>", x=(x0 + x1) // 2, y=y1 + 1)
-root.update()
-check("edge shows", plaques._tip is not None and plaques._tip[0] == "glass-orchard", str(plaques._tip))
-beats = []
-for _ in range(10):
-    root.after(1, lambda: beats.append(1))
-    tick(1)
-check("loop ticks", len(beats) == 10, str(beats))
-check("show once", calls == {"show": 1, "leave": 0}, str(calls))
+check("hover avatar shows its room", tip.room == hall.room_of("a1b2c3d4") and len(tips()) == 1,
+      f"{tip.room} {hall.room_of('a1b2c3d4')}")
+canvas.event_generate("<Motion>", x=2, y=2)
+tick()
+check("off the rooms hides", not tips() and tip.room is None)
+check("no new toplevel", not [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+check("no sound", played == [], str(played))

@@ -103,19 +103,13 @@ class PhoneAndSignTest(_Rooms):
             self.assertNotIn(write, script)
         self.assertIn("summon it on the PC", script)
 
-    def test_door_sign_hangs_the_rooms_tier_chip(self):
+    def test_each_session_room_has_its_tier_chip(self):
         from cli_avatars.app import door_signs
 
         model = sr.SessionRooms(self.data / "ui" / "session_rooms.json")
         chips = door_signs.tier_chips(model.layout(0.0), {})
         self.assertEqual(dict(chips["high-keep"])["glyph"], "crown")
         self.assertEqual(dict(chips["west-keep"])["glyph"], "banner")
-        lines = ("WEST-KEEP", "LIGHT TORCHES", "ON TRACK")
-        bare = door_signs.sign_image(lines, False)
-        hung = door_signs.sign_image(lines, False, dict(chips["west-keep"]))
-        self.assertGreater(hung.height, bare.height)
-        colours = {hung.getpixel((x, y))[:3] for x in range(hung.width) for y in range(bare.height, hung.height)}
-        self.assertIn((0xD0, 0x48, 0x5E), colours)
 
 
 class RoleTest(unittest.TestCase):

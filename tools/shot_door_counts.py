@@ -1,11 +1,11 @@
-"""DOOR-COUNTS evidence: door plaques on the Dungeon floor, the Topics strip, and the phone map.
+"""DOOR-COUNTS evidence: the room tip on the Dungeon floor, the Topics strip, and the phone map.
 
 Made-up rooms, sessions, cards and decisions in a temporary data folder; no real session, chat or board is
 read. It draws the real Dungeon floor on a Tk canvas and grabs the screen, so run it under Xvfb:
 
     xvfb-run -a python tools/shot_door_counts.py <out-dir>
 
-Writes ``doors.gif`` (a decision arrives, the plaque takes the seal, hover shows the breakdown) and
+Writes ``doors.gif`` (a decision arrives, the strip counts it, a room hover shows the breakdown) and
 ``desktop-1366.png``. ``seed_only`` gives the same data for a phone shot of ``webui.server``.
 """
 
@@ -29,7 +29,7 @@ from types import SimpleNamespace  # noqa: E402
 
 from PIL import Image, ImageDraw, ImageGrab  # noqa: E402
 
-from cli_avatars.app import door_plaque, door_totals, inside_roster, orch_dock  # noqa: E402
+from cli_avatars.app import door_totals, inside_roster, orch_dock  # noqa: E402
 from cli_avatars.app import session_rooms as sr  # noqa: E402
 from cli_avatars.app.dungeon_rooms import RoomsPainter  # noqa: E402
 from cli_avatars.app.places import PlaceBook  # noqa: E402
@@ -115,8 +115,6 @@ class Stage:
         root.update()
         self.canvas._rooms_painter.paint(self.canvas)
         self.tick(0.2)
-        self.plaques = door_plaque.plaques_for(self.book)
-        self.plaques._read = StoreThrottle(0.0)
 
     def tick(self, seconds: float, step: float = 0.05) -> None:
         for _ in range(max(1, round(seconds / step))):
@@ -124,6 +122,13 @@ class Stage:
             self.book._now = self.clock[0]
             self.book.draw_inside()
         self.strip.refresh(self.app)
+
+    def hover(self, name: str | None) -> None:
+        """The pointer on the middle of room ``name``'s floor, or off the map."""
+        floor = inside_roster.hall(self.book).plan().floor(name) if name else None
+        x, y = self.canvas._rooms_painter.to_canvas(floor.u0 + floor.w / 2.0, floor.v0 + floor.h / 2.0) if floor \
+            else (2, 2)
+        self.canvas.event_generate("<Motion>", x=round(x), y=round(y))
 
     def grab(self) -> Image.Image:
         self.root.update()
@@ -149,16 +154,16 @@ def desktop(stage: Stage, out: Path) -> None:
             stage.tick(every)
             frames.append(caption(stage.grab(), text))
 
-    film(2.4, "Door plaques: orchestrators, agents, subagents, chats, open topics")
+    film(2.4, "Behind the doors: total and each project, top of Topics")
     ask_decision(_DATA, agent="claude:e5f6a7b8", room="glass-orchard", question="Keep the pear?",
                  options=["a=keep", "b=drop"])
-    film(2.4, "Vessa asks a decision: Glass orchard's plaque takes a red seal")
-    stage.plaques.show(stage.canvas, "glass-orchard")
-    film(3.0, "Hover the plaque: the full breakdown")
-    stage.plaques.leave(stage.canvas, "glass-orchard")
+    film(2.4, "Vessa asks a decision: the strip takes a red seal")
+    stage.hover("glass-orchard")
+    film(3.0, "Hover the room: the full breakdown")
+    stage.hover(None)
     film(1.0, "Behind the doors: total and each project, top of Topics")
     frames[0].save(out / "doors.gif", save_all=True, append_images=frames[1:], duration=200, loop=0, optimize=True)
-    stage.plaques.show(stage.canvas, "moon-forge")
+    stage.hover("moon-forge")
     stage.tick(0.2)
     stage.grab().save(out / "desktop-1366.png")
 

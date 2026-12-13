@@ -170,26 +170,27 @@ class Desktop(unittest.TestCase):
 
 
 class Art(unittest.TestCase):
-    def test_door_sign_words_use_the_face(self):
-        from cli_avatars.app import door_signs
+    def test_room_tip_words_use_the_face(self):
+        from cli_avatars.app import room_tip
 
-        lines = ("Forge", "Doing: oil the hinges", "Blocked")
+        lines = ["Forge", "Doing: oil the hinges", "Blocked"]
         with fonts.using(fonts.Choice("pixel", "M", True)):
-            pixel = door_signs.sign_image(lines, False, None, 2)
+            pixel = room_tip.tip_image(lines, False, 2)
         with fonts.using(fonts.Choice("atkinson", "M", True)):
-            readable = door_signs.sign_image(lines, False, None, 2)
+            readable = room_tip.tip_image(lines, False, 2)
         self.assertGreater(readable.height, pixel.height)
         self.assertGreaterEqual(fonts.px(11), 15)
 
-    def test_standup_bubble_and_plaque_tip_use_the_face(self):
-        from cli_avatars.app import door_plaque, standup_art
+    def test_standup_bubble_and_room_tip_use_the_face(self):
+        from cli_avatars.app import room_tip, standup_art
 
+        lines = room_tip.room_lines("Apothecary", None, "", {"agents": 2}, [])
         with fonts.using(fonts.Choice("pixel", "M", True)):
             old = standup_art.bubble("Ash", "done: hinges oiled · next: paint the gate", "ok")
-            tip = door_plaque.tip_image("Apothecary", {"agents": 2})
+            tip = room_tip.tip_image(lines, False, 2)
         with fonts.using(fonts.Choice("atkinson", "M", True)):
             new = standup_art.bubble("Ash", "done: hinges oiled · next: paint the gate", "ok")
-            tip2 = door_plaque.tip_image("Apothecary", {"agents": 2})
+            tip2 = room_tip.tip_image(lines, False, 2)
         self.assertNotEqual(old.size, new.size)
         self.assertGreater(tip2.height, tip.height)
 

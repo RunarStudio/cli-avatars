@@ -1,6 +1,6 @@
-"""Child process for ``test_door_plaque``: the door plaques on an off-screen Dungeon floor. Exit 77 without Tk.
+"""Child process for ``test_door_plaque``: the counts plaques of the Topics strip. Exit 77 without Tk.
 
-    python tests/_door_plaque_probe.py <repo root> <data dir>
+    python tests/_door_totals_probe.py <repo root> <data dir>
 
 Made-up rooms, sessions and a decision in the given data dir. Prints ``ok <check>``; a failed check exits 1.
 """
@@ -17,7 +17,7 @@ try:
 except Exception:
     raise SystemExit(77)
 
-from cli_avatars.app import cues, door_plaque, inside_roster  # noqa: E402
+from cli_avatars.app import cues, inside_roster  # noqa: E402
 from cli_avatars.app import session_rooms as sr  # noqa: E402
 from cli_avatars.app.dungeon_rooms import RoomsPainter  # noqa: E402
 from cli_avatars.app.places import PlaceBook  # noqa: E402
@@ -70,48 +70,6 @@ root.update()
 canvas._rooms_painter.paint(canvas)
 
 
-def tick(n: int = 4) -> None:
-    for _ in range(n):
-        clock[0] += 0.05
-        book._now = clock[0]
-        book.draw_inside()
-    root.update()
-
-
-tick()
-plaques = door_plaque.plaques_for(book)
-plaques._read = StoreThrottle(0.0)
-tick()
-items = dict(plaques._items)
-check("one plaque per room", set(items) == {sr.APOTHECARY, "moon-forge", "glass-orchard"}, str(items))
-check("counts", plaques.counts.rooms["moon-forge"]["orchestrators"] == 1
-      and plaques.counts.rooms["moon-forge"]["agents"] == 2, str(plaques.counts.rooms))
-images = {name: canvas.itemcget(item, "image") for name, item in items.items()}
-tick(10)
-check("steady", dict(plaques._items) == items
-      and {name: canvas.itemcget(item, "image") for name, item in items.items()} == images)
-ask_decision(data, agent="claude:e5f6a7b8", room="glass-orchard", question="Oak or ash?", options=["a=oak", "b=ash"])
-tick()
-check("decision counted", plaques.counts.rooms["glass-orchard"]["decisions"] == 1)
-check("in place", plaques._items["glass-orchard"] == items["glass-orchard"]
-      and canvas.itemcget(items["glass-orchard"], "image") != images["glass-orchard"]
-      and canvas.itemcget(items["moon-forge"], "image") == images["moon-forge"])
-x0, y0, x1, y1 = canvas.bbox(items["glass-orchard"])
-canvas.event_generate("<Motion>", x=(x0 + x1) // 2, y=(y0 + y1) // 2)
-root.update()
-check("hover shows", plaques._tip is not None and plaques._tip[0] == "glass-orchard"
-      and canvas.find_withtag(door_plaque.TIP))
-canvas.event_generate("<Motion>", x=2, y=2)
-root.update()
-check("leave hides", plaques._tip is None and not canvas.find_withtag(door_plaque.TIP))
-plaques.pin(canvas, "moon-forge")
-tick()
-check("click pins", plaques._tip is not None and plaques._tip[0] == "moon-forge")
-plaques.pin(canvas, "moon-forge")
-check("click unpins", plaques._tip is None)
-check("no new toplevel", not [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
-check("no sound", played == [], str(played))
-
 from cli_avatars.app import door_counts, door_totals  # noqa: E402
 
 dock = tk.Frame(root)
@@ -135,8 +93,8 @@ ask_decision(data, agent="claude:a1b2c3d4", room="moon-forge", question="Gold or
 strip.refresh(app)
 root.update()
 check("totals in place", strip.rows[door_totals.ALL] == (row, image) and image.cget("image") != shown
-      and strip.counts.total["decisions"] == 2)
+      and strip.counts.total["decisions"] == 1)
 strip.hover(door_totals.ALL)
-check("totals hover", "2 decisions wait on you" in strip.caption.cget("text"), strip.caption.cget("text"))
+check("totals hover", "1 decision waits on you" in strip.caption.cget("text"), strip.caption.cget("text"))
 strip.show(door_counts.DoorCounts())
 check("project gone", list(strip.rows) == [door_totals.ALL])

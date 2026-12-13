@@ -278,18 +278,16 @@ class Hall:
             av.frame, av.dir = anim_clock.at(av, now, walked), face
             moved[aid] = self._spot(feet, av)
         self._publish(plan)
-        from cli_avatars.app import door_plaque, door_signs, focus_veil, repo_badge, room_title, sandbox_view
+        from cli_avatars.app import focus_veil, room_tip, room_title, sandbox_view
 
         body_view.paint(self.book, self.book._scene(), self, now)
         life_view.paint(self.book, self.book._scene(), self, now)
-        door_signs.paint(self.book, self.book._scene(), self, now)
         room_title.paint(self.book, self.book._scene(), self, now)
         sandbox_view.paint(self.book, self.book._scene(), self, now)
-        door_plaque.paint(self.book, self.book._scene(), self, now)
-        repo_badge.paint(self.book, self.book._scene(), self, now)
         courier_view.paint(self.book, self.book._scene(), self, now)
         boss_view.paint(self.book, self.book._scene(), self, now)
         focus_veil.paint(self.book, self.book._scene(), self, now)
+        room_tip.paint(self.book, self.book._scene(), self, now)
         return moved
 
     def _meet(self, agents: dict, now: float) -> None:

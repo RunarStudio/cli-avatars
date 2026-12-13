@@ -244,7 +244,7 @@ class RealFloor(unittest.TestCase):
             self.skipTest("tkinter has no display")
         self.assertEqual(proc.returncode, 0, proc.stdout[-3000:] + proc.stderr[-3000:])
         for name in ("working plate is name then task", "idle plate is idle and its age", "hud counts working and idle",
-                     "plates keep apart and off the hud", "no no-op write over 50 idle frames",
+                     "plates keep apart and off the titles", "no no-op write over 50 idle frames",
                      "the hud label is written only on change", "the age ticks the plate once"):
             self.assertIn(f"ok {name}", proc.stdout)
 

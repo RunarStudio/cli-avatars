@@ -52,11 +52,11 @@ def label(image: Image.Image, text: str, picked: fonts.Choice) -> Image.Image:
 
 def art(picked: fonts.Choice) -> Image.Image:
     from cli_avatars.app import standup_art
-    from cli_avatars.app.door_signs import sign_image
+    from cli_avatars.app.room_tip import tip_image
 
     with fonts.using(picked):
         bubble = standup_art.bubble(*STAND, "stuck", "", 2)
-        sign = sign_image(("West keep", "Doing: paint the west gate", "Waiting on the shears"), True, None, 2)
+        sign = tip_image(["West keep", "Doing: paint the west gate", "Waiting on the shears"], True, 2)
     out = Image.new("RGBA", (CROP[2] - CROP[0], bubble.height + sign.height + 48), (20, 16, 24, 255))
     out.alpha_composite(bubble, ((out.width - bubble.width) // 2, 16))
     out.alpha_composite(sign, ((out.width - sign.width) // 2, bubble.height + 32))

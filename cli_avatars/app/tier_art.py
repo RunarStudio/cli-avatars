@@ -42,10 +42,6 @@ def chip_buf(chip: dict, k: int = 1) -> Buf:
     return b
 
 
-def chip_image(chip: dict, k: int = 1):
-    return to_image(chip_buf(chip, k))
-
-
 def summon_buf(k: int = 2) -> Buf:
     """The Summon plate: a gold crown and SUMMON ORCHESTRATOR on a wine plate with gold corners."""
     from cli_avatars.app.tiers import GLYPHS

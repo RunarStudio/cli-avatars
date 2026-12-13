@@ -3,7 +3,7 @@ dark beside its front wall.
 
 The letters are a 5x7 pixel face drawn here, sheared along the wall's 2:1 line, with a block depth, a lit top
 bevel, a dark rim and a banded torch glow. One image per (words, scale), cached: an idle frame writes nothing.
-Every room gets one; ``place`` seats each in the dark, clear of the floors, the door signs and the titles before it.
+Every room gets one; ``place`` seats each in the dark, clear of the floors and the titles before it.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ ROW = 12  # letter pixels from one row's top to the next
 DEPTH = 2
 PAD = 7
 DROP = 14  # px under the front wall's foot, at 1x
-GAP = 4  # px kept free around floors, signs and other titles, at 1x
+GAP = 4  # px kept free around floors and other titles, at 1x
 MARGIN = 400  # px of dark around the map a title may use, at 1x
 STRIP = 8  # px wide columns of a title's outline for the nameplates to keep clear of, at 1x
 FACE = ("#fff3c4", "#ffd978", "#f4b13c", "#d9822b")  # top to bottom
@@ -288,7 +288,7 @@ class Titles:
         cards = signs_for(book).cards(book.app)
         scale = max(1, int(painter._scale))
         said = {name: words(room, cards) for name, room in shown.items()}
-        seats = self._seat(book, scene, painter, plan, said, scale)
+        seats = self._seat(painter, plan, said)
         for name, (du, dv, dx, dy) in seats.items():
             at = painter.to_canvas(du, dv)
             if at is None:
@@ -304,25 +304,13 @@ class Titles:
                 still.move(scene, item, x, y)
             self._keys[name] = key
 
-    def _seat(self, book, scene, painter, plan, said: dict, scale: int) -> dict:
+    def _seat(self, painter, plan, said: dict) -> dict:
         """Room name to ``(u, v, dx, dy)``: its front wall's foot and the title's offset from it, at 1x; worked out
-        again only when the map, the words or the door signs change."""
-        from cli_avatars.app.door_signs import LIFT, anchors, signs_for
-
-        signs = []
-        spots = anchors(painter.layout, plan)
-        for topic, item in signs_for(book)._items.items():
-            box = scene.bbox(item) if topic in spots else None
-            if box:
-                x, y = _base_px(painter, *spots[topic])
-                w, h = (box[2] - box[0]) // scale, (box[3] - box[1]) // scale
-                signs.append((x, y - LIFT - h, x + w, y - LIFT))
-        key = (id(painter._base), tuple(sorted(said.items())), tuple(signs))
+        again only when the map or the words change."""
+        key = (id(painter._base), tuple(sorted(said.items())))
         if self._seats[0] == key:
             return self._seats[1]
         cover = painter._base.getchannel("A")
-        for sign in signs:
-            cover.paste(255, sign)
         feet, wants = {}, []
         for name in said:
             floor = plan.floor(name)

@@ -50,7 +50,7 @@ class Floor8Bots(unittest.TestCase):
             self.skipTest("no display")
         checks = [line for line in done.stdout.splitlines() if line.startswith(("ok ", "FAIL "))]
         self.assertEqual(done.returncode, 0, "\n".join(checks) + done.stderr[-800:])
-        self.assertEqual(len(checks), 9, checks)
+        self.assertEqual(len(checks), 8, checks)
 
 
 if __name__ == "__main__":

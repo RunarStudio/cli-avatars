@@ -15,7 +15,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _noflicker_probe as nf  # noqa: E402  # exits 77 without a display
 
-from cli_avatars.app import cues, hud_fit, inside_roster  # noqa: E402
+from cli_avatars.app import cues, inside_roster, room_title  # noqa: E402
 from cli_avatars.app.hud_window import HudWindow  # noqa: E402
 from cli_avatars.model import doing  # noqa: E402
 from cli_avatars.sprites.registry import REGISTRY, load_sprites  # noqa: E402
@@ -65,11 +65,11 @@ def main() -> None:
 
     boxes = {aid: (b[0], b[1], b[0] + b[2], b[1] + b[3]) for aid, b in
              ((aid, av._label_box) for aid, av in inside.items()) if b}
-    bars = hud_fit.keep_in_view(stage.book, stage.scene)
+    bars = room_title.boxes(stage.book, stage.scene)
     names = sorted(boxes)
     apart = len(boxes) == 4 and all(clear(boxes[a], boxes[b]) for i, a in enumerate(names) for b in names[i + 1:])
     off = all(clear(box, bar) for box in boxes.values() for bar in bars)
-    check("plates keep apart and off the hud", apart and off, f"{boxes} {bars}")
+    check("plates keep apart and off the titles", apart and off, f"{boxes} {bars}")
 
     writes = []
     real = label.configure

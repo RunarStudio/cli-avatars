@@ -61,9 +61,9 @@ def main() -> None:
     scene = app.dungeon.scene
     hall = inside_roster.hall(app.places)
     plan = hall.plan()
-    bad: dict[str, list] = {k: [] for k in ("bots_stand_in_rooms", "plates_apart", "plates_off_the_hud",
-                                           "plates_off_other_sprites", "signs_off_sprites", "hidden_plates_counted",
-                                           "every_room_titled", "titles_apart", "titles_off_sprites_signs_plates")}
+    bad: dict[str, list] = {k: [] for k in ("bots_stand_in_rooms", "plates_apart", "no_floating_boxes",
+                                           "plates_off_other_sprites", "hidden_plates_counted",
+                                           "every_room_titled", "titles_apart", "titles_off_sprites_plates")}
     titles = set()
     rooms = {r["name"] for r in app.dungeon.scene._rooms_painter.layout["rooms"] if not r.get("corridor")}
     was: dict = {}
@@ -76,8 +76,6 @@ def main() -> None:
         was = at
         plates = {aid: scene.bbox(av.lbl_id) for aid, av in inside.items()
                   if av.lbl_id and scene.itemcget(av.lbl_id, "text")}
-        signs = [scene.bbox(i) for i in scene.find_withtag("door-sign")]
-        hud = signs + [scene.bbox(i) for i in scene.find_withtag("door-plaque")]
         for aid in inside:
             floor = plan.floor(hall.room_of(aid))
             if floor is None or floor.corridor:
@@ -85,10 +83,9 @@ def main() -> None:
         names = sorted(plates)
         bad["plates_apart"] += [(frame, a, b) for i, a in enumerate(names) for b in names[i + 1:]
                                 if hit(plates[a], plates[b])]
-        bad["plates_off_the_hud"] += [(frame, a, box) for a in names for box in hud if hit(plates[a], box)]
+        bad["no_floating_boxes"] += [(frame, t) for t in ("door-sign", "door-plaque", "repo-badge") if scene.find_withtag(t)]
         bad["plates_off_other_sprites"] += [(frame, a, b) for a in names for b in sprites
                                             if a != b and hit(plates[a], sprites[b])]
-        bad["signs_off_sprites"] += [(frame, aid, box) for box in signs for aid in sprites if hit(box, sprites[aid])]
         title = scene.find_withtag("room-title")
         titles.add((title, tuple(scene.itemcget(i, "image") for i in title)))
         holder = hall.book._room_titles
@@ -98,8 +95,8 @@ def main() -> None:
         keys = sorted(shown)
         bad["titles_apart"] += [(frame, a, b) for i, a in enumerate(keys) for b in keys[i + 1:]
                                 if touch(shown[a], shown[b])]
-        bad["titles_off_sprites_signs_plates"] += [(frame, n, b) for n in keys
-                                                   for b in [*signs, *at.values(), *plates.values()] if on(shown[n], b)]
+        bad["titles_off_sprites_plates"] += [(frame, n, b) for n in keys
+                                             for b in [*at.values(), *plates.values()] if on(shown[n], b)]
         hidden = len(inside) - len(plates)
         more = sum(int(scene.itemcget(i, "text").lstrip("+")) for i in scene.find_withtag("plate-more"))
         if hidden != more:

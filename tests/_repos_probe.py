@@ -21,7 +21,7 @@ except Exception:
 import focus  # noqa: E402
 import repos  # noqa: E402
 import sessions  # noqa: E402
-from cli_avatars.app import cues, repo_art, repo_badge, repos_live  # noqa: E402
+from cli_avatars.app import cues, repo_badge, repos_live  # noqa: E402
 from cli_avatars.app.dungeon_window import DungeonWindow  # noqa: E402
 from cli_avatars.model.agent import AgentInfo  # noqa: E402
 
@@ -103,8 +103,6 @@ check("rune cue once", played == ["rune"], str(played))
 
 rooms = repo_badge.badge_rooms(app._repo_seen, repos_live.folders(app), {"aaaa1111": "moon-forge"}.get)
 check("room badge", rooms == {"moon-forge": ["lantern-forge"]}, str(rooms))
-image = repo_art.badge_image(["lantern-forge"])
-check("badge image", image.height == 18 and image.width > 60, str(image.size))
 
 row["remove"].invoke()
 root.update()
