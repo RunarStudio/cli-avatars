@@ -280,7 +280,7 @@ class LifeView:
             elif key[0] == "forge":
                 from cli_avatars.app import forge_art
 
-                image, ax, ay = forge_art.fx(*key[1:4]), 0, 0
+                image, ax, ay = forge_art.fx(*key[1:5]), 0, 0
             elif key[0] == "prop":
                 sprite = idle_art.frame(key[2], key[1], key[3])
                 image, ax, ay = sprite.image, sprite.ax, sprite.ay

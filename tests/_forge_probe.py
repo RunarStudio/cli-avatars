@@ -93,3 +93,26 @@ tip = room_tip.tip_for(book)
 check("hover sounds the hammer", played[:4] == ["hammer", "hammer-b", "hammer", "hammer-b"]
       or played[:4] == ["hammer-b", "hammer", "hammer-b", "hammer"], str(played))
 check("tip says what it does", tip.room == "Forja" and any("setup" in line for line in tip.lines), str(tip.lines))
+canvas.event_generate("<Motion>", x=4, y=4)
+tick(0.5)
+key = book._life._keys["forge"]
+check("eight dwarves at work", key[4] == 0 and len(forge_view.crew_now(key)) == 8, str(key))
+del played[:]
+app._bootcheck_report = SimpleNamespace(checks=[SimpleNamespace(status="ok"), SimpleNamespace(status="fail")])
+calm = canvas.itemcget(items[0], "image")
+for _ in range(48):
+    tick(1.0 / forge_view.FX_HZ)
+key = book._life._keys["forge"]
+check("a failed check starts the chaos", key[4] == forge_art.HOT and canvas.itemcget(items[0], "image") != calm
+      and canvas.find_withtag(forge_view.TAG) == items, str(key))
+check("the alarm sounds once", played == ["alarm"], str(played))
+canvas.event_generate("<Motion>", x=spot("forge")[0], y=spot("forge")[1])
+tick(0.2)
+tip = room_tip.tip_for(book)
+check("the tip says something failed", tip.room == "Forja" and any("failed" in line for line in tip.lines),
+      str(tip.lines))
+app._bootcheck_report = SimpleNamespace(checks=[SimpleNamespace(status="ok")])
+for _ in range(64):
+    tick(1.0 / forge_view.FX_HZ)
+check("calm returns", book._life._keys["forge"][4] == 0, str(book._life._keys["forge"]))
+check("the bell starts a drill", map_doors.open_at(app, *spot("forge:bell")) and forge_view.failing(app, clock[0]))

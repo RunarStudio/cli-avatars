@@ -39,7 +39,8 @@ MEMORY.1 (``chime_cues``): ``remember``: a soft quill tick and one low warm note
 GROK-CHAT (``grok_cues``): ``grok-send``: a crystal flicked, when a prompt goes to Grok; ``grok-reply``: a diamond
 chime, when its reply lands.
 FORJA (``forge_cues``): ``hammer`` and ``hammer-b``: a smith's hammer on the anvil, while the pointer is over the
-Forja; ``bellows``: a breath of air and the fire's roar; ``lava``: a bubble bursting, when they are clicked.
+Forja; ``bellows``: a breath of air and the fire's roar; ``lava``: a bubble bursting, when they are clicked;
+``alarm``: the forge's bell, when a start check fails (once) and in the chaos; ``crackle``: fire; ``hiss``: steam.
 Windows plays it through ``winsound``; elsewhere there is no stdlib player and the cue is silent.
 """
 
@@ -129,7 +130,7 @@ def wav(name: str) -> bytes:
         from cli_avatars.app.park_cues import sound as park_sound
 
         return _pcm(park_sound(name))
-    if name in ("hammer", "hammer-b", "bellows", "lava"):
+    if name in ("hammer", "hammer-b", "bellows", "lava", "alarm", "crackle", "hiss"):
         from cli_avatars.app.forge_cues import sound as forge_sound
 
         return _pcm(forge_sound(name))

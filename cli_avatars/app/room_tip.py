@@ -141,7 +141,10 @@ class Tip:
         app, layout = book.app, scene._rooms_painter.layout
         room = next((r for r in (layout or {}).get("rooms") or [] if isinstance(r, dict) and r.get("name") == name), {})
         if room.get("kind") == forge.KIND:
-            return list(forge.TIP), False
+            from cli_avatars.app import forge_view
+
+            lines = forge_view.tip(app, getattr(book, "_now", None))
+            return lines, lines != list(forge.TIP)
         directory = getattr(app, "_chat_directory", None)
         directory = directory() if callable(directory) else None
         topic, sign, amber, model = room.get("session"), None, False, ""

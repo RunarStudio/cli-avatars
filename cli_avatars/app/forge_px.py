@@ -62,7 +62,16 @@ _BODY = (
 )
 # who -> helmet, its shine, beard, its shade, tunic
 _LOOKS = (((112, 108, 132), (196, 192, 214), (222, 116, 42), (168, 74, 28), (62, 80, 112)),
-          ((122, 82, 46), (176, 128, 74), (206, 202, 194), (148, 144, 150), (96, 58, 66)))
+          ((122, 82, 46), (176, 128, 74), (206, 202, 194), (148, 144, 150), (96, 58, 66)),
+          ((150, 118, 52), (228, 196, 104), (58, 44, 44), (34, 26, 30), (70, 104, 82)),
+          ((92, 54, 46), (150, 96, 76), (232, 190, 96), (176, 132, 56), (88, 70, 122)),
+          ((74, 98, 104), (150, 186, 190), (146, 86, 52), (98, 54, 34), (128, 84, 44)),
+          ((132, 62, 50), (208, 116, 92), (236, 232, 222), (170, 166, 172), (52, 92, 104)),
+          ((84, 82, 96), (150, 148, 170), (196, 70, 44), (132, 40, 28), (110, 96, 54)),
+          ((104, 84, 124), (176, 152, 204), (116, 108, 104), (72, 66, 68), (124, 54, 50)))
+ORE = (104, 96, 122)
+SPLASH, SPLASH_L = (120, 170, 230), (214, 232, 255)
+BRASS, BRASS_L, BRASS_D = (204, 150, 58), (250, 214, 120), (126, 84, 36)
 
 
 @lru_cache(maxsize=None)
@@ -221,8 +230,64 @@ def spout() -> Sprite:
     return p.done()
 
 
+@lru_cache(maxsize=None)
+def grind(spin: int = 0) -> Sprite:
+    """A grindstone on an oak frame over a drip tray; ``spin`` turns the mark on the wheel."""
+    p = Pad(26, 26, 13, 21)
+    p.shadow(10, 4)
+    p.box(-0.35, -0.22, 0.35, 0.22, 0, 2, WATER, WOOD, WOOD_D)
+    for x in (5, 20):
+        p.line([(x, 20), (x + (3 if x < 13 else -3), 9)], WOOD_L, 2)
+    p.ellipse(13, 10, 6.5, 7, STONE_D)
+    p.ellipse(13, 10, 5.5, 6, STONE_L)
+    p.ellipse(12, 9, 3, 3.4, STONE_H)
+    p.dot(13, 10, IRON_D)
+    for k in range(3):
+        angle = math.tau * (k / 3.0 + spin / 12.0)
+        p.dot(13 + 4 * math.cos(angle), 10 + 4.5 * math.sin(angle), STONE_D)
+    p.line([(18, 10), (23, 10), (23, 13)], IRON_L)
+    return p.done()
+
+
+@lru_cache(maxsize=None)
+def cart(full: bool = True, roll: int = 0) -> Sprite:
+    """An iron-bound ore cart on two wheels, heaped with ore when ``full``."""
+    p = Pad(34, 28, 17, 21)
+    p.shadow(13, 4)
+    p.box(-0.45, -0.28, 0.45, 0.28, 3, 11, WOOD_D, WOOD, WOOD_D)
+    p.line([p.iso(-0.45, 0.28, 11), p.iso(0.45, 0.28, 11)], IRON_L)
+    p.line([p.iso(0.45, 0.28, 11), p.iso(0.45, -0.28, 11)], IRON)
+    p.line([p.iso(-0.45, 0.28, 6), p.iso(0.45, 0.28, 6)], IRON)
+    if full:
+        cx, cy = p.iso(0.0, 0.0, 12)
+        p.ellipse(cx, cy, 8, 4, ORE)
+        p.ellipse(cx - 1, cy - 2, 5, 3, mix(ORE, STONE_H, 0.5))
+        for dx, dy, tone in ((-4, 0, LAVA_L), (2, -2, BRASS_L), (4, 1, LAVA_L), (-1, -3, SPARK)):
+            p.dot(cx + dx, cy + dy, tone)
+    for u in (-0.3, 0.3):
+        x, y = p.iso(u, 0.3, 3)
+        p.ellipse(x, y, 3, 3, IRON_D)
+        p.dot(x + (1, 0, -1, 0)[(roll + (u > 0)) % 4], y + (0, 1, 0, -1)[(roll + (u > 0)) % 4], IRON_L)
+    return p.done()
+
+
+@lru_cache(maxsize=None)
+def bell(swing: int = 0) -> Sprite:
+    """The alarm bell on an iron bracket on the back wall; ``swing`` -1, 0 or 1."""
+    p = Pad(18, 22, 9, 20)
+    p.line([(2, 3), (9, 3), (9, 6)], IRON_L)
+    p.line([(2, 3), (2, 8)], IRON_D)
+    x = 9 + 2 * swing
+    p.poly([(x - 2, 7), (x + 2, 7), (x + 4, 14), (x - 4, 14)], BRASS)
+    p.line([(x - 2, 8), (x - 3, 13)], BRASS_L)
+    p.line([(x - 4, 14), (x + 4, 14)], BRASS_D)
+    p.dot(x - swing, 16, BRASS_L)
+    p.line([(x - swing, 17), (x - 2 * swing, 20)], WOOD_D)
+    return p.done()
+
+
 def _look(who: int) -> dict:
-    helm, shine, beard, shade, tunic = _LOOKS[who % 2]
+    helm, shine, beard, shade, tunic = _LOOKS[who % len(_LOOKS)]
     return {"H": helm, "h": shine, "S": (224, 164, 122), "e": SOOT, "B": beard, "b": shade, "T": tunic,
             "t": mix(tunic, (255, 255, 255), 0.25), "A": LEATHER, "a": LEATHER_D, "K": (40, 28, 30),
             "L": (58, 46, 62)}

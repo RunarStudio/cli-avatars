@@ -3,8 +3,9 @@
 A 10x8 room joined by a corridor to the vault map's first room (the Atelier), on the first free point of ``POINTS``;
 a room you named Forja keeps the name and this one stays away. The session map (no vault) has no free spot around
 the Apothecary for it yet. ``PLACES`` are the pieces
-``forge_art`` draws, in tiles from the room's origin. ``boxes`` are the three that answer a click: the central forge
-opens the start card (the boot check and the setup rows), the bellows puff and the lava pops.
+``forge_art`` draws, in tiles from the room's origin. ``boxes`` are the four that answer a click: the central forge
+opens the start card (the boot check and the setup rows), the bellows puff, the lava pops and the alarm bell on the
+back wall runs a fire drill (``forge_view``).
 """
 
 from __future__ import annotations
@@ -19,15 +20,18 @@ SKIN = "cinder-stock"
 POINTS = ("s6", "s2", "s8", "s4", "w6", "w2", "n2", "n8")
 HALF_W, HALF_H = 16, 8
 PAD = 3
-TIP = ("Forja", "Click the forge: setup and the app check", "Bellows and lava: just for the sparks")
+TIP = ("Forja", "Click the forge: setup and the app check", "Bellows and lava: sparks. The bell: a fire drill")
+TIP_BAD = ("Forja", "A start check failed: click the forge", "The dwarves calm down once it passes")
 
 # piece -> (u, v) of its ground anchor inside the room
-PLACES = {"forge": (5.3, 3.7), "anvil": (4.7, 6.8), "bellows": (7.5, 3.4), "trough": (8.6, 6.6), "coal": (8.6, 1.9),
-          "ingots": (8.9, 4.7), "rack": (1.0, 5.4), "spout": (1.0, 2.4)}
+PLACES = {"forge": (5.3, 3.7), "anvil": (4.7, 6.8), "bellows": (7.5, 3.4), "trough": (8.6, 6.6), "coal": (9.0, 1.3),
+          "ingots": (8.9, 4.7), "rack": (1.0, 5.4), "spout": (1.0, 2.4), "bench": (3.4, 3.3), "grind": (7.1, 7.3),
+          "bell": (7.7, 0.7)}
 LAVA = (1.2, 1.35, 2.0, 7.45)
 POP = (1.6, 4.9)
 # click name -> (piece, px box around its anchor: left, up, right, down)
-_HOT = {"forge": ("forge", (-30, -44, 30, 14)), "forge:bellows": ("bellows", (-12, -20, 20, 8))}
+_HOT = {"forge": ("forge", (-30, -44, 30, 14)), "forge:bellows": ("bellows", (-12, -20, 20, 8)),
+        "forge:bell": ("bell", (-8, -42, 8, -20))}
 
 
 def _rect(room: dict) -> rp.Rect:
@@ -74,7 +78,7 @@ def px(u: float, v: float) -> tuple[float, float]:
 
 
 def boxes(layout: dict | None) -> list[tuple[str, tuple[float, float, float, float]]]:
-    """``(name, box)`` in world pixels: the forge, the bellows and the lava channel's middle."""
+    """``(name, box)`` in world pixels: the forge, the bellows, the bell and the lava channel's middle."""
     found = room(layout)
     if found is None:
         return []
