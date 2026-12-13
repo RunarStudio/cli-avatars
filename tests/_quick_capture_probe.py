@@ -102,7 +102,7 @@ check("empty refused", strip.is_open() and strip.error.cget("text") and len(all_
       strip.error.cget("text"))
 strip.entry.event_generate("<Escape>")
 root.update()
-check("escape closes", not strip.is_open() and view._center == "tasks" and not strip.frame.winfo_manager())
+check("escape closes", not strip.is_open() and view._kanban.state() == "normal" and not strip.frame.winfo_manager())
 
 panel.title.event_generate("<Control-space>")
 root.update()
@@ -119,6 +119,7 @@ x, y = box.winfo_rootx() + 10, box.winfo_rooty() + 10
 box.event_generate("<ButtonPress-1>", x=10, y=10, rootx=x, rooty=y)
 box.event_generate("<ButtonRelease-1>", x=10, y=10, rootx=x, rooty=y)
 root.update()
-check("no new toplevel", not [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+check("no new toplevel but the Kanban", not [w for w in root.winfo_children()
+                                              if isinstance(w, tk.Toplevel) and w is not view._kanban])
 check("no callback errors", not errors, str(errors))
 root.destroy()

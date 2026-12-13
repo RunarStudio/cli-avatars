@@ -53,19 +53,17 @@ view.set_left(True)
 view.set_right(True, "chat")
 root.update()
 
-# Memory tab: every centre tab sits inside the strip with both side panels open
-mid = box(view._mid)
-tabs = [view._tab_dungeon, view._tab_tasks, view._tab_throne, view._tab_recap, view._tab_mail, view._tab_repos,
-        view._tab_projects, view._tab_memory]
+# UI-FORGE: Tasks and ⋯ sit in the window with both side panels open; Memory opens from ⋯ under the back bar
+whole = box(root)
+controls = [host._tasks_btn, view._more_btn]
 check("both side panels open", view._left.winfo_ismapped() and view._right.winfo_ismapped())
-out = [str(t.button.cget("text")) for t in tabs if not t.winfo_ismapped() or box(t)[2] > mid[2] or box(t)[0] < mid[0]]
-check("every centre tab inside the strip", not out, f"{out} mid={mid} memory={box(view._tab_memory)}")
-hidden = [str(t.button.cget("text")) for t in tabs
-          if root.winfo_containing(t.button.winfo_rootx() + 4, t.button.winfo_rooty() + 4) is not t.button]
+out = [w._kit_key for w in controls if not w.winfo_ismapped() or box(w)[2] > whole[2] or box(w)[0] < whole[0]]
+check("every centre tab inside the strip", not out, f"{out} root={whole}")
+hidden = [w._kit_key for w in controls if root.winfo_containing(w.winfo_rootx() + 4, w.winfo_rooty() + 4) is not w]
 check("every centre tab on top, clickable", not hidden, hidden)
-view.show_center("memory")
+view._more_menu.invoke(view._more_names.index("memory"))
 root.update()
-check("Memory tab shown", view._center == "memory" and view._tab_memory.winfo_ismapped())
+check("Memory tab shown", view._center == "memory" and view._back.winfo_ismapped())
 
 # Settings tab content taller than the dock scrolls with the wheel
 holder = tk.Frame(root, width=360, height=300)

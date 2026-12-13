@@ -81,7 +81,8 @@ check("slip updates in place", card.where is slip and card.where_text.cget("text
 age = card.where_age
 card.tick(now=card.where_ts + 7 * 60)
 check("age ticks without a rebuild", card.where_age is age and age.cget("text") == "updated 7m ago", age.cget("text"))
-check("no new toplevel", not [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+check("no new toplevel but the Kanban", not [w for w in root.winfo_children()
+                                              if isinstance(w, tk.Toplevel) and w is not view._kanban])
 if len(sys.argv) > 3:
     from PIL import ImageGrab
 

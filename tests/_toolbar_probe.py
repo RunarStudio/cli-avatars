@@ -45,12 +45,14 @@ root.update()
 plates = app._rooms_btn.master.master.pack_slaves()
 captions = [w.pack_slaves()[0].cget("text") for w in plates]
 check("three groups", captions == ["PANELS", "WINDOW", "DESKTOP"], str(captions))
-check("tabs are tabs", all(isinstance(t, Tab) for t in (view._tab_dungeon, view._tab_tasks, view._tab_throne)))
+panel_keys = [getattr(w, "_kit_key", None) for w in app._rooms_btn.master.pack_slaves()]
+check("tasks and more are panel controls", panel_keys[-2:] == ["board", "more"]
+      and not [w for w in view._mid.winfo_children() if isinstance(w, Tab)], str(panel_keys))
 view._ensure_tasks = noop
 view.show_center("tasks")
 root.update()
-gold = view._tab_tasks.accent.cget("bg")
-check("tab marks", gold == "#ffcf4a" and view._tab_dungeon.accent.cget("bg") != gold)
+gold = "#ffcf4a"
+check("tasks lit while open", app._tasks_btn.cget("relief") == "sunken")
 lit = (app._rooms_btn.cget("relief"), app._chat_btn.cget("relief"))
 paint(app._chat_btn, True)
 check("panel lamp", lit == ("sunken", "raised") and app._chat_btn.cget("relief") == "sunken", str(lit))
@@ -66,5 +68,6 @@ root.mainloop()
 tip = getattr(root, "_toolbar_tip", None)
 check("tooltip in window", tip is not None and tip.winfo_manager() == "place"
       and "separate window" in tip.cget("text"))
-check("no new toplevel", not [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+check("no new toplevel but the Kanban", not [w for w in root.winfo_children()
+                                              if isinstance(w, tk.Toplevel) and w is not view._kanban])
 root.destroy()

@@ -133,8 +133,8 @@ def no_toplevel():
     return not [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)]
 
 
-keys = [getattr(w, "_kit_key", None) for w in view._tab_dungeon.master.pack_slaves()]
-check("no skins tab", "skins" not in keys and "dungeon" in keys and "tasks" in keys, keys)
+keys = [getattr(w, "_kit_key", None) for w in app._tasks_btn.master.pack_slaves()]
+check("no skins tab", "skins" not in keys and "board" in keys and "more" in keys, keys)
 
 click(224, 174)
 m = menu()

@@ -64,11 +64,11 @@ def _take(app, state: dict, focused: bool) -> None:
 
 def paint(app) -> None:
     state = getattr(app, "_mail_state", None) or {"items": [], "unsorted": [], "count": 0, "held": 0}
-    tab = getattr(getattr(app, "dungeon", None), "_tab_mail", None)
-    if tab is not None:
-        text = f"Mailroom ({state['count']})" if state["count"] else "Mailroom"
-        if tab.button.cget("text") != text:
-            tab.button.config(text=text)
+    view = getattr(app, "dungeon", None)
+    if view is not None:
+        from cli_avatars.app.center_bar import relabel
+
+        relabel(view, "mailroom", f"Mailroom ({state['count']})" if state["count"] else "Mailroom")
     panel = getattr(app, "_mail_panel", None)
     if panel is not None:
         panel.show(state, time.time())

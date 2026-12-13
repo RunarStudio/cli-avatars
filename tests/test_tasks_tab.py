@@ -126,9 +126,9 @@ class Tab(unittest.TestCase):
         if proc.returncode == 77:
             self.skipTest("tkinter has no display")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        for name in ("tab beside dungeon", "tasks shown", "scene hidden", "no new toplevel",
+        for name in ("tasks beside more", "kanban shown", "map stays", "one kanban window",
                      "five column headers", "done collapsed", "card meta", "done expands", "redraw skipped",
-                     "empty state", "escape returns to dungeon"):
+                     "empty state", "escape closes the kanban"):
             self.assertIn(f"ok {name}", proc.stdout)
 
 

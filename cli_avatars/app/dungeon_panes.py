@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import tkinter as tk
 
+from cli_avatars.app import center_bar
 from cli_avatars.app.close_choice import request_close
 from cli_avatars.app.dungeon_nav import attach as attach_nav
 from cli_avatars.app.dungeon_sash import make as sash
@@ -71,10 +72,15 @@ def repack(view) -> None:
 
 
 def show_center(view, name: str) -> None:
+    """``tasks`` opens the Kanban window over the map; any other view takes the centre under the back bar."""
+    if name == "tasks":
+        from cli_avatars.app import kanban_window
+
+        kanban_window.open_window(view)
+        return
     was = getattr(view, "_center", "")
     view.scene.pack_forget()
     view._skins.pack_forget()
-    view._tasks.pack_forget()
     view._recap.pack_forget()
     view._mail.pack_forget()
     view._repos.pack_forget()
@@ -88,12 +94,7 @@ def show_center(view, name: str) -> None:
         throne.pack_forget()
         if getattr(view, "throne", None) is not None:
             view.throne.hide()
-    if name == "tasks":
-        view.app._picker_live = False
-        view._tasks.pack(fill="both", expand=True)
-        view._center = "tasks"
-        view._ensure_tasks()
-    elif name == "recap":
+    if name == "recap":
         from cli_avatars.app import recap_panel
 
         view.app._picker_live = False
@@ -171,17 +172,7 @@ def show_center(view, name: str) -> None:
             from cli_avatars.app import onboarding
 
             onboarding.tick_app(view.app, "dungeon")
-    mark(view._tab_dungeon, view._center == "dungeon")
-    mark(view._tab_tasks, view._center == "tasks")
-    mark(getattr(view, "_tab_throne", None), view._center == "throne")
-    mark(view._tab_recap, view._center == "recap")
-    mark(view._tab_mail, view._center == "mailroom")
-    mark(view._tab_repos, view._center == "repos")
-    mark(view._tab_projects, view._center == "projects")
-    mark(view._tab_memory, view._center == "memory")
-    mark(getattr(view, "_tab_forum", None), view._center == "forum")
-    mark(getattr(view, "_tab_log", None), view._center == "log")
-    mark(getattr(view, "_tab_para", None), view._center == "para")
+    center_bar.sync(view)
 
 
 def show_right(view) -> None:
@@ -244,6 +235,7 @@ def _toolbar(view, root) -> None:
     mark(app._rooms_btn, getattr(app, "_rooms_shown", True))
     mark(app._chat_btn, getattr(app, "_chat_shown", False))
     app._new_chat_btn = control(panels, "new_chat", text="New chat", command=lambda: _help(app, "new_chat"))
+    center_bar.mount_controls(view, panels)
     window = group(bar, WINDOW, side="right")
     app._update_tool = control(window, "update", text="Update", command=lambda: _update(app))
     app._check_tool = control(window, "check", text="Check for updates", command=lambda: _check(app))
@@ -284,40 +276,9 @@ def _body(view, root) -> None:
     view._topics = tk.Frame(view._left, bg=_BG)
     view._topics.pack(fill="both", expand=True)
     view.app._rooms_parent = view._topics
-    strip = tk.Frame(view._mid, bg=_TABS)
-    strip.pack(fill="x")
-    view._tab_dungeon = Tab(strip, "dungeon", text="Dungeon", command=lambda: view.show_center("dungeon"))
-    view._tab_dungeon.pack(side="left", anchor="s", padx=(6, 2), pady=(4, 0))
-    view._tab_tasks = Tab(strip, "tasks", text="Tasks", command=lambda: view.show_center("tasks"))
-    view._tab_tasks.pack(side="left", anchor="s", padx=2, pady=(4, 0))
-    view._tab_throne = Tab(strip, "throne", text="Throne", command=lambda: view.show_center("throne"))
-    view._tab_throne.pack(side="left", anchor="s", padx=2, pady=(4, 0))
-    view._tab_recap = Tab(strip, "recap", text="Recap", command=lambda: view.show_center("recap"))
-    view._tab_recap.pack(side="left", anchor="s", padx=2, pady=(4, 0))
-    view._tab_mail = Tab(strip, "mailroom", text="Mailroom", command=lambda: view.show_center("mailroom"))
-    view._tab_mail.pack(side="left", anchor="s", padx=2, pady=(4, 0))
-    view._tab_repos = Tab(strip, "repos", text="Repos", command=lambda: view.show_center("repos"))
-    view._tab_repos.pack(side="left", anchor="s", padx=2, pady=(4, 0))
-    view._tab_projects = Tab(strip, "projects", text="Projects", command=lambda: view.show_center("projects"))
-    view._tab_projects.pack(side="left", anchor="s", padx=2, pady=(4, 0))
-    view._tab_memory = Tab(strip, "memory", text="Memory", command=lambda: view.show_center("memory"))
-    view._tab_memory.pack(side="left", anchor="s", padx=2, pady=(4, 0))
-    tabs = [view._tab_dungeon, view._tab_tasks, view._tab_throne, view._tab_recap, view._tab_mail,
-            view._tab_repos, view._tab_projects, view._tab_memory]
-    from cli_avatars.app.tiers import vault_root
-
-    if vault_root(getattr(view.app, "config", None)) is not None:
-        view._tab_forum = Tab(strip, "forum", text="Foro", command=lambda: view.show_center("forum"))
-        view._tab_forum.pack(side="left", anchor="s", padx=2, pady=(4, 0))
-        view._tab_log = Tab(strip, "log", text="Log", command=lambda: view.show_center("log"))
-        view._tab_log.pack(side="left", anchor="s", padx=2, pady=(4, 0))
-        view._tab_para = Tab(strip, "para", text="PARA", command=lambda: view.show_center("para"))
-        view._tab_para.pack(side="left", anchor="s", padx=2, pady=(4, 0))
-        tabs += [view._tab_forum, view._tab_log, view._tab_para]
-    fit_tabs(strip, tabs)
+    center_bar.mount_back(view)
     view.scene = tk.Canvas(view._mid, bg=_FLOOR, highlightthickness=0, bd=0)
     view._skins = tk.Frame(view._mid, bg=_BG)
-    view._tasks = tk.Frame(view._mid, bg=_BG)
     view._throne = tk.Frame(view._mid, bg=_BG)
     view._recap = tk.Frame(view._mid, bg=_BG)
     view._mail = tk.Frame(view._mid, bg=_BG)
@@ -341,6 +302,9 @@ def _body(view, root) -> None:
     para_panel.install(view)
     view.scene.bind("<Configure>", lambda _e: paint_floor(view.scene))
     attach_nav(view)
+    from cli_avatars.app import map_doors
+
+    view.scene.bind("<Motion>", lambda e: map_doors.hover(view, e.x, e.y), add="+")
     rstrip = tk.Frame(view._right, bg=_TABS)
     rstrip.pack(fill="x")
     # Pop out is packed first so it keeps its width; the tabs fit in what is left

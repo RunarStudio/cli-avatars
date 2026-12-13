@@ -128,5 +128,5 @@ canvas.event_generate("<Motion>", x=round(ox + (x0 + x1) / 2 * s), y=round(oy + 
 root.update()
 check("hand cursor", str(canvas.cget("cursor")) == "hand2", canvas.cget("cursor"))
 click(((x0 + x1) / 2, (y0 + y1) / 2))
-check("click opens the board", view._center == "tasks", view._center)
+check("click opens the board", view._kanban.state() == "normal", view._center)
 root.destroy()

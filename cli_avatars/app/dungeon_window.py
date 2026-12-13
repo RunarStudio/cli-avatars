@@ -141,10 +141,7 @@ class DungeonWindow:
                 gesture.release()
             return "break"
         focus = _focus(app.root)
-        if focus is not None and _inside(focus, getattr(self, "_skins", None)) and self._center == "skins":
-            self.show_center("dungeon")
-            return "break"
-        if focus is not None and _inside(focus, getattr(self, "_tasks", None)) and self._center == "tasks":
+        if focus is not None and _inside(focus, getattr(self, "_mid", None)) and self._center != "dungeon":
             self.show_center("dungeon")
             return "break"
         if focus is not None and _inside(focus, getattr(self, "_right", None)):
@@ -338,11 +335,12 @@ class DungeonWindow:
     def _ensure_tasks(self) -> None:
         panel = getattr(self.app, "_tasks_panel", None)
         if panel is None:
+            from cli_avatars.app.kanban_window import shown
             from cli_avatars.app.tasks_panel import TasksPanel, open_task_chat
             from cli_avatars.app.tasks_view import live_agents, selected_topic
 
             panel = TasksPanel(self._tasks, self.app._chat_directory, lambda: selected_topic(self.app),
-                               shown=lambda: self._center == "tasks", agents=lambda: live_agents(self.app),
+                               shown=lambda: shown(self), agents=lambda: live_agents(self.app),
                                open_chat=lambda room, new: open_task_chat(self.app, room, new),
                                cue=lambda name: _cue(self.app, name))
             self.app._tasks_panel = panel
@@ -372,18 +370,18 @@ class DungeonWindow:
             config = getattr(self.app, "config", {})
             if not isinstance(config, dict) or not isinstance(config.get("rooms"), bool):
                 self.app._rooms_shown = True
-            self._right_open = True
             self._right_tab = "chat"
             left_w, right_w = 280, 360
         else:
             self.app._rooms_shown = saved.left_open
-            self._right_open = saved.right_open
             self._right_tab = saved.right_tab
             dungeon_nav.restore(self, saved.zoom, saved.pan)
             left_w, right_w = saved.left_width, saved.right_width
+        # UI-FORGE: the chat starts hidden; Chat in the toolbar shows it
+        self._right_open = False
         prefs(self).update(left=left_w, right=right_w)
         repack(self)
-        show_center(self, "throne" if saved is None else "dungeon")
+        show_center(self, "dungeon")
         if self._right_open:
             show_right(self)
         self.app._chat_shown = self._right_open and self._right_tab == "chat" and self._pop is None

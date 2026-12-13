@@ -24,6 +24,8 @@ CONTROLS: dict[str, tuple[str, str]] = {
     "topics": (PANEL, "Panel: show or hide Topics on the left"),
     "chat": (PANEL, "Panel: show or hide Chat on the right"),
     "new_chat": (PANEL, "Panel: go back to a chat or start a new one"),
+    "board": (PANEL, "Panel: the task board (Kanban) in its own window; the Atelier's board on the map opens it too"),
+    "more": (PANEL, "Panel: every other room: the Throne, Recap, Mailroom, Repos, Projects and Memory"),
     "door": (DESKTOP, "Desktop: open lets agents step out onto the desktop, closed keeps them in"),
     "home": (DESKTOP, "Desktop: every avatar on the desktop walks back in"),
     "update": (WINDOW, "Window: update the app to the latest dev build"),
@@ -35,6 +37,16 @@ CONTROLS: dict[str, tuple[str, str]] = {
     "dock_needs": (TAB, "Tab: what waits on you in this panel"),
     "pop": (WINDOW, "Window: opens the chat in a separate window"),
 }
+
+# UI-FORGE: the views the ⋯ menu opens in the centre, in order; the vault adds its own three
+MORE = (("throne", "Throne"), ("recap", "Recap"), ("mailroom", "Mailroom"), ("repos", "Repos"),
+        ("projects", "Projects"), ("memory", "Memory"))
+MORE_VAULT = (("forum", "Foro"), ("log", "Log"), ("para", "PARA"))
+
+
+def more_views(vault: bool) -> list[tuple[str, str]]:
+    return list(MORE + (MORE_VAULT if vault else ()))
+
 
 CAPTIONS = {PANEL: "PANELS", DESKTOP: "DESKTOP", WINDOW: "WINDOW"}
 
@@ -110,6 +122,26 @@ ICONS: dict[str, tuple[str, ...]] = {
         "kwwwwwwk",
         ".kwa.ssk",
         ".kkkkkkk",
+    ),
+    "board": (
+        "kkkkkkk.",
+        "kwwwwwk.",
+        "kwa.sswk",
+        "kwwwwwwk",
+        "kwa.sswk",
+        "kwwwwwwk",
+        ".kwa.ssk",
+        ".kkkkkkk",
+    ),
+    "more": (
+        "........",
+        "........",
+        "........",
+        "kk.kk.kk",
+        "ka.kw.kw",
+        "kk.kk.kk",
+        "........",
+        "........",
     ),
     "recap": (
         "akkkkkka",

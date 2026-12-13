@@ -121,7 +121,8 @@ tiles = [w for w in panel.card_panel.chat_list.winfo_children() if isinstance(w,
 check("chat tile marks it starts with the pack",
       any("starts with pack" in str(c.cget("text")) for t in tiles for c in t.winfo_children()
           if isinstance(c, tk.Label)))
-check("no new toplevel", not [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+check("no new toplevel but the Kanban", not [w for w in root.winfo_children()
+                                              if isinstance(w, tk.Toplevel) and w is not view._kanban])
 
 script = install(work)
 pin = cli_runner.confirm_binary(cli_runner.resolve_binary("claude", finder=lambda _name: str(script)))

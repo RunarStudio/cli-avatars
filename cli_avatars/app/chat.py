@@ -113,6 +113,9 @@ def _close_chat(self) -> None:
     if window is not None:
         window.hide()
     self._chat_shown = False
+    dungeon = getattr(self, "dungeon", None)
+    if dungeon is not None and not getattr(self, "_chat_popped", False) and dungeon._right_tab == "chat":
+        dungeon.set_right(False)  # UI-FORGE: Chat off closes the dock too
     self._paint_chat_button()
 
 

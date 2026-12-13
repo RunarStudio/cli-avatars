@@ -274,3 +274,20 @@ def card_meta(card: TaskCard) -> str:
     if card.checks[1]:
         parts.append(f"{card.checks[0]}/{card.checks[1]}")
     return " · ".join(parts)
+
+
+@dataclass(frozen=True)
+class OpenTask:
+    id: str
+    title: str
+    column: str
+
+
+OPEN_ORDER = ("doing", "blocked", "review", "todo")
+
+
+def open_tasks(directory: Path | str) -> list[OpenTask]:
+    """UI-FORGE: every card not done on every board, doing first, then blocked, review, todo; newest first in each."""
+    cards = sorted(board_cards(directory), key=lambda c: c["updated"], reverse=True)
+    rows = [OpenTask(c["id"], c["title"], c["column"]) for c in cards if c["column"] in OPEN_ORDER]
+    return sorted(rows, key=lambda r: OPEN_ORDER.index(r.column))

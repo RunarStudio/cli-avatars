@@ -53,15 +53,14 @@ view.build(offscreen=True)
 root.deiconify()
 root.update()
 
-strip = view._tab_dungeon.master.pack_slaves()
-check("tab beside dungeon", strip[:2] == [view._tab_dungeon, view._tab_tasks],
-      str(strip))
-view.show_center("tasks")
+keys = [getattr(w, "_kit_key", None) for w in app._tasks_btn.master.pack_slaves()]
+check("tasks beside more", "board" in keys and keys.index("more") == keys.index("board") + 1, str(keys))
+app._tasks_btn.invoke()
 root.update()
 panel = app._tasks_panel
-check("tasks shown", view._center == "tasks" and view._tasks.winfo_manager() == "pack")
-check("scene hidden", view.scene.winfo_manager() == "" and view._skins.winfo_manager() == "")
-check("no new toplevel", not [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+check("kanban shown", view._kanban.state() == "normal" and view._tasks.winfo_manager() == "pack")
+check("map stays", view._center == "dungeon" and view.scene.winfo_manager() == "pack")
+check("one kanban window", [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)] == [view._kanban])
 heads = [panel.headers[name].cget("text") for name in ("todo", "doing", "review", "done", "blocked")]
 check("five column headers", heads == ["todo (2)", "doing (1)", "review (1)", "done (2) [+]", "blocked (1)"],
       str(heads))
@@ -79,6 +78,7 @@ root.update()
 check("empty state", panel.empty.winfo_manager() == "pack" and "No cards" in panel.empty.cget("text"))
 panel.frame.focus_force()
 root.update()
-view.on_escape()
-check("escape returns to dungeon", view._center == "dungeon" and view.scene.winfo_manager() == "pack")
+panel.frame.event_generate("<Escape>")
+root.update()
+check("escape closes the kanban", view._kanban.state() == "withdrawn" and view.scene.winfo_manager() == "pack")
 root.destroy()

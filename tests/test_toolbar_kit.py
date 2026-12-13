@@ -77,7 +77,8 @@ class Toolbar(unittest.TestCase):
         if proc.returncode == 77:
             self.skipTest("tkinter has no display")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        for name in ("three groups", "tabs are tabs", "tab marks", "panel lamp", "pin lit", "dock tabs",
+        for name in ("three groups", "tasks and more are panel controls", "tasks lit while open", "panel lamp",
+                     "pin lit", "dock tabs",
                      "tooltip in window", "no new toplevel"):
             self.assertIn(f"ok {name}", proc.stdout)
 

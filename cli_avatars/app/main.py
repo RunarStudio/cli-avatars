@@ -264,10 +264,11 @@ def main(argv: Optional[list[str]] = None) -> int:
 
 
 def _open_atelier(app, data) -> None:
-    """VAULT.1: with a vault, the chat dock opens on the Atelier once the window is up."""
+    """VAULT.1: with a vault, the chat is set on the Atelier once the window is up; UI-FORGE: then hidden until Chat."""
     from cli_avatars.app import ops, vault_atelier
 
     try:
-        vault_atelier.open_chat(app)
+        if vault_atelier.open_chat(app):
+            app._close_chat()
     except Exception as exc:
         ops.log_crash(data, "atelier", exc)

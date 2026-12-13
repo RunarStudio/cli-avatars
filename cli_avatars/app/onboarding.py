@@ -14,7 +14,8 @@ STORE = "ui/onboarding.json"
 STEPS = (
     ("chat", "First chat",
      "Open Chat on the right, pick Claude or Grok, type a question and press Send. The answer shows below."),
-    ("task", "Make a task", "Open the Tasks tab and add a card. A task keeps its chat, notes and files together."),
+    ("task", "Make a task",
+     "Open Tasks (or the board in the Atelier) and add a card. A task keeps its chat, notes and files together."),
     ("bot", "Ask a bot", "On a task card press Bot asks, pick a bot and send. Its answer lands on the card."),
     ("skin", "Dress avatar", "Open Skins in the toolbar and pick a look for an avatar. Your pick is kept."),
     ("settings", "Start check", "Menu, Start check: every row should be ✓. Fix a row there with Browse and Save."),

@@ -76,7 +76,8 @@ check("two chats listed", len(tiles) == 2 and [t.room for t in tiles] == [c["roo
 tiles[0].event_generate("<Button-1>")
 root.update()
 check("click reopens a chat", shown[-1] == tiles[0].room and played == ["arrive", "arrive"])
-check("no new toplevel", not [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+check("no new toplevel but the Kanban", not [w for w in root.winfo_children()
+                                              if isinstance(w, tk.Toplevel) and w is not view._kanban])
 from registry.facade import Registry  # noqa: E402
 from registry.task_chats import apply  # noqa: E402
 

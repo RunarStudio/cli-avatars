@@ -85,5 +85,6 @@ check("slip gone", not panel.card_panel.decide_box.winfo_children())
 check("no gap left", panel.card_panel.decide_box.winfo_height() <= 2,
       str(panel.card_panel.decide_box.winfo_height()))
 check("count drops", panel.decisions_button.cget("text") == "Decisions (1)", panel.decisions_button.cget("text"))
-check("no new toplevel", not [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+check("no new toplevel but the Kanban", not [w for w in root.winfo_children()
+                                              if isinstance(w, tk.Toplevel) and w is not view._kanban])
 root.destroy()

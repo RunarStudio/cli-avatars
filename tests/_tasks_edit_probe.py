@@ -95,7 +95,8 @@ check("card lands in todo", panel.card_count("todo") == 1 and not card.open
 mouse(box, "<ButtonPress-1>", at(box))
 mouse(box, "<ButtonRelease-1>", at(box))
 check("card click opens panel", card.open and card.card["id"] == card_id)
-check("no new toplevel", not [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+check("no new toplevel but the Kanban", not [w for w in root.winfo_children()
+                                              if isinstance(w, tk.Toplevel) and w is not view._kanban])
 
 for item in ("Fetch oil", "Trim wicks"):
     card.check_entry.insert(0, item)
