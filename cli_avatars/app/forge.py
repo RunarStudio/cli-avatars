@@ -44,10 +44,6 @@ def room(layout: dict | None) -> dict | None:
 
 def extend(layout: dict | None) -> dict | None:
     """``layout`` with the Forja and its corridor; unchanged when nothing fits or the name is in use."""
-    from cli_avatars.app.boss_rooms import _opened
-    from cli_avatars.app.custom_rooms import CustomRoom, door_cells, room_items
-    from cli_avatars.app.session_rooms import _corridor
-
     rooms = [r for r in (layout or {}).get("rooms") or [] if isinstance(r, dict) and r.get("origin")]
     anchor = next((r for r in rooms if r.get("name") and not r.get("corridor")), None)
     if anchor is None or any(str(r.get("name", "")).lower() == NAME.lower() for r in rooms):
@@ -57,7 +53,16 @@ def extend(layout: dict | None) -> dict | None:
     found = next(((p, f) for p in POINTS if (f := rp.place(rect, p, SIZE, [r for r in used if r != rect]))), None)
     if found is None:
         return layout
-    point, placed = found
+    return attach(layout, anchor, *found)
+
+
+def attach(layout: dict, anchor: dict, point: str, placed: rp.Placement) -> dict:
+    """``layout`` with the Forja ``placed`` off ``point`` of room ``anchor``: its corridor, its room, the arch."""
+    from cli_avatars.app.boss_rooms import _opened
+    from cli_avatars.app.custom_rooms import CustomRoom, door_cells, room_items
+    from cli_avatars.app.session_rooms import _corridor
+
+    rect = _rect(anchor)
     made = CustomRoom(KIND, NAME, "", "M", SKIN, anchor["name"], point)
     doors = door_cells([made], {made.rid: placed})
     items = room_items(made, placed, doors, _corridor)

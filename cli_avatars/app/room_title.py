@@ -3,7 +3,7 @@ dark beside its front wall.
 
 The letters are a 5x7 pixel face drawn here, sheared along the wall's 2:1 line, with a block depth, a lit top
 bevel, a dark rim and a banded torch glow. One image per (words, scale), cached: an idle frame writes nothing.
-Every room gets one; ``place`` seats each in the dark, clear of the floors and the titles before it.
+Every room gets one; ``place`` seats each in the dark, clear of the floors and the titles before it, or leaves it out.
 """
 
 from __future__ import annotations
@@ -216,7 +216,8 @@ def strips(mask, scale: int) -> list[tuple[int, int, int, int]]:
 
 def place(cover, wants) -> dict[str, tuple[int, int]]:
     """Name to top-left of each ``(name, default top-left, body)`` in ``cover``'s px: the nearest spot along and
-    under the wall whose body keeps ``GAP`` clear of ``cover`` and of the titles placed before it, else the default."""
+    under the wall whose body keeps ``GAP`` clear of ``cover`` and of the titles placed before it. A title with no
+    such spot is left out (its room's hover tip names it), never stacked."""
     from PIL import Image, ImageChops, ImageFilter
 
     edge = MARGIN
@@ -225,12 +226,13 @@ def place(cover, wants) -> dict[str, tuple[int, int]]:
     spots = sorted((abs(k) + j, j, k) for j in range(10) for k in range(-4, 16))
     out = {}
     for name, (x, y), mask in wants:
-        out[name] = (x, y)
         for _cost, j, k in spots:
             tx, ty = x + 8 * k + edge, y + 4 * k + 6 * j + edge
             if ImageChops.multiply(taken.crop((tx, ty, tx + mask.width, ty + mask.height)), mask).getbbox() is None:
                 out[name] = (tx - edge, ty - edge)
                 break
+        if name not in out:
+            continue
         taken.paste(255, (out[name][0] + edge, out[name][1] + edge), mask.filter(ImageFilter.MaxFilter(2 * GAP + 1)))
     return out
 
@@ -289,6 +291,9 @@ class Titles:
         scale = max(1, int(painter._scale))
         said = {name: words(room, cards) for name, room in shown.items()}
         seats = self._seat(painter, plan, said)
+        for name in [n for n in self._items if n not in seats]:
+            scene.delete(self._items.pop(name))
+            self._keys.pop(name, None)
         for name, (du, dv, dx, dy) in seats.items():
             at = painter.to_canvas(du, dv)
             if at is None:
@@ -322,6 +327,8 @@ class Titles:
         found = place(cover, wants)
         out = {}
         for name, (u, v) in feet.items():
+            if name not in found:
+                continue
             x, y = _base_px(painter, u, v)
             out[name] = (u, v, found[name][0] - x, found[name][1] - y)
         self._seats = (key, out)
@@ -331,7 +338,7 @@ class Titles:
         found = self._bodies.get(said)
         if found is None:
             found = self._bodies[said] = body(title_image(*said))
-            if len(self._bodies) > 64:
+            if len(self._bodies) > 256:
                 self._bodies.pop(next(iter(self._bodies)))
         return found
 

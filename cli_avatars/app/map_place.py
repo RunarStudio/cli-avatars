@@ -1,0 +1,153 @@
+"""DUNGEON-MAP.2: one placer for every room of the vault map. No Tk.
+
+Each room hangs off the root (the Atelier) or a room placed before it, the first of them with a free point, on its
+shortest corridor; ``room_place`` keeps it off every room and corridor and ``room_gap`` clear, ``SPACE`` clear first
+so the rooms read apart and their titles find room. Points sit every second
+tile of each side, so a crowded room still has doors. When no point fits, the room goes past the map's east edge: the
+map grows, no room is dropped. ``auto_reflow`` false keeps the rooms of the last layout where they are and fills the
+gaps with the new ones; true lays the whole map again. Same wants, same map.
+Step 3 hook: a ``Want`` may later name its parent (a project room) to hang off it first.
+"""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
+
+from cli_avatars.app import room_place as rp
+
+ROOT = ""
+SPACE = 3  # tiles of dark tried first between rooms, for their titles; then ``room_gap``
+SIDES = ("e", "s", "n", "w")
+
+
+@dataclass(frozen=True)
+class Want:
+    """A room to place: a stable ``key``, its size in tiles, the root points it may use (all when empty), its level,
+    whether later rooms may hang off it, the patch its title keeps."""
+
+    key: str
+    size: tuple[int, int]
+    points: tuple[str, ...] = ()
+    level: str = "task"
+    anchor: bool = True
+    title: rp.Rect | None = None  # kept dark for its title once placed, from the room's origin
+
+
+@dataclass(frozen=True)
+class Spot:
+    at: str
+    point: str
+    placed: rp.Placement
+
+
+def points(rect: rp.Rect) -> list[str]:
+    """Every second tile of each side, from its middle out."""
+    out = []
+    for side in SIDES:
+        length = rect[2] if side in "ns" else rect[3]
+        mid = length // 2
+        out += [f"{side}{i}" for i in sorted({*range(1, length, 2), mid}, key=lambda i: (abs(i - mid), i))]
+    return out
+
+
+def lay(root: rp.Rect, wants, kept: dict[str, Spot] | None = None, reserved=()) -> dict[str, Spot]:
+    """Key to spot for every want, in order; ``kept`` (the last layout) stays put unless ``auto_reflow``; no room or
+    corridor on ``reserved`` (a title's patch of dark)."""
+    spots: dict[str, Spot] = {}
+    rects, taken, reserved = {ROOT: root}, [root], list(reserved)
+
+    def take(key: str, spot: Spot) -> None:
+        spots[key] = spot
+        if hubs.get(key, True):
+            rects[key] = spot.placed.room
+        if titles.get(key):
+            (u, v, _w, _h), (du, dv, w, h) = spot.placed.room, titles[key]
+            reserved.append((u + du, v + dv, w, h))
+        taken.extend([spot.placed.room, *spot.placed.corridors])
+
+    sizes = {w.key: tuple(w.size) for w in wants}
+    hubs = {w.key: w.anchor for w in wants}
+    titles = {w.key: w.title for w in wants}
+    if kept and not rp.RULES.auto_reflow:
+        for key, spot in kept.items():
+            mine = [spot.placed.room, *spot.placed.corridors]
+            if sizes.get(key) == spot.placed.room[2:] and spot.at in rects \
+                    and not any(rp.overlaps(r, t) for r in mine for t in taken):
+                take(key, spot)
+    failed: set = set()
+    for want in wants:
+        if want.key not in spots:
+            spot = _find(want, rects, taken, reserved, failed, max(SPACE, rp.RULES.room_gap)) \
+                or _find(want, rects, taken, reserved, failed, rp.RULES.room_gap) \
+                or _grow(want, rects, taken + reserved)
+            if spot is not None:
+                take(want.key, spot)
+    return spots
+
+
+@contextmanager
+def _rules(**changes):
+    """``room_place``'s rules with ``changes`` for the block."""
+    rules = rp.RULES
+    rp.configure(replace(rules, **changes))
+    try:
+        yield
+    finally:
+        rp.configure(rules)
+
+
+def _find(want: Want, rects: dict, taken: list, reserved: list, failed: set, gap: int) -> Spot | None:
+    """The cheapest point of the first anchor with one free, ``gap`` tiles clear of rooms and off ``reserved``; a
+    point that failed stays failed (``taken`` only grows)."""
+    with _rules(room_gap=gap):
+        return _first(want, rects, taken, reserved, failed)
+
+
+def _first(want: Want, rects: dict, taken: list, reserved: list, failed: set) -> Spot | None:
+    size = tuple(want.size)
+    for anchor, rect in rects.items():
+        best = None
+        for point in want.points if anchor == ROOT and want.points else points(rect):
+            key = (anchor, point, size, want.level, rp.RULES.room_gap)
+            if key in failed:
+                continue
+            near = _near(rect, taken, size, want.level)
+            mouth = _mouth(rect, point)
+            found = None if any(rp.overlaps(mouth, t) for t in near) else rp.place(rect, point, size, near, want.level)
+            if found is not None and any(rp.overlaps(r, t) for r in (found.room, *found.corridors) for t in reserved):
+                found = None
+            if found is None:
+                failed.add(key)
+            elif best is None or found.length < best.placed.length:
+                best = Spot(anchor, point, found)
+                if found.length <= rp.RULES.min_len:
+                    break
+        if best is not None:
+            return best
+    return None
+
+
+def _grow(want: Want, rects: dict, taken: list) -> Spot | None:
+    """Off the middle of the east side of the room furthest east, its corridor long enough to pass everything."""
+    anchor, rect = max(rects.items(), key=lambda row: row[1][0] + row[1][2])
+    rules, point = rp.RULES, f"e{rect[3] // 2}"
+    longest = max(t[0] + t[2] for t in taken) - rect[0] - rect[2] + rules.min_len + rules.room_gap
+    with _rules(max_project=max(rules.max_project, longest), max_task=max(rules.max_task, longest)):
+        found = rp.place(rect, point, tuple(want.size), taken, want.level)
+    return Spot(anchor, point, found) if found else None
+
+
+def _mouth(rect: rp.Rect, point: str) -> rp.Rect:
+    """The tiles right off ``point`` that every corridor from it crosses."""
+    side, c = rp.parse_point(rect, point)
+    axis, sign = rp.SIDES[side]
+    depth, lo, length = min(rp.RULES.min_len, rp.RULES.width), rect[axis], rect[axis + 2]
+    return rp._mk(axis, lo + length if sign > 0 else lo - depth, depth, c - 1, rp.RULES.width)
+
+
+def _near(rect: rp.Rect, taken: list, size, level: str) -> list:
+    """The taken rectangles a placement off ``rect`` can reach."""
+    reach = rp.RULES.max_for(level) + max(size) + rp.RULES.room_gap + rp.RULES.width + 2
+    box = (rect[0] - reach, rect[1] - reach, rect[2] + 2 * reach, rect[3] + 2 * reach)
+    return [t for t in taken if rp.overlaps(t, box)]

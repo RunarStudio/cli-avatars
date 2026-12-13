@@ -2,14 +2,15 @@
 
 The Atelier is the topic ``atelier``: Claude is its participant and its folder is ``brain.root``, else the vault. The floor shows only the
 Atelier (``AtelierRooms``); nothing is saved for it. Opening the chat starts no CLI: Send or Enter does.
-VAULT.2: each active task (``doing``, at most 3) gets a room east of the Atelier, re-read when the watcher sees a change.
+VAULT.2: each active task (``doing``) gets a room, re-read when the watcher sees a change.
+DUNGEON-MAP.2: the Forja and the task rooms take their spots from ``map_place``; rooms placed before keep theirs.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from cli_avatars.app import forge, map_file, tiers
+from cli_avatars.app import forge, map_file, map_place, tiers
 from cli_avatars.app import room_place as rp
 from cli_avatars.app.atelier_stamp import structure
 from cli_avatars.app.dungeon_rooms import load_layout
@@ -18,29 +19,58 @@ from cli_avatars.app.session_rooms import SessionRooms
 NAME = "Atelier"
 SIZE = (12, 9)
 TASK_SIZE = (10, 8)
-HALL = (4, 3)
+FORJA = "~forja"
+TITLE = (12, 9, 10, 5)  # the dark past the Atelier's front corner, where its title sits
+MAX_TASKS = 92  # with the Atelier and the Forja, the 94 rooms of the big-map mockup
 
 
-def layout(tasks=()) -> dict:
-    """The Atelier, dressed as ATELIER.1's backroom (the orchestrator's room), and a room per ``(title, slug)`` task in
-    a row to the east, each joined to the one before by a short hall; the Forja to the south."""
+def wants(tasks) -> list[map_place.Want]:
+    """The Forja (unless a task took its name) and a room per ``(title, slug)`` task, in placing order; tasks hang
+    off the Atelier's open sides only."""
+    forja = [map_place.Want(FORJA, forge.SIZE, forge.POINTS, anchor=False, title=(0, 8, 10, 5))]
+    if any(title.lower() == forge.NAME.lower() for title, _slug in tasks):
+        forja = []
+    front = tuple(p for p in map_place.points((0, 0, *SIZE)) if p[0] in "es")  # its back walls stay whole
+    return forja + [map_place.Want(slug, TASK_SIZE, front) for _title, slug in tasks]
+
+
+def layout(tasks=(), spots: dict | None = None) -> dict:
+    """The Atelier, dressed as ATELIER.1's backroom (the orchestrator's room), the Forja and a room per ``(title,
+    slug)`` task, each on its ``map_place`` spot (``spots``, else laid now) and joined by a corridor."""
+    from cli_avatars.app.boss_rooms import _opened
     from cli_avatars.app.session_rooms import _CORRIDOR_LOOK, _SIMPLE_LOOKS, _shell
 
+    tasks = list(tasks)
+    if spots is None:
+        spots = map_place.lay((0, 0, *SIZE), wants(tasks), reserved=[TITLE])
     w, h = SIZE
     room = {"name": NAME, "origin": [0, 0], "size": [w, h], "floor": 0, "structure": structure(w, h),
             "atelier": True, "prop_slots": {"bench": [7.3, 1]}, "kind": "main", "cli": "claude",
             "session": tiers.ATELIER}
-    rooms, x = [room], w
-    for n, (title, slug) in enumerate(tasks):
-        (tw, th), (cw, ch) = TASK_SIZE, HALL
-        hall = _shell(f"~task-{n}", (x, 3), (cw, ch), (0, 1), _CORRIDOR_LOOK)
-        hall.update(corridor=True, session=f"task:{slug}")
-        task = _shell(title, (x + cw, 4 - th // 2), (tw, th), (0, th // 2), _SIMPLE_LOOKS[n % len(_SIMPLE_LOOKS)])
-        task.update(kind="task", session=f"task:{slug}")
-        rooms += [hall, task]
-        x += cw + tw
-    built = {"schema_version": 1, "name": "atelier", "tiling": (load_layout() or {}).get("tiling"), "rooms": rooms}
-    return forge.extend(built)
+    built = {"schema_version": 1, "name": "atelier", "tiling": (load_layout() or {}).get("tiling"), "rooms": [room]}
+    order = {slug: (n, title) for n, (title, slug) in reversed(list(enumerate(tasks)))}
+    rects = {map_place.ROOT: (0, 0, w, h)}
+    for key, spot in spots.items():
+        placed, anchor = spot.placed, rects.get(spot.at)
+        rects[key] = placed.room
+        if key == FORJA:
+            built = forge.attach(built, {"name": spot.at, "origin": anchor[:2], "size": anchor[2:]}, spot.point, placed)
+            continue
+        n, title = order[key]
+        cells: dict = {}
+        for owner, cell in placed.doors:
+            cells.setdefault(owner, {})[cell] = True
+        rooms = [_opened(r, anchor, cells[0]) for r in built["rooms"]] if 0 in cells else list(built["rooms"])
+        for i, (u, v, cw, ch) in enumerate(placed.corridors):
+            hall = _shell(f"~task-{n}" + (f"-{i}" if i else ""), (u, v), (cw, ch), None, _CORRIDOR_LOOK,
+                          cells.get(i + 1, {}))
+            rooms.append(dict(hall, corridor=True, session=f"task:{key}"))
+        u, v, tw, th = placed.room
+        task = _shell(title, (u, v), (tw, th), None, _SIMPLE_LOOKS[n % len(_SIMPLE_LOOKS)],
+                      cells.get(len(placed.corridors) + 1, {}))
+        rooms.append(dict(task, kind="task", session=f"task:{key}"))
+        built = dict(built, rooms=rooms)
+    return built
 
 
 class AtelierRooms(SessionRooms):
@@ -49,7 +79,7 @@ class AtelierRooms(SessionRooms):
     def __init__(self, vault: Path | str | None = None) -> None:
         super().__init__(None)
         self._atelier = layout()
-        self._vault, self._watcher, self._next = vault, None, 0.0
+        self._vault, self._watcher, self._next, self._spots = vault, None, 0.0, {}
 
     def layout(self, now: float) -> dict:
         if self._vault is not None and now >= self._next:
@@ -58,7 +88,10 @@ class AtelierRooms(SessionRooms):
             self._next = now + watch.EVERY_S
             self._watcher = self._watcher or watch.Watcher(self._vault)
             if self._watcher.poll():
-                self._atelier = layout([(t.title[:24], t.path.stem) for t in forum.active(self._vault)])
+                rows = sorted(forum.active(self._vault, MAX_TASKS), key=lambda t: t.path.stem)
+                tasks = [(t.title[:24], t.path.stem) for t in rows]
+                self._spots = map_place.lay((0, 0, *SIZE), wants(tasks), self._spots, [TITLE])
+                self._atelier = layout(tasks, self._spots)
         return self._atelier
 
 
