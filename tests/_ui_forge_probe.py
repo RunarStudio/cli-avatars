@@ -59,8 +59,8 @@ check("no tab strip", not [w for w in tree(view._mid) if isinstance(w, Tab)] and
 check("map in the middle", view._center == "dungeon" and view.scene.winfo_manager() == "pack"
       and view._back.winfo_manager() == "")
 menu = view._more_menu
-labels = [menu.entrycget(i, "label") for i in range(menu.index("end") + 1)]
-check("more menu", labels == ["Throne", "Recap", "Mailroom", "Repos", "Projects", "Memory", "Sessions", "Memory map", "Foro", "Log", "PARA"],
+labels = [menu.entrycget(i, "label") for i in range(menu.index("end") + 1) if menu.type(i) != "separator"]
+check("more menu", labels == ["Throne", "Recap", "Mailroom", "Repos", "Projects", "Memory", "Sessions", "Memory map", "Foro", "Log", "PARA", "Map editor"],
       str(labels))
 for i, name in enumerate(("throne", "recap", "mailroom", "repos", "projects", "memory", "sessions", "memmap", "forum", "log", "para")):
     menu.invoke(i)

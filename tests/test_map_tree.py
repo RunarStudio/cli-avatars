@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from cli_avatars.app import dungeon_rooms, map_place, map_tree, vault_atelier  # noqa: E402
+from cli_avatars.app import dungeon_rooms, map_place, map_props, map_tree, vault_atelier  # noqa: E402
 from cli_avatars.app import room_place as rp  # noqa: E402
 
 ATELIER = (0, 0, *vault_atelier.SIZE)
@@ -167,7 +167,10 @@ class VaultTree(unittest.TestCase):
         for n in range(12):
             _note(root, "1-Projects/general" if n % 2 else "2-Areas/home", f"task-{n}", f"Task {n}", body="x" * 5000)
         layout = vault_atelier.AtelierRooms(root).layout(100.0)
-        digest = hashlib.sha256(json.dumps(layout, sort_keys=True, default=list).encode()).hexdigest()
+        rooms = [{k: v for k, v in r.items() if k != "link"} | ({"structure": [
+            p for p in r["structure"] if p["piece"] not in map_props.PIECES]} if r.get("corridor") else {})
+            for r in layout["rooms"]]  # DUNGEON-MAP.6's corridor objects aside
+        digest = hashlib.sha256(json.dumps(dict(layout, rooms=rooms), sort_keys=True, default=list).encode()).hexdigest()
         self.assertEqual(digest, TODAY_12)
 
     def test_project_folders_parent_fields_and_note_sizes_come_from_the_vault(self):
