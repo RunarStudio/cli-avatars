@@ -234,8 +234,40 @@ def launch(directory: Path | str, config: object, room: str, cli: str, fresh: bo
     tier = tier_of(directory, room)
     rows = table(config)
     own = rows[tier]["cli"] == cli
-    return {"tier": tier, "model": (rows[tier]["model"] or None) if own else None,
-            "effort": (rows[tier]["effort"] or None) if own else None, "role": role(tier, rows) if fresh else ""}
+    fields = {"tier": tier, "model": (rows[tier]["model"] or None) if own else None,
+              "effort": (rows[tier]["effort"] or None) if own else None, "role": role(tier, rows) if fresh else ""}
+    return _room(config, room, fields, fresh)
+
+
+def room_dir(config: object, room: str):
+    """DUNGEON-MAP.4: the folder of vault task room ``task:<slug>``, made on demand; ``None`` for any other room."""
+    from vault import room_folder
+
+    root = vault_root(config)
+    note = room_folder.find(root, room[len("task:"):]) if root is not None and room.startswith("task:") else None
+    try:
+        return room_folder.ensure(note) if note is not None else None
+    except OSError:
+        return None
+
+
+def _room(config: object, room: str, fields: dict, fresh: bool) -> dict:
+    """A vault task room's launch keeps its thread in the room's ``chat.md``; a fresh one reads the folder first."""
+    from vault import room_folder
+
+    folder = room_dir(config, room)
+    if folder is None:
+        return fields
+    head = room_folder.block(folder) if fresh else ""
+    return {**fields, "role": head + fields["role"], "journal": str(folder / room_folder.CHAT),
+            "vault": str(vault_root(config))}
+
+
+def _log_at(request, path) -> tuple[Path, str]:
+    """The vault a journal belongs to and its path there, for the vault log."""
+    root = Path(getattr(request, "vault", None) or Path(path).parents[1])
+    path = Path(path)
+    return root, path.relative_to(root).as_posix() if path.is_relative_to(root) else f"Journal/{path.name}"
 
 
 def role(tier: str, rows: dict) -> str:
@@ -320,8 +352,9 @@ def journal(request, prompt: str):
         except OSError:
             pass
         # SECOND-BRAIN.1 phase 6: one log line per send and reply, the journal's name and a size, never the text
-        vlog.write(Path(path).parents[1], "you" if who == "You" else request.cli,
-                   "chat.send" if who == "You" else "chat.reply", ref=f"Journal/{Path(path).name}", chars=len(text))
+        root, ref = _log_at(request, path)
+        vlog.write(root, "you" if who == "You" else request.cli, "chat.send" if who == "You" else "chat.reply",
+                   ref=ref, chars=len(text))
 
     keep("You", prompt)
     said: list[str] = []
@@ -366,7 +399,8 @@ def failed(request, why: str) -> None:
         chatlog.append(path, "App", f"The {NAMES_CLI.get(request.cli, request.cli)} run ended: {why}.")
     except OSError:
         pass
-    vlog.write(Path(path).parents[1], "app", "error", ref=f"Journal/{Path(path).name}", ok=False)
+    root, ref = _log_at(request, path)
+    vlog.write(root, "app", "error", ref=ref, ok=False)
 
 
 def _grok_items():

@@ -64,4 +64,36 @@ project draws exactly as before.
 Every placed room keeps the room it hangs off (`Spot.at`), and a tree room's dict names it (`"parent":
 "project:<name>"` or `"task:<file name>"`); `map_place.subtree(spots, key)` lists a room and everything hanging off
 it, what a later editor moves together. Project rooms use the original skin and open no chat yet: biomes are step 7,
-room folders step 4.
+room folders are below.
+
+## Room = a folder for a clean agent (DUNGEON-MAP.4)
+
+`vault/room_folder.py` gives each room one folder, so a new Claude or Grok session knows the room from it alone:
+
+```
+1-Projects/faro/
+  CONTEXT.md              the project's note
+  TASK.md  chat.md  tools.md  resources/     the project room's folder (the project folder itself)
+  tasks/
+    paint-the-lantern.md  the task's note: the board, the map and Obsidian keep reading it
+    paint-the-lantern/    the task room's folder
+      TASK.md             made from the note: title, status, project, goal, next, due, done-when, parent, tags, body
+      chat.md             the room's thread: board events, kept notes and every Claude or Grok turn in the room
+      tools.md            the room's tools and rules: a starter once, then yours
+      resources/          files and references for the task
+```
+
+- **On demand.** The folder is made the first time a session starts in the room (or by `room_folder.ensure`),
+  never when the vault loads: a vault of single notes reads, lists and draws exactly as before.
+- **Migration.** Making the folder moves the task's old `<slug>.chat.md` in as `chat.md`; nothing else moves. The
+  note stays where it is and stays the one to edit (Kanban, `task_update`, Obsidian): `TASK.md` is written again from
+  it at every session start. `tools.md` and `resources/` are never rewritten. The map still sizes a task by its note,
+  so a vault draws the same map before and after its folders exist.
+- **A session in a room.** A task room with no folder of its own runs in its room folder. A fresh session gets the
+  folder's path, `TASK.md` and `tools.md` first (capped at 4,000 characters each, redacted), then the tier's role; a
+  resumed one does not. Every prompt and reply goes to the room's `chat.md`, across sessions and for both CLIs.
+  Sessions are kept and counted per task as before.
+- **Archive.** A task archived (done for 7 days, `ROOM close`, `UNDO`) takes its room folder to `4-Archive` with it.
+- **Next.** The project room's folder is laid out the same; a project room opens no chat yet. The MCP map verbs
+  (step 5) and the editor (step 6) will read rooms through `room_folder.find` and `room_folder.folder`.
+

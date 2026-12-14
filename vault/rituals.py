@@ -108,7 +108,7 @@ def weekly(root: Path | str, now: float) -> dict:
 
 
 def archive(root: Path | str, now: float, days: int = AFTER_DAYS) -> dict:
-    """Move tasks done ``days`` or more ago (and their ``.chat.md``) to ``4-Archive/<project>/tasks/``."""
+    """Move tasks done ``days`` or more ago (and their chat or room folder) to ``4-Archive/<project>/tasks/``."""
     root, cutoff, moved = Path(root), _day(now - days * 86400), 0
     for path, _meta, when in _done(root):
         if when > cutoff:
@@ -117,9 +117,11 @@ def archive(root: Path | str, now: float, days: int = AFTER_DAYS) -> dict:
         if (target / path.name).exists():
             continue
         target.mkdir(parents=True, exist_ok=True)
-        chat = path.with_name(path.stem + ".chat.md")
+        chat, room = path.with_name(path.stem + ".chat.md"), path.with_suffix("")
         if chat.is_file() and not (target / chat.name).exists():
             os.replace(chat, target / chat.name)
+        if (room / "TASK.md").is_file() and not (target / room.name).exists():
+            os.replace(room, target / room.name)
         os.replace(path, target / path.name)
         moved += 1
     return {"moved": moved}

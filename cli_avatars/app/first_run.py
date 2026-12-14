@@ -97,8 +97,12 @@ def opening(pane, topic: str, room) -> str:
 
 
 def pane_folder(pane):
-    """Room pane: a room with no folder works in the save folder (``files.dir``); Send never opens a dialog."""
-    folder = save_dir(pane.window._config())
+    """Room pane: a room with no folder works in the save folder (``files.dir``), a vault task room in its room
+    folder (DUNGEON-MAP.4); Send never opens a dialog."""
+    from cli_avatars.app import tiers
+
+    config = pane.window._config()
+    folder = tiers.room_dir(config, getattr(pane, "room_id", "") or "") or save_dir(config)
     why = ensure_dir(folder)
     if why:
         pane._status(why)

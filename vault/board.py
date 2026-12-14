@@ -43,7 +43,9 @@ def tags(value: object) -> list[str]:
 
 
 def chat_path(note: Path) -> Path:
-    return note.with_name(note.stem + ".chat.md")
+    from vault import room_folder
+
+    return room_folder.chat(note)
 
 
 def event_line(event: dict) -> str:

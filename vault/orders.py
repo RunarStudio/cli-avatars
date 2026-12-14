@@ -116,8 +116,8 @@ def _apply(root: Path, verb: str, args: list[str], state: dict) -> tuple[list[st
         found = sorted((root / layout.PROJECTS).glob(f"*/tasks/{name}.md"))
         if not found:
             raise ValueError("no such task")
-        for path in (found[0], found[0].with_name(f"{name}.chat.md")):
-            if path.is_file():
+        for path in (found[0], found[0].with_name(f"{name}.chat.md"), found[0].with_suffix("")):
+            if path.is_file() or (path / "TASK.md").is_file():
                 archive(root, path.relative_to(root).as_posix())
         return [], "room archived"
     if verb == "AVATAR add":
@@ -127,6 +127,8 @@ def _apply(root: Path, verb: str, args: list[str], state: dict) -> tuple[list[st
     for rel in state["undo"].pop():
         if (root / rel).is_file():
             archive(root, rel)
+        if (root / rel).with_suffix("").joinpath("TASK.md").is_file():
+            archive(root, Path(rel).with_suffix("").as_posix())
     return [], "moved to 4-Archive"
 
 
