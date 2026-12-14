@@ -94,8 +94,9 @@ def task_md(note: Path) -> str:
     title = str(meta.get("title") or (note.parent.name if note.name == "CONTEXT.md" else note.stem))
     keys = [f"- {k}: {', '.join(map(str, v)) if isinstance(v, list) else v}" for k in KEYS if (v := meta.get(k))]
     source = "CONTEXT.md" if note.name == "CONTEXT.md" else f"../{note.name}"
+    body = body.strip().removeprefix(f"# {title}").strip()
     lines = [f"# {title}", "", *keys, "", f"Made from `{source}` when a session starts; edit the task there.", "",
-             body.strip()]
+             body]
     return "\n".join(lines).rstrip() + "\n"
 
 

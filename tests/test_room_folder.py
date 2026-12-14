@@ -53,6 +53,7 @@ class FolderTest(_Vault):
         for words in ("Paint the lantern", "doing", "buy red paint", "the lantern glows red", "Two coats",
                       "paint-the-lantern.md"):
             self.assertIn(words, task)
+        self.assertEqual(task.count("# Paint the lantern"), 1)
         self.assertIn("TASK.md", (folder / "tools.md").read_text(encoding="utf-8"))
         self.assertTrue(self.note.is_file())
         chatlog.append(room_folder.chat(self.note), "You", "Which red?")
