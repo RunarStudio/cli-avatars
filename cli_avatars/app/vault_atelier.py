@@ -8,13 +8,15 @@ DUNGEON-MAP.3: projects, their tasks and subtasks as a tree (``map_tree``); a tr
 DUNGEON-MAP.5: the map file's hand positions and sizes (``map_file.Plan``) by room id; the open map lays itself again
 from the file when its content changes (one stat per poll) or on ``reload`` (the ``rooms_reload`` control verb).
 DUNGEON-MAP.6: each corridor names the room it leads to (``link``) and carries a few kit objects (``map_props``).
+DUNGEON-MAP.7: a project whose note names a ``biome`` gets that biome's pieces (``biome``); none: today's room. The
+open map stats each project's note at its poll and lays itself again when one changes.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from cli_avatars.app import forge, map_file, map_place, map_props, map_tree, tiers
+from cli_avatars.app import biome, forge, map_file, map_place, map_props, map_tree, tiers
 from cli_avatars.app import room_place as rp
 from cli_avatars.app.atelier_stamp import structure
 from cli_avatars.app.dungeon_rooms import load_layout
@@ -73,7 +75,7 @@ def wants(tasks, projects=(), sizes=None) -> list[map_place.Want]:
     return forja + map_tree.wants(tasks, projects, front, TASK_SIZE, sizes)
 
 
-def layout(tasks=(), spots: dict | None = None, projects=(), sizes=None) -> dict:
+def layout(tasks=(), spots: dict | None = None, projects=(), sizes=None, biomes=None) -> dict:
     """The Atelier, dressed as ATELIER.1's backroom (the orchestrator's room), the Forja, the ``projects`` and a room
     per ``(title, slug, ...)`` task, each on its ``map_place`` spot (``spots``, else laid now) and joined by a
     corridor."""
@@ -116,7 +118,7 @@ def layout(tasks=(), spots: dict | None = None, projects=(), sizes=None) -> dict
         tree = {"parent": f"project:{up[len(map_tree.PROJECT):]}" if up.startswith(map_tree.PROJECT) else f"task:{up}"}
         rooms.append(dict(task, kind="project" if project else "task", **session, **(tree if up else {})))
         built = dict(built, rooms=rooms)
-    return map_props.dress(built)
+    return biome.dress(map_props.dress(built), biomes)
 
 
 class AtelierRooms(SessionRooms):
@@ -127,6 +129,7 @@ class AtelierRooms(SessionRooms):
         self._atelier = layout()
         self._vault, self._watcher, self._next, self._spots = vault, None, 0.0, {}
         self._stamp, self._plan = None, None
+        self._projects, self._notes = [], ()
 
     def layout(self, now: float) -> dict:
         if self._vault is not None and now >= self._next:
@@ -141,10 +144,14 @@ class AtelierRooms(SessionRooms):
                 if plan != self._plan:
                     rp.configure(plan.rules)
                     self._plan, self._spots, changed = plan, {}, True
+            if self._notes != biome.stamp(self._vault, self._projects):
+                changed = True
             if changed:
                 tasks, projects = read(self._vault)
+                self._projects, self._notes = projects, biome.stamp(self._vault, projects)
                 self._spots = lay(tasks, projects, self._plan, self._spots)
-                self._atelier = layout(tasks, self._spots, projects, task_sizes(self._plan))
+                self._atelier = layout(tasks, self._spots, projects, task_sizes(self._plan),
+                                       biome.read(self._vault, projects))
         return self._atelier
 
     def reload(self) -> None:

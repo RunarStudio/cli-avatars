@@ -41,6 +41,8 @@ chime, when its reply lands.
 FORJA (``forge_cues``): ``hammer`` and ``hammer-b``: a smith's hammer on the anvil, while the pointer is over the
 Forja; ``bellows``: a breath of air and the fire's roar; ``lava``: a bubble bursting, when they are clicked;
 ``alarm``: the forge's bell, when a start check fails (once) and in the chaos; ``crackle``: fire; ``hiss``: steam.
+DUNGEON-MAP.7 (``grave_cues``): ``grave-wind`` and ``grave-owl``: a night wind and a far owl, while the pointer is over
+a cementerio project room.
 Windows plays it through ``winsound``; elsewhere there is no stdlib player and the cue is silent.
 """
 
@@ -134,6 +136,10 @@ def wav(name: str) -> bytes:
         from cli_avatars.app.forge_cues import sound as forge_sound
 
         return _pcm(forge_sound(name))
+    if name in ("grave-wind", "grave-owl"):
+        from cli_avatars.app.grave_cues import sound as grave_sound
+
+        return _pcm(grave_sound(name))
     if name in ("grok-send", "grok-reply"):
         from cli_avatars.app.grok_cues import sound as grok_sound
 

@@ -63,8 +63,8 @@ project draws exactly as before.
 
 Every placed room keeps the room it hangs off (`Spot.at`), and a tree room's dict names it (`"parent":
 "project:<name>"` or `"task:<file name>"`); `map_place.subtree(spots, key)` lists a room and everything hanging off
-it, what a later editor moves together. Project rooms use the original skin and open no chat yet: biomes are step 7,
-room folders are below.
+it, what a later editor moves together. Project rooms use the original skin and open no chat yet: biomes and room folders
+are below.
 
 ## Room = a folder for a clean agent (DUNGEON-MAP.4)
 
@@ -147,3 +147,30 @@ writes through the same checks as the MCP verbs: each drop is checked whole and 
   dungeon-kit objects (barrels, crates, skulls, a brazier, a chest), placed by a random seeded with that room's id:
   the same map draws them in the same tiles, and moving one room leaves the others' props where they were. They
   never sit on a tile an avatar walks between two doors or next to a door.
+
+## Project biomes (DUNGEON-MAP.7)
+
+A project can give its room a biome, so it reads as its own place at a glance. Name it in the project's own note,
+`1-Projects/<name>/CONTEXT.md`:
+
+```
+---
+type: project
+biome: cementerio
+---
+```
+
+- **One biome so far: `cementerio`** (a graveyard). No key, or a name the app does not know: the room is drawn exactly
+  as before. The open map follows the note: add, change or remove the key and the room changes at the next poll (2 s).
+- **The original skin stays.** The kit's floor, walls and doors are untouched; the biome is painted over them
+  (`cli_avatars/app/grave_art.py`): mossy earth where the slabs were, the slabs still showing on the paths worn between
+  the room's doors, moonlight, and pieces drawn in code (`grave_px.py`): headstones with their mounds, an open grave,
+  a dead tree, iron lanterns, a crooked fence along the front edges, the crypt's door in the back wall, a mourning
+  angel, candles.
+- **Alive.** Low fog drifts over the ground, the lanterns and candles flicker, wisps wander among the graves, a light
+  moves behind the crypt's grille and a crow looks about (6 frames a second, an 8 s loop; nothing is drawn between
+  steps or while the Dungeon is minimized). With the pointer over the room: a night wind, and now and then a far owl;
+  the cues switch in Settings mutes them.
+- **Laid by rule** (`biome.py`): pieces never stand on a tile under an avatar's feet between two of the room's doors,
+  nor next to a door; the same map draws the same graveyard, and two graveyards differ. The room keeps its place,
+  size, doors, title and editor drag; idle objects stay out of a biome room.

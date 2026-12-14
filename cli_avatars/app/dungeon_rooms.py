@@ -221,6 +221,7 @@ class RoomsPainter:
             if self._base is not None and self._source is not None:
                 from cli_avatars.app.atelier_stamp import stamp_ateliers
                 from cli_avatars.app.forge_art import stamp as stamp_forge
+                from cli_avatars.app.grave_art import stamp as stamp_graves
                 from cli_avatars.app.park_art import stamp as stamp_park
                 from cli_avatars.app.sandbox_art import stamp as stamp_sandboxes
                 from cli_avatars.app.throne_stamp import stamp_thrones
@@ -230,6 +231,7 @@ class RoomsPainter:
                 stamp_park(self._base, layout)
                 stamp_ateliers(self._base, layout)
                 stamp_forge(self._base, layout)
+                stamp_graves(self._base, layout)
             self._failed = self._base is None
         return self._base
 

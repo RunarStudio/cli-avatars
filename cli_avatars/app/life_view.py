@@ -236,6 +236,9 @@ class LifeView:
         from cli_avatars.app import forge_view
 
         forge_view.paint(self, scene, painter, now, keep)
+        from cli_avatars.app import biome_view
+
+        biome_view.paint(self, scene, painter, now, keep)
         taken = self.life.taken()
         for obj in self.objs:
             used = bool(taken.get(obj.oid)) and self._there(hall, taken[obj.oid])
@@ -281,6 +284,10 @@ class LifeView:
                 from cli_avatars.app import forge_art
 
                 image, ax, ay = forge_art.fx(*key[1:5]), 0, 0
+            elif key[0] == "biome":
+                from cli_avatars.app import biome_view
+
+                image, ax, ay = biome_view.image(key), 0, 0
             elif key[0] == "prop":
                 sprite = idle_art.frame(key[2], key[1], key[3])
                 image, ax, ay = sprite.image, sprite.ax, sprite.ay
