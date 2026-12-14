@@ -50,7 +50,9 @@ def rest(book, aid: str, now: float):
     view = getattr(book, "_life", None)
     held = view.targets.get(aid) if view is not None else None
     if held is None:
-        return None
+        from cli_avatars.app.room_objs_view import rest as at_object
+
+        return at_object(book, aid)
     hold = view.holds.get(aid)
     station = view.stations.get(hold.oid) if hold is not None and hold.act == "stroll" else None
     if station is not None:
@@ -155,7 +157,9 @@ class LifeView:
                 hall.move(aid, hall.room_of(aid), now, keep=False)
         self.targets = targets
         self._cues(now)
-        return set(targets)
+        from cli_avatars.app import room_objs_view
+
+        return set(targets) | room_objs_view.update(self, hall, plan, agents, set(targets) | set(posed), now)
 
     def _route(self, hall, want: dict, now: float) -> None:
         """Walk each routed avatar to its card's room; a finished route sends it home unless moved by hand since."""
@@ -239,6 +243,9 @@ class LifeView:
         from cli_avatars.app import biome_view
 
         biome_view.paint(self, scene, painter, now, keep)
+        from cli_avatars.app import room_objs_view
+
+        room_objs_view.paint(self, scene, painter, now, keep)
         taken = self.life.taken()
         for obj in self.objs:
             used = bool(taken.get(obj.oid)) and self._there(hall, taken[obj.oid])
@@ -288,6 +295,11 @@ class LifeView:
                 from cli_avatars.app import biome_view
 
                 image, ax, ay = biome_view.image(key), 0, 0
+            elif key[0] == "robj":
+                from cli_avatars.app import room_objs_art
+
+                sprite = room_objs_art.frame(*key[1:5])
+                image, ax, ay = sprite.image, sprite.ax, sprite.ay
             elif key[0] == "prop":
                 sprite = idle_art.frame(key[2], key[1], key[3])
                 image, ax, ay = sprite.image, sprite.ax, sprite.ay

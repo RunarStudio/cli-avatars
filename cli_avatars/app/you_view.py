@@ -18,6 +18,7 @@ import focus
 import needs_you
 from cli_avatars.app import cues
 from cli_avatars.app import you_art as art
+from cli_avatars.app import you_skin as skins
 from cli_avatars.app import you_walk as walk
 from cli_avatars.app.av_roster import USER_ID
 from cli_avatars.app.throttle import StoreThrottle
@@ -108,6 +109,7 @@ class YouView:
         self.room: str | None = None
         self.feet: tuple[float, float] | None = None
         self.face = 1
+        self.skin: str | None = None
         self.selected = False
         self.held: dict[str, float] = {}
         self.needs: dict[str, Need] = {}
@@ -133,6 +135,9 @@ class YouView:
     def update(self, hall, plan, agents: dict, topics, cards, now: float) -> None:
         dt = 0.0 if not self._now else min(0.25, max(0.0, now - self._now))
         self._now, self._hall = now, hall
+        if self.skin is None:
+            root = self._directory()
+            self.skin = skins.load(root) if root is not None else skins.KEEPER
         layout = getattr(getattr(self.book._scene(), "_rooms_painter", None), "layout", None)
         sent = hall._sent.get(USER_ID)
         trip = hall._trips.get(USER_ID)
@@ -297,24 +302,37 @@ class YouView:
             return False
         return self.walk_to(x, y)
 
-    def walk_to(self, x: float, y: float) -> bool:
-        """Walk the keeper to canvas ``(x, y)`` through the doors; False off the floor or on a clickable piece."""
+    def target(self, x: float, y: float):
+        """``(room, goal)`` a walk to canvas ``(x, y)`` would end on; None off the floor or on a clickable piece."""
         hall, scene = self._hall, self.book._scene()
         plan = hall.plan() if hall is not None else None
         painter = getattr(scene, "_rooms_painter", None)
         if plan is None or painter is None or self.feet is None or _clickable(scene, x, y):
-            return False
+            return None
         from cli_avatars.app.nav_widget import widget_for
 
         view = getattr(self.app, "dungeon", None)
         if view is not None and getattr(view, "scene", None) is scene and widget_for(view).hit(x, y) is not None:
-            return False
+            return None
         tile = painter.to_tile(x, y)
         room = plan.room_at(*tile) if tile is not None else None
         floor = plan.floor(room or "")
         if floor is None or not (floor.holds(*tile) or plan.walkable(*tile)):
+            return None
+        return room, (floor.clamp(*tile) if not floor.corridor else tile)
+
+    def walk_to(self, x: float, y: float) -> bool:
+        """Walk the keeper to canvas ``(x, y)`` through the doors; False off the floor or on a clickable piece."""
+        found = self.target(x, y)
+        return found is not None and self.go(*found)
+
+    def go(self, room: str, goal: tuple[float, float]) -> bool:
+        """Walk the keeper to ``goal`` in ``room`` through the doors."""
+        hall = self._hall
+        plan = hall.plan() if hall is not None else None
+        floor = plan.floor(room) if plan is not None else None
+        if floor is None or self.feet is None:
             return False
-        goal = floor.clamp(*tile) if not floor.corridor else tile
         now = self._now
         start = hall._where(plan, USER_ID, now)[0]
         path = plan.route(start, room, goal)
@@ -327,6 +345,13 @@ class YouView:
         self.moved_at = now
         self._save_at = now
         return True
+
+    def set_skin(self, name: str) -> None:
+        """Wear ``name`` (``you_skin.skins``) and keep it."""
+        self.skin = name
+        root = self._directory()
+        if root is not None:
+            skins.save(root, name)
 
     def _camera_follow(self) -> None:
         camera = getattr(self.book._scene(), "_camera", None)
@@ -351,13 +376,21 @@ class YouView:
         if at is None:
             return False
         walking = USER_ID in hall._trips or now - self.moved_at <= 0.15
-        frame = int(now * (8 if walking else 2)) % (4 if walking else 2)
+        from cli_avatars.app.room_objs_view import pose as at_object
+
+        seated, turned = (False, None) if walking else at_object(self.book, now)
+        if turned:
+            face = self.face = turned
+        pose = skins.WALK if walking else skins.SIT if seated else skins.IDLE
+        hz, count = skins.frames(pose)
+        frame = int(now * hz) % count
         x0, y0 = at[0] - 20 * scale, at[1] - art.FEET * scale
         keep = {"keeper"}
         if self.selected:
             keep.add("ring")
             self._image(scene, "ring", ("ring", scale), (at[0], at[1]), "center")
-        self._image(scene, "keeper", ("keeper", frame, walking, scale, face < 0), (x0, y0), "nw")
+        key = ("keeper", self.skin or skins.KEEPER, pose, frame, scale, face < 0)
+        self._image(scene, "keeper", key, (x0, y0), "nw")
         self._box = (x0 + 10 * scale, y0 + 2 * scale, x0 + 32 * scale, y0 + 38 * scale)
         user = getattr(hall, "user", None)
         if user is not None:
@@ -409,7 +442,7 @@ class YouView:
 
             kind = key[0]
             if kind == "keeper":
-                image = art.keeper_frame(key[1], key[2], key[3], key[4])
+                image = skins.image(*key[1:])
             elif kind == "ring":
                 image = art.ring(key[1])
             elif kind == "badge":

@@ -136,8 +136,23 @@ def keeper(frame: int, walking: bool) -> Image.Image:
     return img
 
 
-def keeper_frame(frame: int, walking: bool, scale: int, mirror: bool) -> Image.Image:
-    image = keeper(frame, walking)
+@lru_cache(maxsize=4)
+def keeper_sit(frame: int) -> Image.Image:
+    """The keeper seated, facing right: the idle body set down on the seat, knees forward, boots off the floor."""
+    body = keeper(frame, False)
+    img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    img.alpha_composite(body.crop((0, 0, SIZE, 31)), (0, 4))
+    d = ImageDraw.Draw(img)
+    d.rectangle((14, 32, 27, 35), fill=CLOAK, outline=INK)
+    d.line([(15, 33), (26, 33)], fill=CLOAK_LT)
+    d.line([(14, 35), (27, 35)], fill=GOLD)
+    for x in (22, 26):
+        d.rectangle((x, 35, x + 3, 38), fill=BOOT, outline=INK)
+    return img
+
+
+def keeper_frame(frame: int, walking: bool, scale: int, mirror: bool, sitting: bool = False) -> Image.Image:
+    image = keeper_sit(frame % 2) if sitting else keeper(frame, walking)
     if mirror:
         image = image.transpose(Image.FLIP_LEFT_RIGHT)
     s = max(1, int(scale))

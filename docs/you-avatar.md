@@ -42,6 +42,18 @@ plain sprite at the Apothecary's centre that moved only by right-click > Move me
   opens once per approach.
 - While a task is in focus only that task's rows bubble; hook-state bubbles stay.
 
+## Drag, skin and room objects (YOU-ON-MAP.4, the Atelier sample)
+
+- Drag your avatar: a dotted line and a ring follow the pointer (gold over walkable floor, red elsewhere); on release
+  it walks there along the walkable tiles. The spot is saved as before. In map editor mode the editor's drag wins.
+- Right-click your avatar, **Skin**: the keeper (original) or any avatar sheet. The choice is kept in
+  `ui/you_skin.json`.
+- The vault Atelier carries four objects drawn in code: a chair (sit), a chest (the lid opens, a glint), a bookshelf
+  (a book comes out, pages flutter) and a wall painting (it hangs crooked, you straighten it). Click one, or drop your
+  avatar next to it: the avatar walks to it and the animation plays with its cue (`obj-sit`, `obj-chest`, `obj-book`,
+  `obj-frame`; `sound.cues: false` mutes them). A second click on the chair stands up.
+- An idle bot in that room uses the chest, the bookshelf or the painting now and then.
+
 ## Sound
 
 A bubble from a new row already rings that row's cue (`arrive`, or `decide` for a decision). A bubble from the hook
@@ -63,6 +75,10 @@ carry `need` (`decision`, `blocked`, `reply`, `run`) and yours `badge`; they rid
 | `app/you_art.py` | Keeper frames, bubbles, badge, ring (Pillow) |
 | `app/you_view.py` | Floor glue: walk, keys, camera follow, bubbles, clicks, cue |
 | `webui/static/you.js` | Phone bubbles, crown and badge |
+| `app/you_hand.py`, `app/you_skin.py` | The drag and the Skin menu; skins, the saved choice, frames (no Tk) |
+| `app/room_objs.py` | Object slots, placement, the use state machine, bot turns (no Tk) |
+| `app/room_objs_art.py`, `app/room_objs_cues.py`, `app/room_objs_view.py` | Object frames, cues, floor glue |
 
-Tests: `tests/test_you_needs.py`, `tests/test_you_walk.py`, `tests/test_you_desktop.py`, `tests/test_phone_you.py`.
+Tests: `tests/test_you_needs.py`, `tests/test_you_walk.py`, `tests/test_you_desktop.py`, `tests/test_phone_you.py`,
+`tests/test_you_on_map.py` (with the `tests/_you_on_map_probe.py` Tk probe).
 Evidence on made-up data: `tools/shot_you.py`, `tools/shot_phone_you.py` with `tools/shot_phone_you.js`.

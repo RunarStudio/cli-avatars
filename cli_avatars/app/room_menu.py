@@ -17,7 +17,7 @@ def choices(hall, aid: str) -> list[tuple[str, bool]]:
 
 
 def popup(app, event, aid: str, label: str, focus=None) -> bool:
-    """Show the menu at the pointer: ``label`` cascades to the rooms; ``focus`` adds Focus console."""
+    """Show the menu at the pointer: ``label`` cascades to the rooms; ``focus`` adds Focus console; yours adds Skin."""
     import tkinter as tk
 
     from cli_avatars.app.inside_roster import hall
@@ -36,6 +36,10 @@ def popup(app, event, aid: str, label: str, focus=None) -> bool:
     menu.add_cascade(label=label, menu=rooms)
     if focus is not None:
         menu.add_command(label="Focus console", command=focus)
+    if aid == USER_ID:
+        from cli_avatars.app.you_hand import skin_menu
+
+        skin_menu(app, menu)
     try:
         menu.tk_popup(int(event.x_root), int(event.y_root))
     except tk.TclError:

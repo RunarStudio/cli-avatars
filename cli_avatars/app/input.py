@@ -7,7 +7,7 @@ not from the tick. Pose changes stay on ``world/avatar.py``.
 
 import time
 
-from cli_avatars.app import dungeon_nav, map_editor_view
+from cli_avatars.app import dungeon_nav, map_editor_view, you_hand
 from cli_avatars.effects.glitch import GlitchFlash
 from cli_avatars.tuning import THROW_SCALE, TUNING
 from cli_avatars.world.monitors import clamp_sprite
@@ -156,10 +156,11 @@ class InputController:
         app._gesture.press(event.x, event.y)
         app._drag_av = None
         dungeon_nav.press(app, event)
+        you_hand.press(app, event)
 
     def on_scene_drag(self, event: object) -> None:
         app = self.app
-        if map_editor_view.drag(app, event):
+        if map_editor_view.drag(app, event) or you_hand.drag(app, event):
             return
         book = getattr(app, "places", None)
         if book is None:
@@ -194,7 +195,7 @@ class InputController:
 
     def on_scene_release(self, event: object) -> None:
         app = self.app
-        if map_editor_view.release(app, event):
+        if map_editor_view.release(app, event) or you_hand.release(app, event):
             return
         kind = app._gesture.release()
         dungeon_nav.release(app, kind)
@@ -221,6 +222,8 @@ class InputController:
 
             if inside is None and map_doors.open_at(app, event.x, event.y):
                 return
+            if inside is None and you_hand.click(app, event):
+                return
             if you_view.click(app, event, inside):
                 return
             if inside is None and map_doors.room_chat(app, event.x, event.y):
@@ -233,6 +236,9 @@ class InputController:
     def on_scene_double(self, event: object) -> None:
         app = self.app
         if map_editor_view.press(app, event):  # a quick second grab of a room is a drag, not a glide
+            return
+        if you_hand.press(app, event):  # and of your avatar
+            app._gesture.press(event.x, event.y)
             return
         app._drag_av = None
         book = getattr(app, "places", None)
