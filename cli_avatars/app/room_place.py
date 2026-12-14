@@ -165,3 +165,34 @@ def place(anchor: Rect, point: str, size: tuple[int, int], taken: list[Rect], le
             continue
         return Placement(rects[-1], tuple(rects[1:-1]), tuple(doors), length)
     return None
+
+
+def join(anchor: Rect, point: str, room: Rect, longest: int) -> list[Placement]:
+    """Corridors off ``point`` of ``anchor`` that end on ``room`` where it stands, straight then jogs, cheapest first,
+    up to ``longest`` tiles; the caller checks what they cross."""
+    parsed = parse_point(anchor, point)
+    if parsed is None:
+        return []
+    side, c = parsed
+    axis, sign = SIDES[side]
+    lo, length, r_lo, r_len = anchor[axis], anchor[axis + 2], room[axis], room[axis + 2]
+    gap = r_lo - lo - length if sign > 0 else lo - r_lo - r_len
+    across, across_len = room[1 - axis], room[3 - axis]
+    wide, shortest = RULES.width, RULES.min_len
+    found = []
+    if shortest <= gap <= longest and c - across_len + 1 <= across <= c - 1:
+        found.append((gap, [(gap, c - 1, wide), (r_len, across, across_len)], [c, c]))
+    c2 = across + across_len // 2
+    runs = [0, *range(shortest, gap + 1)] if RULES.allow_jog and c2 != c else []
+    for first in runs:
+        last = gap - wide - first
+        if last in runs and shortest <= gap + abs(c2 - c) <= longest:
+            pieces = ([(first, c - 1, wide)] if first else []) + [(wide, min(c, c2) - 1, abs(c2 - c) + wide)]
+            pieces += ([(last, c2 - 1, wide)] if last else []) + [(r_len, across, across_len)]
+            found.append((gap + abs(c2 - c), pieces, [c] * (1 + bool(first)) + [c2] * (1 + bool(last))))
+    out = []
+    for cost, pieces, crossings in sorted(found, key=lambda row: row[0]):
+        rects, doors = _build(anchor, side, pieces, crossings)
+        if rects[-1] == tuple(room):
+            out.append(Placement(rects[-1], tuple(rects[1:-1]), tuple(doors), cost))
+    return out

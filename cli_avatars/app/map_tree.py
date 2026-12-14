@@ -5,6 +5,7 @@ project, and ``2-Areas`` are not projects): an XL room off the Atelier. A task o
 size and hangs off the project's room; a task whose ``parent`` names an L task of its project hangs off that task, a
 ``parent`` that is S or M passes to its nearest L ancestor, else the project. Loose tasks keep today's room and fill
 the gaps.
+DUNGEON-MAP.5: ``sizes`` (a task's slug to S, M or L, from the map file) wins over the note's size.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from cli_avatars.app import map_place
 
 SIZES = {"S": (8, 6), "M": (10, 8), "L": (14, 10), "XL": (18, 12)}
 M_FROM, L_FROM = 1024, 3072  # note bytes
+BYTES = {"S": 0, "M": M_FROM, "L": L_FROM}  # a size override as a note size
 PROJECT = "~project-"
 NONE = "general"
 
@@ -31,10 +33,13 @@ def size(note_bytes: int) -> str:
     return "L" if note_bytes >= L_FROM else "M" if note_bytes >= M_FROM else "S"
 
 
-def wants(tasks, projects, front: tuple[str, ...], loose_size) -> list[map_place.Want]:
+def wants(tasks, projects, front: tuple[str, ...], loose_size, sizes=None) -> list[map_place.Want]:
     """Projects first (off the Atelier's ``front`` or an earlier project), then their tasks level by level, then the
-    loose tasks as today."""
+    loose tasks as today (or their ``sizes``)."""
+    sizes = sizes or {}
     tasks = [Task(*t) for t in tasks]
+    tasks = [t._replace(bytes=BYTES[sizes[t.slug]]) if sizes.get(t.slug) in BYTES else t for t in tasks]
+    loose = {t.slug: SIZES[sizes[t.slug]] for t in tasks if sizes.get(t.slug) in BYTES}
     projects = [p for p in projects if any(t.project == p for t in tasks)]
     tree = [t for t in tasks if t.project in projects]
     title = (0, SIZES["XL"][1], 10, 5)  # kept dark past the front corner, as the Forja's
@@ -48,7 +53,8 @@ def wants(tasks, projects, front: tuple[str, ...], loose_size) -> list[map_place
             out.append(map_place.Want(t.slug, SIZES[size(t.bytes)], parent=at[t.slug]))
         placed |= {t.slug for t in ready}
         left = [t for t in left if t.slug not in placed]
-    return out + [map_place.Want(t.slug, loose_size, front) for t in tasks if t.project not in projects]
+    return out + [map_place.Want(t.slug, loose.get(t.slug, loose_size), front) for t in tasks
+                  if t.project not in projects]
 
 
 def _parent(task: Task, tree: dict) -> str:

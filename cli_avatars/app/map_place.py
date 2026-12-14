@@ -9,6 +9,8 @@ gaps with the new ones; true lays the whole map again. Same wants, same map.
 DUNGEON-MAP.3: a ``project`` want hangs off the root or the newest project (a chain); a want with a ``parent`` hangs off that
 room only (longer corridors, then the map grows off it); the rest hang off the root or another such room, else any
 room. ``Spot.at`` keeps the tree: ``subtree`` is what moves with a room.
+DUNGEON-MAP.5: a ``pins`` room stands where the map file puts it, joined to the room it may hang off by the shortest
+corridor (up to ``PIN_LEN``); the rest keep off every pin. A pin that does not fit is laid as any room.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ ROOT = ""
 SPACE = 3  # tiles of dark tried first between rooms, for their titles; then ``room_gap``
 PROJECT_SPACE = 10  # tried first around a project room, for its tasks
 SIDES = ("e", "s", "n", "w")
+PIN_LEN = 24  # longest corridor to a pinned room
 
 
 @dataclass(frozen=True)
@@ -55,9 +58,9 @@ def points(rect: rp.Rect) -> list[str]:
     return out
 
 
-def lay(root: rp.Rect, wants, kept: dict[str, Spot] | None = None, reserved=()) -> dict[str, Spot]:
+def lay(root: rp.Rect, wants, kept: dict[str, Spot] | None = None, reserved=(), pins=None) -> dict[str, Spot]:
     """Key to spot for every want, in order; ``kept`` (the last layout) stays put unless ``auto_reflow``; no room or
-    corridor on ``reserved`` (a title's patch of dark)."""
+    corridor on ``reserved`` (a title's patch of dark); a ``pins`` key (to its origin) stands there when it fits."""
     spots: dict[str, Spot] = {}
     rects, taken, reserved = {ROOT: root}, [root], list(reserved)
 
@@ -74,19 +77,44 @@ def lay(root: rp.Rect, wants, kept: dict[str, Spot] | None = None, reserved=()) 
     sizes = {w.key: tuple(w.size) for w in wants}
     hubs = {w.key: w.anchor for w in wants}
     titles = {w.key: w.title for w in wants}
+    pinned = {k: (*at, *sizes[k]) for k, at in (pins or {}).items() if k in sizes}
     if kept and not rp.RULES.auto_reflow:
         for key, spot in kept.items():
             mine = [spot.placed.room, *spot.placed.corridors]
-            if sizes.get(key) == spot.placed.room[2:] and any(spot.at in pool for pool in _pools(by[key], rects, by)) \
-                    and not any(rp.overlaps(r, t) for r in mine for t in taken):
+            if key not in pinned and sizes.get(key) == spot.placed.room[2:] and \
+                    any(spot.at in pool for pool in _pools(by[key], rects, by)) and \
+                    not any(rp.overlaps(r, t) for r in mine for t in [*taken, *pinned.values()]):
                 take(key, spot)
     failed: set = set()
     for want in wants:
         if want.key not in spots:
-            spot = _spot(want, _pools(want, rects, by), taken, reserved, failed) or _grow(want, rects, taken + reserved)
+            off = reserved + [r for k, r in pinned.items() if k != want.key and k not in spots]
+            spot = _pin(want, pinned.get(want.key), _pools(want, rects, by), taken, off)
+            spot = spot or _spot(want, _pools(want, rects, by), taken, off, failed) or _grow(want, rects, taken + off)
             if spot is not None:
                 take(want.key, spot)
     return spots
+
+
+def _pin(want: Want, rect, pools: list, taken: list, off: list) -> Spot | None:
+    """``want`` on ``rect``, on the shortest corridor from the first pool with one free; ``None``: it does not fit."""
+    gap = rp.RULES.room_gap
+    clear = None if rect is None else (rect[0] - gap, rect[1] - gap, rect[2] + 2 * gap, rect[3] + 2 * gap)
+    if clear is None or any(rp.overlaps(clear, t) for t in taken + off):
+        return None
+    for pool in pools:
+        best = None
+        for anchor, room in pool.items():
+            for point in want.points if anchor == ROOT and want.points else points(room):
+                for placed in rp.join(room, point, rect, PIN_LEN):
+                    if best is not None and placed.length >= best.placed.length:
+                        break
+                    if not any(rp.overlaps(c, t) for c in placed.corridors for t in taken + off):
+                        best = Spot(anchor, point, placed)
+                        break
+        if best is not None:
+            return best
+    return None
 
 
 def subtree(spots: dict[str, Spot], key: str) -> list[str]:

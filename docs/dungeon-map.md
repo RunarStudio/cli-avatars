@@ -28,8 +28,8 @@ default (one log line for the file); a broken file never stops the map from load
 | `auto_reflow` | `false` | `false`: rooms already on the map stay where they are; a new room fills a free gap. `true`: the whole map is laid again on every change. |
 
 Every room the app places with `room_place` follows these rules (the Forja, your rooms, session, topic, sandbox and
-boss rooms); every room but a project room is `task` level. A `rooms` block is reserved for room positions in a later step and
-is not read yet.
+boss rooms); every room but a project room is `task` level. The `rooms` block holds the positions and sizes set by hand
+(DUNGEON-MAP.5, below).
 
 ## Placement (DUNGEON-MAP.2)
 
@@ -97,3 +97,29 @@ room folders are below.
 - **Next.** The project room's folder is laid out the same; a project room opens no chat yet. The MCP map verbs
   (step 5) and the editor (step 6) will read rooms through `room_folder.find` and `room_folder.folder`.
 
+## Rearranged by an AI (DUNGEON-MAP.5)
+
+The file's `rooms` block keeps what was set by hand, by room id (`project:<name>`, `task:<slug>`): a position `at`
+(the room's top-left tile, `[u, v]`, the Atelier at `[0, 0]`) and/or a `size`. A room in it stands there, joined to
+the room it hangs off by the shortest free corridor (up to 24 tiles); every other room is placed as above and keeps
+off it. An entry that no longer fits is placed as any room. No entry: the map draws exactly as before.
+
+```json
+{"schema_version": 1, "rooms": {"project:faro": {"at": [40, 0]}, "task:paint-the-lantern": {"size": "L"}}}
+```
+
+Five MCP verbs (`cli_avatars_mcp/map_tools.py`, logic in `cli_avatars/app/map_edit.py`) read and write it. Each write
+is checked whole (known id, its kind's sizes, u and v within ±400, no room or corridor overlapped, a corridor that
+reaches it) and written once, atomically; a refusal says why and writes nothing. The Atelier and the Forja stay put.
+
+| Verb | What | Example |
+|------|------|---------|
+| `map_read` | Every room: `id`, `kind`, `title`, `size`, `tiles`, `position`, `parent`, `doors` (`to`, `at`), `hall` (its corridor), `pinned`; the corridor rules; the bounds. | `map_read()` |
+| `room_move` | One room to a position; a project takes its tasks, a task its subtasks (each moves by the same step). | `room_move("project:faro", [40, 0])` |
+| `room_resize` | A task to S, M or L (only L takes subtasks); a project stays XL. | `room_resize("task:paint-the-lantern", "L")` |
+| `map_reorganize` | `clear` drops every hand setting (the placer's map); `moves` applies a list, all or nothing. | `map_reorganize(moves=[{"id": "task:oil-the-gate", "position": [30, 22]}, {"id": "task:sweep", "size": "S"}])` |
+| `rooms_reload` | The open app reads the file and the tasks again and lays its map from them now. | `rooms_reload()` |
+
+**Live reload.** The open app stats the file at its vault poll (every 2 s); when the content changes (a verb or a hand
+edit) it lays the whole map again from the file, as `map_read` shows it. The same content, even saved again, keeps
+the map as it is: no redraw. Each applied write also sends `rooms_reload`, so the change shows at once.

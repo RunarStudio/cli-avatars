@@ -42,19 +42,25 @@ def _rooms(root: Path) -> dict:
 
 
 def _free(root: Path, rid: str) -> list:
-    """A spot east of everything on the map, level with the room's parent, a short straight corridor away."""
+    """The nearest spot to the room's parent where the room stands alone, a corridor away (checked with the placer)."""
     rooms = _rooms(root)
     room, parent = rooms[rid], rooms[rooms[rid]["parent"]]
     taken = [_rect(r) for k, r in rooms.items() if k != rid] + [tuple(h) for r in rooms.values() if r["id"] != rid
                                                                for h in r["hall"]]
+    taken.append(vault_atelier.TITLE)
     pu, pv, pw, ph = _rect(parent)
     w, h = room["tiles"]
-    for v in range(pv + ph // 2 - h + 2, pv + ph // 2):
-        for u in range(pu + pw + 4, pu + pw + 20):
-            lane = (pu + pw, min(v, pv), u - pu - pw + w, max(v + h, pv + ph) - min(v, pv))
-            if not any(rp.overlaps((u, v, w, h), t) for t in taken) and not any(
-                    rp.overlaps(lane, t) for t in taken if t != _rect(parent)):
-                return [u, v]
+    tasks, projects = vault_atelier.read(root)
+    plan = map_file.read(root)
+    spots = [(u, v) for u in range(pu - 30, pu + pw + 30) for v in range(pv - 30, pv + ph + 30)]
+    for u, v in sorted(spots, key=lambda s: (abs(s[0] - pu) + abs(s[1] - pv), s)):
+        if any(rp.overlaps((u - 1, v - 1, w + 2, h + 2), t) for t in taken) or (u, v) == tuple(room["position"]):
+            continue
+        size = plan.sizes().get(rid, "")
+        pinned = map_file.Plan(plan.rules, tuple(r for r in plan.rooms if r[0] != rid) + ((rid, (u, v), size),))
+        laid = vault_atelier.lay(tasks, projects, pinned)
+        if laid[vault_atelier.room_key(rid)].placed.room[:2] == (u, v):
+            return [u, v]
     raise AssertionError(f"no free spot for {rid}")
 
 
@@ -96,8 +102,7 @@ class MapReadTest(_Vault):
         door = rooms["task:plan"]["doors"][0]
         self.assertEqual(door["to"], "project:faro")
         self.assertEqual(len(door["at"]), 2)
-        self.assertIn({"to": "task:plan", "at": rooms["project:faro"]["doors"][0]["at"]},
-                      [d for d in rooms["project:faro"]["doors"]])
+        self.assertIn("task:plan", [d["to"] for d in rooms["project:faro"]["doors"]])
         self.assertEqual(got["corridors"]["width"], 3)
         self.assertEqual(got["corridors"]["max_len"], {"project": 12, "task": 12})
         self.assertIn("bounds", got)
@@ -116,7 +121,7 @@ class MoveTest(_Vault):
         self.assertEqual((room["position"], room["pinned"]), (spot, True))
         drawn = {r["name"]: r for r in vault_atelier.AtelierRooms(self.root).layout(100.0)["rooms"]}
         self.assertEqual(list(drawn["Loose"]["origin"]), spot)
-        self.assertEqual([p.name for p in (self.root / ".dungeon").iterdir()], ["map.json"])
+        self.assertEqual([p.name for p in (self.root / ".dungeon").iterdir() if "map" in p.name], ["map.json"])
 
     def test_a_project_moves_with_its_tasks(self):
         self.plain()

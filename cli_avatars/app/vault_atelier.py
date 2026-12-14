@@ -5,6 +5,8 @@ Atelier (``AtelierRooms``); nothing is saved for it. Opening the chat starts no 
 VAULT.2: each active task (``doing``) gets a room, re-read when the watcher sees a change.
 DUNGEON-MAP.2: the Forja and the task rooms take their spots from ``map_place``; rooms placed before keep theirs.
 DUNGEON-MAP.3: projects, their tasks and subtasks as a tree (``map_tree``); a tree room names its ``parent``.
+DUNGEON-MAP.5: the map file's hand positions and sizes (``map_file.Plan``) by room id; the open map lays itself again
+from the file when its content changes (one stat per poll) or on ``reload`` (the ``rooms_reload`` control verb).
 """
 
 from __future__ import annotations
@@ -25,17 +27,52 @@ TITLE = (12, 9, 10, 5)  # the dark past the Atelier's front corner, where its ti
 MAX_TASKS = 92  # with the Atelier and the Forja, the 94 rooms of the big-map mockup
 
 
-def wants(tasks, projects=()) -> list[map_place.Want]:
+def room_id(key: str) -> str:
+    """A placer key as the map file's room id: ``project:<name>``, ``task:<slug>``, ``forja``."""
+    if key == FORJA:
+        return "forja"
+    return f"project:{key[len(map_tree.PROJECT):]}" if key.startswith(map_tree.PROJECT) else f"task:{key}"
+
+
+def room_key(rid: str) -> str:
+    """The placer key of a room id."""
+    kind, _, name = rid.partition(":")
+    return FORJA if rid == "forja" else map_tree.PROJECT + name if kind == "project" else name
+
+
+def read(root: Path | str) -> tuple[list, list]:
+    """The vault's active tasks (``map_tree.Task``) and its projects with one."""
+    from vault import forum
+    from vault import layout as layout_dir
+
+    rows = sorted(forum.active(root, MAX_TASKS), key=lambda t: t.path.stem)
+    tasks = map_tree.read(rows, layout_dir.PROJECTS)
+    return tasks, sorted({t.project for t in tasks} - {""})
+
+
+def lay(tasks, projects=(), plan: map_file.Plan | None = None, kept: dict | None = None) -> dict:
+    """Every room's spot, the ``plan``'s hand positions and sizes honoured."""
+    plan = plan or map_file.Plan()
+    pins = {room_key(rid): at for rid, at in plan.pins().items()}
+    return map_place.lay((0, 0, *SIZE), wants(tasks, projects, task_sizes(plan)), kept, [TITLE], pins)
+
+
+def task_sizes(plan: map_file.Plan) -> dict:
+    """The ``plan``'s task sizes by slug."""
+    return {room_key(rid): size for rid, size in plan.sizes().items() if rid.startswith("task:")}
+
+
+def wants(tasks, projects=(), sizes=None) -> list[map_place.Want]:
     """The Forja (unless a task took its name), the ``projects`` and a room per ``(title, slug, ...)`` task
-    (``map_tree.Task``), in placing order; nothing hangs off the Atelier's back walls."""
+    (``map_tree.Task``, ``sizes`` by slug), in placing order; nothing hangs off the Atelier's back walls."""
     forja = [map_place.Want(FORJA, forge.SIZE, forge.POINTS, anchor=False, title=(0, 8, 10, 5))]
     if any(task[0].lower() == forge.NAME.lower() for task in tasks):
         forja = []
     front = tuple(p for p in map_place.points((0, 0, *SIZE)) if p[0] in "es")  # its back walls stay whole
-    return forja + map_tree.wants(tasks, projects, front, TASK_SIZE)
+    return forja + map_tree.wants(tasks, projects, front, TASK_SIZE, sizes)
 
 
-def layout(tasks=(), spots: dict | None = None, projects=()) -> dict:
+def layout(tasks=(), spots: dict | None = None, projects=(), sizes=None) -> dict:
     """The Atelier, dressed as ATELIER.1's backroom (the orchestrator's room), the Forja, the ``projects`` and a room
     per ``(title, slug, ...)`` task, each on its ``map_place`` spot (``spots``, else laid now) and joined by a
     corridor."""
@@ -52,7 +89,7 @@ def layout(tasks=(), spots: dict | None = None, projects=()) -> dict:
     built = {"schema_version": 1, "name": "atelier", "tiling": (load_layout() or {}).get("tiling"), "rooms": [room]}
     order = {t.slug: (n, t.title) for n, t in reversed(list(enumerate(tasks)))}
     order.update({map_tree.PROJECT + p: (n, p) for n, p in enumerate(projects)})
-    parents = {w.key: w.parent for w in wants(tasks, projects)}
+    parents = {w.key: w.parent for w in wants(tasks, projects, sizes)}
     rects = {map_place.ROOT: (0, 0, w, h)}
     for key, spot in spots.items():
         placed, anchor = spot.placed, rects.get(spot.at)
@@ -88,21 +125,30 @@ class AtelierRooms(SessionRooms):
         super().__init__(None)
         self._atelier = layout()
         self._vault, self._watcher, self._next, self._spots = vault, None, 0.0, {}
+        self._stamp, self._plan = None, None
 
     def layout(self, now: float) -> dict:
         if self._vault is not None and now >= self._next:
-            from vault import forum, watch
-            from vault import layout as layout_dir
+            from vault import watch
 
             self._next = now + watch.EVERY_S
             self._watcher = self._watcher or watch.Watcher(self._vault)
-            if self._watcher.poll():
-                rows = sorted(forum.active(self._vault, MAX_TASKS), key=lambda t: t.path.stem)
-                tasks = map_tree.read(rows, layout_dir.PROJECTS)
-                projects = sorted({t.project for t in tasks} - {""})
-                self._spots = map_place.lay((0, 0, *SIZE), wants(tasks, projects), self._spots, [TITLE])
-                self._atelier = layout(tasks, self._spots, projects)
+            changed = self._watcher.poll()
+            stamp = map_file.stamp(self._vault)
+            if stamp != self._stamp or self._plan is None:
+                self._stamp, plan = stamp, map_file.read(self._vault)
+                if plan != self._plan:
+                    rp.configure(plan.rules)
+                    self._plan, self._spots, changed = plan, {}, True
+            if changed:
+                tasks, projects = read(self._vault)
+                self._spots = lay(tasks, projects, self._plan, self._spots)
+                self._atelier = layout(tasks, self._spots, projects, task_sizes(self._plan))
         return self._atelier
+
+    def reload(self) -> None:
+        """Read the map file and the tasks again and lay the whole map from them at the next ``layout``."""
+        self._next, self._stamp, self._plan, self._watcher = 0.0, None, None, None
 
 
 def install(app) -> bool:

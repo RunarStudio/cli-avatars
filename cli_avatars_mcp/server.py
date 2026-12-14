@@ -11,7 +11,7 @@ import json
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
-from cli_avatars_mcp import admin, avatars, create, guide, tasks, tools, vault_tools
+from cli_avatars_mcp import admin, avatars, create, guide, map_tools, tasks, tools, vault_tools
 from bots.roster import SKINS
 from events import EventRejected
 from vault import layout
@@ -346,6 +346,42 @@ def build_server() -> FastMCP:
         Give any of them; text is data.
         """
         return _run(admin.task_update, card_id, status, title, note, activity)
+
+    @mcp.tool(structured_output=False, annotations=_READ)
+    def map_read() -> str:
+        """The vault's Dungeon map: every room by id with kind, size, position [u, v], parent and doors; corridor rules.
+
+        Ids: atelier, forja, project:<name>, task:<slug>; the atelier and the forja stay put. hall lists the tiles of
+        each room's corridor to its parent: a move must keep off every room and hall.
+        """
+        return _run(map_tools.map_read)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def room_move(room: str, position: list[int]) -> str:
+        """Move a room by id to position [u, v] (its top-left tile); a project takes its tasks, a task its subtasks.
+
+        Refused with why (unknown id, overlap, out of bounds, no corridor); the open app shows it at once.
+        """
+        return _run(map_tools.room_move, room, position)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def room_resize(room: str, size: str) -> str:
+        """Resize a room by id: a task S, M or L (only L takes subtasks); a project stays XL."""
+        return _run(map_tools.room_resize, room, size)
+
+    @mcp.tool(structured_output=False, annotations=_REPLACE)
+    def map_reorganize(moves: list[dict] | None = None, clear: bool = False) -> str:
+        """Rearrange the map in one call: clear every hand position and size, and/or apply moves, all or nothing.
+
+        moves: [{"id": "task:<slug>", "position": [u, v]}, {"id": ..., "size": "L"}]. clear alone gives the map the
+        placer lays by itself.
+        """
+        return _run(map_tools.map_reorganize, moves, clear)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def rooms_reload() -> str:
+        """Ask the open app to lay its map again from .dungeon/map.json and the tasks now (after a hand edit)."""
+        return _run(map_tools.rooms_reload)
 
     @mcp.resource(guide.URI, mime_type="text/markdown",
                   description="How to administer CLI Avatars: concepts, which tool for what, the safe order of steps.")

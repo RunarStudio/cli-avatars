@@ -23,6 +23,7 @@ GROUPS = (
     ("Projects", ("projects_list", "project_get", "project_save", "requirements_set", "kv_get", "kv_set",
                   "kv_delete", "memories_add", "memories_search")),
     ("Vault notes (read only)", ("vault_list", "vault_read")),
+    ("Dungeon map (vault on)", ("map_read", "room_move", "room_resize", "map_reorganize", "rooms_reload")),
 )
 
 CONCEPTS = """CLI Avatars is a desktop app on this machine: the Dungeon window, where each AI CLI session is an avatar in \
@@ -63,6 +64,14 @@ until `ok` is true.
 order (5 an hour) and re-checks the sheet, refusing one that fails.
 5. Check it: `vault_read` the card; `order_undo` takes it back to 4-Archive."""
 
+MAP = """With the vault on, the map is the Atelier, the Forja, an XL room per project and an S, M or L room per active \
+task; `.dungeon/map.json` keeps the positions and sizes set by hand.
+
+1. `map_read`: every room's id, position (its top-left tile), size, parent and corridor (`hall`).
+2. `room_move` one room (a project takes its tasks) or `room_resize` it; several at once: `map_reorganize` with `moves`.
+3. A refusal says why (unknown id, overlap, out of bounds, no corridor) and writes nothing; `map_reorganize` with \
+`clear` gives the map back to the placer. The open app shows each change at once."""
+
 INSTRUCTIONS = (
     "CLI Avatars on this machine: AI CLI sessions as avatars in a Dungeon window, with tasks, rooms and memory kept "
     f"as .md notes in a vault. Before administering it, read the resource {URI} (or the prompt admin_guide): "
@@ -97,7 +106,7 @@ def render(descriptions: dict[str, str]) -> str:
     """The guide as Markdown; ``descriptions`` maps each tool to its description (first line used)."""
     out = ["# How to administer CLI Avatars", "", CONCEPTS, "", "## Safe order", "", STEPS, "", "## Create a room", "",
            CREATE_ROOM, "", "## Create a character", "", CREATE_CHARACTER, "", *animation_table(), "",
-           "## Which tool for what"]
+           "## Rearrange the map", "", MAP, "", "## Which tool for what"]
     for group, tools in GROUPS:
         out += ["", f"### {group}"]
         out += [f"- `{name}`: {_first(descriptions.get(name))}" for name in tools]

@@ -521,10 +521,15 @@ class TestStdio(unittest.TestCase):
                     # MCP-ADMIN.1
                     "app_status", "bootcheck_run", "log_read", "jobs_list", "job_run", "settings_get", "settings_set",
                     "room_list", "room_new", "room_close", "avatar_add", "order_undo", "task_create", "task_move",
-                    "task_comment", "task_close",
+                    "task_comment", "task_close", "task_update",
                     # MCP-CREATE.1
                     "room_create", "avatar_requirements", "avatar_validate", "character_create",
+                    # DUNGEON-MAP.5
+                    "map_read", "room_move", "room_resize", "map_reorganize", "rooms_reload",
                 ]))
+                mapped = await session.call_tool("map_read", {})
+                self.assertFalse(mapped.isError)
+                self.assertIn("vault is off", "".join(getattr(block, "text", "") for block in mapped.content))
                 result = await session.call_tool("projects_list", {})
                 self.assertFalse(result.isError)
                 text = "".join(getattr(block, "text", "") for block in result.content)

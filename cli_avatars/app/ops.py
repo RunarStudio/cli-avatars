@@ -105,10 +105,14 @@ def wait_for_exit(pid: int, timeout: float = 30.0) -> bool:
 
 
 def reload_rooms(app) -> str:
-    """Re-read the built rooms another process (the MCP server) saved; ``""`` when done, else why not."""
+    """Re-read the built rooms (or the vault's map file) another process (the MCP server) saved; ``""`` when done,
+    else why not."""
     from cli_avatars.app.session_rooms import load_custom
 
     model = getattr(app, "_session_rooms", None)
+    if hasattr(model, "reload"):
+        model.reload()  # the vault's map: lay it again from .dungeon/map.json and the tasks
+        return ""
     if model is None or model.path is None:
         return "No room file: the vault's Atelier keeps no built rooms."
     model.rooms, model.looks = load_custom(model.path)
