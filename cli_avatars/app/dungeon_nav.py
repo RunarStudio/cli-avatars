@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from cli_avatars.app import cues, focus_mode, status_ink, you_view
+from cli_avatars.app import cues, focus_mode, map_editor_view, status_ink, you_view
 from cli_avatars.app.dungeon_camera import Camera, key_pan
 from cli_avatars.app.nav_widget import widget_for
 
@@ -61,6 +61,8 @@ def on_key(view, event):
     if camera is None:
         return None
     keysym = str(getattr(event, "keysym", ""))
+    if keysym == "Escape" and map_editor_view.escape(getattr(view, "app", None)):
+        return "break"
     if you_view.key(getattr(view, "app", None), event):
         return "break"
     if keysym in ZOOM_KEYS:
@@ -182,6 +184,7 @@ def refresh(view) -> None:
     if painter is not None:
         painter.paint(scene)
         widget_for(view).paint(scene, painter)
+        map_editor_view.paint(view.app)
     if not getattr(view, "_nav_redraw", False):
         view._nav_redraw = True
         scene.after_idle(lambda: _redraw(view))
@@ -199,6 +202,7 @@ def paint(book) -> None:
     if _camera(view) is None or getattr(view, "_center", "dungeon") != "dungeon":
         return
     widget_for(view).paint(scene, getattr(scene, "_rooms_painter", None))
+    map_editor_view.paint(book.app)
 
 
 def whoosh() -> np.ndarray:

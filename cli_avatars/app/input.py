@@ -7,7 +7,7 @@ not from the tick. Pose changes stay on ``world/avatar.py``.
 
 import time
 
-from cli_avatars.app import dungeon_nav
+from cli_avatars.app import dungeon_nav, map_editor_view
 from cli_avatars.effects.glitch import GlitchFlash
 from cli_avatars.tuning import THROW_SCALE, TUNING
 from cli_avatars.world.monitors import clamp_sprite
@@ -148,6 +148,8 @@ class InputController:
         if grabbed is not None and app._drag_av is grabbed:
             self.on_scene_release(event)
             return
+        if map_editor_view.press(app, event):
+            return
         book = getattr(app, "places", None)
         app._press_inside = book.hit(event.x, event.y) if book is not None else None
         app._press_av = None
@@ -157,6 +159,8 @@ class InputController:
 
     def on_scene_drag(self, event: object) -> None:
         app = self.app
+        if map_editor_view.drag(app, event):
+            return
         book = getattr(app, "places", None)
         if book is None:
             return
@@ -190,6 +194,8 @@ class InputController:
 
     def on_scene_release(self, event: object) -> None:
         app = self.app
+        if map_editor_view.release(app, event):
+            return
         kind = app._gesture.release()
         dungeon_nav.release(app, kind)
         inside = getattr(app, "_press_inside", None)
@@ -226,6 +232,8 @@ class InputController:
 
     def on_scene_double(self, event: object) -> None:
         app = self.app
+        if map_editor_view.press(app, event):  # a quick second grab of a room is a drag, not a glide
+            return
         app._drag_av = None
         book = getattr(app, "places", None)
         av = book.hit(event.x, event.y) if book is not None else None
@@ -236,6 +244,8 @@ class InputController:
 
     def on_scene_right(self, event: object) -> None:
         app = self.app
+        if map_editor_view.right(app, event):
+            return
         book = getattr(app, "places", None)
         av = book.hit(event.x, event.y) if book is not None else None
         from cli_avatars.app.room_menu import open_for

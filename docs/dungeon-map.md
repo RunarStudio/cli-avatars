@@ -123,3 +123,27 @@ reaches it) and written once, atomically; a refusal says why and writes nothing.
 **Live reload.** The open app stats the file at its vault poll (every 2 s); when the content changes (a verb or a hand
 edit) it lays the whole map again from the file, as `map_read` shows it. The same content, even saved again, keeps
 the map as it is: no redraw. Each applied write also sends `rooms_reload`, so the change shows at once.
+
+## Drag rooms by hand (DUNGEON-MAP.6)
+
+The map editor (`cli_avatars/app/map_editor.py`, on the floor `map_editor_view.py`) moves rooms with the mouse and
+writes through the same checks as the MCP verbs: each drop is checked whole and written once, atomically, to the
+`rooms` block above.
+
+- **On and off.** ⋯ → **Map editor**, or the cross button left of the map control (bottom right). Esc, the button
+  or ⋯ again leaves. Off, the map behaves as before: a click opens a room's chat, a drag pans.
+- **Drag.** Press on a project or task room and drag. A **project** takes its tasks (and their subtasks) by the same
+  step; the next project on the main axis stays and is laid again off it. A **task** goes alone: its project and its
+  subtasks stay, and its corridor follows it, so a task can be taken away from the others ("desprender") and stays
+  linked. A gold ghost shows where it lands; red where it would overlap a room or corridor, leave the bounds, or
+  find no corridor of at most 24 tiles (checked whole when the pointer rests). A red drop is refused: the room stays,
+  the reason shows by the button, nothing is written. A good drop writes `at` and the map lays itself again: the
+  corridors are only the links between rooms, routed again around the new spot.
+- **Reset and undo.** Right-click a room: **Back to auto place** (its `at` goes; a project's tasks go with it), **Undo
+  last change**, **Reset layout** (every hand position and size goes, as `map_reorganize(clear=True)`), **Leave the
+  editor**. The undo and reset buttons sit by the cross while the editor is on. Undo steps back through the last 20
+  changes of the session, each written through the same checks.
+- **Corridor props.** Each corridor of the vault map names the room it leads to (`link`) and carries up to three
+  dungeon-kit objects (barrels, crates, skulls, a brazier, a chest), placed by a random seeded with that room's id:
+  the same map draws them in the same tiles, and moving one room leaves the others' props where they were. They
+  never sit on a tile an avatar walks between two doors or next to a door.

@@ -27,6 +27,16 @@ def mount_controls(view, panels) -> None:
     views = kit.more_views(vault_root(getattr(app, "config", None)) is not None)
     for name, label in views:
         menu.add_command(label=label, command=lambda n=name: view.show_center(n))
+    if vault_root(getattr(app, "config", None)) is not None:  # DUNGEON-MAP.6: drag rooms on the map
+        from cli_avatars.app import map_editor_view
+
+        view._edit_var = tk.BooleanVar(master=panels, value=False)
+        menu.add_separator()
+        def edit() -> None:
+            view.show_center("dungeon")
+            map_editor_view.toggle(app, view._edit_var.get())
+
+        menu.add_checkbutton(label="Map editor", variable=view._edit_var, command=edit)
     view._more_menu, view._more_names = menu, [name for name, _label in views]
     view._more_btn = control(panels, "more", text="", menu=menu)
 

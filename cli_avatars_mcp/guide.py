@@ -70,7 +70,8 @@ task; `.dungeon/map.json` keeps the positions and sizes set by hand.
 1. `map_read`: every room's id, position (its top-left tile), size, parent and corridor (`hall`).
 2. `room_move` one room (a project takes its tasks) or `room_resize` it; several at once: `map_reorganize` with `moves`.
 3. A refusal says why (unknown id, overlap, out of bounds, no corridor) and writes nothing; `map_reorganize` with \
-`clear` gives the map back to the placer. The open app shows each change at once."""
+`clear` gives the map back to the placer. The open app shows each change at once; there, ⋯ → Map editor drags \
+rooms by hand through the same checks."""
 
 INSTRUCTIONS = (
     "CLI Avatars on this machine: AI CLI sessions as avatars in a Dungeon window, with tasks, rooms and memory kept "

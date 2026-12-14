@@ -121,30 +121,35 @@ def _build(anchor: Rect, side: str, pieces, crossings: list[int]) -> tuple[list[
     return rects, doors
 
 
-def _candidates(c: int, size: tuple[int, int], axis: int, longest: int):
-    """``(cost, pieces, crossings)`` for every straight and jog spot up to ``longest`` tiles, cheapest first."""
+def _candidates(c: int, size: tuple[int, int], axis: int, longest: int, blocked: int | None = None):
+    """``(cost, pieces, crossings)`` for every straight and jog spot up to ``longest`` tiles, cheapest first; made one
+    length at a time, so a room that fits near stops the search early. A straight run from ``blocked`` tiles on
+    crosses something: no spot starts with one."""
     room_along, room_across = (size[0], size[1]) if axis == 0 else (size[1], size[0])
     wide, shortest = RULES.width, RULES.min_len
-    found = []
-    for run in range(shortest, longest + 1):
-        for b0 in range(c - room_across + 1, c):
-            shift = abs(b0 - (c - room_across // 2))
-            found.append(((run, 0, shift), [(run, c - 1, wide), (room_along, b0, room_across)], [c, c]))
+    blocked = longest + 1 if blocked is None else blocked
     runs = [0, *range(shortest, longest + 1)] if RULES.allow_jog else []
-    for first in runs:
-        for last in runs:
-            for c2 in range(c - longest, c + longest + 1):
-                length = first + wide + last + abs(c2 - c)
-                if c2 == c or not shortest <= length <= longest:
-                    continue
-                pieces = [(first, c - 1, wide)] if first else []
-                pieces.append((wide, min(c, c2) - 1, abs(c2 - c) + wide))
-                if last:
-                    pieces.append((last, c2 - 1, wide))
-                pieces.append((room_along, c2 - room_across // 2, room_across))
-                found.append(((length, 1, abs(c2 - c)), pieces, [c] * (1 + bool(first)) + [c2] * (1 + bool(last))))
-    found.sort(key=lambda row: row[0])
-    return found
+    for length in range(shortest, longest + 1):
+        found = []
+        for b0 in range(c - room_across + 1, c) if length < blocked else ():
+            shift = abs(b0 - (c - room_across // 2))
+            found.append(((length, 0, shift), [(length, c - 1, wide), (room_along, b0, room_across)], [c, c]))
+        for first in runs:
+            if first >= blocked or first + wide >= length:
+                break
+            for last in runs:
+                step = length - first - wide - last
+                if step <= 0:
+                    break
+                for c2 in (c - step, c + step):
+                    pieces = [(first, c - 1, wide)] if first else []
+                    pieces.append((wide, min(c, c2) - 1, step + wide))
+                    if last:
+                        pieces.append((last, c2 - 1, wide))
+                    pieces.append((room_along, c2 - room_across // 2, room_across))
+                    found.append(((length, 1, step), pieces, [c] * (1 + bool(first)) + [c2] * (1 + bool(last))))
+        found.sort(key=lambda row: row[0])
+        yield from found
 
 
 def place(anchor: Rect, point: str, size: tuple[int, int], taken: list[Rect], level: str = "task") -> Placement | None:
@@ -155,16 +160,30 @@ def place(anchor: Rect, point: str, size: tuple[int, int], taken: list[Rect], le
         return None
     side, c = parsed
     axis, gap, longest = SIDES[side][0], RULES.room_gap, RULES.max_for(level)
-    for (length, _jog, _shift), pieces, crossings in _candidates(c, size, axis, longest):
-        if length > longest:
+    blocked = _blocked_run(anchor, side, c, taken, longest)
+    hit: dict = {}
+
+    def crosses(rect: Rect) -> bool:
+        if rect not in hit:
+            hit[rect] = any(overlaps(rect, t) for t in taken)
+        return hit[rect]
+
+    for (length, _jog, _shift), pieces, crossings in _candidates(c, size, axis, longest, blocked):
+        rects = _chain(anchor, side, pieces)
+        u, v, w, h = rects[-1]
+        if any(crosses(r) for r in rects[:-1]) or crosses((u - gap, v - gap, w + 2 * gap, h + 2 * gap)):
             continue
         rects, doors = _build(anchor, side, pieces, crossings)
-        u, v, w, h = rects[-1]
-        clear = (u - gap, v - gap, w + 2 * gap, h + 2 * gap)
-        if any(overlaps(r, t) for r in [*rects[1:-1], clear] for t in taken):
-            continue
         return Placement(rects[-1], tuple(rects[1:-1]), tuple(doors), length)
     return None
+
+
+def _blocked_run(anchor: Rect, side: str, c: int, taken: list[Rect], longest: int) -> int:
+    """The shortest straight run off ``c`` of ``side`` that crosses something in ``taken``; past ``longest``: none."""
+    for run in range(1, longest + 1):
+        if any(overlaps(_chain(anchor, side, [(run, c - 1, RULES.width)])[0], t) for t in taken):
+            return run
+    return longest + 1
 
 
 def join(anchor: Rect, point: str, room: Rect, longest: int) -> list[Placement]:

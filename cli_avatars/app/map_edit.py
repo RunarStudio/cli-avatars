@@ -5,6 +5,8 @@ id. ``reorganize`` takes moves (``{"id", "position"}``) and resizes (``{"id", "s
 setting, checks the whole result (known room, its kind's sizes, in bounds, every hand-placed room where it was put:
 no overlap, a corridor to the room it hangs off) and writes the file once, atomically, or refuses with why. A project
 moves with its tasks, a task with its subtasks. ``move`` and ``resize`` are one-item ``reorganize`` calls.
+DUNGEON-MAP.6: the editor's writes take the same path: ``reset`` (a room back to the placer), ``restore`` (a saved
+``snapshot``, its undo) and ``fits`` (the drag's quick check, before ``reorganize`` checks it whole).
 """
 
 from __future__ import annotations
@@ -36,8 +38,9 @@ def resize(root: Path | str, rid: str, size: str) -> dict:
     return reorganize(root, [{"id": rid, "size": size}])
 
 
-def reorganize(root: Path | str, moves=None, clear: bool = False) -> dict:
-    """Apply ``moves`` (on top of the file's hand settings, none with ``clear``) whole or not at all."""
+def reorganize(root: Path | str, moves=None, clear: bool = False, dry: bool = False) -> dict:
+    """Apply ``moves`` (on top of the file's hand settings, none with ``clear``) whole or not at all; ``dry``: check
+    only, write nothing."""
     tasks, projects, plan, spots = _state(root, map_file.read(root))
     now = {r["id"]: r for r in _rooms(tasks, projects, plan, spots)}
     rooms = {} if clear else {rid: {**({"at": list(at)} if at else {}), **({"size": size} if size else {})}
@@ -70,6 +73,59 @@ def reorganize(root: Path | str, moves=None, clear: bool = False) -> dict:
         why = _blocked(rid, rooms[rid]["at"], now, moved, " (map_read shows what is free)")
         if why:
             return _no(why)
+    return _commit(root, tasks, projects, plan, rooms, moved | {i["id"] for i in items}, sorted(moved), dry)
+
+
+def reset(root: Path | str, rid: str) -> dict:
+    """``rid`` back where the placer puts it (a project with its tasks); its size stays."""
+    tasks, projects, plan, spots = _state(root, map_file.read(root))
+    now = {r["id"]: r for r in _rooms(tasks, projects, plan, spots)}
+    why = _check({"id": rid, "size": ""}, now) if rid in FIXED or rid not in now else ""
+    if why:
+        return _no(why)
+    rooms = snapshot(root)
+    family = _family(vault_atelier.wants(tasks, projects, vault_atelier.task_sizes(plan)), vault_atelier.room_key(rid))
+    members = [rid] if now[rid]["kind"] == "task" else [vault_atelier.room_id(k) for k in family]
+    for member in members:
+        rooms.get(member, {}).pop("at", None)
+    rooms = {k: r for k, r in rooms.items() if r}
+    return _commit(root, tasks, projects, plan, rooms, set(members), members)
+
+
+def snapshot(root: Path | str) -> dict:
+    """The file's hand settings as its ``rooms`` block."""
+    return {rid: {**({"at": list(at)} if at else {}), **({"size": size} if size else {})}
+            for rid, at, size in map_file.read(root).rooms}
+
+
+def restore(root: Path | str, rooms: dict) -> dict:
+    """Write a ``snapshot`` back, checked whole as any write."""
+    tasks, projects, plan, _spots = _state(root, map_file.read(root))
+    return _commit(root, tasks, projects, plan, rooms, set(rooms), sorted(rooms))
+
+
+def fits(rooms: dict, moves: dict) -> str:
+    """Why ``moves`` (room id to ``[u, v]``) cannot stand among ``rooms`` (``read``'s, by id), ``""`` when they can.
+    Quick: bounds, overlaps and the corridor's reach; ``reorganize`` lays the whole map before it writes."""
+    for rid, at in moves.items():
+        if not map_file.position_ok(at):
+            return f"{rid} at {list(at)} is out of bounds"
+        why = _blocked(rid, at, rooms, set(moves))
+        if why:
+            return why
+        parent = rooms[rid]["parent"]
+        if parent not in moves and parent in rooms and _gap((*at, *rooms[rid]["tiles"]), _rect(rooms[parent])) > \
+                map_place.PIN_LEN:
+            return f"{rid} is too far from {parent}: a corridor runs at most {map_place.PIN_LEN} tiles"
+    return ""
+
+
+def _gap(a: tuple, b: tuple) -> int:
+    return max(b[0] - a[0] - a[2], a[0] - b[0] - b[2], b[1] - a[1] - a[3], a[1] - b[1] - b[3], 0)
+
+
+def _commit(root, tasks, projects, plan, rooms: dict, touched: set, moved: list, dry: bool = False) -> dict:
+    """Lay the map with ``rooms`` as the hand settings; write them when every pinned room stands where it was put."""
     new = map_file.Plan(plan.rules, tuple((rid, tuple(r["at"]) if "at" in r else None, r.get("size", ""))
                                           for rid, r in sorted(rooms.items())))
     _tasks, _projects, _plan, laid = _state(root, new, tasks, projects)
@@ -78,9 +134,9 @@ def reorganize(root: Path | str, moves=None, clear: bool = False) -> dict:
         if rid in after and after[rid]["position"] != list(at):
             return _no(_blocked(rid, at, after, {rid}) or f"{rid} at {list(at)}: no free corridor of at most "
                        f"{map_place.PIN_LEN} tiles reaches it; move it closer")
-    map_file.save_rooms(root, rooms)
-    return {"ok": True, "why": "", "moved": sorted(moved), "rooms": [after[r] for r in sorted(set(after) & (
-        moved | {i["id"] for i in items}))]}
+    if not dry:
+        map_file.save_rooms(root, rooms)
+    return {"ok": True, "why": "", "moved": moved, "rooms": [after[r] for r in sorted(set(after) & touched)]}
 
 
 def _state(root, plan: map_file.Plan, tasks=None, projects=None):

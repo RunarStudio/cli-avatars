@@ -7,13 +7,14 @@ DUNGEON-MAP.2: the Forja and the task rooms take their spots from ``map_place``;
 DUNGEON-MAP.3: projects, their tasks and subtasks as a tree (``map_tree``); a tree room names its ``parent``.
 DUNGEON-MAP.5: the map file's hand positions and sizes (``map_file.Plan``) by room id; the open map lays itself again
 from the file when its content changes (one stat per poll) or on ``reload`` (the ``rooms_reload`` control verb).
+DUNGEON-MAP.6: each corridor names the room it leads to (``link``) and carries a few kit objects (``map_props``).
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from cli_avatars.app import forge, map_file, map_place, map_tree, tiers
+from cli_avatars.app import forge, map_file, map_place, map_props, map_tree, tiers
 from cli_avatars.app import room_place as rp
 from cli_avatars.app.atelier_stamp import structure
 from cli_avatars.app.dungeon_rooms import load_layout
@@ -105,9 +106,9 @@ def layout(tasks=(), spots: dict | None = None, projects=(), sizes=None) -> dict
             cells.setdefault(owner, {})[cell] = True
         rooms = [_opened(r, anchor, cells[0]) for r in built["rooms"]] if 0 in cells else list(built["rooms"])
         for i, (u, v, cw, ch) in enumerate(placed.corridors):
-            hall = _shell(f"~task-{n}" + (f"-{i}" if i else ""), (u, v), (cw, ch), None, _CORRIDOR_LOOK,
-                          cells.get(i + 1, {}))
-            rooms.append(dict(hall, corridor=True, **session))
+            name = f"~{'project' if project else 'task'}-{n}" + (f"-{i}" if i else "")
+            hall = _shell(name, (u, v), (cw, ch), None, _CORRIDOR_LOOK, cells.get(i + 1, {}))
+            rooms.append(dict(hall, corridor=True, link=room_id(key), **session))
         u, v, tw, th = placed.room
         task = _shell(title, (u, v), (tw, th), None, _SIMPLE_LOOKS[n % len(_SIMPLE_LOOKS)],
                       cells.get(len(placed.corridors) + 1, {}))
@@ -115,7 +116,7 @@ def layout(tasks=(), spots: dict | None = None, projects=(), sizes=None) -> dict
         tree = {"parent": f"project:{up[len(map_tree.PROJECT):]}" if up.startswith(map_tree.PROJECT) else f"task:{up}"}
         rooms.append(dict(task, kind="project" if project else "task", **session, **(tree if up else {})))
         built = dict(built, rooms=rooms)
-    return built
+    return map_props.dress(built)
 
 
 class AtelierRooms(SessionRooms):
