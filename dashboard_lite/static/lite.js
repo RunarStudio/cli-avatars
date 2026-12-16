@@ -1,0 +1,128 @@
+"use strict";
+// Every value from the vault is untrusted: it only ever reaches the page as textContent.
+(() => {
+  const PARA = { "1-Projects": "Projects", "2-Areas": "Areas", "3-Resources": "Resources", "4-Archive": "Archive" };
+  const ORDER = ["blocked", "doing", "review", "todo", "done"];
+  const $ = (id) => document.getElementById(id);
+  let token = location.hash.slice(1) || sessionStorage.getItem("lite-token") || "";
+  if (location.hash) { sessionStorage.setItem("lite-token", token); history.replaceState(null, "", location.pathname + location.search); }
+  let tasks = [], selected = new URLSearchParams(location.search).get("task") || "", onlyNeeds = false;
+
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = String(text);
+    return node;
+  };
+  const statusOf = (t) => (t.error ? "unreadable" : (t.status || "todo").toLowerCase());
+  const notice = (text) => { $("notice").textContent = text; $("notice").hidden = !text; };
+
+  async function api(path) {
+    const reply = await fetch(path, { headers: { "X-Lite-Token": token }, cache: "no-store" });
+    if (reply.status === 401) throw new Error("Open the full link the panel printed when it started.");
+    if (!reply.ok) throw new Error("The panel answered " + reply.status + ".");
+    return reply.json();
+  }
+
+  async function refresh() {
+    try {
+      const data = await api("/api/tasks");
+      tasks = data.tasks;
+      const at = new Date(data.read_at);
+      $("read").textContent = "read " + (isNaN(at) ? data.read_at : at.toLocaleTimeString());
+      notice("");
+      drawList();
+      if (selected) await openTask(selected, false);
+    } catch (err) { notice(err.message); }
+  }
+
+  function drawList() {
+    const list = $("list"), needs = tasks.filter((t) => t.needs_you);
+    $("needs-n").textContent = needs.length;
+    const shown = onlyNeeds ? needs : tasks;
+    $("count").textContent = shown.length + (onlyNeeds ? " need you" : " tasks");
+    list.replaceChildren();
+    if (!shown.length) { list.append(el("p", "empty", onlyNeeds ? "Nothing needs you right now." : "No rooms in this folder.")); return; }
+    for (const para of Object.keys(PARA)) {
+      const inPara = shown.filter((t) => t.para === para);
+      if (!inPara.length) continue;
+      const group = el("section", "group");
+      group.append(el("h3", "", PARA[para] + " (" + inPara.length + ")"));
+      const states = [...new Set(inPara.map(statusOf))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+      for (const state of states) {
+        group.append(el("div", "status", state));
+        for (const t of inPara.filter((x) => statusOf(x) === state)) group.append(row(t));
+      }
+      list.append(group);
+    }
+  }
+  const rank = (s) => (s === "unreadable" ? -1 : ORDER.indexOf(s) < 0 ? ORDER.length : ORDER.indexOf(s));
+
+  function row(t) {
+    const button = el("button", "task" + (t.rel === selected ? " sel" : "") + (t.needs_you ? " need" : "") + (t.error ? " bad" : ""));
+    button.type = "button";
+    button.append(el("span", "badge " + statusOf(t), statusOf(t)), el("span", "title", t.title || t.rel));
+    const meta = el("span", "meta");
+    if (t.id) meta.append(el("span", "", t.id));
+    if (t.owner_bot) meta.append(el("span", "", "@" + t.owner_bot));
+    if (t.updated) meta.append(el("span", "", t.updated));
+    const open = t.questions.filter((q) => !q.done).length;
+    if (t.needs_you) meta.append(el("span", "flag", open ? open + " open question" + (open > 1 ? "s" : "") : "needs input"));
+    if (t.error) meta.append(el("span", "flag", t.error));
+    button.append(meta);
+    button.addEventListener("click", () => openTask(t.rel, true));
+    return button;
+  }
+
+  async function openTask(rel, scroll) {
+    selected = rel;
+    drawList();
+    const box = $("detail");
+    let t;
+    try { t = await api("/api/task?rel=" + encodeURIComponent(rel)); } catch (err) {
+      box.replaceChildren(el("p", "empty", "This room is gone or cannot be read."));
+      $("detail-title").textContent = "Task";
+      return;
+    }
+    $("detail-title").textContent = t.title || t.rel;
+    const facts = el("dl", "facts");
+    for (const [k, v] of [["id", t.id], ["status", statusOf(t)], ["owner", t.owner_bot], ["updated", t.updated],
+                          ["folder", t.rel], ["needs you", t.needs_you ? "yes" : "no"]]) {
+      if (v) facts.append(el("dt", "", k), el("dd", "", v));
+    }
+    const parts = [facts];
+    if (t.error) parts.push(el("p", "flag", t.error));
+    if (t.questions.length) {
+      parts.push(el("h3", "section", "Open questions"));
+      const qs = el("ul", "qs");
+      for (const q of t.questions) qs.append(el("li", q.done ? "done" : "", (q.done ? "✓ " : "? ") + q.q + (q.a ? " → " + q.a : "")));
+      parts.push(qs);
+    }
+    if (t.body) parts.push(el("h3", "section", "TASK.md"), el("pre", "brief", t.body));
+    parts.push(el("h3", "section", "Last messages"));
+    if (t.chat.length) {
+      const chat = el("ul", "chat");
+      for (const m of t.chat) {
+        const li = el("li");
+        const head = el("div");
+        head.append(el("span", "who", m.who), el("span", "at", m.at));
+        li.append(head, el("div", "text", m.text));
+        chat.append(li);
+      }
+      parts.push(chat);
+    } else parts.push(el("p", "empty", "No messages yet."));
+    if (t.resources.length) parts.push(el("h3", "section", "Resources"), el("p", "files", t.resources.join("  ·  ")));
+    box.replaceChildren(...parts);
+    box.scrollTop = 0;
+    if (scroll && matchMedia("(max-width: 759px)").matches) $("detail-title").scrollIntoView({ behavior: "smooth" });
+  }
+
+  $("needs").addEventListener("click", () => {
+    onlyNeeds = !onlyNeeds;
+    $("needs").setAttribute("aria-pressed", String(onlyNeeds));
+    drawList();
+  });
+  $("refresh").addEventListener("click", refresh);
+  if (new URLSearchParams(location.search).get("needs") === "1") $("needs").click();
+  refresh();
+})();

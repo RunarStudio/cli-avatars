@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#120e18">
+<title>CLI Avatars lite</title>
+<link rel="stylesheet" href="/lite.css">
+</head>
+<body>
+<header class="bar top">
+  <h1><span class="torch" aria-hidden="true"></span>CLI Avatars lite</h1>
+  <button id="needs" class="chip" type="button" aria-pressed="false">Needs you <b id="needs-n">0</b></button>
+  <span class="grow"></span>
+  <span id="read" class="dim">not read yet</span>
+  <button id="refresh" class="icon" type="button" title="Read the folder again" aria-label="Refresh">&#x21bb;</button>
+</header>
+<main id="app">
+  <section class="pane list-pane" aria-label="Tasks">
+    <div class="bar"><h2>Tasks</h2><span id="count" class="count"></span></div>
+    <div id="list" class="scroll"></div>
+  </section>
+  <section class="pane detail-pane" aria-label="Task detail">
+    <div class="bar"><h2 id="detail-title">Pick a task</h2></div>
+    <div id="detail" class="scroll"><p class="empty">Pick a task on the left to read its brief and its last messages.</p></div>
+  </section>
+</main>
+<p id="notice" class="notice" hidden></p>
+<script src="/lite.js"></script>
+</body>
+</html>

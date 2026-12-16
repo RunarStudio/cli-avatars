@@ -53,6 +53,21 @@ python overlay.py
 
 Closing the Dungeon window asks: **Minimize** keeps the app running in the tray (click the tray icon by the clock to open it again), **Close** quits. Tick "Remember my choice" to skip the question; Settings, Display, "When I close" changes it. ESC closes a dock or cancels a drag.
 
+### CLI Avatars lite (read-only panel)
+
+A small HTML panel over a vault's room folders (`1-Projects/ 2-Areas/ 3-Resources/ 4-Archive/`, each room a folder
+with `TASK.md`, `chat.md`, `resources/`). Stdlib only, no install, works offline:
+
+```bash
+python -m dashboard_lite --vault <your vault folder> [--port 8765] [--open]
+```
+
+It prints a `http://127.0.0.1:<port>/#<token>` link: open it in a browser on the same PC (the token changes each
+run). The panel lists the tasks by PARA folder and status, filters what **Needs you** (`needs_input: true` or an open
+`- [ ] Q: …` under `## Open questions`), and shows a task's `TASK.md` and its last chat messages. ↻ reads the folder
+again. It never writes; a file it cannot read is listed as unreadable. Try it on the test vault:
+`python -m dashboard_lite --vault tests/fixtures/lite_vault --open`.
+
 ---
 
 ## Build a portable exe
