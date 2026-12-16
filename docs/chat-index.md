@@ -56,6 +56,6 @@ and text, newest first.
    the budget.
 4. With a session, chunks already sent in it (same id and hash) are left out. The sent set lives in a sidecar
    `chat.ctx.jsonl`: session, chunk id and hash per line, never text. Copy context and the preview do not write it;
-   sending through it comes with the later steps.
+   a send does (CHAT-COMPOSER.3, `docs/chat-composer.md`).
 
 No embeddings in v1.

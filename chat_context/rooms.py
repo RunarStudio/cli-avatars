@@ -4,6 +4,8 @@ A vault task room ``task:<slug>`` and a board card's task chat (whose card is a 
 have a room folder; a card without one still gets its header, digest, notes, decisions and comments. Any other
 room, or the flag off, gives ``None`` and the caller does what it did before. The cache is
 ``<data dir>/chat_index/<project>-<hash>.sqlite3``. Nothing here starts a process or writes in the vault.
+CHAT-COMPOSER.3: ``build`` with a session is what a send carries, only the delta not yet sent in it; ``mark`` writes
+it to the sidecar ``<project>-<hash>.chat.ctx.jsonl`` beside the cache (ids and hashes, never text) once sent.
 """
 
 from __future__ import annotations
@@ -13,7 +15,7 @@ import re
 from pathlib import Path
 
 from chat_context.index import Index
-from chat_context.retriever import BUDGET, ContextRetriever, Task
+from chat_context.retriever import BUDGET, ContextRetriever, Session, Task, mark_sent
 
 CACHE = "chat_index"
 BUDGET_RANGE = (1000, 50000)
@@ -33,6 +35,22 @@ def budget(config: object) -> int:
 
 def preview(directory: Path | str, config: object, room: str, prompt: str) -> dict | None:
     """What a message ``prompt`` in ``room`` would carry, or ``None`` (flag off, or not a task room)."""
+    return build(directory, config, room, prompt, None)
+
+
+def mark(found: dict | None, session: str | None = None) -> None:
+    """After the CLI started: the pieces ``found`` carried join its session's sent set (``session``: a fresh one's
+    key, known only once it answered)."""
+    if found is None:
+        return
+    sent = found.get("session") or (Session(found["sidecar"], f"{found['room']}|{session}") if session else None)
+    if sent is not None:
+        mark_sent(sent, found["items"])
+
+
+def build(directory: Path | str, config: object, room: str, prompt: str, session: str | None) -> dict | None:
+    """``preview``; with a ``session`` key, only what that session has not been sent yet, and ``found["session"]``
+    for ``mark``."""
     if not enabled(config) or not isinstance(room, str) or not room:
         return None
     found = _vault_room(config, room) or _card_room(directory, room)
@@ -42,10 +60,13 @@ def preview(directory: Path | str, config: object, room: str, prompt: str) -> di
     key = re.sub(r"[^A-Za-z0-9_-]", "-", name)[:40] + "-" + hashlib.sha1(
         str(root.resolve() if root is not None else name).encode("utf-8")).hexdigest()[:10]
     index = Index(Path(directory) / CACHE / f"{key}.sqlite3", root)
+    sidecar = Path(directory) / CACHE / f"{key}.chat.ctx.jsonl"
+    sent = Session(sidecar, f"{room}|{session}") if session else None
     try:
         for doc_name, kind, text in docs:
             index.put(task.room, doc_name, kind, text)
-        return ContextRetriever(index, budget(config)).build(task, prompt)
+        found = ContextRetriever(index, budget(config)).build(task, prompt, sent)
+        return {**found, "session": sent, "sidecar": sidecar, "room": room}
     finally:
         index.close()
 
@@ -89,7 +110,7 @@ def _card_room(directory: Path | str, room: str):
                                                                     if card.get("status_note") else "")]
     lines += [f"- [{'x' if item['done'] else ' '}] {item['text']}" for item in card.get("checklist") or []]
     task = Task(room=Path(note).stem if note is not None else f"card-{card['id'][:8]}", title=card["title"],
-                header="\n".join(lines), digest=" | ".join(line.strip() for line in str(card.get("summary") or "").splitlines() if line.strip()))
+                label="task card", header="\n".join(lines), digest=" | ".join(line.strip() for line in str(card.get("summary") or "").splitlines() if line.strip()))
     docs = [("notes", "note", "\n\n".join(n["text"] for n in card.get("notes") or [])),
             ("decisions", "decision", "\n\n".join(_decisions(directory, card["id"]))),
             ("comments", "comment", "\n\n".join(e["text"] for e in card.get("history") or []

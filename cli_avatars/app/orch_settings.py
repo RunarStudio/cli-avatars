@@ -154,6 +154,8 @@ def save_index(app, on: bool) -> None:
     pane = getattr(getattr(app, "_chat_window", None), "_room", None)
     if pane is not None:
         ctx_preview.sync(pane)
+    if hasattr(pane, "refresh_flag"):
+        pane.refresh_flag()
 
 
 def index_row(app, parent) -> dict:
