@@ -19,14 +19,11 @@ resumed Grok or Cursor session gets only the delta on its second turn too.
 from __future__ import annotations
 
 import sqlite3
-import time
 import tkinter as tk
 
 import sandbox
 from chat_context import digest, rooms
-from chat_context.store import ChatStore
 from chat_context.view_model import ChatViewModel
-from cli_avatars.app import tiers
 from cli_avatars.app.attach_pane import Attachments
 from cli_avatars.app.chat_bubbles import BubbleView
 from cli_avatars.app.chat_clis import COLORS, NAMES
@@ -35,6 +32,7 @@ from cli_avatars.app.task_card import TaskCard
 from cli_avatars.app.using_line import UsingLine
 from events import EventRejected
 from registry import task_chats
+from webui.chat_page import store_for
 
 KIND = {"reply": "speech", "tool": "tool", "ok": "ok", "error": "error", "note": "note"}
 
@@ -42,17 +40,6 @@ KIND = {"reply": "speech", "tool": "tool", "ok": "ok", "error": "error", "note":
 def enabled(config: object) -> bool:
     chat = config.get("chat") if isinstance(config, dict) else None
     return isinstance(chat, dict) and chat.get("bubbles") is True
-
-
-def store_for(directory, config: object, room: str) -> ChatStore:
-    """A vault task room's chat.md, the Atelier's journal of the day, else the room's channel log."""
-    from vault import layout, room_folder
-
-    root = tiers.vault_root(config)
-    if root is not None and room == tiers.ATELIER:
-        return ChatStore.md(layout.journal(root, time.strftime("%Y-%m-%d")))
-    note = room_folder.find(root, room[len("task:"):]) if root is not None and room.startswith("task:") else None
-    return ChatStore.md(room_folder.chat(note)) if note is not None else ChatStore.channel(directory, room)
 
 
 class BubblePane(RoomPane):

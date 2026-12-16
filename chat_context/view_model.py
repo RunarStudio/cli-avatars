@@ -1,6 +1,7 @@
 """CHAT-BUBBLES.2: ``ChatViewModel``, the task chat as plain JSON events. Pure Python, no Tk.
 
-The Tk bubbles render these events and nothing else; the phone page (increment 7) will read the same ones.
+The Tk bubbles render these events and nothing else; the phone page (CHAT-MOBILE.7, ``webui.chat_page``) reads
+the same ones.
 
 - ``message``: ``id``, ``role`` (owner, cli, app), ``cli``, ``who``, ``clock``, ``color``, ``parts``
   (``kind`` speech, tool, note, ok, error and ``text``), ``streaming``.

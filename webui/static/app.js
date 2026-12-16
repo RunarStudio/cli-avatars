@@ -1027,6 +1027,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("view
 function paintComposer(busy) {
   const on = state.writes.writes, topic = state.chatKey;
   const form = $("composer"), hint = $("composeHint");
+  $("chatPage").hidden = !(state.writes.chat_page && topic);
   form.hidden = !on;
   $("sessions").hidden = false;
   if (!on) { hint.textContent = "Sending from the phone is off (Dungeon: Settings › Phone)."; return; }
@@ -1045,6 +1046,7 @@ async function loadWrites() {
   if (!$("sheet").hidden) paintSheet();
 }
 
+$("chatPage").addEventListener("click", () => { if (state.chatKey) location.assign("/chat?room=" + encodeURIComponent(state.chatKey)); });
 $("composer").addEventListener("submit", (e) => { e.preventDefault(); sendPrompt(); });
 $("prompt").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing && window.matchMedia("(pointer: fine)").matches) {
