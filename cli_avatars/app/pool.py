@@ -217,8 +217,9 @@ def step_avatars(self, frame: object) -> None:
             self._begin_dying(sv)
             self._dying_subs.append(sv)
 
+    hidden = note_hidden(self)
     if book is not None:
-        if not _dungeon_hidden(self):
+        if not hidden:
             book.draw_inside()
             from cli_avatars.app import dungeon_nav, status_ink, timelapse_view
 
@@ -226,6 +227,15 @@ def step_avatars(self, frame: object) -> None:
             timelapse_view.paint(book)
             dungeon_nav.paint(book)
         book.note_positions()
+
+
+def note_hidden(self) -> bool:
+    """Whether the Dungeon is hidden; the session scanner polls less often while it is (RESOURCE-SAFETY)."""
+    hidden = _dungeon_hidden(self)
+    scanner = getattr(self, "scanner", None)
+    if scanner is not None:
+        scanner.hidden = hidden
+    return hidden
 
 
 def _dungeon_hidden(self) -> bool:

@@ -14,8 +14,8 @@ import os
 import time
 from pathlib import Path
 
+from cli_avatars.app import run_queue, tiers
 from cli_avatars.app import session_rooms as sr
-from cli_avatars.app import tiers
 
 STORE = "ui/summon.json"
 PACK_HEAD = "[cli-avatars context pack: the throne]"
@@ -118,6 +118,7 @@ def summon(app, ask_folder, event=None) -> tuple[bool, str]:
         pane.rejected(request, str(exc))
         return False, f"The throne room is open; not started: {exc}"
     pane.started(request, process)
+    run_queue.show(pane, request, process, room_tools().cap())
     chime_cues.cue(app, "summon")
     return True, f"Summoned: the main orchestrator is on the throne ({tiers.describe(rows['main'])})."
 

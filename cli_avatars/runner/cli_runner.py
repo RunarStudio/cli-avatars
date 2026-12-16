@@ -15,6 +15,8 @@ Rules (AGENTS.md 3 and 4, docs/room-chat.md, docs/architecture.md 6.1):
   path, size, and mtime. It does not search ``PATH`` again.
 - Argv is a fixed list. ``shell=False``. The prompt and the context
   header never enter argv or the environment.
+- At most ``max_running()`` CLIs at once (RESOURCE-SAFETY, default 2); a start past it waits in a
+  queue, already checked and tied to its click, and launches when a run ends.
 - One process per ``(room_id, cli)``. Timeout, output caps, and
   ``Stop`` kill the process tree. On Windows the tree lives in a Job
   Object; on POSIX the child's process group is killed before its pid
@@ -171,6 +173,10 @@ _SEAL = object()
 _TOKEN_LOCK = threading.Lock()
 _RUNS_LOCK = threading.Lock()
 _RUNS: dict[tuple[str, str], RoomProcess] = {}
+_QUEUE: list[RoomProcess] = []
+DEFAULT_MAX_RUNNING = 2
+MAX_RUNNING_LIMIT = 6
+_MAX_RUNNING = [DEFAULT_MAX_RUNNING]
 
 OUTCOME_OK = "ok"
 OUTCOME_ERROR = "error"
@@ -299,6 +305,17 @@ class RunResult:
 DoneCallback = Callable[[RunResult], None]
 
 
+@dataclass(frozen=True)
+class RunInfo:
+    """One run for the tray and the RAM watchdog: no prompt, no argv."""
+
+    room_id: str
+    cli: str
+    pid: int | None
+    queued: bool
+    idle_s: float
+
+
 class RoomProcess:
     """One running prompt. ``stop`` kills the process tree.
 
@@ -310,7 +327,7 @@ class RoomProcess:
 
     def __init__(
         self,
-        proc: subprocess.Popen[bytes],
+        proc: subprocess.Popen[bytes] | None,
         *,
         key: tuple[str, str],
         cli: str,
@@ -343,14 +360,47 @@ class RoomProcess:
         self._released = False
         self._stdin_thread: threading.Thread | None = None
         self._started = time.monotonic()
+        self._last_output = self._started
+        self._pending: tuple | None = None
+
+    @property
+    def queued(self) -> bool:
+        return self._proc is None and not self._finished.is_set()
+
+    @property
+    def pid(self) -> int | None:
+        return None if self._proc is None else self._proc.pid
+
+    def position(self) -> int:
+        """1 for the next run to start, 0 when not queued."""
+        with _RUNS_LOCK:
+            return _QUEUE.index(self) + 1 if self in _QUEUE else 0
 
     def is_running(self) -> bool:
         return not self._finished.is_set()
 
     def stop(self) -> None:
-        """Kill this CLI and every child it started."""
+        """Kill this CLI and every child it started; a queued run leaves the queue and never starts."""
         self._set_outcome(OUTCOME_STOPPED)
-        _signal_tree(self._proc)
+        with _RUNS_LOCK:
+            dropped = self in _QUEUE
+            if dropped:
+                _QUEUE.remove(self)
+        if dropped:
+            self._finish()
+        elif self._proc is not None:
+            _signal_tree(self._proc)
+
+    def _launch(self) -> None:
+        """Start the queued process; called under ``_RUNS_LOCK``. The binary and folder are checked again."""
+        binary, working_dir, argv_for, env, _payload = self._pending
+        folder = validate_working_dir(working_dir)
+        argv = argv_for(str(_pinned_binary(binary)))
+        try:
+            self._proc = _popen(argv, folder, env)
+        except OSError as exc:
+            raise CliRejected("could not start the CLI") from exc
+        self._started = self._last_output = time.monotonic()
 
     def wait(self, timeout: float | None = None) -> RunResult:
         if not self._finished.wait(timeout):
@@ -555,6 +605,7 @@ class RoomProcess:
         if raw.endswith(b"\r"):
             raw = raw[:-1]
         text = raw.decode("utf-8", errors="replace")
+        self._last_output = time.monotonic()
         # The lock is held for the whole callback. _finish seals and runs
         # on_done under the same lock, so a line cannot start after done.
         with self._callback_lock:
@@ -577,11 +628,9 @@ class RoomProcess:
             outcome = self._outcome
             stdout_bytes = self._stdout_bytes
             stderr = self._stderr
+        code = None if self._proc is None else self._proc.returncode
         if outcome is None:
-            code = self._proc.returncode
             outcome = OUTCOME_OK if code == 0 else OUTCOME_ERROR
-        else:
-            code = self._proc.returncode
         text = redact_secrets(stderr.decode("utf-8", errors="replace"))
         result = RunResult(
             outcome=outcome,
@@ -596,6 +645,7 @@ class RoomProcess:
             if _RUNS.get(self._key) is self:
                 del _RUNS[self._key]
         _log.info("room=%s cli=%s outcome=%s", self._room_id, self._cli, outcome)
+        _start_queued()
         done = self._on_done
         with self._callback_lock:
             self._callbacks_sealed = True
@@ -978,10 +1028,62 @@ def running(room_id: str, cli: str) -> bool:
         return current is not None and current.is_running()
 
 
+def stop_room(room_id: str, cli: str) -> bool:
+    """Stop that room's run, queued or running (the RAM watchdog's close). ``False`` when there is none."""
+    with _RUNS_LOCK:
+        run = _RUNS.get((room_id, cli))
+    if run is None:
+        return False
+    run.stop()
+    return True
+
+
+def max_running() -> int:
+    return _MAX_RUNNING[0]
+
+
+def set_max_running(count: object) -> None:
+    """How many CLIs may run at once (1 to ``MAX_RUNNING_LIMIT``); a higher cap starts queued runs now."""
+    try:
+        value = int(count)
+    except (TypeError, ValueError):
+        value = DEFAULT_MAX_RUNNING
+    _MAX_RUNNING[0] = min(MAX_RUNNING_LIMIT, max(1, value))
+    _start_queued()
+
+
+def snapshot() -> list[RunInfo]:
+    """Every run started from a click, running or queued, with seconds since its last output line."""
+    now = time.monotonic()
+    with _RUNS_LOCK:
+        runs = list(_RUNS.values())
+    return [RunInfo(r._room_id, r._cli, r.pid, r.queued, max(0.0, now - r._last_output)) for r in runs]
+
+
+def _start_queued() -> None:
+    """Launch queued runs, oldest first, while a slot is free. A run that cannot start ends as an error."""
+    while True:
+        with _RUNS_LOCK:
+            busy = sum(1 for r in _RUNS.values() if r._proc is not None)
+            if not _QUEUE or busy >= _MAX_RUNNING[0]:
+                return
+            run = _QUEUE.pop(0)
+            try:
+                run._launch()
+                failed = False
+            except CliRejected:
+                failed = True
+        if failed:
+            run._set_outcome(OUTCOME_ERROR)
+            run._finish()
+            continue
+        run._begin(run._pending[4])
+
+
 def stop_all(timeout: float = 5.0) -> None:
     """Kill every room CLI and wait up to ``timeout`` s for each. Closing the app calls this."""
     with _RUNS_LOCK:
-        runs = list(_RUNS.values())
+        runs = list(_QUEUE) + [r for r in _RUNS.values() if r not in _QUEUE]
     for run in runs:
         run.stop()
     for run in runs:
@@ -1032,6 +1134,8 @@ def start(
     ``new_session_id`` names a fresh session through the template's ``new`` piece (GROK-CHAT).
     ``allowed_commands`` are Claude's ``Bash(<name>:*)`` prefixes in acceptEdits (SECOND-BRAIN.1); a template CLI
     refuses them.
+    With ``max_running()`` CLIs already running the run is returned ``queued``: checked now, started when a slot
+    frees.
     """
     _consume_user_action(user_action)
     key_cli = _known_cli(cli)
@@ -1069,10 +1173,13 @@ def start(
         pinned = _pinned_binary(binary)
         folder = validate_working_dir(working_dir)
         argv = argv_for(str(pinned))
-        try:
-            proc = _popen(argv, folder, env)
-        except OSError as exc:
-            raise CliRejected("could not start the CLI") from exc
+        busy = sum(1 for r in _RUNS.values() if r._proc is not None)
+        proc = None
+        if busy < _MAX_RUNNING[0]:
+            try:
+                proc = _popen(argv, folder, env)
+            except OSError as exc:
+                raise CliRejected("could not start the CLI") from exc
         room_proc = RoomProcess(
             proc,
             key=key,
@@ -1085,6 +1192,10 @@ def start(
             on_done=on_done,
         )
         _RUNS[key] = room_proc
+        if proc is None:
+            room_proc._pending = (binary, working_dir, argv_for, env, payload)
+            _QUEUE.append(room_proc)
+            return room_proc
     room_proc._begin(payload)
     return room_proc
 

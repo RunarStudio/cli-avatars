@@ -95,11 +95,17 @@ root.geometry("800x520+40+30")
 root.deiconify()
 pump()
 before = toplevels()
+iconified: list = []
+real_iconify = root.iconify
+root.iconify = lambda: iconified.append(1)  # Xvfb has no window manager to honour a real iconify.
 
 close_x()
 panel = close_choice.picker(app)
 check("close asks", panel is not None and quits == [] and root.state() == "normal")
 check("picker in window", panel.winfo_toplevel() is root and toplevels() == before)
+said = " ".join(w.cget("text") for w in panel.winfo_children()[0].winfo_children() if isinstance(w, tk.Label))
+check("picker explains", "Minimize: the app keeps running" in said and "taskbar" in said
+      and "Close: quits the app and stops nothing else" in said, said)
 
 key(panel, "Escape")
 check("esc cancels", close_choice.picker(app) is None and quits == [] and root.state() == "normal")
@@ -113,7 +119,7 @@ quits.clear()
 rect = root.geometry()
 close_x()
 key(close_choice.picker(app), "Return")
-check("enter minimizes", root.state() == "withdrawn" and quits == [], root.state())
+check("enter minimizes", iconified == [1] and root.state() != "withdrawn" and quits == [], root.state())
 ticks: list = []
 root.after(20, lambda: ticks.append(1))
 for _ in range(40):
@@ -125,6 +131,7 @@ check("notice once", len(app._tray.notes) == 1, str(app._tray.notes))
 app._show_hud_win()
 pump()
 check("show restores", root.state() == "normal" and root.geometry() == rect, root.geometry() + " " + rect)
+iconified.clear()
 
 close_x()
 picked = close_choice.picker(app)
@@ -136,7 +143,7 @@ app._show_hud_win()
 pump()
 close_x()
 check("remember minimize", saved["desktop"]["on_close"] == "minimize" and close_choice.picker(app) is None
-      and root.state() == "withdrawn" and len(app._tray.notes) == 1, str(saved))
+      and iconified == [1, 1] and root.state() != "withdrawn" and len(app._tray.notes) == 1, str(saved))
 app._show_hud_win()
 pump()
 
@@ -153,14 +160,11 @@ pump()
 host.destroy()
 
 app._tray = None
-iconified: list = []
-real_iconify = root.iconify
-root.iconify = lambda: iconified.append(1)  # Xvfb has no window manager to honour a real iconify.
+iconified.clear()
 close_x()
 close_choice.picker(app).choose("minimize")
 pump()
 check("no tray iconifies", iconified == [1] and root.state() != "withdrawn", root.state())
-root.iconify = real_iconify
 
 items_seen: list = []
 fake = types.ModuleType("pystray")
@@ -182,7 +186,7 @@ class Menu:
 class Icon(FakeTray):
     def __init__(self, name, image, title, menu, on_activate=None):
         super().__init__(visible=False)
-        self.menu, self.on_activate = menu, on_activate
+        self.menu, self.on_activate, self.title = menu, on_activate, title
 
     def run(self):
         self.visible = True
@@ -201,17 +205,22 @@ app._update_block = ""
 setup_tray(app)
 pump()
 labels = [item.text for item in items_seen]
-first = items_seen[0]
-check("tray menu", first.text == "Show Dungeon" and first.default and "Quit" in labels
-      and "Call home" in labels, str(labels))
+first = next(item for item in items_seen if item.default)
+check("tray menu", first.text == "Show Dungeon" and "Quit" in labels and "Call home" in labels, str(labels))
+status = items_seen[0]
+check("tray status line", callable(status.text) and status.text(status) == "No CLI running"
+      and app._tray.title == "CLI Avatars", str(labels))
 
+iconified.clear()
 close_x()
 close_choice.picker(app).choose("minimize")
 pump()
 hidden = root.state()
 first.action(app._tray, first)
 pump()
-check("tray show", hidden == "withdrawn" and root.state() == "normal", hidden + " " + root.state())
+check("tray show", iconified == [1] and hidden != "withdrawn" and root.state() == "normal",
+      hidden + " " + root.state())
+root.iconify = real_iconify
 quit_item = next(item for item in items_seen if item.text == "Quit")
 quit_item.action(app._tray, quit_item)
 pump()
