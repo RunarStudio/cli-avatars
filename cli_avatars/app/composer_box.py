@@ -25,8 +25,9 @@ class ComposerBox(tk.Frame):
         super().__init__(parent, bg=FIELD)
         self.on_send, self.multiline = on_send, multiline
         self._on = None
-        self.text = tk.Text(self, height=1, bg=FIELD, fg=INK, insertbackground=CARET, relief="flat", wrap="word",
-                            font=fonts.face(10), highlightthickness=0, borderwidth=0, undo=True, padx=4, pady=4)
+        self.text = tk.Text(self, height=1, width=1, bg=FIELD, fg=INK, insertbackground=CARET, relief="flat",
+                            wrap="word", font=fonts.face(10), highlightthickness=0, borderwidth=0, undo=True, padx=4,
+                            pady=4)
         self.text.pack(fill="both", expand=True, padx=0, pady=0)
         self.placeholder = tk.Label(self.text, text=composer.PLACEHOLDER, bg=PLATE, fg=PLACE_INK,
                                     font=fonts.face(10), cursor="xterm")
