@@ -143,6 +143,20 @@ check("attached_into_resources", (place / "resources" / "inventario.md").read_by
 check("panel_lists_the_card_room", "TASK.md" in att.panel.rows and "resources/inventario.md" in att.panel.rows,
       att.panel.rows)
 
+root.geometry("400x760")
+settle(lambda: att.files_btn.winfo_manager() == "pack", 3)
+menu = card_ui.open_menu()
+files = [i for i in range(menu.index("end") + 1) if menu.type(i) == "command" and menu.entrycget(i, "label") == "Files"]
+check("narrow_files_in_menu", len(files) == 1, files)
+if files:
+    menu.invoke(files[0])
+root.update()
+check("narrow_files_open_from_menu", att.panel.winfo_ismapped() and att.panel.winfo_manager() == "place")
+menu.destroy()
+att.toggle()
+root.geometry("1366x760")
+settle(lambda: att.panel.winfo_manager() == "pack", 3)
+
 box = window._entry
 box.insert(0, "¿queroseno o aceite?")
 box.text.focus_force()
