@@ -513,7 +513,7 @@ class TestModuleBoundary(unittest.TestCase):
         self.assertIn("ChannelTail(", text)
         self.assertIn("filter_lines(", text)
         self.assertIn("ScrollFollow(", text)
-        self.assertIn("tk.Entry", text)
+        self.assertIn("ComposerBox(", text)
         self.assertIn('label="All orchestrators"', text)
         self.assertIn('text="Send"', text)
         self.assertIn("send_message(", text)

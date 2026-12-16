@@ -4,19 +4,27 @@ Off, every method is ``RoomPane``'s, as on dev. On, the transcript ``Text`` give
 loads through ``ChatStore`` (a vault room's chat.md, else the room's channel) and every line becomes a
 ``ChatViewModel`` event: Daniel's prompt, the CLI's streaming bubble, its lines, its end. Stop in the bubble is the
 pane's own ``stop``. Launching is untouched: a CLI still starts only from ``prepare`` on Enter or Send.
+CHAT-COMPOSER.3: with ``chat.index`` on, a task chat's send carries the retriever's block (only what this CLI session
+was not sent yet) in place of the pack; once the CLI starts, its pieces join the session's sidecar and the «using»
+line over the composer shows them. Off, the send's stdin is dev's.
 """
 
 from __future__ import annotations
 
+import sqlite3
 import time
 import tkinter as tk
 
+import sandbox
+from chat_context import rooms
 from chat_context.store import ChatStore
 from chat_context.view_model import ChatViewModel
 from cli_avatars.app import tiers
 from cli_avatars.app.chat_bubbles import BubbleView
 from cli_avatars.app.chat_clis import COLORS, NAMES
 from cli_avatars.app.room_pane import RoomPane
+from cli_avatars.app.using_line import UsingLine
+from events import EventRejected
 from registry import task_chats
 
 KIND = {"reply": "speech", "tool": "tool", "ok": "ok", "error": "error", "note": "note"}
@@ -47,6 +55,8 @@ class BubblePane(RoomPane):
         self._view = None
         self._vm = ChatViewModel(NAMES, COLORS)
         self._capture: list | None = None
+        self._using_line = None
+        self._using: dict[str, dict] = {}
 
     def bubbles_on(self) -> bool:
         return self._view is not None and enabled(self.window._config())
@@ -55,12 +65,17 @@ class BubblePane(RoomPane):
         super().mount(center, thread_wrap, composer, before)
         self._text = self._term
         self._view = BubbleView(center, on_stop=self.stop)
+        self._using_line = UsingLine(composer)
+        self._using_before = before
         self._show()
 
     def refresh_flag(self) -> None:
-        """Settings changed ``chat.bubbles``: swap the view and load the chat again."""
+        """Settings changed ``chat.bubbles`` or ``chat.index``: swap the view, the composer, load the chat again."""
         self._show()
         self._reload()
+        refresh = getattr(self.window._entry, "refresh", None)
+        if refresh is not None:
+            refresh()
 
     def _show(self) -> None:
         if self._view is not None:
@@ -72,6 +87,22 @@ class BubblePane(RoomPane):
                     pass
                 self._term = want
         super()._show()
+        self._show_using()
+
+    def _show_using(self) -> None:
+        line = self._using_line
+        if line is None:
+            return
+        event = self._using.get(self.room_id) if rooms.enabled(self.window._config()) else None
+        try:
+            if event is None:
+                line.pack_forget()
+            elif not line.winfo_manager():
+                line.pack(fill="x", pady=(4, 0), before=self._using_before)
+        except tk.TclError:
+            return
+        if event is not line.event:
+            line.show(event)
 
     def _reload(self) -> None:
         if not self.bubbles_on():
@@ -93,13 +124,39 @@ class BubblePane(RoomPane):
 
     def prepare(self, prompt: str):
         if not self.bubbles_on():
-            return super().prepare(prompt)
+            return self._with_context(super().prepare(prompt), prompt)
         request, _written = self._quiet(super().prepare, prompt)
         if request is not None:
             self._view.apply(self._vm.said(prompt))
+        return self._with_context(request, prompt)
+
+    def _with_context(self, request, prompt: str):
+        """``chat.index`` on in a task room: the retriever's block (the session's delta) replaces the pack."""
+        config = self.window._config()
+        if request is None or not rooms.enabled(config):
+            return request
+        directory, sid = self.window.directory(), request.session_id or request.new_session_id
+        try:
+            found = rooms.build(directory, config, request.room_id, prompt, f"{request.cli}|{sid}" if sid else None)
+        except (sqlite3.Error, OSError, ValueError, EventRejected):
+            return request
+        if found is None:
+            return request
+        footer = task_chats.FOOTER if task_chats.FOOTER in request.preamble else ""
+        request.preamble = sandbox.line(directory, request.room_id) + found["text"] + "\n" + footer
+        request.context = found
         return request
 
     def started(self, request, process) -> None:
+        found = getattr(request, "context", None)
+        if found is not None:
+            try:
+                rooms.mark(found)
+            except OSError:
+                pass
+            request.run.context = found
+            self._using[request.room_id] = self._vm.using(found)
+            self._show_using()
         if not self.bubbles_on():
             return super().started(request, process)
         _out, written = self._quiet(super().started, request, process)
@@ -111,13 +168,28 @@ class BubblePane(RoomPane):
         return None
 
     def _on_done(self, run, result) -> None:
+        found = getattr(run, "context", None)
         if not self.bubbles_on():
-            return super()._on_done(run, result)
-        _out, written = self._quiet(super()._on_done, run, result)
-        if run.room.room_id == self.room_id:
-            notes = [text.strip().lstrip("✓").strip() for text, _tag in written if text.lstrip().startswith("✓")]
-            self._view.apply(self._vm.done(run.cli, result.outcome, notes))
+            super()._on_done(run, result)
+        else:
+            _out, written = self._quiet(super()._on_done, run, result)
+            if run.room.room_id == self.room_id:
+                notes = [t.strip().lstrip("✓").strip() for t, _tag in written if t.lstrip().startswith("✓")]
+                self._view.apply(self._vm.done(run.cli, result.outcome, notes))
+        if found is not None and found["session"] is None:
+            self._mark_learnt(run, found)
         return None
+
+    def _mark_learnt(self, run, found: dict) -> None:
+        """A fresh session's id is known only now: what its first message carried joins that session's sent set."""
+        from cli_avatars.app import task_sessions
+
+        try:
+            sid = task_sessions.session(self.window.directory(), run.room.room_id, run.cli)
+            if sid:
+                rooms.mark(found, f"{run.cli}|{sid}")
+        except (OSError, EventRejected):
+            return
 
     def _line(self, cli: str, text: str, tag: str) -> None:
         if not self.bubbles_on():

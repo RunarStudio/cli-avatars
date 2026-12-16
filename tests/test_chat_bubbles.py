@@ -113,7 +113,7 @@ class ViewModelTests(Base):
         vm = self.vm()
         events = [vm.said("¿Y la lente?", clock="10:00"), vm.begin("claude", clock="10:01"),
                   vm.delta("claude", "Limpia.", "speech"), vm.done("claude", "ok", ["task: ticked 2"]),
-                  vm.using(["TASK.md", "resumen del hilo"]), vm.attached("plano.png", 2100),
+                  vm.using({"fixed": [{"source": "task header", "label": "TASK.md", "kind": "task", "chars": 40}]}), vm.attached("plano.png", 2100),
                   vm.note("— new Claude session —")]
         for event in events:
             self.assertEqual(json.loads(json.dumps(event)), event)

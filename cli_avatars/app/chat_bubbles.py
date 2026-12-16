@@ -31,7 +31,7 @@ class BubbleView(tk.Frame):
     def __init__(self, parent, on_stop) -> None:
         super().__init__(parent, bg=art.BG)
         self.on_stop = on_stop
-        self.canvas = tk.Canvas(self, bg=art.BG, highlightthickness=0, yscrollincrement=20)
+        self.canvas = tk.Canvas(self, bg=art.BG, highlightthickness=0, yscrollincrement=20, height=1)
         bar = tk.Scrollbar(self, orient="vertical", command=self.scroll, width=10, bg=art.BG,
                            troughcolor="#0f0c13", activebackground="#4a3f50", relief="flat", highlightthickness=0)
         self.canvas.configure(yscrollcommand=bar.set)

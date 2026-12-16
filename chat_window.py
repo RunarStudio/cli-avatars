@@ -591,18 +591,22 @@ class ChatWindow:
             self._tip(self._to_btn, "chat")
         text_row = tk.Frame(composer, bg=BG)
         text_row.pack(fill="x")
-        entry = tk.Entry(
-            text_row, bg="#12121f", fg=INK, insertbackground=INK,
-            relief="flat", font=FONT,
-        )
-        entry.pack(side="left", fill="x", expand=True, padx=(0, 6), ipady=4)
-        entry.bind("<Return>", self._on_enter)
+        import importlib
+
+        from chat_context import composer as composer_rule
+
+        ComposerBox = importlib.import_module("cli_avatars.app.composer_box").ComposerBox  # noqa: N806
+
+        # CHAT-COMPOSER.3: multiline while a redesign flag is on (Enter sends, Shift+Enter breaks); off, dev's entry.
+        entry = ComposerBox(text_row, on_send=self._on_enter, hint_host=composer,
+                            multiline=lambda: composer_rule.enabled(self._config()))
+        entry.pack(side="left", fill="x", expand=True, padx=(0, 6))
         self._entry = entry
         tk.Button(
             text_row, text="Send", command=self._on_enter,
             bg=BTN, fg=fonts.OFF_WHITE, activebackground="#4466aa", activeforeground="white",
             font=FONT, relief="flat", padx=12, pady=3, cursor="hand2",
-        ).pack(side="right")
+        ).pack(side="right", anchor="s")
         foot = tk.Frame(composer, bg=BG)
         foot.pack(fill="x", pady=(4, 0))
         if self._on_new_chat is not None:
