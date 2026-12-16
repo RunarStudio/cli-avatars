@@ -4,7 +4,7 @@ One discreet strip: a gold rune, ``using:``, the sources joined by dots (cut to 
 opens the detail as a panel rising over the transcript, so the composer never moves: each piece's source, kind,
 matched terms and size (a table, or two lines per piece when narrow), then the total against the budget and what was
 left out as already sent. It renders a ``using_changed`` event (``chat_context.using``) and nothing else;
-it sends, marks and starts nothing.
+it sends, marks and starts nothing. CHAT-DIGEST.6: the thread digest's row shows the digest itself.
 """
 
 from __future__ import annotations
@@ -106,8 +106,8 @@ class UsingLine(tk.Frame):
             self._cell(body, fonts.caps(title), MUTED, 0, col, col == len(heads) - 1).grid_configure(pady=(0, 2))
         items = event.get("items") or []
         for n, item in enumerate(items[:MAX_ROWS]):
-            terms = ", ".join(item["terms"]) or "always in"
-            ink = TERM_INK if item["terms"] else MUTED
+            terms = ", ".join(item["terms"]) or item.get("text") or "always in"
+            ink = TERM_INK if item["terms"] else INK if item.get("text") else MUTED
             if narrow:
                 self._cell(body, item["source"], INK, 1 + 2 * n, 0)
                 self._cell(body, size(item["chars"]), MUTED, 1 + 2 * n, 1, True)
@@ -125,10 +125,13 @@ class UsingLine(tk.Frame):
         foot += " · " + ("FTS5" if event.get("fts") else "simple search")
         line = tk.Frame(body, bg=PANEL)
         line.grid(row=2 * MAX_ROWS + 2, column=0, columnspan=4, sticky="we", pady=(4, 0))
-        tk.Label(line, text=foot, bg=PANEL, fg=MUTED, font=self.small, anchor="w").pack(side="left")
+        tk.Label(line, text=foot, bg=PANEL, fg=MUTED, font=self.small, anchor="w", justify="left",
+                 wraplength=max(160, self.winfo_width() - 110)).pack(side="left")
         tk.Label(line, text="read only", bg=PANEL, fg=GOLD_DIM, font=self.small).pack(side="right")
 
     def _cell(self, body, text: str, ink: str, row: int, col: int, right: bool = False) -> tk.Label:
-        label = tk.Label(body, text=text, bg=PANEL, fg=ink, font=self.small, anchor="w", justify="left")
+        wrap = max(160, self.winfo_width() - 60 if self.winfo_width() < NARROW else self.winfo_width() // 2)
+        label = tk.Label(body, text=text, bg=PANEL, fg=ink, font=self.small, anchor="w", justify="left",
+                         wraplength=wrap)
         label.grid(row=row, column=col, sticky="e" if right else "w", padx=(0, 0 if right else 12))
         return label

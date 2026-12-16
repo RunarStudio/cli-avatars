@@ -11,6 +11,9 @@ CHAT-ATTACH.4: ``attach`` (``attach_pane.Attachments``) adds Attach, the room pa
 fresh attachment and the ``@`` paths ride the next send first.
 CHAT-CARD.5: ``card`` (``task_card.TaskCard``) turns a task chat into the dark task card: its plate in the header,
 its rows folded into the CLI chip's menu, no pack and no task block over the bubbles.
+CHAT-DIGEST.6: a task chat's send asks for one ``TASK digest:`` line; an ok turn's last one becomes the room's
+latest digest. Once a turn ends, its pieces also join the sent set under the session id the CLI reported, so a
+resumed Grok or Cursor session gets only the delta on its second turn too.
 """
 
 from __future__ import annotations
@@ -20,7 +23,7 @@ import time
 import tkinter as tk
 
 import sandbox
-from chat_context import rooms
+from chat_context import digest, rooms
 from chat_context.store import ChatStore
 from chat_context.view_model import ChatViewModel
 from cli_avatars.app import tiers
@@ -171,7 +174,7 @@ class BubblePane(RoomPane):
         if found is None:
             return request
         footer = task_chats.FOOTER if task_chats.FOOTER in request.preamble else ""
-        request.preamble = sandbox.line(directory, request.room_id) + found["text"] + "\n" + footer
+        request.preamble = sandbox.line(directory, request.room_id) + found["text"] + "\n" + footer + digest.RULE
         request.context = found
         return request
 
@@ -205,19 +208,29 @@ class BubblePane(RoomPane):
             if run.room.room_id == self.room_id:
                 notes = [t.strip().lstrip("✓").strip() for t, _tag in written if t.lstrip().startswith("✓")]
                 self._view.apply(self._vm.done(run.cli, result.outcome, notes))
-        if found is not None and found["session"] is None:
+        if found is not None:
             self._mark_learnt(run, found)
+            self._digest(run, result)
         return None
 
     def _mark_learnt(self, run, found: dict) -> None:
-        """A fresh session's id is known only now: what its first message carried joins that session's sent set."""
+        """The session id the CLI reported is known only now (a fresh one, or one other than the id the app named):
+        what this message carried joins that session's sent set."""
         from cli_avatars.app import task_sessions
 
         try:
             sid = task_sessions.session(self.window.directory(), run.room.room_id, run.cli)
-            if sid:
-                rooms.mark(found, f"{run.cli}|{sid}")
+            key = f"{run.cli}|{sid}"
+            if sid and (found["session"] is None or found["session"].id != f"{found['room']}|{key}"):
+                rooms.mark(found, key)
         except (OSError, EventRejected):
+            return
+
+    def _digest(self, run, result) -> None:
+        """CHAT-DIGEST.6: the turn's last ``TASK digest:`` line becomes the room's latest digest."""
+        try:
+            rooms.digest(self.window.directory(), self.window._config(), run.room.room_id, run.texts, result.outcome)
+        except (sqlite3.Error, OSError, ValueError, EventRejected):
             return
 
     def _line(self, cli: str, text: str, tag: str) -> None:

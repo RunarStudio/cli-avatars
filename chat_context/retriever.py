@@ -123,8 +123,9 @@ class ContextRetriever:
     def build(self, task: Task, prompt: str, session: Session | None = None, pinned=()) -> dict:
         """``text`` (the block), ``items`` (id, path, room, kind, score, hash, chars), ``chars``, ``budget``,
         ``dropped`` (matches left out by the budget), ``fts``, ``terms``, ``reindexed``; CHAT-COMPOSER.3: each item's
-        matched ``terms``, ``fixed`` (the header and digest: source, label, kind, chars), ``skipped`` (already sent).
-        CHAT-ATTACH.4: the chunks of the ``pinned`` paths (a fresh attachment, an ``@`` mention) come first."""
+        matched ``terms``, ``fixed`` (the header and digest: source, label, kind, chars; the digest's ``text``),
+        ``skipped`` (already sent). CHAT-ATTACH.4: the chunks of the ``pinned`` paths (a fresh attachment, an ``@``
+        mention) come first."""
         reindexed = self.index.sync()
         terms = query_terms(prompt, task.title)
         asked = query_terms(prompt, "")
@@ -177,7 +178,7 @@ class ContextRetriever:
         fixed_rows = [{"source": "task header", "label": task.label, "kind": "task", "chars": len(header)}]
         if digest:
             fixed_rows.append({"source": "thread digest", "label": "thread digest", "kind": "digest",
-                               "chars": len(digest)})
+                               "chars": len(digest), "text": digest})
         return {"text": text, "items": items, "chars": len(text), "budget": self.budget, "dropped": dropped,
                 "fts": self.index.fts, "terms": terms, "reindexed": reindexed, "fixed": fixed_rows,
                 "skipped": skipped}

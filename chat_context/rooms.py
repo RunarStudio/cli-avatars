@@ -10,20 +10,26 @@ CHAT-ATTACH.4: ``folder`` is a task room's folder for attachments (made on deman
 at once, ``stats`` counts the project's index; ``build``'s ``pinned`` (paths relative to the room) ride first.
 CHAT-CARD.5: a board card that is not a vault note has its room folder in the app data dir (``card_room``), made
 with its first attachment only; the card's old pack pins enter the index as pinned notes on every build.
+CHAT-DIGEST.6: ``digest`` keeps a finished turn's ``TASK digest:`` line as the room's latest digest (``@<room>/digest``
+in the index), which ``build`` then always carries in place of the card's summary. ``mark``'s ``session`` wins over the
+one ``build`` keyed, so a CLI that reports an id of its own still finds its sent set on the next turn.
 """
 
 from __future__ import annotations
 
 import hashlib
 import re
+from dataclasses import replace
 from pathlib import Path
 
 from chat_context import card_room
+from chat_context import digest as digest_line
 from chat_context import pinned as pinned_notes
 from chat_context.index import Index
 from chat_context.retriever import BUDGET, ContextRetriever, Session, Task, mark_sent
 
 CACHE = "chat_index"
+DIGEST = "digest"
 BUDGET_RANGE = (1000, 50000)
 
 
@@ -45,11 +51,11 @@ def preview(directory: Path | str, config: object, room: str, prompt: str) -> di
 
 
 def mark(found: dict | None, session: str | None = None) -> None:
-    """After the CLI started: the pieces ``found`` carried join its session's sent set (``session``: a fresh one's
-    key, known only once it answered)."""
+    """After the CLI started: the pieces ``found`` carried join its session's sent set (``session``: the key the CLI
+    reported, known only once it answered; else the one ``build`` used)."""
     if found is None:
         return
-    sent = found.get("session") or (Session(found["sidecar"], f"{found['room']}|{session}") if session else None)
+    sent = Session(found["sidecar"], f"{found['room']}|{session}") if session else found.get("session")
     if sent is not None:
         mark_sent(sent, found["items"])
 
@@ -73,11 +79,28 @@ def build(directory: Path | str, config: object, room: str, prompt: str, session
             index.put(task.room, doc_name, kind, text)
         if task.card:
             pinned_notes.sync(index, task.room, directory, task.card)
+        latest = " ".join(hit["text"] for hit in index.chunks_of(f"@{task.room}/{DIGEST}"))
+        task = replace(task, digest=latest) if latest else task
         found = ContextRetriever(index, budget(config)).build(task, prompt, sent,
                                                                   [f"tasks/{task.room}/{p}" for p in pinned])
         return {**found, "session": sent, "sidecar": sidecar, "room": room}
     finally:
         index.close()
+
+
+def digest(directory: Path | str, config: object, room: str, texts: list[str], outcome: str = "ok") -> str:
+    """A finished turn's last ``TASK digest:`` line (cleaned, capped) as the room's latest digest; ``""`` when the
+    flag is off, the turn did not end ``ok``, there is no such line or the room is not a task chat."""
+    line = digest_line.parse(texts) if outcome == "ok" and enabled(config) and isinstance(room, str) else ""
+    found = (_vault_room(config, room) or _card_room(directory, room)) if line else None
+    if found is None:
+        return ""
+    index = Index(Path(directory) / CACHE / f"{_key(found[0], found[1])}.sqlite3", found[1])
+    try:
+        index.put(found[2].room, DIGEST, "digest", line)
+    finally:
+        index.close()
+    return line
 
 
 def folder(directory: Path | str, config: object, room: str, make: bool = True) -> tuple[Path, Path] | None:
