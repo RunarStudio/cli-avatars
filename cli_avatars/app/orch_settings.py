@@ -174,6 +174,39 @@ def index_row(app, parent) -> dict:
     return {"index_var": var, "index_box": box, "index_note": note}
 
 
+BUBBLES_NOTE = ("Off by default. On: a task chat shows bubbles (yours right, each CLI left in its colour, the time on "
+                "each), the answer streams in its bubble with Stop, and a long chat loads in slices.")
+
+
+def save_bubbles(app, on: bool) -> None:
+    """CHAT-BUBBLES.2: ``chat.bubbles``; the open chat swaps its view at once, starts nothing."""
+    config = dict(getattr(app, "config", None) or {})
+    config["chat"] = {**(config.get("chat") if isinstance(config.get("chat"), dict) else {}), "bubbles": bool(on)}
+    app.config = config
+    save_config_with(getattr(app, "_config_path", None), lambda data: {**data, "chat": {
+        **(data.get("chat") if isinstance(data.get("chat"), dict) else {}), "bubbles": bool(on)}})
+    pane = getattr(getattr(app, "_chat_window", None), "_room", None)
+    if hasattr(pane, "refresh_flag"):
+        pane.refresh_flag()
+
+
+def bubbles_row(app, parent) -> dict:
+    """CHAT-BUBBLES.2: the flag, under the index one; returns the widgets for probes."""
+    from cli_avatars.app.bubble_pane import enabled
+
+    font = fonts.face(9)
+    var = tk.BooleanVar(parent, enabled(getattr(app, "config", None)))
+    box = tk.Checkbutton(parent, text="Chat bubbles in task chats (beta)", variable=var, bg=BG, fg=FG,
+                         selectcolor=SEL, activebackground=BG, activeforeground="white", font=font, anchor="w",
+                         highlightthickness=0, command=lambda: save_bubbles(app, var.get()))
+    box.pack(fill="x", padx=8, pady=(8, 0))
+    note = tk.Label(parent, text=BUBBLES_NOTE, bg=BG, fg="#8899bb", font=font, anchor="w", justify="left",
+                    wraplength=520)
+    note.pack(fill="x", padx=12)
+    note.bind("<Configure>", lambda e: e.widget.config(wraplength=max(120, e.width - 4)))
+    return {"bubbles_var": var, "bubbles_box": box, "bubbles_note": note}
+
+
 def _files_row(app, parent, font) -> dict:
     """INSTALLDAY: Save chats and files in (``files.dir``), the folder new chats work and save in."""
     from cli_avatars.app import first_run
