@@ -8,6 +8,8 @@ CHAT-COMPOSER.3: ``build`` with a session is what a send carries, only the delta
 it to the sidecar ``<project>-<hash>.chat.ctx.jsonl`` beside the cache (ids and hashes, never text) once sent.
 CHAT-ATTACH.4: ``folder`` is a task room's folder for attachments (made on demand), ``add`` indexes one new file of it
 at once, ``stats`` counts the project's index; ``build``'s ``pinned`` (paths relative to the room) ride first.
+CHAT-CARD.5: a board card that is not a vault note has its room folder in the app data dir (``card_room``), made
+with its first attachment only; the card's old pack pins enter the index as pinned notes on every build.
 """
 
 from __future__ import annotations
@@ -16,6 +18,8 @@ import hashlib
 import re
 from pathlib import Path
 
+from chat_context import card_room
+from chat_context import pinned as pinned_notes
 from chat_context.index import Index
 from chat_context.retriever import BUDGET, ContextRetriever, Session, Task, mark_sent
 
@@ -67,6 +71,8 @@ def build(directory: Path | str, config: object, room: str, prompt: str, session
     try:
         for doc_name, kind, text in docs:
             index.put(task.room, doc_name, kind, text)
+        if task.card:
+            pinned_notes.sync(index, task.room, directory, task.card)
         found = ContextRetriever(index, budget(config)).build(task, prompt, sent,
                                                                   [f"tasks/{task.room}/{p}" for p in pinned])
         return {**found, "session": sent, "sidecar": sidecar, "room": room}
@@ -76,7 +82,7 @@ def build(directory: Path | str, config: object, room: str, prompt: str, session
 
 def folder(directory: Path | str, config: object, room: str, make: bool = True) -> tuple[Path, Path] | None:
     """A task room's ``(project folder, room folder)``, the room folder made if missing (``make``); ``None`` when the
-    room has none (no vault, not a task chat)."""
+    room has none (not a task chat). A board card's folder is in the app data dir (``card_room``)."""
     places = _places(directory, config, room, make)
     return places[1:] if places is not None else None
 
@@ -89,9 +95,12 @@ def _places(directory: Path | str, config: object, room: str, make: bool = True)
         return None
     name, root, task = found[0], found[1], found[2]
     note = root / "tasks" / f"{task.room}.md"
-    if not note.is_file() or note.is_symlink():
+    if note.is_file() and not note.is_symlink():
+        return name, root, room_folder.ensure(note) if make else room_folder.folder(note)
+    card = _card(directory, room)
+    if card is None or root != card_room.project_root(directory, card["project"]):
         return None
-    return name, root, room_folder.ensure(note) if make else room_folder.folder(note)
+    return name, root, card_room.ensure(directory, card) if make else card_room.folder(directory, card)
 
 
 def add(directory: Path | str, config: object, room: str, rel: str) -> int:
@@ -108,8 +117,9 @@ def add(directory: Path | str, config: object, room: str, rel: str) -> int:
 
 
 def stats(directory: Path | str, config: object, room: str) -> dict | None:
-    """The project index's ``docs`` and ``chunks`` (after a sync), or ``None`` with the flag off or no folder."""
-    places = _places(directory, config, room) if enabled(config) else None
+    """The project index's ``docs`` and ``chunks`` (after a sync), or ``None`` with the flag off or no folder. Makes
+    no folder."""
+    places = _places(directory, config, room, make=False) if enabled(config) else None
     if places is None:
         return None
     index = Index(Path(directory) / CACHE / f"{_key(*places[:2])}.sqlite3", places[1])
@@ -118,6 +128,35 @@ def stats(directory: Path | str, config: object, room: str) -> dict | None:
         return index.stats()
     finally:
         index.close()
+
+
+def card_head(directory: Path | str, config: object, room: str) -> dict | None:
+    """CHAT-CARD.5: what the dark task card's header shows (``title``, ``state``, ``project``, ``topic``,
+    ``summary``), or ``None`` when ``room`` is not a task chat. Reads only; any flag."""
+    if not isinstance(room, str) or not room:
+        return None
+    card = _card(directory, room)
+    if card is not None:
+        summary = " | ".join(line.strip() for line in str(card.get("summary") or "").splitlines() if line.strip())
+        return {"title": card["title"], "state": card["column"], "project": card["project"],
+                "topic": _topic_title(directory, card.get("topic") or ""), "summary": summary}
+    found = _vault_room(config, room)
+    if found is None:
+        return None
+    status = re.search(r"(?m)^- status: (.+)$", found[2].header)
+    return {"title": found[2].title, "state": status.group(1).strip() if status else "open", "project": found[0],
+            "topic": "", "summary": found[2].digest}
+
+
+def _topic_title(directory: Path | str, topic: str) -> str:
+    from events import EventRejected
+    from topics import get_topic
+
+    try:
+        entry = get_topic(directory, topic, timeout=0.2) if topic else None
+    except (EventRejected, OSError):
+        entry = None
+    return str((entry or {}).get("title") or topic)
 
 
 def _key(name: str, root: Path | None) -> str:
@@ -145,26 +184,31 @@ def _vault_room(config: object, room: str):
     return note.parent.parent.name, note.parent.parent, task, []
 
 
-def _card_room(directory: Path | str, room: str):
+def _card(directory: Path | str, room: str) -> dict | None:
     from events import EventRejected
     from registry import task_chats
-    from registry.facade import Registry
 
     try:
-        card = task_chats.task_for(directory, room)
+        return task_chats.task_for(directory, room)
     except (EventRejected, OSError):
         return None
+
+
+def _card_room(directory: Path | str, room: str):
+    from registry.facade import Registry
+
+    card = _card(directory, room)
     if card is None:
         return None
     registry = Registry(directory)
     registry.task_get(card["id"])  # a vault store learns the card's note path on read
     note = getattr(registry.store, "_paths", {}).get(card["id"])
-    root = Path(note).parent.parent if note is not None else None
+    root = Path(note).parent.parent if note is not None else card_room.project_root(directory, card["project"])
     lines = [f"# {card['title']}", f"- status: {card['column']}" + (f" · {card['status_note']}"
                                                                     if card.get("status_note") else "")]
     lines += [f"- [{'x' if item['done'] else ' '}] {item['text']}" for item in card.get("checklist") or []]
-    task = Task(room=Path(note).stem if note is not None else f"card-{card['id'][:8]}", title=card["title"],
-                label="task card", header="\n".join(lines), digest=" | ".join(line.strip() for line in str(card.get("summary") or "").splitlines() if line.strip()))
+    task = Task(room=Path(note).stem if note is not None else card_room.name(card), title=card["title"],
+                card=card["id"], label="task card", header="\n".join(lines), digest=" | ".join(line.strip() for line in str(card.get("summary") or "").splitlines() if line.strip()))
     docs = [("notes", "note", "\n\n".join(n["text"] for n in card.get("notes") or [])),
             ("decisions", "decision", "\n\n".join(_decisions(directory, card["id"]))),
             ("comments", "comment", "\n\n".join(e["text"] for e in card.get("history") or []

@@ -7,6 +7,7 @@ and capped; it is data, never run.
 
 from __future__ import annotations
 
+from chat_context import pinned
 from redaction import redact
 
 CAP = 120
@@ -31,8 +32,8 @@ def summary(found: dict) -> dict:
     items = [{"source": _clean(fixed["source"]), "label": _clean(fixed["label"]), "kind": fixed["kind"],
               "terms": [], "chars": int(fixed["chars"])} for fixed in found.get("fixed", [])]
     for item in found.get("items", []):
-        source = _source(item["path"])
-        label = "earlier messages" if item["kind"] == "chat" else source.rsplit("/", 1)[-1]
+        source = pinned.source(item["path"]) or _source(item["path"])
+        label = {"chat": "earlier messages", pinned.KIND: "pinned notes"}.get(item["kind"]) or source.rsplit("/", 1)[-1]
         items.append({"source": _clean(source), "label": _clean(label), "kind": str(item["kind"]),
                       "terms": [_clean(t) for t in item.get("terms", [])], "chars": int(item["chars"])})
     line: list[str] = []

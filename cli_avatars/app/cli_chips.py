@@ -110,7 +110,10 @@ def reload(pane) -> None:
     if pane._term is None or pane.cli_target() is None:
         return
     pane._clear()
-    if task := task_chats.shown(pane.window.directory(), pane.room_id):
+    from chat_context import composer
+
+    if task := task_chats.shown(pane.window.directory(), pane.room_id,
+                                pack=not composer.enabled(pane.window._config())):
         pane._write(task + "\n", "note")
     rows = sorted(((ts, cli, sender, text) for cli in CHAT_CLIS for sender, text, ts in
                    room_log.history(pane.window.directory(), pane.room_id, cli, stamped=True)), key=lambda r: r[0])

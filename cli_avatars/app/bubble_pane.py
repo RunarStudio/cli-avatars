@@ -9,6 +9,8 @@ was not sent yet) in place of the pack; once the CLI starts, its pieces join the
 line over the composer shows them. Off, the send's stdin is dev's.
 CHAT-ATTACH.4: ``attach`` (``attach_pane.Attachments``) adds Attach, the room panel, the ``@`` list and the drop; a
 fresh attachment and the ``@`` paths ride the next send first.
+CHAT-CARD.5: ``card`` (``task_card.TaskCard``) turns a task chat into the dark task card: its plate in the header,
+its rows folded into the CLI chip's menu, no pack and no task block over the bubbles.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from cli_avatars.app.attach_pane import Attachments
 from cli_avatars.app.chat_bubbles import BubbleView
 from cli_avatars.app.chat_clis import COLORS, NAMES
 from cli_avatars.app.room_pane import RoomPane
+from cli_avatars.app.task_card import TaskCard
 from cli_avatars.app.using_line import UsingLine
 from events import EventRejected
 from registry import task_chats
@@ -61,6 +64,7 @@ class BubblePane(RoomPane):
         self._using_line = None
         self._using: dict[str, dict] = {}
         self.attach = Attachments(self, store_for)
+        self.card = TaskCard(self)
 
     def bubbles_on(self) -> bool:
         return self._view is not None and enabled(self.window._config())
@@ -72,6 +76,7 @@ class BubblePane(RoomPane):
         self._using_line = UsingLine(composer)
         self._using_before = before
         self.attach.mount(center, before)
+        self.card.mount(center, composer)
         self._show()
 
     def refresh_flag(self) -> None:
@@ -94,6 +99,22 @@ class BubblePane(RoomPane):
         super()._show()
         self._show_using()
         self.attach.show()
+        card = getattr(self, "card", None)
+        if card is not None:
+            card.apply()
+
+    def _paint(self) -> None:
+        super()._paint()
+        card = getattr(self, "card", None)
+        if card is not None:
+            card.paint()
+        status = getattr(self.window, "_status", None)
+        if status is not None and rooms.enabled(self.window._config()) and "the task's pack" in status.cget("text"):
+            status.config(text=status.cget("text").replace("the task's pack", "the task's context"))
+
+    def card_header(self, frame, topic) -> bool:
+        """``ChatWindow``'s header hook: the dark card's plate while it is on."""
+        return self.card.header(frame, topic)
 
     def _show_using(self) -> None:
         line = self._using_line
@@ -118,7 +139,7 @@ class BubblePane(RoomPane):
         directory, view, vm = self.window.directory(), self._view, self._vm
         view.clear()
         vm.reset()
-        task = task_chats.shown(directory, self.room_id)
+        task = "" if self.card.on else task_chats.shown(directory, self.room_id, pack=False)
         head = [[vm.note(task)]] if task else []
         view.load(head + vm.history(store_for(directory, self.window._config(), self.room_id).read()))
         run = self._runs.get(self.room_id)

@@ -1,7 +1,7 @@
 """CHAT-ATTACH.4: attachments in a task chat: the composer's Attach, the room panel, the ``@`` list and the drop.
 
 On while a redesign flag is (``attach.enabled``) and the chat is a task room with a folder (a vault task room, a
-board card whose card is a vault note). A picked or dropped file is copied into the room's ``resources/``
+board card: CHAT-CARD.5 makes a plain card's folder with its first file). A picked or dropped file is copied into the room's ``resources/``
 (``chat_context.attach``), indexed at once (only its chunks, ``rooms.add``), shown as your card «saved in
 resources/», kept in the chat as one line (``attach.note``), marked «new» in the room panel, and rides the next send
 first (``pinned``), like a path named with ``@``. Rejections are said in the chat. Off, nothing here shows, listens

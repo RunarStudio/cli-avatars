@@ -7,7 +7,8 @@ and its column marks open decisions; "Decisions (N)" shows every card that waits
 TASKBACK.5: project and topic filters; each card shows its chat count and last reply (click: the chat);
 a card moves by drag, its right-click menu or Ctrl+Left/Right, with the ``move`` cue. A redraw rebuilds
 only the cards that changed, so live agent updates do not blink. FOCUS: the card menu or F on a card puts it in
-focus; the board then shows that card alone, titled Focus, with Leave focus in the bar.
+focus; the board then shows that card alone, titled Focus, with Leave focus in the bar. CHAT-CARD.5: with a
+redesign flag on (``config()``), the card panel is the dark card's sheet (``dark_skin.SHEET``), without the pack.
 """
 
 from __future__ import annotations
@@ -16,6 +17,8 @@ import time
 import tkinter as tk
 
 import focus
+from chat_context import composer
+from cli_avatars.app import dark_skin
 from cli_avatars.app.focus_mode import narrow
 from cli_avatars.app.tasks_card import GOLD, PARCH, WINE, CardPanel, button
 from cli_avatars.app.tasks_edit import TaskEditor, assignee_choices, chat_rows
@@ -49,8 +52,10 @@ class TasksPanel:
     """``directory``, ``topic`` and ``agents`` (id -> name) are callables; ``shown`` says whether the tab is visible."""
 
     def __init__(self, parent, directory, topic, shown=lambda: True, agents=dict, open_chat=lambda room, new: None,
-                 cue=lambda name: None):
+                 cue=lambda name: None, config=dict):
         self._directory = directory
+        self._config = config
+        self._kept: dict = {}
         self._chat_topic = topic
         self._open_chat = open_chat
         self._cue = cue
@@ -145,6 +150,7 @@ class TasksPanel:
             self.focused, self.board = task, board
             self._draw(board)
             self._follow_open_card()
+        self._skin()
 
     def _follow_open_card(self) -> None:
         """A write from elsewhere (a task chat's tick) shows in the open card panel."""
@@ -170,6 +176,7 @@ class TasksPanel:
 
     def new_task(self) -> None:
         if valid_topic_id(self._edit_topic()):
+            self.card_panel.packs = not composer.enabled(self._config())  # the pack only with the flags off
             self.card_panel.show_new()
             self._show_panel()
 
@@ -178,8 +185,13 @@ class TasksPanel:
         if card is not None:
             if self._topic() not in (ALL, card.get("topic")):
                 self.set_filter(project=card.get("project"), topic=card.get("topic") or ALL)
+            self.card_panel.packs = not composer.enabled(self._config())
             self.card_panel.show_card(card)
             self._show_panel()
+
+    def _skin(self) -> None:
+        on = self.card_panel.open and composer.enabled(self._config())
+        dark_skin.follow(self.card_panel.frame, on, dark_skin.SHEET, self._kept)
 
     def close_card(self) -> None:
         self.card_panel.frame.place_forget()
@@ -211,6 +223,7 @@ class TasksPanel:
         """A drawer over the board's right edge, so the columns keep their width."""
         self.card_panel.frame.place(relx=1.0, x=-2, y=2, anchor="ne", relheight=1.0, height=-4, width=PANEL_W)
         self.card_panel.frame.lift()
+        self._skin()
 
     def _choices(self):
         try:

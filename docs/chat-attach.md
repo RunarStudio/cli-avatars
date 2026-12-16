@@ -2,8 +2,8 @@
 
 Fourth step of the task chat redesign: a file you drop or pick lands in the room's `resources/`, is indexed at once
 and rides your next message by itself. On while either redesign flag is on (`chat.bubbles` or `chat.index`,
-Settings › Chat), in a task chat that has a room folder (a vault task room, or a board card whose card is a vault
-note). Both flags off, the chat is dev's: no button, no panel, no `@` list, no drop target.
+Settings › Chat), in a task chat that has a room folder (a vault task room, or a board card: one that is not a vault
+note gets its folder with its first file, `docs/chat-card.md`). Both flags off, the chat is dev's: no button, no panel, no `@` list, no drop target.
 
 ## Getting a file in
 

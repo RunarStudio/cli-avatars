@@ -317,7 +317,8 @@ class DungeonWindow:
             panel = TasksPanel(self._tasks, self.app._chat_directory, lambda: selected_topic(self.app),
                                shown=lambda: shown(self), agents=lambda: live_agents(self.app),
                                open_chat=lambda room, new: open_task_chat(self.app, room, new),
-                               cue=lambda name: _cue(self.app, name))
+                               cue=lambda name: _cue(self.app, name),
+                               config=lambda: getattr(self.app, "config", None) or {})
             self.app._tasks_panel = panel
         panel.refresh(force=True)
 
