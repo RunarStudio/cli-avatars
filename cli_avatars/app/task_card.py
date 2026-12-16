@@ -192,8 +192,7 @@ class TaskCard:
         pane = self.pane
         session = [pane._mode_btn, pane._folder_btn, pane._new_btn, pane._stop_btn, pane._ask_btn]
         copies = [w for w in pane.window._to_btn.master.winfo_children()
-                  if isinstance(w, tk.Button) and w is not pane.window._to_btn and w is not pane.attach.files_btn
-                  and w.winfo_manager()]
+                  if isinstance(w, tk.Button) and w is not pane.window._to_btn and w.winfo_manager()]
         return [b for b in session if b is not None] + copies[::-1]
 
     def _rows(self, on: bool) -> None:
