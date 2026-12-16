@@ -1,0 +1,109 @@
+"""CHAT-INDEX.1: an app room as a retriever ``Task`` over its project's index, behind ``chat.index`` (off by default).
+
+A vault task room ``task:<slug>`` and a board card's task chat (whose card is a vault note when the vault is on)
+have a room folder; a card without one still gets its header, digest, notes, decisions and comments. Any other
+room, or the flag off, gives ``None`` and the caller does what it did before. The cache is
+``<data dir>/chat_index/<project>-<hash>.sqlite3``. Nothing here starts a process or writes in the vault.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from pathlib import Path
+
+from chat_context.index import Index
+from chat_context.retriever import BUDGET, ContextRetriever, Task
+
+CACHE = "chat_index"
+BUDGET_RANGE = (1000, 50000)
+
+
+def enabled(config: object) -> bool:
+    chat = config.get("chat") if isinstance(config, dict) else None
+    return isinstance(chat, dict) and chat.get("index") is True
+
+
+def budget(config: object) -> int:
+    chat = config.get("chat") if isinstance(config, dict) else None
+    raw = chat.get("index_budget") if isinstance(chat, dict) else None
+    ok = isinstance(raw, int) and not isinstance(raw, bool) and BUDGET_RANGE[0] <= raw <= BUDGET_RANGE[1]
+    return raw if ok else BUDGET
+
+
+def preview(directory: Path | str, config: object, room: str, prompt: str) -> dict | None:
+    """What a message ``prompt`` in ``room`` would carry, or ``None`` (flag off, or not a task room)."""
+    if not enabled(config) or not isinstance(room, str) or not room:
+        return None
+    found = _vault_room(config, room) or _card_room(directory, room)
+    if found is None:
+        return None
+    name, root, task, docs = found
+    key = re.sub(r"[^A-Za-z0-9_-]", "-", name)[:40] + "-" + hashlib.sha1(
+        str(root.resolve() if root is not None else name).encode("utf-8")).hexdigest()[:10]
+    index = Index(Path(directory) / CACHE / f"{key}.sqlite3", root)
+    try:
+        for doc_name, kind, text in docs:
+            index.put(task.room, doc_name, kind, text)
+        return ContextRetriever(index, budget(config)).build(task, prompt)
+    finally:
+        index.close()
+
+
+def _vault_room(config: object, room: str):
+    from vault import layout, room_folder, store
+
+    root = layout.root_from(config)
+    if root is None or not room.startswith("task:"):
+        return None
+    note = room_folder.find(root, room[len("task:"):])
+    if note is None:
+        return None
+    try:
+        meta = store.read(note)[0].meta
+        text = room_folder.task_md(note)
+    except (OSError, ValueError):
+        return None
+    header = text.split("\nMade from ", 1)[0].strip()
+    task = Task(room=room_folder.folder(note).name, title=str(meta.get("title") or note.stem), header=header,
+                digest=str(meta.get("summary") or ""))
+    return note.parent.parent.name, note.parent.parent, task, []
+
+
+def _card_room(directory: Path | str, room: str):
+    from events import EventRejected
+    from registry import task_chats
+    from registry.facade import Registry
+
+    try:
+        card = task_chats.task_for(directory, room)
+    except (EventRejected, OSError):
+        return None
+    if card is None:
+        return None
+    registry = Registry(directory)
+    registry.task_get(card["id"])  # a vault store learns the card's note path on read
+    note = getattr(registry.store, "_paths", {}).get(card["id"])
+    root = Path(note).parent.parent if note is not None else None
+    lines = [f"# {card['title']}", f"- status: {card['column']}" + (f" · {card['status_note']}"
+                                                                    if card.get("status_note") else "")]
+    lines += [f"- [{'x' if item['done'] else ' '}] {item['text']}" for item in card.get("checklist") or []]
+    task = Task(room=Path(note).stem if note is not None else f"card-{card['id'][:8]}", title=card["title"],
+                header="\n".join(lines), digest=" | ".join(line.strip() for line in str(card.get("summary") or "").splitlines() if line.strip()))
+    docs = [("notes", "note", "\n\n".join(n["text"] for n in card.get("notes") or [])),
+            ("decisions", "decision", "\n\n".join(_decisions(directory, card["id"]))),
+            ("comments", "comment", "\n\n".join(e["text"] for e in card.get("history") or []
+                                                if e.get("kind") == "commented" and e.get("text"))),
+            ("body", "task", card.get("body") or "")]
+    return card["project"], root, task, docs
+
+
+def _decisions(directory: Path | str, card_id: str) -> list[str]:
+    from events import EventRejected
+    from registry.task_decisions import for_card, said
+
+    try:
+        rows = for_card(directory, card_id)
+    except (EventRejected, OSError):
+        return []
+    return [f"{row['question']} -> {said(row) or 'open'}" for row in rows]
