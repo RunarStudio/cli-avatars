@@ -151,6 +151,18 @@ class Index:
         self.conn.commit()
         return len(found)
 
+    def prune(self, room: str, prefix: str, keep: set[str]) -> int:
+        """CHAT-CARD.5: drop the app data documents ``@<room>/<prefix>…`` not named in ``keep``; how many."""
+        head = f"@{room}/"
+        rows = self.conn.execute("SELECT path FROM docs WHERE substr(path, 1, ?) = ?",
+                                 (len(head + prefix), head + prefix)).fetchall()
+        gone = [path for (path,) in rows if path[len(head):] not in keep]
+        for path in gone:
+            self._drop(path)
+        if gone:
+            self.conn.commit()
+        return len(gone)
+
     def chunks_of(self, rel: str) -> list[dict]:
         """CHAT-ATTACH.4: one document's chunks, as ``search`` gives them (``rank`` 1)."""
         names = ("text", "cid", "path", "room", "kind", "hash", "ts")

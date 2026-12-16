@@ -177,16 +177,17 @@ def preamble(directory: Path | str, room: str, fresh: bool = False) -> str:
     return pack + sandbox.line(directory, room) + context(directory, card)
 
 
-def shown(directory: Path | str, room: str) -> str:
-    """What the transcript shows on top: the pack when the chat started with it, then the task context."""
+def shown(directory: Path | str, room: str, pack: bool = True) -> str:
+    """What the transcript shows on top: the pack when the chat started with it (and ``pack``), then the task
+    context. CHAT-CARD.5: the dark task card asks without the pack; its pins ride as pinned notes."""
     import context_packs
     import sandbox
 
     card = task_for(directory, room)
     if card is None:
         return ""
-    pack = context_packs.block(context_packs.build(directory, card)) if context_packs.started_with(directory, room) \
-        else ""
+    started = pack and context_packs.started_with(directory, room)
+    pack = context_packs.block(context_packs.build(directory, card)) if started else ""
     return pack + sandbox.line(directory, room) + context(directory, card)
 
 

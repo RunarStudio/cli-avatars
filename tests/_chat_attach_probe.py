@@ -176,8 +176,9 @@ settle(lambda: (folder / "resources" / "plano.png").exists(), 3)
 check("dropped_file_copied", (folder / "resources" / "plano.png").exists())
 
 window.win.geometry("1000x760")
-settle(lambda: att.files_btn.winfo_ismapped(), 3)
-check("narrow_files_button", att.files_btn.winfo_ismapped() and not att.panel.winfo_ismapped())
+shown = lambda: att.files_btn.winfo_ismapped() or (pane.card.on and att.files_btn in pane.card.buttons())  # noqa: E731
+settle(shown, 3)
+check("narrow_files_button", shown() and not att.panel.winfo_ismapped())
 att.files_btn.invoke()
 root.update()
 check("narrow_panel_opens_over_the_chat", att.panel.winfo_ismapped() and att.panel.winfo_manager() == "place")

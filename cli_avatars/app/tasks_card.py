@@ -82,6 +82,7 @@ class CardPanel:
         self._pack_dir = pack_dir
         self._cue = cue
         self.pack = None
+        self.packs = True  # CHAT-CARD.5: no pack slip or satchel with a redesign flag on
         self.sandbox = None
         self.asks = None
         self._decide_sig: tuple | None = None
@@ -141,7 +142,8 @@ class CardPanel:
         self.decide_box.pack(fill="x", padx=8)
         self._decide_sig = None
         self._error("decide", self.decide_box)
-        if self._pack_dir is not None:
+        self.pack = None
+        if self._pack_dir is not None and self.packs:
             from cli_avatars.app.pack_card import PackSection
 
             self.pack = PackSection(self.sheet, self._pack_dir, self.decide_box)
@@ -393,7 +395,7 @@ class CardPanel:
             top = tk.Label(tile, text=f"{mark} {row['cli']} · {row['started']}", bg=PAPER, fg=WINE,
                            font="DungeonBubble", anchor="w")
             top.pack(fill="x", padx=4)
-            if row.get("pack"):
+            if row.get("pack") and self.packs:
                 top.config(text=top.cget("text") + " · starts with pack")
                 _satchel(tile).place(relx=1.0, x=-4, y=3, anchor="ne")
             last = tk.Label(tile, text=row["last"], bg=PAPER, fg=INK, font="DungeonBubble", anchor="w",

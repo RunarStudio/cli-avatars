@@ -784,6 +784,9 @@ class ChatWindow:
         for child in header.winfo_children():
             child.destroy()
         self._pin_box = tk.Frame(header, bg="#12121f")
+        card = getattr(self._room, "card_header", None)  # CHAT-CARD.5: the dark task card's plate
+        if card is not None and card(header, topic):
+            return
         if topic is None:
             tk.Label(header, text="No topic", bg="#12121f", fg=META, font=FONT,
                      anchor="w").pack(anchor="w", padx=8, pady=6)
