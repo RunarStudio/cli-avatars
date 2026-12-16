@@ -219,10 +219,14 @@ def step_avatars(self, frame: object) -> None:
 
     hidden = note_hidden(self)
     if book is not None:
+        from cli_avatars.app import night
+
+        night.settle(self, book, frame.agents, hidden)
         if not hidden:
             book.draw_inside()
             from cli_avatars.app import dungeon_nav, status_ink, timelapse_view
 
+            night.paint(self, book)
             status_ink.sweep(book)
             timelapse_view.paint(book)
             dungeon_nav.paint(book)

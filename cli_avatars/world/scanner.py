@@ -58,6 +58,9 @@ def _activity_demo_agents() -> list[AgentInfo]:
     ]
 
 
+REST_WALK_S = 30.0
+
+
 class SessionScanner:
     CLAUDE_DIR = ClaudeJsonlSource.DEFAULT_DIR
 
@@ -66,6 +69,11 @@ class SessionScanner:
         self._lock    = threading.Lock()
         self._tick    = 0
         self._skin_idx = 0   # cycles through REAL_SESSION_SKINS for new sessions
+        # IDLE-DUNGEON: at rest the process walk is skipped until the sessions change or REST_WALK_S.
+        self.resting = False
+        self._walk_sig: tuple = ()
+        self._walk_at = 0.0
+        self._pids: dict[str, tuple[int, str]] = {}
         # RESOURCE-SAFETY: set from the Tk tick; the poll slows down while the Dungeon is hidden.
         self.hidden = False
         self._proc_seen: dict[int, Optional[tuple[str, str]]] = {}
@@ -175,7 +183,13 @@ class SessionScanner:
             for agent in _activity_demo_agents():
                 found[agent.agent_id] = agent
 
-        self._match_pids(found)
+        if self._walk_due(found):
+            self._match_pids(found)
+            self._pids = {aid: (ai.pid, ai.project) for aid, ai in found.items()}
+        else:
+            for aid, ai in found.items():
+                ai.pid, project = self._pids.get(aid, (0, ""))
+                ai.project = ai.project or project
 
         # Drop Claude sessions with no live process — avoids ghost avatars.
         # Grok has no pid match here; staleness already drops closed sessions.
@@ -204,6 +218,15 @@ class SessionScanner:
                     base, hue = grok_appearance(getattr(self, "_grok_config", None))
                     new_a.skin = grok_skin_id(base, hue)
             self._agents = found
+
+    def _walk_due(self, found: dict) -> bool:
+        """IDLE-DUNGEON: at rest (``resting``, set by the Dungeon) the process walk runs only when the sessions
+        change, or every ``REST_WALK_S``; the last walk's pids stand in between."""
+        now, sig = time.monotonic(), tuple(sorted(found))
+        if self.resting and sig == self._walk_sig and now - self._walk_at < REST_WALK_S:
+            return False
+        self._walk_sig, self._walk_at = sig, now
+        return True
 
     def _match_pids(self, found: dict):
         """Claude processes by workspace. The walk is skipped while no session changed (up to ``PROC_RESCAN_S``)."""

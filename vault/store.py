@@ -7,6 +7,7 @@ counts as changed); ``write`` takes that stamp back and raises ``Changed`` when 
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import os
 import tempfile
@@ -16,6 +17,8 @@ from pathlib import Path
 from vault import layout, notes
 
 MAX_NOTE = 1024 * 1024
+# (path, size) -> (mark, note): ``head`` opens a note again only when it changed
+_HEADS: dict[tuple[str, int], tuple[tuple, notes.Note]] = {}
 
 
 class Changed(Exception):
@@ -110,6 +113,22 @@ def tasks(root: Path | str, limit: int = 200) -> list[Path]:
 
 def head(path: Path | str, size: int = 4096) -> notes.Note:
     """The frontmatter of a note from its first ``size`` bytes (the body may be cut)."""
+    key, now = (str(path), size), mark(path)
+    seen = _HEADS.get(key)
+    if seen is not None and now is not None and seen[0] == now:
+        return copy.deepcopy(seen[1])
     with open(path, "rb") as handle:
         data = handle.read(size)
-    return notes.load(data.decode("utf-8", errors="replace"))
+    note = notes.load(data.decode("utf-8", errors="replace"))
+    if now is not None:
+        _HEADS[key] = (now, copy.deepcopy(note))
+    return note
+
+
+def mark(path: Path | str) -> tuple[int, int, int] | None:
+    """What says a file changed without opening it: mtime, size, inode; ``None`` when it is gone."""
+    try:
+        found = os.stat(path)
+    except OSError:
+        return None
+    return (found.st_mtime_ns, found.st_size, found.st_ino)
