@@ -8,22 +8,23 @@ from __future__ import annotations
 
 import json
 import logging
-import time
 from pathlib import Path
 
 from board.model import clean_board_project, new_event
 from board.store import LocalStore
+from chat_context.store import ChatStore, Entry
 from cli_avatars.app import task_sessions
 from cli_avatars.app.tasks_view import topic_cards
 from cli_avatars.model.room import Room, add_participant, set_session_id
-from cli_avatars.model.room_stream import CHUNK_LIMIT, Message, Turn
-from events import EventRejected, append_channel, channel_path
+from cli_avatars.model.room_stream import Message, Turn
+from events import EventRejected, channel_path
 from rooms import project_folder
 from topics import ensure_topic, get_topic
 
 AGENT_ID = "room"
 NAMES = {"claude": "Claude", "grok": "Grok", "cursor": "Cursor"}
 STDERR_LOG_LIMIT = 2048
+KINDS = {"speech": "speech", "typing": "tool", "warn": "note", "ok": "ok", "error": "error"}
 HISTORY_BYTES = 512 * 1024
 _FALLBACK_PROJECT = "rooms"
 _log = logging.getLogger("cli_avatars.events")
@@ -45,22 +46,17 @@ def new_turn(cli: str, planned: str | None = None) -> Turn:
 def post_prompt(directory: Path | str, room_id: str, cli: str, prompt: str) -> None:
     """Store Daniel's prompt on the topic channel before launch (first 2,000 characters)."""
     ensure_topic(directory, room_id)
-    append_channel(Path(directory), {
-        "ts": time.time(), "from": "user", "to": cli_sender(cli), "channel": room_id,
-        "icon": "speech", "note": prompt.replace("\n", " "), "name": "You", "kind": "msg",
-    }, note_limit=CHUNK_LIMIT)
+    ChatStore.channel(directory, room_id).append(Entry(who="You", role="owner", text=prompt, cli=cli))
     from cli_avatars.app import onboarding
 
     onboarding.tick(directory, "chat")
 
 
 def post_messages(directory: Path | str, room_id: str, cli: str, messages: list[Message]) -> None:
+    store = ChatStore.channel(directory, room_id)
     for message in messages:
-        append_channel(Path(directory), {
-            "ts": time.time(), "from": message.sender, "to": "user", "channel": room_id,
-            "icon": message.icon, "note": message.text.replace("\n", " "), "name": NAMES.get(cli, cli),
-            "kind": "msg",
-        }, note_limit=CHUNK_LIMIT)
+        store.append(Entry(who=NAMES.get(cli, cli), role="cli", text=message.text, cli=cli,
+                           kind=KINDS.get(message.icon, "speech")))
 
 
 def finish_turn(

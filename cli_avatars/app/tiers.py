@@ -342,13 +342,14 @@ def journal(request, prompt: str):
     on_line, path = getattr(request, "on_line", None), getattr(request, "journal", None)
     if not path or on_line is None:
         return on_line
+    from chat_context.store import ChatStore, Entry
     from cli_avatars.model.room_stream import RESULT, TEXT, parse_line
-    from vault import chatlog
     from vault import log as vlog
 
     def keep(who: str, text: str) -> None:
         try:
-            chatlog.append(path, who, text)
+            ChatStore.md(path).append(Entry(who=who, role="owner" if who == "You" else "cli", text=text,
+                                            cli="" if who == "You" else request.cli))
         except OSError:
             pass
         # SECOND-BRAIN.1 phase 6: one log line per send and reply, the journal's name and a size, never the text
@@ -392,11 +393,12 @@ def failed(request, why: str) -> None:
     path = getattr(request, "journal", None)
     if not path:
         return
-    from vault import chatlog
+    from chat_context.store import ChatStore, Entry
     from vault import log as vlog
 
     try:
-        chatlog.append(path, "App", f"The {NAMES_CLI.get(request.cli, request.cli)} run ended: {why}.")
+        ChatStore.md(path).append(Entry(who="App", role="app",
+                                        text=f"The {NAMES_CLI.get(request.cli, request.cli)} run ended: {why}."))
     except OSError:
         pass
     root, ref = _log_at(request, path)

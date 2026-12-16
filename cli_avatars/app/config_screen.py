@@ -261,6 +261,7 @@ def _build_config_ui(self, win):
     self._orch_settings = orch_settings.mount(self, tchat)
     self._tier_settings = tier_settings.mount(self, tchat)
     self._index_settings = orch_settings.index_row(self, tchat)
+    self._bubbles_settings = orch_settings.bubbles_row(self, tchat)
 
     tbots = tab(" Bots ")
     build_bots_settings(self, tbots)

@@ -29,18 +29,18 @@ def append(path: Path | str, who: str, text: str, when: float | None = None) -> 
         handle.write(f"### {stamp} · {who}\n\n{body}\n\n")
 
 
-def tail(path: Path | str, count: int = 20) -> list[tuple[str, str, str]]:
-    """The last ``count`` entries as ``(HH:MM, who, text)``, oldest first."""
+def tail(path: Path | str, count: int = 20, max_bytes: int = TAIL_BYTES) -> list[tuple[str, str, str]]:
+    """The last ``count`` entries as ``(HH:MM, who, text)``, oldest first, from the last ``max_bytes``."""
     try:
         with open(path, "rb") as handle:
             handle.seek(0, 2)
             size = handle.tell()
-            handle.seek(max(0, size - TAIL_BYTES))
-            data = handle.read(TAIL_BYTES)
+            handle.seek(max(0, size - max_bytes))
+            data = handle.read(max_bytes)
     except OSError:
         return []
     lines = data.decode("utf-8", errors="replace").split("\n")
-    if size > TAIL_BYTES:
+    if size > max_bytes:
         lines = lines[1:]
     entries: list[list] = []
     for line in lines:
