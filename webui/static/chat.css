@@ -123,12 +123,12 @@ button, textarea { font: inherit; color: inherit; }
 .writing { margin: 8px 0 0; display: flex; align-items: center; gap: 8px; color: var(--gold); font-size: 12.5px; }
 .quill {
   width: 3px; height: 12px; background: var(--gold); position: relative; transform: rotate(28deg); transform-origin: bottom;
-  box-shadow: -3px -3px 0 0 #f6ebe2, -3px -6px 0 0 #f6ebe2, 0 0 6px #e8b04a; animation: scribe .9s steps(4) infinite;
+  box-shadow: -3px -3px 0 0 #f6ebe2, -3px -6px 0 0 #f6ebe2, 0 0 6px #e8b04a; animation: scribe .9s steps(4) 2;
 }
 @keyframes scribe { 0%, 100% { translate: 0 0; } 25% { translate: 2px -1px; } 50% { translate: 4px 0; } 75% { translate: 2px 1px; } }
 .dots { width: 18px; height: 3px; background:
   linear-gradient(var(--gold), var(--gold)) 0 0 / 3px 3px no-repeat, linear-gradient(var(--gold), var(--gold)) 7px 0 / 3px 3px no-repeat,
-  linear-gradient(var(--gold), var(--gold)) 14px 0 / 3px 3px no-repeat; animation: blink 1.2s steps(3) infinite; }
+  linear-gradient(var(--gold), var(--gold)) 14px 0 / 3px 3px no-repeat; animation: blink 1.2s steps(3) 2 both; }
 @keyframes blink { 0% { clip-path: inset(0 100% 0 0); } 100% { clip-path: inset(0 0 0 0); } }
 .fresh { animation: rise .35s ease-out both; }
 @keyframes rise { from { opacity: 0; translate: 0 10px; } }
