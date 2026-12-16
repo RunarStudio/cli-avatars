@@ -13,8 +13,10 @@
   <h1><span class="torch" aria-hidden="true"></span>CLI Avatars lite</h1>
   <button id="needs" class="chip" type="button" aria-pressed="false">Needs you <b id="needs-n">0</b></button>
   <span class="grow"></span>
+  <span id="sync" class="sync" role="status" hidden></span>
   <span id="read" class="dim">not read yet</span>
-  <button id="refresh" class="icon" type="button" title="Read the folder again" aria-label="Refresh">&#x21bb;</button>
+  <button id="refresh" class="icon" type="button" title="Sync now and read the folder again" aria-label="Refresh">&#x21bb;</button>
+  <p id="sync-note" class="sync-note" hidden></p>
 </header>
 <main id="app">
   <section class="pane list-pane" aria-label="Tasks">

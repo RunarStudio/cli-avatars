@@ -53,13 +53,13 @@ python overlay.py
 
 Closing the Dungeon window asks: **Minimize** keeps the app running in the tray (click the tray icon by the clock to open it again), **Close** quits. Tick "Remember my choice" to skip the question; Settings, Display, "When I close" changes it. ESC closes a dock or cancels a drag.
 
-### CLI Avatars lite (read-only panel)
+### CLI Avatars lite (tasks panel)
 
 A small HTML panel over a vault's room folders (`1-Projects/ 2-Areas/ 3-Resources/ 4-Archive/`, each room a folder
 with `TASK.md`, `chat.md`, `resources/`). Stdlib only, no install, works offline:
 
 ```bash
-python -m dashboard_lite --vault <your vault folder> [--port 8765] [--open]
+python -m dashboard_lite --vault <your vault folder> [--port 8765] [--config <file>] [--open]
 ```
 
 It prints a `http://127.0.0.1:<port>/#<token>` link: open it in a browser on the same PC (the token changes each
@@ -67,6 +67,22 @@ run). The panel lists the tasks by PARA folder and status, filters what **Needs 
 `- [ ] Q: …` under `## Open questions`), and shows a task's `TASK.md` and its last chat messages. ↻ reads the folder
 again. It never writes; a file it cannot read is listed as unreadable. Try it on the test vault:
 `python -m dashboard_lite --vault tests/fixtures/lite_vault --open`.
+
+**Sync.** When the vault is a git clone, the panel keeps it in step with the shared branch in the background; it
+always reads the local copy, so it works offline. One cycle every 10 minutes: no local changes, `git fetch` and a
+fast-forward only; files the panel wrote become one commit per cycle, rebased onto the remote branch and pushed;
+nothing changed, no push. Offline, the commits wait and the badge says `offline · N changes pending`; after three
+failed cycles in a row the wait doubles each time (up to an hour) and goes back to normal after a good one. A real
+conflict is aborted, your commit stays here, pushing stops and the badge says so; resolve it in git, then press ↻
+(↻ also runs one cycle now). It never forces, resets or merges. Settings go in `lite-sync.json` in the app data
+folder (`%LOCALAPPDATA%\cli-avatars` on Windows, `~/.local/share/cli-avatars` on Linux, `~/Library/Application
+Support/cli-avatars` on macOS) or the file given with `--config`; all keys are optional:
+
+```json
+{"sync_interval_min": 10, "remote": "origin", "branch": ""}
+```
+
+An empty `branch` follows the branch the vault has checked out.
 
 ---
 
