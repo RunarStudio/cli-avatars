@@ -51,7 +51,7 @@ pip install -r requirements.txt
 python overlay.py
 ```
 
-Closing the Dungeon window asks: **Minimize** keeps the app running in the tray (click the tray icon by the clock to open it again), **Close** quits. Tick "Remember my choice" to skip the question; Settings, Display, "When I close" changes it. ESC closes a dock or cancels a drag.
+Closing the Dungeon window asks: **Minimize** keeps the app running, minimized on the taskbar (the tray icon by the clock shows how many CLIs run and their RAM, and opens it again), **Close** quits and stops the CLIs it started. At most 2 CLIs run at once, the rest wait in a queue, and a RAM watchdog closes idle ones over a limit ([docs/resource-safety.md](docs/resource-safety.md)). Tick "Remember my choice" to skip the question; Settings, Display, "When I close" changes it. ESC closes a dock or cancels a drag.
 
 ---
 

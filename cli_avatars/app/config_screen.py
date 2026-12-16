@@ -11,6 +11,7 @@ from cli_avatars.app.close_choice import mount_setting as mount_close_setting
 from cli_avatars.app.config_file import save_config_with
 from cli_avatars.app.cues import enabled as cue_enabled
 from cli_avatars.app.diagnostics import mount as mount_diagnostics
+from cli_avatars.app.resources_ui import mount as mount_resources
 from cli_avatars.app.toolbar_widgets import wrap_tabs
 from cli_avatars.desktop.settings import desktop_settings, with_bootcheck
 from cli_avatars.sprites.registry import REGISTRY
@@ -179,11 +180,12 @@ def _build_config_ui(self, win):
                   activeforeground="white", font=FONT, relief="flat", padx=6, cursor="hand2")
         for text, command in (("Start check", lambda: start_card.reopen(self)), ("Tour", lambda: tour.start(self)))])
     mount_close_setting(self, td)
+    mount_resources(self, td)
     from cli_avatars.desktop import autostart
 
     v_auto = tk.BooleanVar(win, autostart.enabled())
     row(td, "Start with Windows", lambda p: tk.Checkbutton(
-        p, variable=v_auto, text="in the tray" if autostart.supported() else "in the tray (Windows only)",
+        p, variable=v_auto, text="minimized" if autostart.supported() else "minimized (Windows only)",
         command=lambda: v_auto.set(autostart.set_enabled(bool(v_auto.get()))),
         state="normal" if autostart.supported() else "disabled", bg=BG, fg=FG, selectcolor=SEL,
         activebackground=BG, activeforeground="white", font=FONT, highlightthickness=0).pack(side="left"))

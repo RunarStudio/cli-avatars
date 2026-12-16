@@ -159,7 +159,8 @@ def start_curator(python: str, script, root) -> bool:
 
 
 def room_tools() -> SimpleNamespace:
-    """The runner's checks the room pane may call. None of them starts a process."""
+    """The runner's checks the room pane may call. None of them starts a process; ``set_cap`` raising the CLI cap
+    lets runs already queued from a click start (RESOURCE-SAFETY)."""
     runner = _runner()
     return SimpleNamespace(
         validate_dir=runner.validate_working_dir,
@@ -170,6 +171,10 @@ def room_tools() -> SimpleNamespace:
         check_template=runner.check_template,
         header=runner.build_context_header,
         running=runner.running,
+        runs=runner.snapshot,
+        cap=runner.max_running,
+        set_cap=runner.set_max_running,
+        stop_room=runner.stop_room,
     )
 
 
@@ -1173,6 +1178,9 @@ class ChatWindow:
         except Exception:
             pass
         self._room.started(request, process)
+        import importlib
+
+        importlib.import_module("cli_avatars.app.run_queue").show(self._room, request, process, room_tools().cap())
 
     def _send(self) -> None:
         """Write the entry to orchestrator inboxes. The text is not run."""

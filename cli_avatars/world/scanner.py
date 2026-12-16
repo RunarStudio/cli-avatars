@@ -5,6 +5,7 @@ can be patched. ``_grok_config`` is set from outside after construction.
 The overlay starts the scan thread. This module does not.
 """
 
+import re
 import threading
 import time
 from typing import Optional
@@ -33,6 +34,11 @@ from sessions import (
     merge_id,
 )
 
+#: Minimized or in the tray: the session poll runs this many times less often.
+HIDDEN_SLOWDOWN = 4
+#: With no session change the process walk is skipped, but never for longer than this.
+PROC_RESCAN_S = 30.0
+
 
 def _activity_demo_agents() -> list[AgentInfo]:
     """Three orchestrators for the activity-bubble check. No prompt text."""
@@ -60,6 +66,12 @@ class SessionScanner:
         self._lock    = threading.Lock()
         self._tick    = 0
         self._skin_idx = 0   # cycles through REAL_SESSION_SKINS for new sessions
+        # RESOURCE-SAFETY: set from the Tk tick; the poll slows down while the Dungeon is hidden.
+        self.hidden = False
+        self._proc_seen: dict[int, Optional[tuple[str, str]]] = {}
+        self._proc_sig: Optional[tuple] = None
+        self._proc_at = 0.0
+        self._proc_map: dict[str, tuple[int, str]] = {}
         # Built-in sources. Claude is retargeted each scan so CLAUDE_DIR stays live.
         # Grok runs beside it (see default_sources) when its sessions folder exists.
         self._claude_source: Optional[ClaudeJsonlSource] = None
@@ -94,10 +106,13 @@ class SessionScanner:
         with self._lock:
             return dict(self._agents)
 
+    def interval(self) -> float:
+        return TUNING.session_scan_rate * (HIDDEN_SLOWDOWN if self.hidden else 1)
+
     def loop(self) -> None:
         while True:
             self._scan()
-            time.sleep(TUNING.session_scan_rate)
+            time.sleep(self.interval())
 
     def _on_bus_event(self, event):
         """Apply a UDP state immediately. Poll publishes are ignored here."""
@@ -191,30 +206,43 @@ class SessionScanner:
             self._agents = found
 
     def _match_pids(self, found: dict):
-        import re
-        def hash_of(path):
-            return re.sub(r'[^a-zA-Z0-9]', '-', str(path).lower())
-        try:
-            import psutil
-            for proc in psutil.process_iter(['pid', 'name', 'cmdline', 'cwd']):
-                try:
-                    name = (proc.info['name'] or '').lower()
-                    cmdline = ' '.join(proc.info['cmdline'] or []).lower()
-                    if 'node' not in name and 'claude' not in name:
-                        continue
-                    if 'claude' not in cmdline:
-                        continue
-                    cwd = proc.info['cwd']
-                    if not cwd:
-                        continue
-                    h = hash_of(cwd)
-                    folder = project_folder(cwd)
-                    for ai in found.values():
-                        if ai.workspace_hash and ai.workspace_hash.lower() == h:
-                            ai.pid = proc.info['pid']  # all sessions in same workspace share pid
-                            if folder and not ai.project:
-                                ai.project = folder
-                except (psutil.NoSuchProcess, psutil.AccessDenied):
-                    pass
-        except Exception:
-            pass
+        """Claude processes by workspace. The walk is skipped while no session changed (up to ``PROC_RESCAN_S``)."""
+        sig = tuple(sorted((a.agent_id, a.workspace_hash) for a in found.values() if not a.is_demo))
+        now = time.monotonic()
+        if sig != self._proc_sig or now - self._proc_at >= PROC_RESCAN_S:
+            try:
+                self._proc_map = self._walk_processes()
+            except Exception:
+                self._proc_map = {}
+            self._proc_sig, self._proc_at = sig, now
+        for ai in found.values():
+            hit = self._proc_map.get((ai.workspace_hash or "").lower())
+            if hit:
+                ai.pid = hit[0]  # all sessions in same workspace share pid
+                if hit[1] and not ai.project:
+                    ai.project = hit[1]
+
+    def _walk_processes(self) -> dict[str, tuple[int, str]]:
+        """Names only for every process; command line and folder are read once per new node or claude pid."""
+        import psutil
+
+        seen: dict[int, Optional[tuple[str, str]]] = {}
+        for proc in psutil.process_iter(['pid', 'name']):
+            pid = proc.info['pid']
+            if pid in self._proc_seen:
+                seen[pid] = self._proc_seen[pid]
+                continue
+            seen[pid] = None
+            name = (proc.info['name'] or '').lower()
+            if 'node' not in name and 'claude' not in name:
+                continue
+            try:
+                if 'claude' not in ' '.join(proc.cmdline() or []).lower():
+                    continue
+                cwd = proc.cwd()
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+            if cwd:
+                seen[pid] = (re.sub(r'[^a-zA-Z0-9]', '-', str(cwd).lower()), project_folder(cwd))
+        self._proc_seen = seen
+        return {hit[0]: (pid, hit[1]) for pid, hit in seen.items() if hit}
