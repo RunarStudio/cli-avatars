@@ -47,6 +47,7 @@ class Actions:
         self._after_change = after_change or (lambda: None)
         self._lock = threading.Lock()
         self.running: set[str] = set()
+        self.chat: dict[str, dict] = {}
 
     def state(self) -> dict:
         """Open sessions and the rooms the phone may open (a folder was picked in the Dungeon). Names only."""
@@ -204,6 +205,7 @@ class Actions:
         """
         from chat_window import launch_cli, room_tools
         from cli_avatars.app import chat_clis, grok_topics
+        from webui import chat_page
 
         room = _room(self.directory, topic)
         if hasattr(room, "room_id"):
@@ -251,6 +253,7 @@ class Actions:
                 media.collect(self.directory, topic, room.working_dir, before, room_log.cli_sender(cli))
                 room_log.finish_turn(self.directory, room, cli, turn, result.outcome, result.stderr)
                 task_chats.apply_reply(self.directory, topic, texts, result.outcome)
+                chat_page.finished(self.directory, config, topic, cli, carried, texts, result.outcome)
             except (EventRejected, OSError):
                 pass
             finally:
@@ -264,12 +267,14 @@ class Actions:
                                   new_session_id=fields["new_session_id"],
                                   preamble=task_chats.preamble(self.directory, topic, fresh=session is None),
                                   **tiers.launch(self.directory, config, topic, cli, session is None))
+        carried = chat_page.carry(self.directory, config, request, text)
         try:
             launch_cli(request, text, "phone-send")
         except room_tools().rejected as exc:
             self.running.discard(topic)
             _note(self.directory, topic, cli, f"Not started: {exc}")
             return f"Not started: {exc}"
+        chat_page.started(self, topic, cli, carried)
         return ""
 
     def _cli(self, topic: str, room) -> str:

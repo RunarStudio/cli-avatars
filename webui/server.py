@@ -16,6 +16,7 @@ SANDBOX: ``/api/cards/<id>/sandbox`` (read, and promote/bin as a write) lives in
 PHONE-VOICE: ``/api/voice/parse`` and ``/api/voice/summary`` (reads) live in ``voice_routes``.
 TIMELAPSE: ``/api/timelapse?day=`` (read) is one day of ghosts in map pixels; ``/api/chat/<topic>?around=<ts>``
 opens a chat at a moment; SSE ``timelapse`` when the day's logs change.
+CHAT-MOBILE.7: ``/chat`` and ``/api/taskchat/<room>`` (reads, behind ``chat.bubbles``) live in ``chat_page``.
 CHECK-UPD.1: ``POST /api/update/check`` only looks at dev, so it needs the cookie and CSRF but not writes;
 ``/api/update`` carries the CSRF value for it.
 """
@@ -42,6 +43,7 @@ from events import RateLimiter
 from topics import valid_topic_id
 from webui import (
     auth,
+    chat_page,
     lapse,
     mail_routes,
     media,
@@ -100,6 +102,8 @@ FILES = {"/": ("index.html", "text/html; charset=utf-8"),
          "/static/phonemap.js": ("phonemap.js", "text/javascript; charset=utf-8"),
          "/static/stateink.js": ("stateink.js", "text/javascript; charset=utf-8"),
          "/static/phonemap.css": ("phonemap.css", "text/css; charset=utf-8"),
+         "/static/chat.js": ("chat.js", "text/javascript; charset=utf-8"),
+         "/static/chat.css": ("chat.css", "text/css; charset=utf-8"),
          "/sw.js": ("sw.js", "text/javascript; charset=utf-8")}
 OPEN = {"/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json")}
 MAX_URL = 2048
@@ -423,6 +427,11 @@ class Handler(BaseHTTPRequestHandler):
                 card["room"] = built["tasks"].get(card["id"], scene.room_for_topic(built, card["topic"]))
                 card["sandbox"] = sandbox_routes.state(directory, card["id"])
             return self._json({"cards": board})
+        if path == "/chat":
+            return chat_page.page(self)
+        taskchat = chat_page.PATH.match(path)
+        if taskchat:
+            return chat_page.read(self, taskchat.group(1), query)
         pack = pack_routes.PATH.match(path)
         if pack:
             return pack_routes.read(self, pack.group(1))
@@ -487,7 +496,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/push":
             return self._json({"key": push.public_key(directory), "count": len(push.subscriptions(directory))})
         if path == "/api/sessions":
-            state = {"writes": self.server.writes(), **self.server.actions.state()}
+            state = {"writes": self.server.writes(), "chat_page": chat_page.enabled(), **self.server.actions.state()}
             if state["writes"]:
                 state["csrf"] = auth.csrf_value(auth.load_token(directory))
             return self._json(state)
