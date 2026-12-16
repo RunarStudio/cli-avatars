@@ -3,7 +3,8 @@
 Enter (or the Send click) calls ``on_send``, the window's one Enter handler; Shift+Enter breaks the line; no other
 key sends (``chat_context.composer.action``). The box grows with its lines up to ``MAX_ROWS`` and shows the hint
 under it. It speaks the ``tk.Entry`` calls the window and its probes use: ``get()``, ``delete(0, "end")``,
-``insert(0, text)``. Its text is never run.
+``insert(0, text)``. Its text is never run. CHAT-ATTACH.4: ``keyhook(event)``, when set, sees Enter first (the
+``@`` list picks with it while open).
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ class ComposerBox(tk.Frame):
         super().__init__(parent, bg=FIELD)
         self.on_send, self.multiline = on_send, multiline
         self._on = None
+        self.keyhook = None
         self.text = tk.Text(self, height=1, width=1, bg=FIELD, fg=INK, insertbackground=CARET, relief="flat",
                             wrap="word", font=fonts.face(10), highlightthickness=0, borderwidth=0, undo=True, padx=4,
                             pady=4)
@@ -60,6 +62,8 @@ class ComposerBox(tk.Frame):
         self._fit()
 
     def _key(self, event):
+        if self.keyhook is not None and self.keyhook(event):
+            return "break"
         what = composer.action(event.keysym, event.state, bool(self._on))
         if what == "newline":
             self.text.insert("insert", "\n")

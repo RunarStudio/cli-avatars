@@ -5,6 +5,7 @@ the portrait; each shows its time. The streaming bubble says "writing…" and ca
 own stop path). History is drawn newest first, upward, a few bubbles per Tk tick within ``BUDGET_MS``, so a chat of
 500 messages shows its end at once and never freezes the window; ``longest_ms`` keeps the longest tick.
 A right click on a bubble copies its text. Text is shown as data, never run.
+CHAT-ATTACH.4: an ``attached`` event is your bubble holding the file's card, «saved in resources/» (``attach_art``).
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import time
 import tkinter as tk
 
 import text_fonts as fonts
+from cli_avatars.app import attach_art
 from cli_avatars.app import bubble_art as art
 
 BUDGET_MS = 8.0
@@ -67,7 +69,7 @@ class BubbleView(tk.Frame):
 
     def load(self, chunks: list[list[dict]]) -> None:
         """History, oldest first in chunks; drawn from the newest one up, in slices of the Tk loop."""
-        messages = [m for chunk in chunks for m in chunk]
+        messages = [_card(m) for chunk in chunks for m in chunk]
         for message in messages:
             self._messages[message["id"]] = message
         self._order[:0] = [m["id"] for m in messages]
@@ -77,6 +79,7 @@ class BubbleView(tk.Frame):
     def apply(self, event: dict | None) -> None:
         if not event:
             return
+        event = _card(event)
         kind, ident = event.get("type"), event.get("id")
         if kind == "message":
             self._messages[ident] = dict(event, parts=list(event["parts"]))
@@ -84,7 +87,7 @@ class BubbleView(tk.Frame):
             stick = self._stuck()
             self._spots[ident] = [self._bottom, self._draw(self._messages[ident], self._bottom)]
             self._bottom += self._spots[ident][1]
-            self._region(stick=stick or event.get("role") == "owner")
+            self._region(stick=stick or event.get("role") in ("owner", "attach"))
         elif kind == "delta" and ident in self._messages:
             self._messages[ident]["parts"].append(event["part"])
             self._redraw(ident)
@@ -143,6 +146,8 @@ class BubbleView(tk.Frame):
         ident, role = message["id"], message["role"]
         if role == "app":
             return self._draw_note(message, top, width)
+        if role == "attach":
+            return attach_art.draw_card(self, message, top, width, MARGIN, PAD, SIDE, GAP)
         owner = role == "owner"
         look = art.OWNER if owner else art.CLI
         tags = (ident, "bubble")
@@ -306,3 +311,11 @@ class BubbleView(tk.Frame):
         self._queue = list(reversed(self._order))
         self._region(stick=True)
         self._start_pump()
+
+
+def _card(event: dict) -> dict:
+    """An ``attached`` event as a message the view stacks like the others."""
+    if event.get("type") != "attached":
+        return event
+    text = f"{event['name']} · saved in {event.get('where', 'resources/')}"
+    return {**event, "type": "message", "role": "attach", "parts": [{"kind": "note", "text": text}]}

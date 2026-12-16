@@ -6,6 +6,8 @@ room, or the flag off, gives ``None`` and the caller does what it did before. Th
 ``<data dir>/chat_index/<project>-<hash>.sqlite3``. Nothing here starts a process or writes in the vault.
 CHAT-COMPOSER.3: ``build`` with a session is what a send carries, only the delta not yet sent in it; ``mark`` writes
 it to the sidecar ``<project>-<hash>.chat.ctx.jsonl`` beside the cache (ids and hashes, never text) once sent.
+CHAT-ATTACH.4: ``folder`` is a task room's folder for attachments (made on demand), ``add`` indexes one new file of it
+at once, ``stats`` counts the project's index; ``build``'s ``pinned`` (paths relative to the room) ride first.
 """
 
 from __future__ import annotations
@@ -48,7 +50,8 @@ def mark(found: dict | None, session: str | None = None) -> None:
         mark_sent(sent, found["items"])
 
 
-def build(directory: Path | str, config: object, room: str, prompt: str, session: str | None) -> dict | None:
+def build(directory: Path | str, config: object, room: str, prompt: str, session: str | None,
+          pinned=()) -> dict | None:
     """``preview``; with a ``session`` key, only what that session has not been sent yet, and ``found["session"]``
     for ``mark``."""
     if not enabled(config) or not isinstance(room, str) or not room:
@@ -57,18 +60,69 @@ def build(directory: Path | str, config: object, room: str, prompt: str, session
     if found is None:
         return None
     name, root, task, docs = found
-    key = re.sub(r"[^A-Za-z0-9_-]", "-", name)[:40] + "-" + hashlib.sha1(
-        str(root.resolve() if root is not None else name).encode("utf-8")).hexdigest()[:10]
+    key = _key(name, root)
     index = Index(Path(directory) / CACHE / f"{key}.sqlite3", root)
     sidecar = Path(directory) / CACHE / f"{key}.chat.ctx.jsonl"
     sent = Session(sidecar, f"{room}|{session}") if session else None
     try:
         for doc_name, kind, text in docs:
             index.put(task.room, doc_name, kind, text)
-        found = ContextRetriever(index, budget(config)).build(task, prompt, sent)
+        found = ContextRetriever(index, budget(config)).build(task, prompt, sent,
+                                                                  [f"tasks/{task.room}/{p}" for p in pinned])
         return {**found, "session": sent, "sidecar": sidecar, "room": room}
     finally:
         index.close()
+
+
+def folder(directory: Path | str, config: object, room: str, make: bool = True) -> tuple[Path, Path] | None:
+    """A task room's ``(project folder, room folder)``, the room folder made if missing (``make``); ``None`` when the
+    room has none (no vault, not a task chat)."""
+    places = _places(directory, config, room, make)
+    return places[1:] if places is not None else None
+
+
+def _places(directory: Path | str, config: object, room: str, make: bool = True) -> tuple[str, Path, Path] | None:
+    from vault import room_folder
+
+    found = (_vault_room(config, room) or _card_room(directory, room)) if isinstance(room, str) and room else None
+    if found is None or found[1] is None:
+        return None
+    name, root, task = found[0], found[1], found[2]
+    note = root / "tasks" / f"{task.room}.md"
+    if not note.is_file() or note.is_symlink():
+        return None
+    return name, root, room_folder.ensure(note) if make else room_folder.folder(note)
+
+
+def add(directory: Path | str, config: object, room: str, rel: str) -> int:
+    """Index the room's new file ``rel`` (relative to the room) now; chunks added (0 with the flag off)."""
+    places = _places(directory, config, room) if enabled(config) else None
+    if places is None:
+        return 0
+    name, root, here = places
+    index = Index(Path(directory) / CACHE / f"{_key(name, root)}.sqlite3", root)
+    try:
+        return index.add(f"{here.relative_to(root).as_posix()}/{rel}")
+    finally:
+        index.close()
+
+
+def stats(directory: Path | str, config: object, room: str) -> dict | None:
+    """The project index's ``docs`` and ``chunks`` (after a sync), or ``None`` with the flag off or no folder."""
+    places = _places(directory, config, room) if enabled(config) else None
+    if places is None:
+        return None
+    index = Index(Path(directory) / CACHE / f"{_key(*places[:2])}.sqlite3", places[1])
+    try:
+        index.sync()
+        return index.stats()
+    finally:
+        index.close()
+
+
+def _key(name: str, root: Path | None) -> str:
+    return re.sub(r"[^A-Za-z0-9_-]", "-", name)[:40] + "-" + hashlib.sha1(
+        str(root.resolve() if root is not None else name).encode("utf-8")).hexdigest()[:10]
 
 
 def _vault_room(config: object, room: str):

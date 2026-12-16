@@ -47,7 +47,7 @@ Pure Python; every event is a JSON object:
 | `delta` | `id`, `part`: one more line for the open bubble |
 | `done` | `id`, `outcome` (ok, error, stopped, timeout), `notes` (the task updates) |
 | `using_changed` | `line`, `items` (source, label, kind, terms, chars), `chars`, `budget`, `skipped`, `fts` (`docs/chat-composer.md`) |
-| `attached` | `id`, `name`, `size`, `where` (made by increment 4) |
+| `attached` | `id`, `name`, `size`, `where`, `clock` (CHAT-ATTACH.4, `docs/chat-attach.md`) |
 
 The Tk view (`cli_avatars/app/chat_bubbles.py`) renders these events only; `BubblePane` (`bubble_pane.py`) is the
 room pane with the flag read on every show.
