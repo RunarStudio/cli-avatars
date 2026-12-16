@@ -13,10 +13,24 @@
   <h1><span class="torch" aria-hidden="true"></span>CLI Avatars lite</h1>
   <button id="needs" class="chip" type="button" aria-pressed="false">Needs you <b id="needs-n">0</b></button>
   <span class="grow"></span>
+  <button id="login" class="chip login" type="button" aria-expanded="false" aria-controls="login-form" hidden>sin sesión</button>
   <span id="sync" class="sync" role="status" hidden></span>
   <span id="read" class="dim">not read yet</span>
   <button id="refresh" class="icon" type="button" title="Sync now and read the folder again" aria-label="Refresh">&#x21bb;</button>
   <p id="sync-note" class="sync-note" hidden></p>
+  <form id="login-form" class="login-form" autocomplete="off" hidden>
+    <p id="login-state" class="login-state"></p>
+    <div id="login-fields" class="login-fields">
+      <label>Correo de Bitbucket<input id="login-email" type="email" maxlength="254" autocomplete="username" required></label>
+      <label>Token de API<input id="login-token" type="password" maxlength="512" autocomplete="off" required></label>
+      <button id="login-go" class="chip go" type="submit">Iniciar sesión</button>
+      <p class="hint">Créalo en tu cuenta Atlassian › Seguridad › Tokens de API › «Crear token de API con permisos», app
+        Bitbucket, permisos read:user, read:repository y write:repository. Se queda en el gestor de credenciales de git
+        de este PC.</p>
+    </div>
+    <button id="logout" class="chip" type="button" hidden>Cerrar sesión</button>
+    <p id="login-note" class="login-note" role="alert" hidden></p>
+  </form>
 </header>
 <main id="app">
   <section class="pane list-pane" aria-label="Tasks">

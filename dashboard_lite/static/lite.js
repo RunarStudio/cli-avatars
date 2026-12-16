@@ -7,7 +7,7 @@
   let token = location.hash.slice(1) || sessionStorage.getItem("lite-token") || "";
   if (location.hash) { sessionStorage.setItem("lite-token", token); history.replaceState(null, "", location.pathname + location.search); }
   let tasks = [], selected = new URLSearchParams(location.search).get("task") || "", onlyNeeds = false;
-  let csrf = "", lastSync = null;
+  let csrf = "", lastSync = null, lastState = "", login = { state: "none", name: "" };
 
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
@@ -21,9 +21,13 @@
   async function api(path, post) {
     const headers = { "X-Lite-Token": token };
     if (post) Object.assign(headers, { "X-Lite-CSRF": csrf, "Content-Type": "application/json" });
-    const reply = await fetch(path, { method: post ? "POST" : "GET", headers, body: post ? "{}" : undefined, cache: "no-store" });
+    const body = post ? JSON.stringify(post === true ? {} : post) : undefined;
+    const reply = await fetch(path, { method: post ? "POST" : "GET", headers, body, cache: "no-store" });
     if (reply.status === 401) throw new Error("Open the full link the panel printed when it started.");
-    if (!reply.ok) throw new Error("The panel answered " + reply.status + ".");
+    if (!reply.ok) {
+      const said = await reply.json().catch(() => ({}));
+      throw new Error(said.notice || "The panel answered " + reply.status + ".");
+    }
     return reply.json();
   }
 
@@ -33,6 +37,7 @@
       tasks = data.tasks;
       csrf = data.csrf;
       drawSync(data.sync);
+      drawLogin(data.login);
       const at = new Date(data.read_at);
       $("read").textContent = "read " + (isNaN(at) ? data.read_at : at.toLocaleTimeString());
       notice("");
@@ -57,12 +62,51 @@
       offline: "offline" + (pending ? " · " + pending : ""),
       conflict: "conflict · edits kept here",
       error: "sync paused",
+      auth: "inicia sesión",
       idle: "syncing…",
     }[s.state] || s.state;
     badge.textContent = text;
+    lastState = s.state;
     badge.className = "sync " + s.state;
     badge.title = s.notice || (when ? "last sync " + when : "not synced yet");
     note.textContent = s.notice || "";
+  }
+
+  // The token goes out once in the login POST and is wiped from the field right away; replies never carry it.
+  function drawLogin(state) {
+    if (state) login = state;
+    const on = login.state === "on";
+    $("login").hidden = login.state === "none";
+    $("login").textContent = on ? "conectado como " + login.name : "sin sesión";
+    $("login").classList.toggle("on", on);
+    $("login-fields").hidden = on;
+    $("logout").hidden = !on;
+    $("login-state").textContent = on ? "Conectado a Bitbucket como " + login.name + "."
+      : "Sin sesión: la sincronización con Bitbucket necesita tu correo y un token de API.";
+  }
+  const loginNote = (text) => { $("login-note").textContent = text; $("login-note").hidden = !text; };
+  function toggleLogin(open) {
+    const form = $("login-form");
+    form.hidden = !open;
+    $("login").setAttribute("aria-expanded", String(open));
+    if (open && login.state !== "on") $("login-email").focus();
+  }
+
+  async function signIn(event) {
+    event.preventDefault();
+    const sent = { email: $("login-email").value.trim(), token: $("login-token").value };
+    $("login-token").value = "";
+    $("login-go").disabled = true;
+    loginNote("");
+    try {
+      drawLogin(await api("/api/login", sent));
+      await syncNow();
+    } catch (err) { loginNote(err.message); }
+    $("login-go").disabled = false;
+  }
+
+  async function signOut() {
+    try { drawLogin(await api("/api/logout", true)); loginNote(""); } catch (err) { loginNote(err.message); }
   }
 
   async function syncNow() {
@@ -166,6 +210,11 @@
     drawList();
   });
   $("refresh").addEventListener("click", syncNow);
+  $("login").addEventListener("click", () => toggleLogin($("login-form").hidden));
+  $("sync").addEventListener("click", () => { if (lastState === "auth") toggleLogin(true); });
+  $("login-form").addEventListener("submit", signIn);
+  $("logout").addEventListener("click", signOut);
+  if (new URLSearchParams(location.search).get("login") === "1") toggleLogin(true);
   setInterval(poll, 30000);
   if (new URLSearchParams(location.search).get("needs") === "1") $("needs").click();
   refresh();

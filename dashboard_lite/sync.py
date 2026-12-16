@@ -6,6 +6,7 @@ One cycle every N minutes (``lite-sync.json`` in the app data dir, 10 by default
 local commits: fetch and fast-forward only. Nothing to send: no push. No network: commits wait for the next cycle and
 the interval grows after a few failures in a row. A rebase conflict is aborted, the local commit is kept and pushing
 stops until a manual refresh. Never force, never reset; git output is never shown or logged (it can carry a URL).
+An HTTPS remote that refuses the stored credential (see ``login``) sets the "auth" state, not offline backoff.
 """
 
 from __future__ import annotations
@@ -31,6 +32,9 @@ GIT_TIMEOUT_S = 60
 CONFIG_NAME = "lite-sync.json"
 _REMOTE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 _BRANCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,99}")
+_AUTH = re.compile(r"Authentication failed|could not read (Username|Password)|HTTP Basic: Access denied"
+                   r"|requested URL returned error: 40[13]")
+AUTH_FAILED = -401
 NOTICES = {
     "conflict": "Conflict: the shared copy changed the same lines. Your edits are kept here and not sent; "
                 "resolve it in git, then press refresh.",
@@ -38,6 +42,7 @@ NOTICES = {
     "detached": "The vault is not on a branch, so sync is off.",
     "commit": "Could not commit here (is git's user.name / user.email set?). Your edits are kept.",
     "local": "Not a git folder: the panel works on the local files only.",
+    "auth": "Bitbucket pide iniciar sesión: entra con tu correo y un token de API.",
 }
 
 
@@ -77,17 +82,21 @@ def load_config(path: Path) -> Config:
                   branch if _good_branch(branch) else "")
 
 
-def _run(cwd: Path, args: list[str]) -> tuple[int, str]:
-    """One git command, argv list, no shell, no prompt; the exit code and stdout."""
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="", SSH_ASKPASS="")
+def _run(cwd: Path, args: list[str], feed: str | None = None) -> tuple[int, str]:
+    """One git command, argv list, no shell, no prompt; the exit code (``AUTH_FAILED`` on a refused login) and
+    stdout. ``feed`` goes to stdin."""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="", SSH_ASKPASS="", GCM_INTERACTIVE="never",
+               GCM_BITBUCKET_VALIDATE_STORED_CREDENTIALS="false")
     env.setdefault("GIT_SSH_COMMAND", "ssh -o BatchMode=yes")
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
     try:
-        done = subprocess.run(["git", *args], cwd=str(cwd), shell=False, stdin=subprocess.DEVNULL,
+        done = subprocess.run(["git", *args], cwd=str(cwd), shell=False, input=feed if feed is not None else "",
                               capture_output=True, text=True, encoding="utf-8", errors="replace",
                               timeout=GIT_TIMEOUT_S, check=False, env=env, creationflags=flags)
     except (OSError, subprocess.TimeoutExpired):
         return 1, ""
+    if done.returncode and _AUTH.search(done.stderr or ""):
+        return AUTH_FAILED, ""
     return done.returncode, done.stdout.strip()
 
 
@@ -108,6 +117,9 @@ class Syncer:
         self.failures = 0
         self.pending = 0
         self._tracking = ""
+
+    def remote_url(self) -> str:
+        return self._git("remote", "get-url", self.config.remote)[1] if self.top else ""
 
     def mark(self, path: Path) -> None:
         """Queue a file the panel wrote; the next cycle commits it."""
@@ -158,6 +170,8 @@ class Syncer:
         self._tracking = f"refs/remotes/{self.config.remote}/{branch}"
         code, _ = self._git("fetch", "--quiet", "--no-tags", self.config.remote,
                             f"+refs/heads/{branch}:{self._tracking}")
+        if code == AUTH_FAILED:
+            return self._set("auth", "auth")
         if code:
             self.failures += 1
             return self._set("offline")
@@ -172,7 +186,10 @@ class Syncer:
                 self._git("rebase", "--abort")
                 return self._set("conflict", "conflict")
             return self._set("error", "blocked")
-        if self._git("push", "--quiet", "--porcelain", self.config.remote, f"HEAD:refs/heads/{branch}")[0]:
+        code, _ = self._git("push", "--quiet", "--porcelain", self.config.remote, f"HEAD:refs/heads/{branch}")
+        if code == AUTH_FAILED:
+            return self._set("auth", "auth")
+        if code:
             self.failures += 1
             return self._set("offline")
         self._git("update-ref", self._tracking, "HEAD")

@@ -7,7 +7,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
-from dashboard_lite import server, sync
+from dashboard_lite import login, server, sync
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -20,7 +20,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.vault.is_dir():
         parser.error("--vault is not a folder")
     syncer = sync.Syncer(args.vault.resolve(), sync.load_config(args.config or sync.config_path()))
-    httpd = server.make_server(args.vault.resolve(), args.port, syncer)
+    keeper = login.Login(login.config_path(), remote_url=syncer.remote_url, cwd=args.vault.resolve())
+    httpd = server.make_server(args.vault.resolve(), args.port, syncer, keeper)
     syncer.start()
     print(f"CLI Avatars lite: {server.url(httpd)}  (Ctrl+C stops it)", flush=True)
     if args.open:
