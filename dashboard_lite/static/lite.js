@@ -7,6 +7,7 @@
   let token = location.hash.slice(1) || sessionStorage.getItem("lite-token") || "";
   if (location.hash) { sessionStorage.setItem("lite-token", token); history.replaceState(null, "", location.pathname + location.search); }
   let tasks = [], selected = new URLSearchParams(location.search).get("task") || "", onlyNeeds = false;
+  let csrf = "", lastSync = null;
 
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
@@ -17,8 +18,10 @@
   const statusOf = (t) => (t.error ? "unreadable" : (t.status || "todo").toLowerCase());
   const notice = (text) => { $("notice").textContent = text; $("notice").hidden = !text; };
 
-  async function api(path) {
-    const reply = await fetch(path, { headers: { "X-Lite-Token": token }, cache: "no-store" });
+  async function api(path, post) {
+    const headers = { "X-Lite-Token": token };
+    if (post) Object.assign(headers, { "X-Lite-CSRF": csrf, "Content-Type": "application/json" });
+    const reply = await fetch(path, { method: post ? "POST" : "GET", headers, body: post ? "{}" : undefined, cache: "no-store" });
     if (reply.status === 401) throw new Error("Open the full link the panel printed when it started.");
     if (!reply.ok) throw new Error("The panel answered " + reply.status + ".");
     return reply.json();
@@ -28,12 +31,52 @@
     try {
       const data = await api("/api/tasks");
       tasks = data.tasks;
+      csrf = data.csrf;
+      drawSync(data.sync);
       const at = new Date(data.read_at);
       $("read").textContent = "read " + (isNaN(at) ? data.read_at : at.toLocaleTimeString());
       notice("");
       drawList();
       if (selected) await openTask(selected, false);
     } catch (err) { notice(err.message); }
+  }
+
+  // The sync state is a badge only: offline or a conflict never raises an error box.
+  function drawSync(s) {
+    const badge = $("sync"), note = $("sync-note");
+    const shown = s && !["off", "local"].includes(s.state);
+    badge.hidden = !shown;
+    note.hidden = !(shown && s.notice);
+    if (!shown) return;
+    lastSync = s.last_sync;
+    const at = s.last_sync ? new Date(s.last_sync) : null;
+    const when = at && !isNaN(at) ? at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+    const pending = s.pending ? s.pending + (s.pending > 1 ? " changes" : " change") + " pending" : "";
+    const text = {
+      ok: pending || (when ? "synced " + when : "synced"),
+      offline: "offline" + (pending ? " · " + pending : ""),
+      conflict: "conflict · edits kept here",
+      error: "sync paused",
+      idle: "syncing…",
+    }[s.state] || s.state;
+    badge.textContent = text;
+    badge.className = "sync " + s.state;
+    badge.title = s.notice || (when ? "last sync " + when : "not synced yet");
+    note.textContent = s.notice || "";
+  }
+
+  async function syncNow() {
+    $("refresh").disabled = true;
+    try { if (csrf) drawSync(await api("/api/sync", true)); } catch (err) { /* the badge keeps its last state */ }
+    $("refresh").disabled = false;
+    await refresh();
+  }
+
+  async function poll() {
+    try {
+      const s = await api("/api/sync");
+      if (lastSync !== null && s.last_sync !== lastSync) await refresh(); else drawSync(s);
+    } catch (err) { /* the next poll tries again */ }
   }
 
   function drawList() {
@@ -122,7 +165,8 @@
     $("needs").setAttribute("aria-pressed", String(onlyNeeds));
     drawList();
   });
-  $("refresh").addEventListener("click", refresh);
+  $("refresh").addEventListener("click", syncNow);
+  setInterval(poll, 30000);
   if (new URLSearchParams(location.search).get("needs") === "1") $("needs").click();
   refresh();
 })();

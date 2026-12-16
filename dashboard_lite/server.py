@@ -1,4 +1,5 @@
-"""LITE.1: the lite panel's server: stdlib ``http.server`` on 127.0.0.1, read-only over a local vault folder.
+"""LITE.1: the lite panel's server: stdlib ``http.server`` on 127.0.0.1 over a local vault folder; LITE.2 adds the
+sync badge (``GET /api/sync``) and one manual sync cycle (``POST /api/sync``).
 
 A random token per run rides in the printed URL's fragment; the page sends it back as ``X-Lite-Token``. Every POST
 also needs ``X-Lite-CSRF``, a JSON body and a same-origin ``Origin``, and is capped at ``MAX_BODY`` before it is
@@ -16,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from dashboard_lite.sync import Syncer
 from vault import room_read
 
 HOST = "127.0.0.1"
@@ -30,15 +32,16 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' 
 class LiteServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, vault: Path, port: int):
+    def __init__(self, vault: Path, port: int, syncer: Syncer | None = None):
         self.vault = Path(vault)
+        self.syncer = syncer
         self.token = secrets.token_urlsafe(32)
         self.csrf = hmac.new(self.token.encode(), b"cli-avatars-lite-csrf", hashlib.sha256).hexdigest()
         super().__init__((HOST, port), Handler)
 
 
-def make_server(vault: Path | str, port: int = 0) -> LiteServer:
-    return LiteServer(Path(vault), port)
+def make_server(vault: Path | str, port: int = 0, syncer: Syncer | None = None) -> LiteServer:
+    return LiteServer(Path(vault), port, syncer)
 
 
 def url(httpd: LiteServer) -> str:
@@ -67,7 +70,9 @@ class Handler(BaseHTTPRequestHandler):
         if parts.path == "/api/tasks":
             rows = [r.summary() for r in room_read.rooms(self.server.vault)]
             return self._send(200, {"tasks": rows, "read_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                                    "csrf": self.server.csrf})
+                                    "csrf": self.server.csrf, "sync": self._sync_status()})
+        if parts.path == "/api/sync":
+            return self._send(200, self._sync_status())
         if parts.path == "/api/task":
             rel = parse_qs(parts.query).get("rel", [""])[0]
             found = room_read.room(self.server.vault, rel) if rel else None
@@ -95,7 +100,14 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return self._send(413, {"error": "too big"})
         self.rfile.read(size)
-        return self._send(404, {"error": "no write routes in the read-only panel"})
+        if urlsplit(self.path).path == "/api/sync":
+            syncer = self.server.syncer
+            return self._send(200, syncer.cycle(manual=True) if syncer else self._sync_status())
+        return self._send(404, {"error": "no such write route"})
+
+    def _sync_status(self) -> dict:
+        syncer = self.server.syncer
+        return syncer.status() if syncer else {"state": "off", "last_sync": "", "pending": 0, "notice": ""}
 
     def _own_host(self) -> str:
         return f"{HOST}:{self.server.server_address[1]}"

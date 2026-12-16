@@ -16,10 +16,12 @@ from dashboard_lite import server  # noqa: E402
 FIXTURE = ROOT / "tests" / "fixtures" / "lite_vault"
 
 
-class LiteServer(unittest.TestCase):
+class Served(unittest.TestCase):
+    syncer = None
+
     @classmethod
     def setUpClass(cls):
-        cls.httpd = server.make_server(FIXTURE, port=0)
+        cls.httpd = server.make_server(FIXTURE, port=0, syncer=cls.syncer)
         cls.port = cls.httpd.server_address[1]
         cls.token = cls.httpd.token
         threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
@@ -42,6 +44,8 @@ class LiteServer(unittest.TestCase):
         finally:
             conn.close()
 
+
+class LiteServer(Served):
     def test_binds_loopback_only(self):
         self.assertEqual(self.httpd.server_address[0], "127.0.0.1")
         self.assertIn(f"127.0.0.1:{self.port}/#", server.url(self.httpd))
@@ -120,8 +124,46 @@ class LiteServer(unittest.TestCase):
                 "Origin": f"http://127.0.0.1:{self.port}"}
         self.assertEqual(self.ask("POST", "/api/answer", sent, b"x" * (server.MAX_BODY + 1))[0], 413)
         self.assertEqual(self.ask("POST", "/api/answer", {**sent, "Content-Length": "-1"}, b"")[0], 400)
-        # read-only increment: a valid POST finds no write route yet
+        # no answer route yet (increment 3)
         self.assertEqual(self.ask("POST", "/api/answer", sent, b"{}")[0], 404)
+
+    def test_sync_off_without_a_syncer(self):
+        data = json.loads(self.ask("GET", "/api/sync")[2])
+        self.assertEqual(data["state"], "off")
+        self.assertEqual(json.loads(self.ask("GET", "/api/tasks")[2])["sync"]["state"], "off")
+        self.assertEqual(self.ask("GET", "/api/sync", token=False)[0], 401)
+
+
+class FakeSyncer:
+    def __init__(self):
+        self.calls = []
+
+    def status(self):
+        return {"state": "offline", "last_sync": "", "pending": 2, "notice": ""}
+
+    def cycle(self, manual=False):
+        self.calls.append(manual)
+        return {**self.status(), "state": "ok", "pending": 0}
+
+
+class LiteServerSync(Served):
+    syncer = FakeSyncer()
+
+    def test_badge_reads_status_without_a_cycle(self):
+        data = json.loads(self.ask("GET", "/api/sync")[2])
+        self.assertEqual((data["state"], data["pending"]), ("offline", 2))
+        self.assertEqual(json.loads(self.ask("GET", "/api/tasks")[2])["sync"]["pending"], 2)
+        self.assertNotIn(False, self.syncer.calls)
+
+    def test_refresh_runs_one_manual_cycle_behind_the_guards(self):
+        csrf = json.loads(self.ask("GET", "/api/tasks")[2])["csrf"]
+        sent = {"Content-Type": "application/json", "X-Lite-CSRF": csrf}
+        self.assertEqual(self.ask("POST", "/api/sync", {**sent, "X-Lite-CSRF": "bad"}, b"{}")[0], 403)
+        self.assertEqual(self.ask("POST", "/api/sync", sent, b"{}", token=False)[0], 401)
+        self.assertEqual(self.syncer.calls, [])
+        status, _, body = self.ask("POST", "/api/sync", sent, b"{}")
+        self.assertEqual((status, json.loads(body)["state"]), (200, "ok"))
+        self.assertEqual(self.syncer.calls, [True])
 
 
 if __name__ == "__main__":
