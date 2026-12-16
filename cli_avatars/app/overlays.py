@@ -31,6 +31,19 @@ class _Slot:
         return (int(self.monitor.rect[0]), int(self.monitor.rect[1]))
 
 
+class _QuietCanvas:
+    """Draw target when escape is off. Not a window, and not on the desktop."""
+
+    def __getattr__(self, name):
+        def call(*_args, **_kwargs):
+            if name == "find_withtag" or name == "find_all":
+                return ()
+            if name.startswith("create_"):
+                return 0
+            return "" if name in ("itemcget", "type") else None
+        return call
+
+
 class OverlayBoard:
     """One ``Toplevel`` per monitor. The Dungeon root is not an overlay."""
 
@@ -84,7 +97,7 @@ class OverlayBoard:
     def sync(self, monitors, settings) -> None:
         """Create, move, or destroy overlays so they match ``monitors``."""
         if not getattr(self.app, "desktop_escape", True):
-            self._enter_legacy()
+            self._keep_inside()
             return
         self.cross = bool(settings.cross_monitors)
         chosen = active_monitors(monitors, settings.overlay_monitors)
@@ -109,7 +122,7 @@ class OverlayBoard:
     def show(self, boxes) -> None:
         """Withdraw every overlay that no sprite touches, including the anchor. Only a change maps or withdraws."""
         if not getattr(self.app, "desktop_escape", True):
-            self._hide_legacy()
+            self._keep_inside()
             return
         woken = self._woken_while_minimized()
         if self.legacy:
@@ -138,8 +151,22 @@ class OverlayBoard:
             return None
         return self._woken
 
+    def _keep_inside(self) -> None:
+        """Escape is off: destroy overlay windows and never open a fullscreen topmost one."""
+        self._close_legacy()
+        self._close_monitor_slots()
+        self.legacy = True
+        self.layout = None
+        self._root_slot = None
+        if getattr(self.app, "canvas", None) is None:
+            quiet = _QuietCanvas()
+            self.app.canvas = quiet
+            self.canvas = quiet
+
     def lift_overlays(self) -> None:
         """Keep avatars above the Dungeon, including when the Dungeon is pinned."""
+        if not getattr(self.app, "desktop_escape", True):
+            return
         import tkinter as tk
 
         windows = [slot.window for slot in self.slots()]

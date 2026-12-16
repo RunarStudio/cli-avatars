@@ -21,11 +21,16 @@ NOTICE = "CLI Avatars is still running: on the taskbar, and the tray icon shows 
 
 
 def request_close(app) -> None:
-    """``WM_DELETE_WINDOW``: ask, minimize or quit per ``desktop.on_close``."""
+    """``WM_DELETE_WINDOW``: ask, minimize or quit per ``desktop.on_close``.
+
+    With desktop escape off (the MVP default) the X minimizes to the taskbar.
+    It does not open the modal picker. Quit stays on the tray and the Menu.
+    The picker still runs when escape is on and ``on_close`` is ``ask``.
+    """
     choice = desktop_settings(getattr(app, "config", {})).on_close
     if choice == "quit":
         app._quit()
-    elif choice == "minimize":
+    elif choice == "minimize" or not getattr(app, "desktop_escape", False):
         minimize(app)
     elif picker(app) is None:
         app._close_picker = Picker(app)

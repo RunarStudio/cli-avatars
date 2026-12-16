@@ -3,6 +3,10 @@
 Window geometry is not stored here. This is which monitors get an overlay,
 whether a walker may cross, the step-up limit, the poll interval, and
 whether the startup boot check runs, and what the Dungeon `x` does.
+
+``desktop.escape`` is the feature flag for leaving the Dungeon (same shape as
+``chat.bubbles``: off unless the value is JSON true). The shell still requires
+a platform that can host an overlay.
 """
 
 from dataclasses import dataclass
@@ -20,6 +24,7 @@ class DesktopSettings:
     monitor_poll_s: float
     bootcheck: bool = True
     on_close: str = "ask"
+    escape: bool = False
 
 
 def desktop_settings(config: object) -> DesktopSettings:
@@ -36,7 +41,20 @@ def desktop_settings(config: object) -> DesktopSettings:
         monitor_poll_s=_float(block.get("monitor_poll_s", 1.0), 1.0, 0.5, 10.0),
         bootcheck=_bool(block.get("bootcheck", True), True),
         on_close=block.get("on_close") if block.get("on_close") in ON_CLOSE else "ask",
+        escape=block.get("escape") is True,
     )
+
+
+def resolve_desktop_escape(config: object, available: bool | None = None) -> bool:
+    """Runtime escape switch. Off unless ``desktop.escape`` is true and this OS can host an overlay.
+
+    ``available`` is for tests. Omitted, it follows ``desktop_escape_available()`` (Windows only).
+    """
+    if available is None:
+        from cli_avatars.desktop.capabilities import desktop_escape_available
+
+        available = desktop_escape_available()
+    return bool(available) and desktop_settings(config).escape
 
 
 def with_bootcheck(config: object, enabled: bool) -> dict:

@@ -102,7 +102,14 @@ def _wait_free(directory: Path | str, port: int | None, seconds: float) -> Held 
         time.sleep(0.1)
 
 
+# A second launch used to grant the running copy the right to take the foreground.
+# MVP leaves that off so raising the Dungeon does not cover the app in front.
+_GRANT_FOREGROUND = False
+
+
 def _allow_foreground(pid: object) -> None:
+    if not _GRANT_FOREGROUND:
+        return
     if sys.platform == "win32" and isinstance(pid, int) and pid > 0:
         import ctypes
 

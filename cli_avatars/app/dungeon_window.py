@@ -146,15 +146,12 @@ class DungeonWindow:
         return "break"
 
     def raise_window(self) -> None:
+        """Restore the Dungeon without taking keyboard focus or lifting desktop overlays."""
         try:
             self.app.root.deiconify()
             self.app.root.lift()
-            self.app.root.focus_force()
         except tk.TclError:
             return
-        lift = getattr(getattr(self.app, "overlays", None), "lift_overlays", None)
-        if lift is not None:
-            lift()
 
     def toggle_pin(self) -> None:
         self._topmost = not self._topmost

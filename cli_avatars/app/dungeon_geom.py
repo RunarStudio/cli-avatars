@@ -33,22 +33,33 @@ class DungeonPrefs:
 
     topmost: bool = False
     zoom: object = "auto"
-    door: str = "open"
+    door: str = "closed"
     idle_return_s: int = 300
     escape_anim: bool = True
 
 
+def _escape_flag(config: object) -> bool:
+    """``desktop.escape``. Off unless the value is true, matching ``chat.bubbles``."""
+    desktop = config.get("desktop") if isinstance(config, dict) else None
+    return isinstance(desktop, dict) and desktop.get("escape") is True
+
+
 def dungeon_prefs(config: object) -> DungeonPrefs:
-    """Read ``dungeon``. Missing or invalid fields use the defaults."""
+    """Read ``dungeon``. Missing or invalid fields use the defaults.
+
+    The door defaults to closed while ``desktop.escape`` is off, and to open
+    when that flag is on. An explicit ``open`` or ``closed`` is kept.
+    """
     block: dict = {}
     if isinstance(config, dict):
         raw = config.get("dungeon")
         if isinstance(raw, dict):
             block = raw
+    door_default = "open" if _escape_flag(config) else "closed"
     return DungeonPrefs(
         topmost=_bool(block.get("topmost"), False),
         zoom=zoom_value(block.get("zoom", "auto")),
-        door=block["door"] if block.get("door") in ("open", "closed") else "open",
+        door=block["door"] if block.get("door") in ("open", "closed") else door_default,
         idle_return_s=_int(block.get("idle_return_s", 300), 300, 30, 3600),
         escape_anim=_bool(block.get("escape_anim"), True),
     )

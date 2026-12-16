@@ -225,6 +225,11 @@ def mark(button, on: bool) -> None:
     paint(button, on)
 
 
+def escape_controls(app) -> bool:
+    """Door and Call home. Hidden unless the shell turned ``desktop.escape`` on."""
+    return bool(getattr(app, "desktop_escape", True))
+
+
 def _toolbar(view, root) -> None:
     """Panel toggles and desktop actions on the left, window actions on the right."""
     bar = tk.Frame(root, bg=_BAR)
@@ -247,7 +252,7 @@ def _toolbar(view, root) -> None:
     menu.add_separator()
     menu.add_command(label="Quit", command=app._quit)
     control(window, "menu", text="Menu", menu=menu)
-    if getattr(app, "desktop_escape", True):
+    if escape_controls(app):
         desk = group(bar, DESKTOP)
         view._door_btn = control(desk, "door", text="Door: open", command=lambda: _toggle_door(app))
         view._home_btn = control(desk, "home", text="Call home", command=lambda: _call_home(app))
