@@ -1,7 +1,8 @@
 """Stub CLI for CHAT-CTX: one binary stands in for Claude, Grok and Cursor; it records each turn and prints stream-json.
 
 It tells the CLIs apart by their argv (``--permission-mode`` Claude, ``--mode`` Cursor, else Grok) and gives each a
-session id of its own, kept on ``--resume``/``--session``. It never reads the network or a key.
+session id of its own, kept on ``--resume``/``--session``. ``fake-replies.json`` in the folder (a list, one per turn)
+sets a turn's reply text. It never reads the network or a key.
 """
 
 from __future__ import annotations
@@ -35,9 +36,11 @@ def emit(obj):
     sys.stdout.flush()
 
 
+replies = Path.cwd() / "fake-replies.json"
+said = json.loads(replies.read_text(encoding="utf-8")) if replies.exists() else []
+text = said[turn - 1] if turn <= len(said) and said[turn - 1] else "%%s turn %%d: read the task." %% (who, turn)
 emit({"type": "system", "subtype": "init", "session_id": session})
-emit({"type": "assistant", "session_id": session, "message": {"content": [
-    {"type": "text", "text": "%%s turn %%d: read the task." %% (who, turn)}]}})
+emit({"type": "assistant", "session_id": session, "message": {"content": [{"type": "text", "text": text}]}})
 emit({"type": "result", "subtype": "success", "is_error": False, "session_id": session})
 """ % {"prefix": PREFIX}
 
