@@ -48,7 +48,8 @@ def seat_inside(scene, settled, spots, inside, dragging, avoid=()) -> None:
     picks the nearest clear one, and goes home above the head once home is clear. Avatars longest at rest go first
     (then front first), so a walker's plate moves off a stander's, never the other way. Plates keep a 1 px gap from
     each other, from the HUD boxes in ``avoid`` and from the other avatars standing still. A plate with no clear spot
-    shrinks to its name; with none for that either it hides and is counted on a "+N" chip.
+    shrinks to its name; with none for that either it hides and is counted on a "+N" chip. An avatar out of the view
+    has no plate and no chip: plates never pile up on the edge (its glow there is ``edge_glow``).
     """
     bounds = scene_bounds(scene)
     rows = []
@@ -77,6 +78,9 @@ def seat_inside(scene, settled, spots, inside, dragging, avoid=()) -> None:
             av._plate_mode, av._label_box = FULL, (*spot, width, height)
             continue
         at = (int(x), int(y))
+        if bounds is not None and _area(body(*at, int(av.aw), int(av.ah)), bounds) == 0:
+            av._plate_mode, av._plate_off, av._label_box = HIDDEN, None, None
+            continue
         av._plate_rest = getattr(av, "_plate_rest", 0) + 1 if getattr(av, "_plate_at", None) == at else 0
         av._plate_at = at
         rows.append((av, at, sizes, y + av.ah))
