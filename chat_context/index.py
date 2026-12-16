@@ -128,6 +128,35 @@ class Index:
         self.conn.commit()
         return True
 
+    def add(self, rel: str) -> int:
+        """CHAT-ATTACH.4: index one file under ``root`` now, only its chunks; how many (0: refused or gone)."""
+        if self.root is None or not isinstance(rel, str) or rel.startswith(("/", "\\")) or ".." in rel.split("/"):
+            return 0
+        path, parts = self.root / rel, rel.split("/")
+        room = parts[1] if parts[0] == "tasks" and len(parts) > 2 else ""
+        folder = self.root / "tasks" / room if room else self.root
+        kind = ROOM_FILES.get(path.name) if path.parent == folder else "resource"
+        if kind is None or (kind == "resource" and RESOURCES not in parts):
+            return 0
+        if any(p.is_symlink() for p in [path, *path.parents] if p == self.root or self.root in p.parents):
+            return 0
+        try:
+            info = path.lstat()
+        except OSError:
+            return 0
+        if not path.is_file():
+            return 0
+        found = self._read(kind, path, info.st_size)
+        self._store(rel, room, found, info.st_mtime, info.st_size, "")
+        self.conn.commit()
+        return len(found)
+
+    def chunks_of(self, rel: str) -> list[dict]:
+        """CHAT-ATTACH.4: one document's chunks, as ``search`` gives them (``rank`` 1)."""
+        names = ("text", "cid", "path", "room", "kind", "hash", "ts")
+        rows = self.conn.execute(f"SELECT {', '.join(names)} FROM chunks WHERE path = ?", (rel,)).fetchall()
+        return [{**dict(zip(names, r, strict=True)), "rank": 1.0} for r in rows]
+
     def search(self, terms: list[str], limit: int = 60) -> list[dict]:
         """Chunks matching any of ``terms`` (plain words), best first; ``rank`` grows with the match."""
         if not terms:

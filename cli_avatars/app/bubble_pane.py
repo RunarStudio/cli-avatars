@@ -7,6 +7,8 @@ pane's own ``stop``. Launching is untouched: a CLI still starts only from ``prep
 CHAT-COMPOSER.3: with ``chat.index`` on, a task chat's send carries the retriever's block (only what this CLI session
 was not sent yet) in place of the pack; once the CLI starts, its pieces join the session's sidecar and the «using»
 line over the composer shows them. Off, the send's stdin is dev's.
+CHAT-ATTACH.4: ``attach`` (``attach_pane.Attachments``) adds Attach, the room panel, the ``@`` list and the drop; a
+fresh attachment and the ``@`` paths ride the next send first.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from chat_context import rooms
 from chat_context.store import ChatStore
 from chat_context.view_model import ChatViewModel
 from cli_avatars.app import tiers
+from cli_avatars.app.attach_pane import Attachments
 from cli_avatars.app.chat_bubbles import BubbleView
 from cli_avatars.app.chat_clis import COLORS, NAMES
 from cli_avatars.app.room_pane import RoomPane
@@ -57,6 +60,7 @@ class BubblePane(RoomPane):
         self._capture: list | None = None
         self._using_line = None
         self._using: dict[str, dict] = {}
+        self.attach = Attachments(self, store_for)
 
     def bubbles_on(self) -> bool:
         return self._view is not None and enabled(self.window._config())
@@ -67,6 +71,7 @@ class BubblePane(RoomPane):
         self._view = BubbleView(center, on_stop=self.stop)
         self._using_line = UsingLine(composer)
         self._using_before = before
+        self.attach.mount(center, before)
         self._show()
 
     def refresh_flag(self) -> None:
@@ -88,6 +93,7 @@ class BubblePane(RoomPane):
                 self._term = want
         super()._show()
         self._show_using()
+        self.attach.show()
 
     def _show_using(self) -> None:
         line = self._using_line
@@ -137,7 +143,8 @@ class BubblePane(RoomPane):
             return request
         directory, sid = self.window.directory(), request.session_id or request.new_session_id
         try:
-            found = rooms.build(directory, config, request.room_id, prompt, f"{request.cli}|{sid}" if sid else None)
+            found = rooms.build(directory, config, request.room_id, prompt, f"{request.cli}|{sid}" if sid else None,
+                                self.attach.pinned(request.room_id, prompt))
         except (sqlite3.Error, OSError, ValueError, EventRejected):
             return request
         if found is None:
@@ -148,6 +155,7 @@ class BubblePane(RoomPane):
         return request
 
     def started(self, request, process) -> None:
+        self.attach.sent(request.room_id)
         found = getattr(request, "context", None)
         if found is not None:
             try:

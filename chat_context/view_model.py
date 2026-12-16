@@ -8,7 +8,8 @@ The Tk bubbles render these events and nothing else; the phone page (increment 7
 - ``done``: the open bubble ``id`` closes with ``outcome`` (ok, error, stopped, timeout) and ``notes``.
 - ``using_changed``: what the last message carried (CHAT-COMPOSER.3, ``chat_context.using``): ``line`` (labels),
   ``items`` (source, label, kind, terms, chars), ``chars``, ``budget``, ``skipped``, ``fts``.
-- ``attached``: ``name``, ``size``, ``where`` (increment 4 makes it).
+- ``attached``: ``id``, ``name``, ``size``, ``where``, ``clock`` (CHAT-ATTACH.4: a file copied into the room's
+  ``resources/``; the stored chat keeps it as ``attach.note``'s line and ``history`` reads it back as this event).
 
 Every text is redacted and capped; it is data, never run.
 """
@@ -17,7 +18,7 @@ from __future__ import annotations
 
 import time
 
-from chat_context import using
+from chat_context import attach, using
 from chat_context.store import Entry
 from redaction import redact
 
@@ -52,8 +53,12 @@ class ChatViewModel:
         """The stored chat as ``message`` events, oldest first, a CLI's turn in one bubble, in chunks of ``chunk``."""
         messages: list[dict] = []
         for entry in entries:
+            found = attach.parse_note(entry.text) if entry.role == "owner" else None
+            if found is not None:
+                messages.append(self.attached(*found, clock=entry.clock or ""))
+                continue
             last = messages[-1] if messages else None
-            if (entry.role == "cli" and last is not None and last["role"] == "cli" and last["cli"] == entry.cli
+            if (entry.role == "cli" and last is not None and last.get("role") == "cli" and last["cli"] == entry.cli
                     and last["parts"][-1]["kind"] not in _ENDS):
                 self._add(last, entry.kind, entry.text)
                 continue
@@ -91,9 +96,10 @@ class ChatViewModel:
     def using(self, found: dict) -> dict:
         return {"type": "using_changed", **using.summary(found)}
 
-    def attached(self, name: str, size: int, where: str = "resources/") -> dict:
+    def attached(self, name: str, size: int, where: str = "resources/", clock: str | None = None) -> dict:
         self._seq += 1
-        return {"type": "attached", "id": f"a{self._seq}", "name": _clean(name), "size": int(size), "where": where}
+        return {"type": "attached", "id": f"a{self._seq}", "name": _clean(name), "size": int(size), "where": where,
+                "clock": self._clock() if clock is None else clock}
 
     def _message(self, role: str, cli: str, who: str, clock: str, parts: list, streaming: bool = False) -> dict:
         self._seq += 1
