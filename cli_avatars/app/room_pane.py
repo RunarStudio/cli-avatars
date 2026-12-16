@@ -112,7 +112,7 @@ class RoomPane:
         self._folder_btn = self._small(controls, "Folder…", self.pick_folder)
         self._ask_btn = self._small(controls, "Ask a bot…", self.ask_bot)
         self.chips = cli_chips.build(bar, self.pick_target, controls)
-        self._small(self.window._to_btn.master, "Copy context", self.copy_context)  # beside To:, the roomy row
+        cli_chips.copy_buttons(self)
         self._bin_row = tk.Frame(composer, bg=BG)
         self._bin_label = tk.Label(self._bin_row, text="", bg=BG, fg=META, font=FONT_SMALL, anchor="w")
         self._bin_label.pack(side="left", fill="x", expand=True)

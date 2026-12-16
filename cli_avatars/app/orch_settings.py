@@ -138,6 +138,42 @@ def _grok_row(app, parent, font) -> dict:
     return {"grok_var": var, "grok_box": box, "grok_note": note}
 
 
+INDEX_NOTE = ("Off by default. On: Copy context and What would be sent build the task's context from the room's "
+              "index (TASK.md, chat, notes, decisions, resources), redacted and within budget. Nothing is sent by it.")
+
+
+def save_index(app, on: bool) -> None:
+    """CHAT-INDEX.1: ``chat.index``; applies at once to the open chat's buttons, starts nothing."""
+    from cli_avatars.app import ctx_preview
+
+    config = dict(getattr(app, "config", None) or {})
+    config["chat"] = {**(config.get("chat") if isinstance(config.get("chat"), dict) else {}), "index": bool(on)}
+    app.config = config
+    save_config_with(getattr(app, "_config_path", None), lambda data: {**data, "chat": {
+        **(data.get("chat") if isinstance(data.get("chat"), dict) else {}), "index": bool(on)}})
+    pane = getattr(getattr(app, "_chat_window", None), "_room", None)
+    if pane is not None:
+        ctx_preview.sync(pane)
+
+
+def index_row(app, parent) -> dict:
+    """CHAT-INDEX.1: the flag, last on the Chat tab; returns the widgets for probes."""
+    from chat_context import rooms
+
+    font = fonts.face(9)
+
+    var = tk.BooleanVar(parent, rooms.enabled(getattr(app, "config", None)))
+    box = tk.Checkbutton(parent, text="Context index for task chats (beta)", variable=var, bg=BG, fg=FG,
+                         selectcolor=SEL, activebackground=BG, activeforeground="white", font=font, anchor="w",
+                         highlightthickness=0, command=lambda: save_index(app, var.get()))
+    box.pack(fill="x", padx=8, pady=(8, 0))
+    note = tk.Label(parent, text=INDEX_NOTE, bg=BG, fg="#8899bb", font=font, anchor="w", justify="left",
+                    wraplength=520)
+    note.pack(fill="x", padx=12)
+    note.bind("<Configure>", lambda e: e.widget.config(wraplength=max(120, e.width - 4)))
+    return {"index_var": var, "index_box": box, "index_note": note}
+
+
 def _files_row(app, parent, font) -> dict:
     """INSTALLDAY: Save chats and files in (``files.dir``), the folder new chats work and save in."""
     from cli_avatars.app import first_run
