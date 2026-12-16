@@ -23,6 +23,7 @@ GROUPS = (
     ("Projects", ("projects_list", "project_get", "project_save", "requirements_set", "kv_get", "kv_set",
                   "kv_delete", "memories_add", "memories_search")),
     ("Vault notes (read only)", ("vault_list", "vault_read")),
+    ("Task room chat (chat redesign on)", ("room_context", "resource_add")),
     ("Dungeon map (vault on)", ("map_read", "room_move", "room_resize", "map_reorganize", "rooms_reload")),
 )
 

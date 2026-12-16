@@ -1,7 +1,8 @@
-"""AUTOSTART.1: start with Windows, per user, opening in the tray. No tkinter import.
+"""AUTOSTART.1: start with Windows, per user, opening minimized. No tkinter import.
 
 The switch is one value under HKCU ``Run`` (no admin): the Settings box or the installer task writes it, off
-deletes it. Off by default. The value starts the app with ``--tray``, which hides it to the tray once the icon is up.
+deletes it. Off by default. The value starts the app with ``--tray``, which minimizes it to the taskbar once the
+tray icon is up.
 """
 
 from __future__ import annotations

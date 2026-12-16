@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import context_packs
 import focus
+from chat_context import composer
 from cli_avatars.app import cues
 from cli_avatars.app.tasks_view import summary_age
 from registry import task_chats
@@ -26,7 +27,8 @@ def pin_title(pane, card: dict) -> str:
     """The room pin's title; the satchel shows beside it when a chat of the card started with its pack."""
     directory = pane.window.directory()
     rooms = [c["room"] for c in card.get("chats") or []]
-    packed = any(context_packs.started_with(directory, room) for room in rooms)
+    packed = not composer.enabled(pane.window._config()) and any(  # CHAT-CARD.5: no satchel with the flag on
+        context_packs.started_with(directory, room) for room in rooms)
     label = pane._pin_title
     mark = getattr(pane, "_pack_icon", None)
     if mark is not None and mark.master is not label.master:  # the pane was mounted again

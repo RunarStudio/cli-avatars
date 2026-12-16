@@ -33,7 +33,7 @@ class BoundaryTest(unittest.TestCase):
         self.assertEqual(text.count("from_ui_event("), 1)
         self.assertEqual(text.count("runner.start("), 1)
         self.assertEqual(text.count("self._send_cli("), 1)
-        self.assertIn('entry.bind("<Return>", self._on_enter)', text)
+        self.assertIn("ComposerBox(text_row, on_send=self._on_enter", text)
         self.assertNotIn("shell=True", text)
 
 

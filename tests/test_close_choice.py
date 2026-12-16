@@ -1,4 +1,4 @@
-"""BG.1: the Dungeon `x` asks Close or Minimize; Minimize keeps the app in the tray."""
+"""BG.1: the Dungeon `x` asks Close or Minimize; Minimize keeps the app running, on the taskbar (RESOURCE-SAFETY)."""
 
 import subprocess  # noqa: TID251  # the Tk probe runs in a child, like test_toolbar_kit
 import sys
@@ -38,9 +38,9 @@ class Flow(unittest.TestCase):
         if proc.returncode == 77:
             self.skipTest("tkinter has no display")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        for name in ("close asks", "picker in window", "esc cancels", "close quits", "enter minimizes",
-                     "loop runs hidden", "notice once", "show restores", "remember minimize",
-                     "remember quit", "settings row", "no tray iconifies", "tray menu",
+        for name in ("close asks", "picker in window", "picker explains", "esc cancels", "close quits",
+                     "enter minimizes", "loop runs hidden", "notice once", "show restores", "remember minimize",
+                     "remember quit", "settings row", "no tray iconifies", "tray menu", "tray status line",
                      "tray show", "tray quit"):
             self.assertIn(f"ok {name}", proc.stdout)
 

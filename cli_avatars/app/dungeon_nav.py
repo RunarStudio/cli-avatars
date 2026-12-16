@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from cli_avatars.app import cues, focus_mode, map_editor_view, status_ink, you_view
+from cli_avatars.app import cues, edge_glow, focus_mode, map_editor_view, status_ink, you_view
 from cli_avatars.app.dungeon_camera import Camera, key_pan
 from cli_avatars.app.nav_widget import widget_for
 
@@ -115,6 +115,8 @@ def drag(app, event) -> None:
 def release(app, kind: str) -> None:
     view, state = getattr(app, "dungeon", None), getattr(app, "_nav", None)
     app._nav = None
+    if state and kind == "click" and state["part"] is None and edge_glow.click(view, *state["last"]):
+        return
     if not state or kind != "click" or state["part"] not in ("minus", "plus", "fit"):
         return
     _button(view, state["part"])
@@ -196,11 +198,12 @@ def refresh(view) -> None:
 
 
 def paint(book) -> None:
-    """Each frame: the map control over the actors."""
+    """Each frame: the edge glows, then the map control, over the actors."""
     view = getattr(book.app, "dungeon", None)
     scene = getattr(view, "scene", None)
     if _camera(view) is None or getattr(view, "_center", "dungeon") != "dungeon":
         return
+    edge_glow.paint(book)
     widget_for(view).paint(scene, getattr(scene, "_rooms_painter", None))
     map_editor_view.paint(book.app)
 

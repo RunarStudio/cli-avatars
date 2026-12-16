@@ -18,7 +18,7 @@ from pathlib import Path
 from board.model import COLUMNS, MAX_LABELS, clean_board_project, valid_uuid, validate_card
 from board.store import LocalStore
 from events import EventRejected
-from vault import chatlog, layout, notes
+from vault import layout, notes
 from vault import store as files
 
 # card key -> note key
@@ -231,9 +231,11 @@ class VaultStore(LocalStore):
         path = self._paths.get(card["id"])
         if path is None:
             return
+        from chat_context.store import ChatStore, Entry
+
         try:
             for event in events:
-                chatlog.append(chat_path(path), event["actor"], event_line(event))
+                ChatStore.md(chat_path(path)).append(Entry(who=event["actor"], role="app", text=event_line(event)))
         except OSError:
             return
 

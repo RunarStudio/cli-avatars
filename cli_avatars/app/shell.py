@@ -17,6 +17,7 @@ from typing import Optional
 from activity import bubble_settings
 from bundle_paths import asset_path
 from cli_avatars import VERSION
+from cli_avatars.app import ram_watch
 from cli_avatars.app.bootcheck import start_bootcheck
 from cli_avatars.app.bubbles_view import (
     BubblesView,
@@ -197,6 +198,7 @@ class OverlayApp:
             print("[WARN] Boot check did not start")
         mount_update_status(self)
         start_desktop_follow(self)
+        ram_watch.install(self)
         self._tick()
 
     def _deferred_init(self):

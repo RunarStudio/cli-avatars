@@ -67,14 +67,15 @@ def copy_context(pane) -> None:
     """Daniel's click: the pack and task context as text, for a web or IDE chat. Starts nothing."""
     from types import SimpleNamespace
 
-    from cli_avatars.app import pack_pane
+    from cli_avatars.app import ctx_preview, pack_pane
     from cli_avatars.app.chat_clis import copy_text
     from events import EventRejected
 
     if not pane.room_id:
         return
+    found = ctx_preview.result(pane)
     try:
-        text = copy_text(pane.window.directory(), pane.room_id)
+        text = found["text"] if found is not None else copy_text(pane.window.directory(), pane.room_id)
         pane.window.master.clipboard_clear()
         pane.window.master.clipboard_append(text)
     except (EventRejected, OSError, tk.TclError):
@@ -82,6 +83,16 @@ def copy_context(pane) -> None:
         return
     pack_pane.started(pane.window.directory(), pane.window._config(), SimpleNamespace(preamble=text))
     pane._status(f"Copied {len(text)} characters: paste them in Grok on the web or the Cursor IDE.")
+
+
+def copy_buttons(pane) -> None:
+    """Copy context beside To:, the roomy row; CHAT-INDEX.1's «What would be sent» beside it while the flag is on."""
+    from cli_avatars.app import ctx_preview
+
+    master = pane.window._to_btn.master
+    pane._small(master, "Copy context", pane.copy_context)
+    pane._preview_btn = pane._small(master, ctx_preview.TITLE, lambda: ctx_preview.show(pane))
+    ctx_preview.sync(pane)
 
 
 def line(pane, cli: str, text: str, tag: str) -> None:
@@ -99,7 +110,10 @@ def reload(pane) -> None:
     if pane._term is None or pane.cli_target() is None:
         return
     pane._clear()
-    if task := task_chats.shown(pane.window.directory(), pane.room_id):
+    from chat_context import composer
+
+    if task := task_chats.shown(pane.window.directory(), pane.room_id,
+                                pack=not composer.enabled(pane.window._config())):
         pane._write(task + "\n", "note")
     rows = sorted(((ts, cli, sender, text) for cli in CHAT_CLIS for sender, text, ts in
                    room_log.history(pane.window.directory(), pane.room_id, cli, stamped=True)), key=lambda r: r[0])
