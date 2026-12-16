@@ -11,6 +11,7 @@ from chat_context import pinned
 from redaction import redact
 
 CAP = 120
+TEXT_CAP = 600
 
 
 def _clean(text: object) -> str:
@@ -27,10 +28,12 @@ def _source(path: str) -> str:
 
 
 def summary(found: dict) -> dict:
-    """``line`` (labels in order), ``items`` (source, label, kind, terms, chars), ``chars``, ``budget``, ``skipped``,
-    ``fts``."""
+    """``line`` (labels in order), ``items`` (source, label, kind, terms, chars; CHAT-DIGEST.6: the digest's ``text``),
+    ``chars``, ``budget``, ``skipped``, ``fts``."""
     items = [{"source": _clean(fixed["source"]), "label": _clean(fixed["label"]), "kind": fixed["kind"],
-              "terms": [], "chars": int(fixed["chars"])} for fixed in found.get("fixed", [])]
+              "terms": [], "chars": int(fixed["chars"]),
+              **({"text": redact(str(fixed["text"]))[:TEXT_CAP]} if fixed.get("text") else {})}
+             for fixed in found.get("fixed", [])]
     for item in found.get("items", []):
         source = pinned.source(item["path"]) or _source(item["path"])
         label = {"chat": "earlier messages", pinned.KIND: "pinned notes"}.get(item["kind"]) or source.rsplit("/", 1)[-1]

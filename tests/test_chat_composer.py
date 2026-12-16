@@ -152,7 +152,7 @@ class UsingTests(Base):
         self.assertEqual(event["budget"], 6000)
         for row in event["items"]:
             self.assertFalse(Path(row["source"]).is_absolute(), row)
-            self.assertEqual(set(row), {"source", "label", "kind", "terms", "chars"})
+            self.assertEqual(set(row) - {"text"}, {"source", "label", "kind", "terms", "chars"})
 
     def test_delta_line_says_nothing_new(self):
         self.send("¿qué mecha de algodón?")
