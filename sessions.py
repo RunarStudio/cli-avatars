@@ -306,18 +306,26 @@ class ClaudeJsonlSource(SessionSource):
 
     def __init__(self, directory: Optional[Path] = None):
         self.directory = self.DEFAULT_DIR if directory is None else Path(directory)
+        self._tails: dict[Path, tuple] = {}  # IDLE-DUNGEON: a transcript is read again only when it changed
 
     def scan(self) -> list[SessionInfo]:
         found: list[SessionInfo] = []
         root = self.directory
         if not root.exists():
             return found
+        tails, self._tails = self._tails, {}
         for f in root.glob("*/*.jsonl"):
             try:
-                if time.time() - f.stat().st_mtime > STALE_AFTER:
+                st = f.stat()
+                if time.time() - st.st_mtime > STALE_AFTER:
                     continue
                 aid = f.stem[:8]
-                status, tool, failed, basename = self._parse_tail(f)
+                mark = (st.st_mtime_ns, st.st_size)
+                seen = tails.get(f)
+                if seen is None or seen[0] != mark:
+                    seen = (mark, self._parse_tail(f), self._project_cwd(f))
+                self._tails[f] = seen
+                (status, tool, failed, basename), cwd = seen[1], seen[2]
                 sub_dir = f.parent / f.stem / "subagents"
                 if sub_dir.exists():
                     cutoff = time.time() - SUBAGENT_FRESH
@@ -325,13 +333,12 @@ class ClaudeJsonlSource(SessionSource):
                                if sf.stat().st_mtime > cutoff)
                 else:
                     subs = 0
-                cwd = self._project_cwd(f)
                 remember_agent_cwd(aid, cwd)
                 found.append(SessionInfo(
                     agent_id=aid,
                     name=f"Claude-{aid[:4]}",
                     status=status, tool=tool, subagents=subs,
-                    last_seen=f.stat().st_mtime,
+                    last_seen=st.st_mtime,
                     skin="__new__", is_demo=False,
                     workspace_hash=f.parent.name,
                     source=self.name, parent_id=None,

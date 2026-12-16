@@ -157,4 +157,5 @@ class TickLoop:
         logging.getLogger("cli_avatars.tick").exception("%s.%s failed", name, method)
 
     def schedule(self) -> None:
-        self.app.root.after(1000 // TUNING.overlay_fps, self.app._tick)
+        rest = getattr(self.app, "_rest", None)
+        self.app.root.after(getattr(rest, "next_ms", 0) or 1000 // TUNING.overlay_fps, self.app._tick)

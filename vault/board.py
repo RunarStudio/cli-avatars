@@ -10,6 +10,7 @@ task's ``<slug>.chat.md``, the thread the Foro shows. Note text is data: it is v
 
 from __future__ import annotations
 
+import copy
 import time
 import uuid
 from pathlib import Path
@@ -25,6 +26,8 @@ FIELDS = {"title": "title", "column": "status", "labels": "tags", "assignee": "a
           "progress": "progress", "pr": "pr", "status_note": "note", "learnt": "learnt", "summary": "summary",
           "created": "created", "updated": "updated"}
 ID_SPACE = uuid.UUID("5b0c7a52-3d47-4c1e-9a55-2f6f3f1d0a17")
+# note path -> ((note mark, sidecar mark), (stamp, note, card)): shared, every caller builds its own store
+_SEEN: dict[Path, tuple[tuple, tuple]] = {}
 
 
 def tags(value: object) -> list[str]:
@@ -131,13 +134,20 @@ class VaultStore(LocalStore):
 
     def _load_note(self, path: Path, project: str) -> dict | None:
         """The card of one note, sidecar fields under the note's; ``None`` for a note that cannot be read."""
+        seen = _SEEN.get(path)
+        if seen is not None and seen[0] == (files.mark(path), files.mark(self._side(project, seen[1][2]["id"]))):
+            stamp, note, card = copy.deepcopy(seen[1])
+            self._read[path] = (stamp, note, card)
+            self._paths[card["id"]] = path
+            return copy.deepcopy(card)
+        mark = files.mark(path)
         try:
             note, stamp = files.read(path)
         except (OSError, ValueError):
             return None
         meta = note.meta
         ident = meta.get("id") if valid_uuid(meta.get("id")) else str(uuid.uuid5(ID_SPACE, f"{project}/{path.name}"))
-        side = super()._load(self.data / project / "cards" / f"{ident}.json")
+        side = super()._load(self._side(project, ident))
         try:
             mtime = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(path.stat().st_mtime))
         except OSError:
@@ -167,11 +177,16 @@ class VaultStore(LocalStore):
             card = {**card, "checklist": side["checklist"], "chats": side["chats"], "history": side["history"]}
         self._read[path] = (stamp, note, card)
         self._paths[ident] = path
+        _SEEN[path] = ((mark, files.mark(self._side(project, ident))), copy.deepcopy((stamp, note, card)))
         return card
+
+    def _side(self, project: str, ident: str) -> Path:
+        return self.data / project / "cards" / f"{ident}.json"
 
     def _write_card(self, card: dict) -> None:
         """The note first (only when it is still the one read), then the sidecar."""
         path = self._paths.get(card["id"])
+        _SEEN.pop(path, None)
         stamp, note, old = self._read.get(path, (None, None, None)) if path is not None else (None, None, None)
         if note is None:
             path = None
