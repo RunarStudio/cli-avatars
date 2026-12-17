@@ -380,7 +380,7 @@ class DetailPanel:
         self._render_log()
 
     def _wake(self, cli: str, shift: bool) -> None:
-        from cli_avatars.runner.cli_runner import open_console
+        from chat_window import open_console
 
         out = wake_wire.wake(cli, rel=self.rel, title=self.title, note=self.draft.path, links=self.links,
                              shift=shift, window_s=wake_wire.window_s(getattr(self.app, "config", None)),

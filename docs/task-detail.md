@@ -43,5 +43,5 @@ Session ↔ task links live in memory for this run only; MCP verbs and keeping t
 
 `vault/task_note.py` and `vault/exchange.py` (files), `cli_avatars/app/task_detail.py` (autosave draft),
 `cli_avatars/app/wake_wire.py` (what a click does), `cli_avatars/app/wake_mitosis.py` and `wake_cues.py` (animation and
-sound), `cli_avatars/app/detail_panel.py` and `wake_row.py` (Tk), `cli_runner.open_console` (the only launch).
+sound), `cli_avatars/app/detail_panel.py` and `wake_row.py` (Tk), `chat_window.open_console` → `cli_runner.open_console` (the only launch).
 Tests: `tests/test_task_detail.py`, `tests/test_wake_wire.py`, `tests/test_detail_panel.py` (Tk, as a child probe).

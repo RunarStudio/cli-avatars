@@ -158,6 +158,11 @@ def start_curator(python: str, script, root) -> bool:
     return _runner().start_curator(python, script, root)
 
 
+def open_console(cli: str, args, cwd):
+    """MVP.4 Wake: the CLI in its own terminal in the task's folder (the runner's ``open_console``)."""
+    return _runner().open_console(cli, args, cwd)
+
+
 def room_tools() -> SimpleNamespace:
     """The runner's checks the room pane may call. None of them starts a process; ``set_cap`` raising the CLI cap
     lets runs already queued from a click start (RESOURCE-SAFETY)."""

@@ -4,7 +4,7 @@ Claude and Cursor: a click flushes the note, then resumes the task's session whe
 than ``ui.wake_resume_min`` minutes ago (default 40); otherwise, or with Shift, a new session starts from
 ``handover.md`` (the note, its checklist, the last exchange entries). A linked session whose window is still open is
 not started twice. Grok always dispatches a new one. The CLI opens in its own terminal in the task's room folder
-(``cli_runner.open_console``); the prompt in argv is a fixed line, the handover is the file.
+(``chat_window.open_console``); the prompt in argv is a fixed line, the handover is the file.
 
 ``Links`` keeps session ↔ task in memory only: MCP verbs and keeping links across a restart are the next increment.
 """
@@ -106,7 +106,7 @@ def args(cli: str, action: str, link: Link | None, session: str) -> list[str]:
 
 def wake(cli: str, *, rel: str, title: str, note: Path, links: Links, now: float | None = None, shift: bool = False,
          window_s: float = WINDOW_MIN * 60.0, opener, flush=None, new_id=None) -> Outcome:
-    """One Wake click. ``opener(cli, args, cwd)`` starts the CLI (``cli_runner.open_console``) and may raise."""
+    """One Wake click. ``opener(cli, args, cwd)`` starts the CLI (``chat_window.open_console``) and may raise."""
     now = time.time() if now is None else now
     name = NAMES.get(cli, cli)
     if flush is not None and flush() == "conflict":
