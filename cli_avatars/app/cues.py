@@ -38,6 +38,8 @@ MEMORY.1 (``chime_cues``): ``remember``: a soft quill tick and one low warm note
 ``consolidated``: two soft bells settling a fourth apart, when the curator finishes.
 GROK-CHAT (``grok_cues``): ``grok-send``: a crystal flicked, when a prompt goes to Grok; ``grok-reply``: a diamond
 chime, when its reply lands.
+MVP.4 (``wake_cues``): ``wake``: a glass bell rising a fifth; ``mitosis``: a swell splitting into two bubbles;
+``dispatch``: a dark pull, a crack and a violet shimmer, when a Wake button resumes, starts or dispatches a session.
 FORJA (``forge_cues``): ``hammer`` and ``hammer-b``: a smith's hammer on the anvil, while the pointer is over the
 Forja; ``bellows``: a breath of air and the fire's roar; ``lava``: a bubble bursting, when they are clicked;
 ``alarm``: the forge's bell, when a start check fails (once) and in the chaos; ``crackle``: fire; ``hiss``: steam.
@@ -151,6 +153,10 @@ def wav(name: str) -> bytes:
         from cli_avatars.app.grok_cues import sound as grok_sound
 
         return _pcm(grok_sound(name))
+    if name in ("wake", "mitosis", "dispatch"):
+        from cli_avatars.app.wake_cues import sound as wake_sound
+
+        return _pcm(wake_sound(name))
     rng = np.random.default_rng(7)
     out = np.zeros(int(RATE * 0.62), np.float32)
     for at, pitch, gain in ((0.0, 95.0, 0.7), (0.2, 85.0, 0.6), (0.42, 62.0, 1.0)):

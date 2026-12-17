@@ -960,6 +960,40 @@ def start_curator(python: str, script: Path, root: Path) -> bool:
     return True
 
 
+_CONSOLE_ARG = re.compile(r"^[A-Za-z0-9 ._:,/-]{1,200}$")
+
+
+def open_console(cli: str, args: Sequence[str], cwd: Path | str, *, finder: BinaryFinder | None = None):
+    """MVP.4 Wake: an allowlisted CLI, interactive, in its own terminal in ``cwd``; the ``Popen``; else ``CliRejected``.
+
+    The binary is found like Settings finds it; args are fixed words (no quotes or shell characters). Windows opens a
+    new console; elsewhere ``x-terminal-emulator -e``. Nothing is read from the CLI.
+    """
+    key = _known_cli(cli)
+    if any(not isinstance(a, str) or not _CONSOLE_ARG.match(a) for a in args):
+        raise CliRejected("console arguments are not fixed words")
+    folder = Path(cwd)
+    if not folder.is_dir() or folder.is_symlink():
+        raise CliRejected("task folder is missing")
+    binary, _shim = _locate_any(key, finder=finder, path_env=None, platform=sys.platform)
+    _refuse_interpreter(binary)
+    _check_shim_path(str(binary))
+    argv = [str(binary), *args]
+    kwargs: dict[str, object] = {"cwd": str(folder), "shell": False, "close_fds": True}
+    if os.name == "nt":
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+    else:
+        term = shutil.which("x-terminal-emulator")
+        if term is None:
+            raise CliRejected("no terminal to open it in")
+        argv = [term, "-e", *argv]
+        kwargs["start_new_session"] = True
+    try:
+        return subprocess.Popen(argv, stdin=None, stdout=None, stderr=None, **kwargs)
+    except OSError as exc:
+        raise CliRejected("could not start the CLI") from exc
+
+
 def validate_working_dir(
     raw: str | Path,
     *,
