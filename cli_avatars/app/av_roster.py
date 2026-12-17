@@ -3,7 +3,8 @@
 The user is the red hood (``ember_mage``), the main orchestrator is Caine,
 every other Claude session is Michimaru, a Grok bot is a crewmate (``amongo``,
 drawn at 70 % with its feet on the floor) with its body moved to the bot's own
-hue, a subagent is a bubble. Avatars show a 40x40 cell (Michimaru 48), subagents 32x32,
+hue, a subagent is a bubble, the base cast's Cursor (MVP.6) the frost wanderer.
+Avatars show a 40x40 cell (Michimaru 48), subagents 32x32,
 cut from the sheet at its native pixels and scaled by a whole number.
 """
 
@@ -19,6 +20,7 @@ ORCHESTRATOR = "orchestrator"
 GROK = "grok"
 SUBAGENT = "subagent"
 CLAUDE = "claude"
+CURSOR = "cursor"
 USER_ID = "__you__"
 MIN_GAP = 40
 GROK_SOURCES = frozenset({"bot", "grok"})
@@ -47,6 +49,7 @@ LOOKS = {
     GROK: Look("amongo", 40, 40, 0, 0, shrink=0.7),
     SUBAGENT: Look("bubble", 48, 32, 8, 8),
     CLAUDE: Look("michimaru", 51, 48, 0, 2, width=40),
+    CURSOR: Look("frost_wanderer", 50, 40, 5, 2),
 }
 _MAIN: dict = {"id": "", "ids": frozenset(), "atelier": False}
 
@@ -56,7 +59,7 @@ def main_id(agents: dict, config: object = None) -> str:
     Claude session; ``""`` with none."""
     from cli_avatars.app.tiers import main_cli
 
-    top = [(aid, a) for aid, a in (agents or {}).items() if kind_of(a) == ORCHESTRATOR
+    top = [(aid, a) for aid, a in (agents or {}).items() if not getattr(a, "cast", "") and kind_of(a) == ORCHESTRATOR
            or (getattr(a, "source", "") == "grok" and not getattr(a, "parent_id", None))]
     cli = main_cli(config)
     own = [row for row in top if getattr(row[1], "source", "") == cli] or \
@@ -83,6 +86,9 @@ def kind_of(agent) -> str:
         return USER
     if getattr(agent, "parent_id", None):
         return SUBAGENT
+    cast = getattr(agent, "cast", "")
+    if cast:
+        return CURSOR if cast == CURSOR else ORCHESTRATOR
     if getattr(agent, "source", "") in GROK_SOURCES:
         return GROK
     return ORCHESTRATOR

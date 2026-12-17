@@ -42,6 +42,12 @@ def rel_of(root: Path | str, name: str) -> str:
     return next((task.rel for task, _turn, title, _slug in rows if title == name), "")
 
 
+def by_rel(root: Path | str) -> dict[str, str]:
+    """MVP.6: each open task's room name by its vault path."""
+    rows, _groups, _names = _rows(Path(root))
+    return {task.rel: title for task, _turn, title, _slug in rows}
+
+
 def _rows(root: Path) -> tuple[list, list[str], set]:
     """``(task, turn, room title, slug)`` per open task, the groups, the names taken."""
     found = [(t, mvp_tasks.bucket(t)) for t in mvp_tasks.load_tasks(root)]

@@ -47,6 +47,11 @@ def update(book, hall, plan, agents: dict, posed: set, now: float) -> set[str]:
 
 def rest(book, aid: str, now: float):
     """``(feet, face)`` of a held avatar between trips, else None."""
+    from cli_avatars.app import living_view
+
+    found = living_view.rest(book, aid, now)
+    if found is not None:
+        return found
     view = getattr(book, "_life", None)
     held = view.targets.get(aid) if view is not None else None
     if held is None:
@@ -133,12 +138,15 @@ class LifeView:
         cards, sessions = self._inputs()
         self.cfg = self._settings()
         self._route(hall, task_route.routes(cards, sessions, agents, layout), now)
+        from cli_avatars.app import living_view
+
+        mine = living_view.update(self.book, hall, plan, agents, set(self.routes), now)
         self.tables = task_route.tables(layout, cards)
         self.objs = idle_props.place(layout, self.cfg.props)
         self.stations = {s.oid: s for s in park.stations(layout)}
         working = {aid for aid in self.routes if getattr(agents.get(aid), "status", "") in idle_life.WORKING}
         homes = {aid: hall.room_of(aid) for aid in agents}
-        self.holds = self.life.step(agents, homes, set(posed) | working, self.objs, list(self.stations.values()),
+        self.holds = self.life.step(agents, homes, set(posed) | working | mine, self.objs, list(self.stations.values()),
                                     self.cfg, now, plan)
         targets = {aid: (h.room, h.feet, h.face) for aid, h in self.holds.items()}
         targets.update(self._seats(working - set(posed)))
@@ -152,14 +160,15 @@ class LifeView:
                 hall._trips[aid] = (path, now, eta)
                 if new[0] == park.NAME:
                     self._arrive[aid] = (eta, self.holds[aid].act)
-            elif new is None and aid in agents and aid not in posed:
+            elif new is None and aid in agents and aid not in posed and aid not in mine:
                 self._arrive.pop(aid, None)
                 hall.move(aid, hall.room_of(aid), now, keep=False)
         self.targets = targets
         self._cues(now)
         from cli_avatars.app import room_objs_view
 
-        return set(targets) | room_objs_view.update(self, hall, plan, agents, set(targets) | set(posed), now)
+        return set(targets) | mine | room_objs_view.update(self, hall, plan, agents, set(targets) | set(posed) | mine,
+                                                           now)
 
     def _route(self, hall, want: dict, now: float) -> None:
         """Walk each routed avatar to its card's room; a finished route sends it home unless moved by hand since."""
@@ -246,6 +255,9 @@ class LifeView:
         from cli_avatars.app import room_objs_view
 
         room_objs_view.paint(self, scene, painter, now, keep)
+        from cli_avatars.app import living_view
+
+        living_view.paint(self.book, scene, hall, now)
         taken = self.life.taken()
         for obj in self.objs:
             used = bool(taken.get(obj.oid)) and self._there(hall, taken[obj.oid])

@@ -85,6 +85,9 @@ class TickLoop:
                 agents.update(bots.dungeon_agents())
             except Exception:
                 logging.getLogger("cli_avatars.bots").exception("bot roster failed")
+        from cli_avatars.app import living_view
+
+        living_view.join(app, agents)
         picks = getattr(app, "skin_picks", None)
         if picks is not None:
             picks.restore(agents)

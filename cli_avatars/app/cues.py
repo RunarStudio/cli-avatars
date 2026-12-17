@@ -45,6 +45,8 @@ Forja; ``bellows``: a breath of air and the fire's roar; ``lava``: a bubble burs
 ``alarm``: the forge's bell, when a start check fails (once) and in the chaos; ``crackle``: fire; ``hiss``: steam.
 DUNGEON-MAP.7 (``grave_cues``): ``grave-wind`` and ``grave-owl``: a night wind and a far owl, while the pointer is over
 a cementerio project room.
+MVP.6 (``brawl_cues``): ``brawl-clash``: blades ringing, each hit of an idle bots' fight; ``brawl-fall``: a body
+falling, when one loses; ``brawl-rise``: earth cracking and a rising chime, when it rises in the cemetery.
 YOU-ON-MAP.4 (``room_objs_cues``): ``obj-sit``: a chair's creak and a cushion's soft thump; ``obj-chest``: a latch,
 a hinge's creak and a bright glint; ``obj-book``: a book slid out and pages fluttering; ``obj-frame``: a frame scraped
 true on its nail and one small chime, when an avatar uses that object in the sample room.
@@ -145,6 +147,10 @@ def wav(name: str) -> bytes:
         from cli_avatars.app.grave_cues import sound as grave_sound
 
         return _pcm(grave_sound(name))
+    if name in ("brawl-clash", "brawl-fall", "brawl-rise"):
+        from cli_avatars.app.brawl_cues import sound as brawl_sound
+
+        return _pcm(brawl_sound(name))
     if name in ("obj-sit", "obj-chest", "obj-book", "obj-frame"):
         from cli_avatars.app.room_objs_cues import sound as obj_sound
 

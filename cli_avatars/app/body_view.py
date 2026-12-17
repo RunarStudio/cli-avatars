@@ -67,7 +67,13 @@ def rest(book, floor, aid: str, now: float) -> tuple[tuple[float, float], int]:
 
 
 def photos(book, aid: str, av, shown, look, scale: int, now: float):
-    """``shown`` with this avatar's pose drawn in; the same object while it is idle or no rooms show."""
+    """``shown`` with this avatar's pose drawn in; the same object while it is idle or no rooms show. MVP.6's fight
+    poses and clone glass (``living_view``) come first."""
+    from cli_avatars.app import living_view
+
+    found = living_view.photos(book, aid, av, shown, look, scale, now)
+    if found is not None:
+        return found
     view = getattr(book, "_body", None)
     if view is None or look is None:
         return shown
