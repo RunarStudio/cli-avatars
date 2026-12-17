@@ -64,8 +64,32 @@ def repack(view) -> None:
     reflow(view)
 
 
+def mvp_layout(view) -> bool:
+    """On-screen single window. ``build(offscreen=True)`` keeps the legacy chrome probes assert."""
+    if getattr(view, "_offscreen", False):
+        return False
+    from cli_avatars.desktop.settings import mvp_enabled
+
+    return mvp_enabled(getattr(getattr(view, "app", None), "config", None))
+
+
 def show_center(view, name: str) -> None:
-    """``tasks`` opens the Kanban window over the map; any other view takes the centre under the back bar."""
+    """``tasks`` opens the Kanban window over the map; any other view takes the centre under the back bar.
+
+    With ``ui.mvp`` the centre stays the Dungeon. ``tasks`` focuses the column on the right.
+    """
+    if mvp_layout(view):
+        from cli_avatars.app.mvp_tasks import HIDDEN_CENTERS
+
+        if name in HIDDEN_CENTERS:
+            name = "dungeon"
+        elif name == "tasks":
+            view._right_open = True
+            repack(view)
+            from cli_avatars.app.mvp_panel import open_tasks
+
+            open_tasks(view)
+            return
     if name == "tasks":
         from cli_avatars.app import kanban_window
 
@@ -231,9 +255,14 @@ def escape_controls(app) -> bool:
 
 
 def _toolbar(view, root) -> None:
-    """Panel toggles and desktop actions on the left, window actions on the right."""
+    """Panel toggles and desktop actions on the left, window actions on the right.
+
+    ``ui.mvp`` hides this bar after it is built and packs the short one. The
+    widgets stay, so ``ui.mvp: false`` is the same tree as before.
+    """
     bar = tk.Frame(root, bg=_BAR)
     bar.pack(fill="x")
+    view._legacy_bar = bar
     app = view.app
     panels = group(bar, PANEL)
     app._chat_btn = control(panels, "chat", text="Chat", command=app._toggle_chat)
@@ -256,6 +285,11 @@ def _toolbar(view, root) -> None:
         desk = group(bar, DESKTOP)
         view._door_btn = control(desk, "door", text="Door: open", command=lambda: _toggle_door(app))
         view._home_btn = control(desk, "home", text="Call home", command=lambda: _call_home(app))
+    if mvp_layout(view):
+        bar.pack_forget()
+        from cli_avatars.app.mvp_panel import pack_toolbar
+
+        pack_toolbar(view, root)
 
 
 def _help(app, name: str) -> None:
@@ -267,6 +301,7 @@ def _help(app, name: str) -> None:
 
 def _body(view, root) -> None:
     body = tk.Frame(root, bg=_BG)
+    view._body = body
     body.pack(fill="both", expand=True)
     view._right = tk.Frame(body, bg=_BG, width=360)
     view._right.pack_propagate(False)
@@ -305,6 +340,7 @@ def _body(view, root) -> None:
 
     view.scene.bind("<Motion>", lambda e: map_doors.hover(view, e.x, e.y), add="+")
     rstrip = tk.Frame(view._right, bg=_TABS)
+    view._rstrip = rstrip
     rstrip.pack(fill="x")
     # Pop out is packed first so it keeps its width; the tabs fit in what is left
     view._pop_btn = control(rstrip, "pop", text="Pop out", command=view.toggle_pop)
@@ -333,6 +369,11 @@ def _body(view, root) -> None:
     view._right_open = True
     repack(view)
     show_center(view, "dungeon")
+    if mvp_layout(view):
+        rstrip.pack_forget()
+        from cli_avatars.app.mvp_panel import open_tasks
+
+        open_tasks(view)
 
 
 def _update(app) -> None:
