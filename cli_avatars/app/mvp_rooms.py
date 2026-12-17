@@ -30,17 +30,30 @@ _TAKEN = ("Atelier", "Forja", GRAVE_NAME)
 def read(root: Path | str) -> tuple[list[map_tree.Task], list[str]]:
     """The open tasks and your rooms as map tasks, and the groups that hold a task."""
     root = Path(root)
-    rows = [(t, mvp_tasks.bucket(t)) for t in mvp_tasks.load_tasks(root)]
-    rows = [(t, turn) for t, turn in rows if turn != mvp_tasks.CLOSED]
-    groups = sorted({mvp_tasks.badge(t) or "Vault" for t, _turn in rows})
+    rows, groups, names = _rows(root)
+    out = [map_tree.Task(title, slug, mvp_tasks.badge(task) or "Vault", "", _bytes(root, task.rel), turn)
+           for task, turn, title, slug in rows]
+    return out + mine(names), groups
+
+
+def rel_of(root: Path | str, name: str) -> str:
+    """MVP.4: the vault path of the task whose room is called ``name``; ``""`` for any other room."""
+    rows, _groups, _names = _rows(Path(root))
+    return next((task.rel for task, _turn, title, _slug in rows if title == name), "")
+
+
+def _rows(root: Path) -> tuple[list, list[str], set]:
+    """``(task, turn, room title, slug)`` per open task, the groups, the names taken."""
+    found = [(t, mvp_tasks.bucket(t)) for t in mvp_tasks.load_tasks(root)]
+    found = [(t, turn) for t, turn in found if turn != mvp_tasks.CLOSED]
+    groups = sorted({mvp_tasks.badge(t) or "Vault" for t, _turn in found})
     names = {n.casefold() for n in (*_TAKEN, *groups)}
     slugs: set = set()
-    out = []
-    for task, turn in rows:
+    rows = []
+    for task, turn in found:
         title = _unique(mvp_tasks.preview(task)["title"][:TITLE_CHARS], names)
-        slug = _unique(PurePosixPath(task.rel).stem or "task", slugs)
-        out.append(map_tree.Task(title, slug, mvp_tasks.badge(task) or "Vault", "", _bytes(root, task.rel), turn))
-    return out + mine(names), groups
+        rows.append((task, turn, title, _unique(PurePosixPath(task.rel).stem or "task", slugs)))
+    return rows, groups, names
 
 
 def mine(names: set) -> list[map_tree.Task]:

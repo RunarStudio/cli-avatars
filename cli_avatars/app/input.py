@@ -218,13 +218,15 @@ class InputController:
             hall(book).drop(dragged.agent.agent_id, *feet, time.time())
             return
         if kind == "click":
-            from cli_avatars.app import map_doors, you_view
+            from cli_avatars.app import detail_panel, map_doors, you_view
 
             if inside is None and map_doors.open_at(app, event.x, event.y):
                 return
             if inside is None and you_hand.click(app, event):
                 return
             if you_view.click(app, event, inside):
+                return
+            if inside is None and detail_panel.click(app, event.x, event.y):
                 return
             if inside is None and map_doors.room_chat(app, event.x, event.y):
                 return

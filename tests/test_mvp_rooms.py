@@ -66,6 +66,11 @@ class ReadTests(_Vault):
         self.assertNotIn("Cartel viejo", [t.title for t in tasks])
         self.assertEqual(len({t.slug for t in tasks}), len(tasks))
 
+    def test_detail_finds_a_room_task(self):
+        self.assertEqual(mvp_rooms.rel_of(self.root, "Pulir la lente"), "1-Projects/faro/tasks/pulir-lente.md")
+        self.assertEqual(mvp_rooms.rel_of(self.root, "Cartel viejo"), "")
+        self.assertEqual(mvp_rooms.rel_of(self.root, mvp_rooms.GRAVE_NAME), "")
+
     def test_groups_are_the_column_labels(self):
         tasks, groups = vault_atelier.read(self.root)
         by_title = {mvp_tasks.preview(t)["title"]: mvp_tasks.badge(t) for t in self.column}
