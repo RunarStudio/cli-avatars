@@ -1,5 +1,8 @@
 """WAKE-BUTTONS: the Claude · Wake button drawn in code at 1x: copper stone frame, golden runes, amber sun. No Tk.
 
+The cell, frame, plate and light engine are shared through a ``Skin``; ``wake_cursor`` and ``wake_grok`` draw the
+other two buttons with it.
+
 ``frame(state, i)`` is one ``W`` x ``H`` RGBA image: the 56 px cell and its «III» plate. States: ``idle`` (a
 breathing loop), ``hover``, ``pressed`` and ``handover`` (New chat · Handover: golden orb, four-point star, two orbs
 splitting). Light is a field quantized to short ramps with an ordered dither, so halos stay crisp pixels.
@@ -8,7 +11,9 @@ splitting). Light is a field quantized to short ramps with an ordered dither, so
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from functools import lru_cache
+from typing import Callable
 
 import numpy as np
 from PIL import Image
@@ -71,13 +76,13 @@ def _grow(m: np.ndarray) -> np.ndarray:
     return g
 
 
-def _rune_cells() -> list[tuple[int, int, int]]:
+def _rune_cells(glyphs=RUNES) -> list[tuple[int, int, int]]:
     """Every carved rune pixel as (rune index, x, y); the 16 runes run clockwise from the top left."""
     out = []
     order = [("T", s) for s in SPOTS] + [("R", s) for s in SPOTS] + [("B", s) for s in SPOTS[::-1]]
     order += [("L", s) for s in SPOTS[::-1]]
     for k, (side, s) in enumerate(order):
-        rows = RUNES[k % len(RUNES)]
+        rows = glyphs[k % len(glyphs)]
         for gy, row in enumerate(rows):
             for gx, ch in enumerate(row):
                 if ch != "X":
@@ -95,8 +100,6 @@ def _rune_cells() -> list[tuple[int, int, int]]:
 
 
 RUNE_PX = _rune_cells()
-CARVED = np.zeros((H, W), bool)
-CARVED[[y for _, _, y in RUNE_PX], [x for _, x, _ in RUNE_PX]] = True
 
 
 def _stone(light: float, press: bool) -> np.ndarray:
@@ -120,6 +123,28 @@ def _stone(light: float, press: bool) -> np.ndarray:
     v = np.where(face & (grain < 0.035), v - 0.24, v)
     v = np.where(face & (grain > 0.985), v + 0.2, v)
     return v + block * 0.14
+
+
+def _diamond(sx: int, sy: int, light: float):
+    """A corner stud: a gold diamond lit from the top left."""
+    stud = (np.abs(XX - sx) + np.abs(YY - sy)) <= 2
+    return stud, 0.55 + 0.25 * np.sign((sx - XX) + (sy - YY)) + light
+
+
+@dataclass(frozen=True)
+class Skin:
+    """One button's materials: band and plate ramp, lit marks ramp, well ramp, object edge, marks and studs."""
+
+    band: list
+    glyph: list
+    well: list
+    edge: tuple
+    marks: list
+    texture: Callable
+    stud: Callable
+
+
+CLAUDE = Skin(STONE, GOLD, WELL, EDGE, RUNE_PX, _stone, _diamond)
 
 
 def _glow(sources, rings=(), beams: float = 0.0, beam_phase: float = 0.0) -> np.ndarray:
@@ -210,65 +235,67 @@ def _paint(img: np.ndarray, a: np.ndarray, mask: np.ndarray, v: np.ndarray, ramp
     a |= mask
 
 
-def _plate(img: np.ndarray, a: np.ndarray, light: float, lit: float) -> None:
-    """The «III» plate under the cell: a copper tab, a bracket to the frame and the numeral in gold."""
+def _plate(img: np.ndarray, a: np.ndarray, light: float, lit: float, skin: Skin) -> None:
+    """The «III» plate under the cell: a tab of the frame's material, a bracket and the numeral in the marks' colour."""
     tab = (XX >= 18) & (XX <= 37) & (YY >= 58) & (YY <= 65) & ~(((XX == 18) | (XX == 37)) & ((YY == 58) | (YY == 65)))
     v = 0.5 + light + NOISE * 0.12 + np.where(YY == 58, 0.25, 0) + np.where(YY == 65, -0.25, 0)
-    _paint(img, a, tab, v, STONE)
+    _paint(img, a, tab, v, skin.band)
     bracket = (XX >= 26) & (XX <= 29) & (YY == 56)
-    _paint(img, a, bracket, np.where(XX == 26, 0.3, 0.15) + np.zeros((H, W)), STONE, 0)
+    _paint(img, a, bracket, np.where(XX == 26, 0.3, 0.15) + np.zeros((H, W)), skin.band, 0)
     bar = (XX >= 22) & (XX <= 33) & ((YY == 59) | (YY == 64))
     stems = np.isin(XX, (23, 24, 27, 28, 31, 32)) & (YY >= 60) & (YY <= 63)
     num = bar | stems
     nv = 0.45 + lit * 0.4 + np.where(YY == 59, 0.2, 0) + np.where(np.isin(XX, (23, 27, 31)), 0.12, -0.05)
-    _paint(img, a, num, nv, GOLD, 0)
+    _paint(img, a, num, nv, skin.glyph, 0)
     ring = _grow(tab | bracket) & ~(tab | bracket) & (YY >= 56) & ~a
     img[ring] = INK
     a |= ring
 
 
-def _draw(*, light, press, rune_lit, sun, objects, glow, plate_lit, rim, rings=(), beams=0.0, phase=0.0) -> Image.Image:
+def _draw(*, light, press, rune_lit, sun, objects, glow, plate_lit, rim, rings=(), beams=0.0, phase=0.0,
+          skin: Skin = CLAUDE) -> Image.Image:
     img = np.zeros((H, W, 3), np.uint8)
     a = np.zeros((H, W), bool)
     rl = np.zeros((H, W))
-    for k, x, y in RUNE_PX:
+    marked = np.zeros((H, W), bool)
+    for k, x, y in skin.marks:
         rl[y, x] = rune_lit[k]
+        marked[y, x] = True
     rune_glow = np.zeros((H, W))
-    for k, x, y in RUNE_PX:
+    for k, x, y in skin.marks:
         if rune_lit[k] > 0.3:
             rune_glow += rune_lit[k] * 0.09 * np.exp(-((XX - x) ** 2 + (YY - y) ** 2) / 4.0)
     band = (E >= 1) & (E <= 6)
-    _paint(img, a, band, _stone(light, press) + rune_glow, STONE, 0.5)
-    carved = band & CARVED
-    _paint(img, a, carved & (rl <= 0.3), np.full((H, W), 0.0), STONE, 0)
-    _paint(img, a, carved & (rl > 0.3), 0.2 + rl * 0.55 + np.where(SIDE == 0, 0.1, 0), GOLD, 0)
+    _paint(img, a, band, skin.texture(light, press) + rune_glow, skin.band, 0.5)
+    carved = band & marked
+    _paint(img, a, carved & (rl <= 0.3), np.full((H, W), 0.0), skin.band, 0)
+    _paint(img, a, carved & (rl > 0.3), 0.2 + rl * 0.55 + np.where(SIDE == 0, 0.1, 0), skin.glyph, 0)
     for sx in (4, CELL - 5):
         for sy in (4, CELL - 5):
-            stud = (np.abs(XX - sx) + np.abs(YY - sy)) <= 2
-            sv = 0.55 + 0.25 * np.sign((sx - XX) + (sy - YY)) + light
-            _paint(img, a, stud, sv, GOLD, 0)
-            img[((np.abs(XX - sx) + np.abs(YY - sy)) == 3) & band] = STONE[0]
+            stud, sv = skin.stud(sx, sy, light)
+            _paint(img, a, stud, sv, skin.glyph, 0)
+            img[_grow(stud) & ~stud & band] = skin.band[0]
     well = E >= 8
     shade = np.where((E <= 9) & ((SIDE == 0) | (SIDE == 3)), -0.12, 0) - (0.1 if press else 0)
     vig = 0.04 - np.hypot(XX - C, YY - C) / 75
-    _paint(img, a, well, vig + shade + _glow(glow, rings, beams, phase) * 0.9, WELL)
+    _paint(img, a, well, vig + shade + _glow(glow, rings, beams, phase) * 0.9, skin.well)
     lip = E == 7
     img[lip] = LIP
     a |= lip
     things = np.zeros((H, W), bool)
-    for mask, v, ramp in objects:
-        _paint(img, a, mask & well, v, ramp, 0.25)
+    for mask, v, ramp, *dither in objects:
+        _paint(img, a, mask & well, v, ramp, dither[0] if dither else 0.25)
         things |= mask & well
     if sun is not None:
         sm, sv = _sun(*sun)
         _paint(img, a, sm & well & ~things, sv, SUN, 0)
         things |= sm & well
     ring = _grow(things) & ~things & well
-    img[ring] = np.minimum(img[ring], EDGE).astype(np.uint8)
+    img[ring] = np.minimum(img[ring], skin.edge).astype(np.uint8)
     outline = E == 0
     img[outline] = rim if rim else INK
     a |= outline
-    _plate(img, a, light, plate_lit)
+    _plate(img, a, light, plate_lit, skin)
     out = np.zeros((H, W, 4), np.uint8)
     out[..., :3] = img
     out[..., 3] = a * 255
