@@ -41,7 +41,8 @@ Path(os.environ["HOME"]).mkdir(parents=True, exist_ok=True)
 vault = work / "vault"
 make_vault.make(vault, "small", 7)
 config = work / "config.json"
-config.write_text(json.dumps({"vault": {"root": str(vault)}, "desktop": {"bootcheck": False}}), encoding="utf-8")
+config.write_text(json.dumps({"vault": {"root": str(vault)}, "desktop": {"bootcheck": False}, "ui": {"mvp": False}}),
+                  encoding="utf-8")
 shell.CONFIG_PATH = config
 
 

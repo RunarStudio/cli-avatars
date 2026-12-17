@@ -4,6 +4,8 @@ dark beside its front wall.
 The letters are a 5x7 pixel face drawn here, sheared along the wall's 2:1 line, with a block depth, a lit top
 bevel, a dark rim and a banded torch glow. One image per (words, scale), cached: an idle frame writes nothing.
 Every room gets one; ``place`` seats each in the dark, clear of the floors and the titles before it, or leaves it out.
+MVP.3: a room's own ``words`` (kicker, title, turn) win over its card; a turn puts the tasks column's badge before
+the kicker.
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ import sys
 import unicodedata
 
 from cli_avatars.app import still
+from cli_avatars.app.mvp_tasks import COLORS, SECTIONS
 from cli_avatars.app.throne_px import INKC, col, mix
 
 TAG = "room-title"
@@ -30,6 +33,11 @@ KICK, KICK_TOP, KICK_SIDE = "#c9b8ff", "#6a58b8", "#3d2f78"
 RAIL, RAIL_HI, RAIL_TOP, RAIL_SIDE = "#6f5ca6", "#a898e0", "#4a3a74", "#2a1f4a"
 GLOW = "#ffa63c"
 BANDS = ((0.30, 78), (0.14, 44), (0.05, 20))  # blurred cover to glow alpha
+BADGE_K = 2  # letter pixel size of the turn badge
+BADGE_INK = "#1a1020"
+ICONS = {"te_toca": "01110 01110 01110 00100 00100 00000 00100",  # a bold mark: your move
+         "a_medias": "01110 11101 11101 11101 11101 11101 01110",  # a half-full moon
+         "esperando": "00000 00000 00000 00000 00000 00000 10101"}  # three dots: on hold
 
 GLYPHS = {
     "A": "01110 10001 10001 11111 10001 10001 10001", "B": "11110 10001 10001 11110 10001 10001 11110",
@@ -142,8 +150,8 @@ def _block(face, far, near, depth: int):
     return out
 
 
-def title_image(kicker: object, title: object, scale: int = 1):
-    """The title block as a PIL image: ``kicker`` small above, ``title`` big, a rail under them."""
+def title_image(kicker: object, title: object, scale: int = 1, turn: str = ""):
+    """The title block as a PIL image: the ``turn`` badge then ``kicker`` small above, ``title`` big, a rail under."""
     from PIL import Image, ImageFilter
 
     k, rows = BIG, wrap(letters(title), CHARS * 2 // BIG)
@@ -151,8 +159,11 @@ def title_image(kicker: object, title: object, scale: int = 1):
         k, rows = 2, wrap(letters(title)) or [" "]
     big = _mask(rows, k)
     small = _mask([letters(kicker)[:CHARS * 2]], SMALL) if letters(kicker) else None
-    top = small.height + 5 if small else 0
-    width = max(big.width, small.width if small else 0) + 4
+    badge = badge_image(turn) if turn in ICONS else None
+    aside = badge.width + 6 if badge else 0
+    top = max(badge.height if badge else 0, small.height if small else 0)
+    top += 5 if top else 0
+    width = max(big.width, aside + (small.width if small else 0)) + 4
     flat = Image.new("RGBA", (width, top + big.height + 6), (0, 0, 0, 0))
     flat.alpha_composite(_lit(big, FACE, k), (0, top))
     rail = Image.new("RGBA", (width, 2), (*col(RAIL), 255))
@@ -163,8 +174,11 @@ def title_image(kicker: object, title: object, scale: int = 1):
     low = _block(_stand(_under(rail, flat.height - 2, width)), RAIL_TOP, RAIL_SIDE, DEPTH)
     body.alpha_composite(low)
     if small:
-        body.alpha_composite(_block(_stand(_under(_lit(small, (KICK,), SMALL), 0, width)), KICK_TOP, KICK_SIDE, 1),
-                             (0, DEPTH - 1))
+        kick = _under(_lit(small, (KICK,), SMALL), (top - 5 - small.height) // 2, width, aside)
+        body.alpha_composite(_block(_stand(kick), KICK_TOP, KICK_SIDE, 1), (0, DEPTH - 1))
+    if badge:
+        shade = mix(COLORS[turn], INKC, 0.55)
+        body.alpha_composite(_block(_stand(_under(badge, 0, width)), shade, INKC, 1), (0, DEPTH - 1))
     out = Image.new("RGBA", (body.width + 2 * PAD, body.height + 2 * PAD), (0, 0, 0, 0))
     cover = Image.new("L", out.size, 0)
     cover.paste(body.getchannel("A"), (PAD, PAD))
@@ -176,12 +190,37 @@ def title_image(kicker: object, title: object, scale: int = 1):
     return out if scale <= 1 else out.resize((out.width * scale, out.height * scale), Image.NEAREST)
 
 
-def _under(image, y: int, width: int):
-    """``image`` on an empty strip ``width`` wide, ``y`` px down, so it shears with the rest."""
+def badge_image(turn: str):
+    """The turn plaque, flat: the column's words dark on its colour after an icon, a rim, a lit top, cut corners."""
+    from PIL import Image
+
+    k, pad = BADGE_K, 2 * BADGE_K
+    text = _mask([letters(dict(SECTIONS)[turn])], k)
+    icon = _mask([" "], k).resize((5 * k, 7 * k))
+    for y, bits in enumerate(ICONS[turn].split()):
+        for x, bit in enumerate(bits):
+            if bit == "1":
+                icon.paste(255, (x * k, y * k, (x + 1) * k, (y + 1) * k))
+    w, h = 2 + 2 * pad + icon.width + 2 * k + 1 + text.width, 2 + 2 * pad + 7 * k
+    fill = col(COLORS[turn])
+    out = Image.new("RGBA", (w, h), (*col(INKC), 255))
+    out.paste((*fill, 255), (1, 1, w - 1, h - 1))
+    out.paste((*mix(fill, "#ffffff", 0.5), 255), (1, 1, w - 1, 2))
+    out.paste((*mix(fill, INKC, 0.3), 255), (1, h - 2, w - 1, h - 1))
+    ink = (*col(BADGE_INK), 255)
+    out.paste(ink, (1 + pad, 1 + pad), icon)
+    out.paste(ink, (1 + pad + icon.width + 2 * k + 1, 1 + pad), text)
+    for x, y in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+        out.putpixel((x, y), (0, 0, 0, 0))
+    return out
+
+
+def _under(image, y: int, width: int, x: int = 0):
+    """``image`` on an empty strip ``width`` wide, ``y`` px down and ``x`` across, so it shears with the rest."""
     from PIL import Image
 
     out = Image.new("RGBA", (width, y + image.height), (0, 0, 0, 0))
-    out.alpha_composite(image, (0, y))
+    out.alpha_composite(image, (x, y))
     return out
 
 
@@ -191,8 +230,12 @@ def rooms(layout: dict | None) -> list[dict]:
             and r.get("name")]
 
 
-def words(room: dict, cards) -> tuple[str, str]:
-    """``(kicker, title)``: the task's project and title from its card, else the room's name alone."""
+def words(room: dict, cards) -> tuple:
+    """``(kicker, title)``: the room's own ``words`` (with a turn, ``(kicker, title, turn)``), else the task's project
+    and title from its card, else the room's name alone."""
+    own = room.get("words")
+    if isinstance(own, list) and len(own) in (2, 3) and all(isinstance(w, str) for w in own):
+        return tuple(own) if len(own) == 3 and own[2] else tuple(own[:2])
     card = next((c for c in cards or () if c.get("topic") == room.get("session")), None)
     if card is not None and card.get("title"):
         return str(card.get("project") or ""), str(card["title"])
@@ -215,21 +258,27 @@ def strips(mask, scale: int) -> list[tuple[int, int, int, int]]:
 
 
 def place(cover, wants) -> dict[str, tuple[int, int]]:
-    """Name to top-left of each ``(name, default top-left, body)`` in ``cover``'s px: the nearest spot along and
-    under the wall whose body keeps ``GAP`` clear of ``cover`` and of the titles placed before it. A title with no
-    such spot is left out (its room's hover tip names it), never stacked."""
+    """Name to top-left of each ``(name, default top-left, body[, back top-left])`` in ``cover``'s px: the nearest spot
+    along and under the wall whose body keeps ``GAP`` clear of ``cover`` and of the titles placed before it, else along
+    and over the back wall, else further back along the front one. A title with no such spot is left out (its room's
+    hover tip names it), never stacked."""
     from PIL import Image, ImageChops, ImageFilter
 
     edge = MARGIN
     taken = Image.new("L", (cover.width + 2 * edge, cover.height + 2 * edge), 0)
     taken.paste(cover.filter(ImageFilter.MaxFilter(2 * GAP + 1)), (edge, edge))
     spots = sorted((abs(k) + j, j, k) for j in range(10) for k in range(-4, 16))
+    far = sorted((abs(k) + j, j, k) for j in range(10) for k in range(-16, -4))
     out = {}
-    for name, (x, y), mask in wants:
-        for _cost, j, k in spots:
-            tx, ty = x + 8 * k + edge, y + 4 * k + 6 * j + edge
-            if ImageChops.multiply(taken.crop((tx, ty, tx + mask.width, ty + mask.height)), mask).getbbox() is None:
-                out[name] = (tx - edge, ty - edge)
+    for name, front, mask, *back in wants:
+        tries = [(front, 1, spots)] + [(at, -1, spots) for at in back if at] + [(front, 1, far)]
+        for (x, y), up, near in tries:
+            for _cost, j, k in near:
+                tx, ty = x + 8 * k + edge, y + 4 * k + up * 6 * j + edge
+                if ImageChops.multiply(taken.crop((tx, ty, tx + mask.width, ty + mask.height)), mask).getbbox() is None:
+                    out[name] = (tx - edge, ty - edge)
+                    break
+            if name in out:
                 break
         if name not in out:
             continue
@@ -298,7 +347,7 @@ class Titles:
             at = painter.to_canvas(du, dv)
             if at is None:
                 continue
-            key = (*said[name], scale)
+            key = (*said[name][:2], scale, *said[name][2:])
             x, y = round(at[0]) + dx * scale, round(at[1]) + dy * scale
             item = self._items.get(name)
             if item is None or not scene.find_withtag(item):
@@ -323,7 +372,9 @@ class Titles:
                 continue
             feet[name] = (floor.u0, floor.v0 + floor.h)
             x, y = _base_px(painter, *feet[name])
-            wants.append((name, (x - PAD, y + DROP - PAD), self._body(said[name])))
+            mask = self._body(said[name])
+            bx, by = _base_px(painter, floor.u0, floor.v0)
+            wants.append((name, (x - PAD, y + DROP - PAD), mask, (bx - PAD, by - DROP - mask.height + mask.width // 2)))
         found = place(cover, wants)
         out = {}
         for name, (u, v) in feet.items():
@@ -337,7 +388,7 @@ class Titles:
     def _body(self, said: tuple):
         found = self._bodies.get(said)
         if found is None:
-            found = self._bodies[said] = body(title_image(*said))
+            found = self._bodies[said] = body(title_image(*said[:2], 1, *said[2:]))
             if len(self._bodies) > 256:
                 self._bodies.pop(next(iter(self._bodies)))
         return found
@@ -349,7 +400,7 @@ class Titles:
             at = scene.coords(item) if key else None
             if at:
                 x, y = round(at[0]), round(at[1])
-                out += [(x + a, y + b, x + c, y + d) for a, b, c, d in strips(self._body(key[:2]), key[2])]
+                out += [(x + a, y + b, x + c, y + d) for a, b, c, d in strips(self._body(key[:2] + key[3:]), key[2])]
         return out
 
     def _photo(self, scene, key: tuple):

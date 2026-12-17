@@ -29,8 +29,9 @@ def cli_working(agents) -> bool:
 
 
 def main_room(room: dict) -> bool:
-    """The app's own rooms: the Atelier, the Forja, the Apothecary, the park."""
-    return bool(room.get("atelier")) or room.get("kind") in MAIN_KINDS or room.get("name") in MAIN_NAMES
+    """The app's own rooms: the Atelier, the Forja, the Apothecary, the park; and those marked ``awake`` (MVP.3)."""
+    return bool(room.get("atelier") or room.get("awake")) or room.get("kind") in MAIN_KINDS \
+        or room.get("name") in MAIN_NAMES
 
 
 def lit_rooms(layout: dict | None, bot_rooms) -> frozenset[str]:

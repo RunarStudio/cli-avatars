@@ -16,7 +16,7 @@ from pathlib import Path
 from cli_avatars.app import map_file, map_place, map_tree, vault_atelier
 from cli_avatars.app import room_place as rp
 
-FIXED = ("atelier", "forja")
+FIXED = ("atelier", "forja", "cementerio")
 KIND_SIZES = {"project": ("XL",), "task": ("S", "M", "L")}
 LETTERS = {v: k for k, v in map_tree.SIZES.items()}
 HOW = 'each item is {"id": <room id>, "position": [u, v]} and/or {"id": <room id>, "size": "S"}'
@@ -195,6 +195,7 @@ def _rect(room: dict) -> tuple:
 
 def _rooms(tasks, projects, plan: map_file.Plan, spots: dict) -> list[dict]:
     titles = {t.slug: t.title for t in tasks} | {map_tree.PROJECT + p: p for p in projects}
+    titles[vault_atelier.GRAVE] = vault_atelier.mvp_rooms.GRAVE_NAME
     pins = plan.pins()
     w, h = vault_atelier.SIZE
     out = {"atelier": {"id": "atelier", "kind": "atelier", "title": vault_atelier.NAME, "size": "", "tiles": [w, h],
@@ -202,10 +203,10 @@ def _rooms(tasks, projects, plan: map_file.Plan, spots: dict) -> list[dict]:
     rects = {map_place.ROOT: (0, 0, w, h)}
     for key, spot in spots.items():
         rid, placed = vault_atelier.room_id(key), spot.placed
-        kind = "forja" if rid == "forja" else rid.split(":")[0]
+        kind = rid if rid in FIXED else rid.split(":")[0]
         parent = vault_atelier.room_id(spot.at) if spot.at != map_place.ROOT else "atelier"
         out[rid] = {"id": rid, "kind": kind, "title": titles.get(key, "Forja"),
-                    "size": "" if kind == "forja" else LETTERS.get(tuple(placed.room[2:]), ""),
+                    "size": "" if kind in FIXED else LETTERS.get(tuple(placed.room[2:]), ""),
                     "tiles": list(placed.room[2:]), "position": list(placed.room[:2]), "parent": parent,
                     "doors": [], "hall": [list(c) for c in placed.corridors],
                     "pinned": tuple(pins.get(rid, ())) == tuple(placed.room[:2])}
