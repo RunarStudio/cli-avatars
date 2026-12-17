@@ -1,7 +1,18 @@
 "use strict";
 // Every value from the vault is untrusted: it only ever reaches the page as textContent.
 (() => {
-  const PARA = { "1-Projects": "Projects", "2-Areas": "Areas", "3-Resources": "Resources", "4-Archive": "Archive" };
+  const GROUPS = [["1-Projects", "Projects"], ["2-Areas", "Areas"], ["3-Resources", "Resources"], ["4-Archive", "Archive"]];
+  // Same buckets as vault/para.py canonical_para: "10 - Projects" and "zz_archive" join the four groups.
+  function bucket(name) {
+    let word = String(name || "").trim().toLowerCase();
+    if (/^\d/.test(word)) word = word.replace(/^\d+[\s._\-\u2013\u2014]*/, "");
+    else word = word.replace(/^[z]{1,4}[\s._\-\u2013\u2014]+/, "");
+    if (word === "project" || word === "projects") return "1-Projects";
+    if (word === "area" || word === "areas") return "2-Areas";
+    if (word === "resource" || word === "resources") return "3-Resources";
+    if (word === "archive") return "4-Archive";
+    return "";
+  }
   const ORDER = ["blocked", "doing", "review", "todo", "done"];
   const $ = (id) => document.getElementById(id);
   let token = location.hash.slice(1) || sessionStorage.getItem("lite-token") || "";
@@ -86,11 +97,13 @@
     $("count").textContent = shown.length + (onlyNeeds ? " need you" : " tasks");
     list.replaceChildren();
     if (!shown.length) { list.append(el("p", "empty", onlyNeeds ? "Nothing needs you right now." : "No rooms in this folder.")); return; }
-    for (const para of Object.keys(PARA)) {
-      const inPara = shown.filter((t) => t.para === para);
-      if (!inPara.length) continue;
+    const groups = GROUPS.map(([key, label]) => [label, shown.filter((t) => bucket(t.para) === key)])
+      .filter(([, inPara]) => inPara.length);
+    const other = shown.filter((t) => !bucket(t.para));
+    if (other.length) groups.push(["Other", other]);
+    for (const [label, inPara] of groups) {
       const group = el("section", "group");
-      group.append(el("h3", "", PARA[para] + " (" + inPara.length + ")"));
+      group.append(el("h3", "", label + " (" + inPara.length + ")"));
       const states = [...new Set(inPara.map(statusOf))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
       for (const state of states) {
         group.append(el("div", "status", state));
@@ -130,6 +143,7 @@
     $("detail-title").textContent = t.title || t.rel;
     const facts = el("dl", "facts");
     for (const [k, v] of [["id", t.id], ["status", statusOf(t)], ["owner", t.owner_bot], ["updated", t.updated],
+                          ["waiting", t.waiting], ["next", t.next], ["turn", t.turn], ["taken by", t.taken_by],
                           ["folder", t.rel], ["needs you", t.needs_you ? "yes" : "no"]]) {
       if (v) facts.append(el("dt", "", k), el("dd", "", v));
     }
@@ -141,7 +155,7 @@
       for (const q of t.questions) qs.append(el("li", q.done ? "done" : "", (q.done ? "✓ " : "? ") + q.q + (q.a ? " → " + q.a : "")));
       parts.push(qs);
     }
-    if (t.body) parts.push(el("h3", "section", "TASK.md"), el("pre", "brief", t.body));
+    if (t.body) parts.push(el("h3", "section", /\.md$/i.test(t.rel) ? "Note" : "TASK.md"), el("pre", "brief", t.body));
     parts.push(el("h3", "section", "Last messages"));
     if (t.chat.length) {
       const chat = el("ul", "chat");

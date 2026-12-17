@@ -3,7 +3,7 @@ sync badge (``GET /api/sync``) and one manual sync cycle (``POST /api/sync``).
 
 A random token per run rides in the printed URL's fragment; the page sends it back as ``X-Lite-Token``. Every POST
 also needs ``X-Lite-CSRF``, a JSON body and a same-origin ``Origin``, and is capped at ``MAX_BODY`` before it is
-read. Only the files in ``static/`` and the rooms ``room_read`` lists are ever served.
+read. Only the files in ``static/`` and the rooms and notes ``room_read`` lists are ever served.
 """
 
 from __future__ import annotations
