@@ -13,6 +13,7 @@ from cli_avatars.desktop.settings import mvp_enabled
 from vault import layout, para
 
 SECTIONS = (("te_toca", "Te toca"), ("a_medias", "A medias"), ("esperando", "Esperando"))
+COLORS = {"te_toca": "#ffcf4a", "a_medias": "#7aa8ff", "esperando": "#8fbfa0"}
 CLOSED = "closed"
 _DONE = {"done", "archived"}
 _DOING = {"doing", "in_progress", "review"}
@@ -150,8 +151,21 @@ def toolbar_visible(config: object) -> tuple[str, ...]:
     return ("chat", "new_chat", "board", "more", "door", "home", "pin", "menu")
 
 
+def data_dir(app) -> Path:
+    """The app's data folder: its event store's, else the platform default."""
+    events = getattr(app, "_events", None)
+    directory = getattr(events, "data_dir", None)
+    if directory:
+        return Path(directory)
+    from events import app_data_dir
+
+    return app_data_dir()
+
+
 def _project(rel: str) -> str:
     parts = [part for part in rel.split("/") if part]
+    if parts and parts[0] == para.DUNGEON:
+        parts = parts[1:]
     if len(parts) < 2:
         return ""
     name = parts[1]

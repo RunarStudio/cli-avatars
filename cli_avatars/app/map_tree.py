@@ -6,6 +6,8 @@ size and hangs off the project's room; a task whose ``parent`` names an L task o
 ``parent`` that is S or M passes to its nearest L ancestor, else the project. Loose tasks keep today's room and fill
 the gaps.
 DUNGEON-MAP.5: ``sizes`` (a task's slug to S, M or L, from the map file) wins over the note's size.
+MVP.3: a task may carry its column ``turn`` (its title and badge keep a patch of dark past its front corner, as a
+project's), a ``skin`` and fixed ``tiles`` (a loose room of yours keeps its size).
 """
 
 from __future__ import annotations
@@ -27,6 +29,9 @@ class Task(NamedTuple):
     project: str = ""  # its project room's name; "" loose
     parent: str = ""  # another task's slug
     bytes: int = 0
+    turn: str = ""
+    skin: str = ""
+    tiles: tuple = ()
 
 
 def size(note_bytes: int) -> str:
@@ -50,10 +55,11 @@ def wants(tasks, projects, front: tuple[str, ...], loose_size, sizes=None) -> li
         ready = [t for t in left if at[t.slug] in placed] or left  # none ready: L tasks naming each other
         for t in ready:
             at[t.slug] = at[t.slug] if at[t.slug] in placed else PROJECT + t.project
-            out.append(map_place.Want(t.slug, SIZES[size(t.bytes)], parent=at[t.slug]))
+            dim = SIZES[size(t.bytes)]
+            out.append(map_place.Want(t.slug, dim, parent=at[t.slug], title=(0, dim[1], 10, 5) if t.turn else None))
         placed |= {t.slug for t in ready}
         left = [t for t in left if t.slug not in placed]
-    return out + [map_place.Want(t.slug, loose.get(t.slug, loose_size), front) for t in tasks
+    return out + [map_place.Want(t.slug, loose.get(t.slug, tuple(t.tiles) or loose_size), front) for t in tasks
                   if t.project not in projects]
 
 

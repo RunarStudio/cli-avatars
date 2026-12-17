@@ -23,12 +23,13 @@ HINT = "Map editor · drag a room · right-click: auto place · Esc: done"
 
 
 def editor_for(app):
-    """The app's editor, made on first use; None outside vault mode."""
+    """The app's editor, made on first use; None outside vault mode (``ui.mvp``'s map is in it)."""
     found = getattr(app, "_map_editor", None)
     if found is None:
         from cli_avatars.app import map_editor, tiers
 
-        root = tiers.vault_root(getattr(app, "config", None))
+        rooms = getattr(app, "_session_rooms", None)
+        root = tiers.vault_root(getattr(app, "config", None)) or getattr(rooms, "_vault", None)
         found = app._map_editor = map_editor.Editor(root) if root is not None else False
     return found or None
 

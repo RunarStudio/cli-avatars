@@ -15,7 +15,7 @@ _EDGE = "#3a3348"
 _INK = "#e8e6f4"
 _DIM = "#9a98b8"
 _GOLD = "#ffcf4a"
-_SECTION = {"te_toca": "#ffcf4a", "a_medias": "#7aa8ff", "esperando": "#8fbfa0"}
+_SECTION = mvp_tasks.COLORS
 
 
 class TasksSide:
@@ -250,13 +250,7 @@ def _settings(view) -> None:
 
 
 def _data_dir(app) -> Path:
-    events = getattr(app, "_events", None)
-    directory = getattr(events, "data_dir", None)
-    if directory:
-        return Path(directory)
-    from events import app_data_dir
-
-    return app_data_dir()
+    return mvp_tasks.data_dir(app)
 
 
 def _button(parent, text: str, command) -> tk.Button:

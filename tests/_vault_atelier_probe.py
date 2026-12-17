@@ -51,7 +51,7 @@ brain = work / "brain"
 vault = brain / "Tablero" if BRAIN else work / "vault"
 make_vault.make(vault, "small", 7)
 folder = brain if BRAIN else vault
-settings = {"vault": {"root": str(vault)}, "desktop": {"bootcheck": False}}
+settings = {"vault": {"root": str(vault)}, "desktop": {"bootcheck": False}, "ui": {"mvp": False}}
 if BRAIN:
     (brain / "Notas").mkdir()
     settings["brain"] = {"root": str(brain), "commands": True}
