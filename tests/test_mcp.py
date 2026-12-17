@@ -526,6 +526,10 @@ class TestStdio(unittest.TestCase):
                     "room_create", "avatar_requirements", "avatar_validate", "character_create",
                     # DUNGEON-MAP.5
                     "map_read", "room_move", "room_resize", "map_reorganize", "rooms_reload",
+                    # CHAT-MCP.8
+                    "room_context", "resource_add",
+                    # MVP.5
+                    "task_take", "task_next", "task_link_session", "task_hand_over", "task_finish", "tasks_mine",
                 ]))
                 mapped = await session.call_tool("map_read", {})
                 self.assertFalse(mapped.isError)

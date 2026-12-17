@@ -152,6 +152,27 @@ draws avatars, so it cannot drift. Code: `cli_avatars_mcp/avatars.py`, `cli_avat
 
 Tests: `tests/test_mcp_create.py` (generated placeholder sheets on a `make_vault` vault).
 
+## MVP.5 — vault tasks for your session
+
+The single window's tasks (`ui.mvp`), on its vault: `vault.root`, else `<data_dir>/vault`. A task is its vault path
+as the tasks column lists it; `session` is the caller's own id (a Wake handover names it); `cli` is `claude`, `cursor`
+or `grok`. Links go to `<vault>/.dungeon/task_links.json`, the file Wake reads, so links survive a restart and the
+open app redraws its map and tasks column when a verb writes (one stat on its 2 s vault poll). Code:
+`cli_avatars_mcp/task_verbs.py`, `vault/task_links.py`.
+
+| Tool | Does | Limits |
+|------|------|--------|
+| `task_next` | The first open task in the column's order (Te toca, A medias, Esperando) no other session holds. | Read only. |
+| `task_take` | `status: doing`, `taken_by: <cli>:<session[:8]>`, a link; a `turn: daniel` becomes the CLI's. The badge shows «A medias». | Refused with why when another session holds it. |
+| `task_link_session` | Links the session to the task: Wake resumes it, `tasks_mine` lists it. | No note edit. |
+| `task_hand_over` | A «novedades» entry (`Handover · <who> → <to>` and the text) in the task's `exchange.md`; then `taken_by` passes to `to_session`, or is cleared with `turn: daniel` («Te toca»). | Text 1–4000 chars; only the holder or anyone on a free task. |
+| `task_finish` | `status: done` and the task's links dropped. | Only with the closing checklist all ticked; else `open` lists the items. |
+| `tasks_mine` | The session's linked tasks, newest first: title, CLI, last active, turn; `stale` past `ui.wake_resume_min` or when the task is gone. | Read only. |
+
+A path that is absolute, climbs or has `\`, `:` or `~` is `schema`; one the reader does not list (the link file
+included) is `missing`. Every string returned is redacted, paths are vault-relative. Tests:
+`tests/test_mcp_task_verbs.py`, `tests/test_task_link_persist.py`.
+
 ## Resources
 
 | URI | Body |

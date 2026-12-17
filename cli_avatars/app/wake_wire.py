@@ -6,7 +6,9 @@ than ``ui.wake_resume_min`` minutes ago (default 40); otherwise, or with Shift, 
 not started twice. Grok always dispatches a new one. The CLI opens in its own terminal in the task's room folder
 (``chat_window.open_console``); the prompt in argv is a fixed line, the handover is the file.
 
-``Links`` keeps session ↔ task in memory only: MCP verbs and keeping links across a restart are the next increment.
+MVP.5: ``Links(root)`` keeps session ↔ task in the vault's link file (``vault.task_links``), shared with the MCP task
+verbs: a start, a resume and a click on an open session record the session and its last-active time, so the resume
+window holds after a restart. Only the running window (``proc``) stays in memory.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
-from vault import exchange, store, task_note
+from vault import exchange, store, task_links, task_note
 
 RESUME, NEW, DISPATCH, OPEN, NONE = "resume", "new", "dispatch", "open", "none"
 WINDOW_MIN = 40
@@ -41,16 +43,29 @@ class Link:
 
 
 class Links:
-    """Session per task and CLI, this run only."""
+    """Session per task and CLI: in the vault's link file with a ``root``, else this run only."""
 
-    def __init__(self):
+    def __init__(self, root: Path | str | None = None):
+        self.root = Path(root) if root is not None else None
         self._links: dict[tuple[str, str], Link] = {}
 
     def get(self, rel: str, cli: str) -> Link | None:
-        return self._links.get((rel, cli))
+        held = self._links.get((rel, cli))
+        if self.root is None:
+            return held
+        row = task_links.get(self.root, rel, cli)
+        if row is None:
+            return None
+        proc = held.proc if held is not None and held.session == row["session"] else None
+        return Link(cli, row["session"], row["at"], proc)
 
     def put(self, rel: str, link: Link) -> None:
         self._links[(rel, link.cli)] = link
+        if self.root is not None:
+            try:
+                task_links.put(self.root, rel, link.cli, link.session, link.at)
+            except (OSError, ValueError, store.Changed):
+                pass
 
 
 @dataclass(frozen=True)
@@ -76,7 +91,27 @@ def decide(cli: str, link: Link | None, now: float, shift: bool, window: float) 
     return RESUME
 
 
-def handover(title: str, rel: str, text: str, entries: list[dict], resources: list[str]) -> str:
+def linked(links: Links, rel: str, now: float, window: float) -> str:
+    """The panel's line on the task's linked sessions: resumable, still open, or stale (Wake opens a new one)."""
+    out = []
+    for cli, name in NAMES.items():
+        link = links.get(rel, cli)
+        if link is None:
+            continue
+        age = max(0, int(now - link.at) // 60)
+        ago = f"{age} min" if age < 120 else f"{age // 60} h"
+        if link.alive():
+            out.append(f"{name}: abierto en su ventana")
+        elif cli == "grok":
+            out.append(f"{name}: último dispatch hace {ago}")
+        elif now - link.at < window:
+            out.append(f"{name}: chat de hace {ago} · Wake lo reanuda")
+        else:
+            out.append(f"{name}: chat de hace {ago} (caducado) · Wake abre uno nuevo")
+    return " · ".join(out)
+
+
+def handover(title: str, rel: str, text: str, entries: list[dict], resources: list[str], session: str = "") -> str:
     """The new session's first read: what the task is, where it stands, how to answer."""
     items = task_note.checklist(text)
     lines = [f"# Handover: {title}", "", f"Task note: `{rel}` in the vault (this folder is its room).", "",
@@ -90,6 +125,11 @@ def handover(title: str, rel: str, text: str, entries: list[dict], resources: li
     lines += ["## How to answer", "",
               f"Append your news to `{exchange.NAME}` here as `### <YYYY-MM-DD HH:MM> · novedades` entries. Edit the "
               "task note for the task itself; tick the checklist only when an item is really done.", ""]
+    if session:
+        lines += ["## Your session", "",
+                  f"Session id `{session}`, task `{rel}`. With the cli-avatars MCP server: `tasks_mine`, `task_take`, "
+                  "`task_hand_over` (your news, then the task goes back to the user or to another session), "
+                  "`task_finish` (only with the whole checklist ticked).", ""]
     return "\n".join(lines)
 
 
@@ -115,6 +155,7 @@ def wake(cli: str, *, rel: str, title: str, note: Path, links: Links, now: float
     action = decide(cli, link, now, shift, window_s)
     if action == RESUME and link.alive():
         link.at = now
+        links.put(rel, link)
         return Outcome(OPEN, rel, f"{name} is still open on this task, in its own window: your edits are saved.")
     room = task_note.room_dir(note)
     session = link.session if action == RESUME else (new_id or (lambda: str(uuid.uuid4())))()
@@ -122,7 +163,7 @@ def wake(cli: str, *, rel: str, title: str, note: Path, links: Links, now: float
         room.mkdir(parents=True, exist_ok=True)
         if action != RESUME:
             text, _stamp = task_note.load(note)
-            pack = handover(title, rel, text, exchange.entries(room, ENTRIES), _resources(room))
+            pack = handover(title, rel, text, exchange.entries(room, ENTRIES), _resources(room), session)
             target = room / HANDOVER
             store.write(target, pack, store.current(target))
         proc = opener(cli, args(cli, action, link, session), room)

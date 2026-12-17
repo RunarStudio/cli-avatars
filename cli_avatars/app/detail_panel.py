@@ -8,6 +8,7 @@ Overwrite. File logic lives in ``task_detail``, ``vault.task_note``, ``vault.exc
 
 from __future__ import annotations
 
+import time
 import tkinter as tk
 from pathlib import Path
 
@@ -168,6 +169,8 @@ class DetailPanel:
             self._flush("Guardado")
         task = next((t for t in mvp_tasks.load_tasks(root) if t.rel == rel), None)
         note = task_note.note_path(root, rel)
+        if self.links.root != Path(root):
+            self.links = wake_wire.Links(root)
         self.rel, self.room = rel, task_note.room_dir(note)
         self.title = mvp_tasks.preview(task)["title"] if task is not None else note.stem
         self.kicker.config(text=" · ".join(x for x in (mvp_tasks.badge(task) if task else "", rel) if x))
@@ -176,7 +179,7 @@ class DetailPanel:
         self._fill_text(self.draft.text)
         self._render_checks()
         self._render_log()
-        self._say("")
+        self._say(wake_wire.linked(self.links, rel, time.time(), wake_wire.window_s(getattr(self.app, "config", None))))
         self.frame.place(in_=self.view.scene, relx=1.0, x=-10, y=10, anchor="ne", relheight=1.0, height=-20,
                          width=self._width())
         self.frame.lift()

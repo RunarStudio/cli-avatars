@@ -122,9 +122,11 @@ def biomes(root: Path | str, groups) -> dict:
 
 
 def stamp(root: Path | str, groups) -> tuple:
-    """Changes when a hall's note or your rooms' file does."""
+    """Changes when a hall's note, your rooms' file or the task links do (MVP.5: every MCP task verb writes them)."""
+    from vault import task_links
+
     folders = [hall_words(g)[1] for g in groups if hall_words(g)[0] == "Projects"]
-    return biome.stamp(root, folders), mine_stamp()
+    return biome.stamp(root, folders), mine_stamp(), task_links.stamp(root)
 
 
 def _bytes(root: Path, rel: str) -> int:

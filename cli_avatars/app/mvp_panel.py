@@ -238,6 +238,13 @@ def ensure(view) -> TasksSide:
     return panel
 
 
+def follow(view) -> None:
+    """MVP.5: the column re-reads whenever the map does, so an edit from another process (MCP) shows in both."""
+    rooms = getattr(view.app, "_session_rooms", None)
+    if hasattr(rooms, "on_change"):
+        rooms.on_change = lambda: view.scene.after_idle(refresh, view)
+
+
 def _settings(view) -> None:
     if getattr(view, "_mvp_settings", False):
         setter = getattr(view, "set_right", None)

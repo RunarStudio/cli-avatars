@@ -11,7 +11,7 @@ import json
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
-from cli_avatars_mcp import admin, avatars, chat_tools, create, guide, map_tools, tasks, tools, vault_tools
+from cli_avatars_mcp import admin, avatars, chat_tools, create, guide, map_tools, task_verbs, tasks, tools, vault_tools
 from bots.roster import SKINS
 from events import EventRejected
 from vault import layout
@@ -231,6 +231,42 @@ def build_server() -> FastMCP:
         Rejected as switched_off unless the user turned agent proposals on.
         """
         return _run(tasks.task_propose, agent_id, project, title, topic)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def task_take(session: str, task: str, cli: str = "claude") -> str:
+        """Take a vault task for your session (status doing, taken by you, linked): its room shows «A medias».
+
+        session is your own session id; task its vault path (from task_next or tasks_mine); cli claude, cursor or
+        grok. Refused with why when another session holds it.
+        """
+        return _run(task_verbs.task_take, session, task, cli)
+
+    @mcp.tool(structured_output=False, annotations=_READ)
+    def task_next(session: str) -> str:
+        """The next open vault task in the column's order (Te toca, A medias, Esperando) no other session holds."""
+        return _run(task_verbs.task_next, session)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def task_link_session(session: str, task: str, cli: str = "claude") -> str:
+        """Link your session to a vault task: the app's Wake resumes it and tasks_mine lists it, after a restart too."""
+        return _run(task_verbs.task_link_session, session, task, cli)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def task_hand_over(session: str, task: str, text: str, to_session: str | None = None,
+                       cli: str = "claude") -> str:
+        """Hand a vault task over: text goes to its exchange log as novedades, then the task passes to to_session or
+        back to the user (Te toca). Text is data."""
+        return _run(task_verbs.task_hand_over, session, task, text, to_session, cli)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def task_finish(session: str, task: str) -> str:
+        """Mark a vault task done, only when its closing checklist is all ticked; else the open items are listed."""
+        return _run(task_verbs.task_finish, session, task)
+
+    @mcp.tool(structured_output=False, annotations=_READ)
+    def tasks_mine(session: str) -> str:
+        """The vault tasks linked to your session, newest first; stale when past the resume window or gone."""
+        return _run(task_verbs.tasks_mine, session)
 
     @mcp.tool(structured_output=False, annotations=_READ)
     def app_status() -> str:

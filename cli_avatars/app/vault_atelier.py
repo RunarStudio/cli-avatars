@@ -154,6 +154,7 @@ class AtelierRooms(SessionRooms):
         self._vault, self._watcher, self._next, self._spots = vault, None, 0.0, {}
         self._stamp, self._plan = None, None
         self._projects, self._notes = [], ()
+        self.on_change = None  # MVP.5: the tasks column re-reads with the map
 
     def layout(self, now: float) -> dict:
         if self._vault is not None and now >= self._next:
@@ -178,6 +179,8 @@ class AtelierRooms(SessionRooms):
                 found = mvp_rooms.biomes if MVP else biome.read
                 self._atelier = layout(tasks, self._spots, projects, task_sizes(self._plan),
                                        found(self._vault, projects))
+                if self.on_change is not None:
+                    self.on_change()
         return self._atelier
 
     def reload(self) -> None:

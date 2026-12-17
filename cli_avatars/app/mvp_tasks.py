@@ -113,9 +113,9 @@ def badge(task) -> str:
 
 
 def who(task) -> str:
-    """``turn`` and ``taken_by`` when they are set and different."""
+    """``turn`` and ``taken_by`` when they are set and different; a session holder (``claude:1a2b3c4d``) is its CLI."""
     turn = _text(getattr(task, "turn", ""))
-    taken = _text(getattr(task, "taken_by", ""))
+    taken = _text(getattr(task, "taken_by", "")).partition(":")[0]
     if turn and taken and taken.casefold() != turn.casefold():
         return f"{turn} · {taken}"
     return turn or taken

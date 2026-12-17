@@ -73,6 +73,10 @@ class DungeonWindow:
         from cli_avatars.app.session_rooms import model_for
 
         vault_atelier.install(self.app, mvp=mvp_layout(self))
+        if mvp_layout(self):
+            from cli_avatars.app.mvp_panel import follow
+
+            follow(self)
         self.scene._rooms_source = lambda: model_for(self.app).layout(time.time())
         if self._topmost:
             self._pin.config(text="Pinned")

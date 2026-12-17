@@ -37,7 +37,11 @@ starts with `--session-id <id>` and resumes with `--resume <id>`; Cursor resumes
 starts with `-s <id>`. A session still open in its window is not started twice. A missing CLI is a notice in the
 panel.
 
-Session ↔ task links live in memory for this run only; MCP verbs and keeping them across a restart are increment 5.
+Session ↔ task links (MVP.5) are kept in `<vault>/.dungeon/task_links.json`, shared with the MCP task verbs
+(`docs/mcp.md`): a start, a resume and a click on an open session record the session and when it was last active,
+so after closing and reopening the app a click within `ui.wake_resume_min` still resumes the same chat. The panel
+says what each linked session is: open, resumable (and how long ago) or stale (Wake opens a new one). A new
+session's `handover.md` names its session id for the MCP verbs.
 
 ## Code
 
