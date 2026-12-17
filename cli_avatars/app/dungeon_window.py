@@ -168,6 +168,26 @@ class DungeonWindow:
         self.raise_window()
 
     def set_right(self, open_: bool, tab: str | None = None) -> None:
+        from cli_avatars.app.dungeon_panes import mvp_layout
+
+        if mvp_layout(self):
+            from cli_avatars.app import mvp_panel
+
+            self._right_open = bool(open_)
+            if open_ and tab == "settings":
+                self._right_tab = "settings"
+                repack(self)
+                mvp_panel.open_settings(self)
+            elif open_:
+                self._right_tab = "tasks"
+                repack(self)
+                mvp_panel.open_tasks(self)
+            else:
+                repack(self)
+            self.app._chat_shown = False
+            self._schedule_save()
+            _call(self.app, "_paint_chat_button")
+            return
         if tab in ("chat", "needs", "settings"):
             self._right_tab = tab
         self._right_open = bool(open_)
@@ -346,13 +366,23 @@ class DungeonWindow:
             self._right_tab = saved.right_tab
             dungeon_nav.restore(self, saved.zoom, saved.pan)
             right_w = saved.right_width
-        # UI-FORGE: the chat starts hidden; Chat in the toolbar shows it
-        self._right_open = False
+        # UI-FORGE: the chat starts hidden; Chat in the toolbar shows it.
+        # ``ui.mvp`` keeps the tasks column open beside the Dungeon.
+        from cli_avatars.app.dungeon_panes import mvp_layout
+
+        if mvp_layout(self):
+            self._right_tab = "tasks"
+        self._right_open = mvp_layout(self)
         prefs(self).update(right=right_w)
         repack(self)
         show_center(self, "dungeon")
         if self._right_open:
-            show_right(self)
+            if mvp_layout(self):
+                from cli_avatars.app.mvp_panel import open_tasks
+
+                open_tasks(self)
+            else:
+                show_right(self)
         self.app._chat_shown = self._right_open and self._right_tab == "chat" and self._pop is None
 
     def _read_rect(self):

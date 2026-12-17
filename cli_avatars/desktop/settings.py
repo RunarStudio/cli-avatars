@@ -7,6 +7,10 @@ whether the startup boot check runs, and what the Dungeon `x` does.
 ``desktop.escape`` is the feature flag for leaving the Dungeon (same shape as
 ``chat.bubbles``: off unless the value is JSON true). The shell still requires
 a platform that can host an overlay.
+
+``ui.mvp`` is the single-window layout (Dungeon in the center, tasks on the
+right). It is on unless the value is JSON false. ``ui.mvp: false`` restores
+the legacy toolbar, tabs and extra windows.
 """
 
 from dataclasses import dataclass
@@ -43,6 +47,31 @@ def desktop_settings(config: object) -> DesktopSettings:
         on_close=block.get("on_close") if block.get("on_close") in ON_CLOSE else "ask",
         escape=block.get("escape") is True,
     )
+
+
+def mvp_enabled(config: object) -> bool:
+    """``ui.mvp``. On unless the value is JSON false.
+
+    Same strict bool as ``desktop.escape`` and ``chat.bubbles``, with the
+    default inverted: a missing key or a non-bool stays on.
+    """
+    raw = config.get("ui") if isinstance(config, dict) else None
+    if not isinstance(raw, dict) or "mvp" not in raw:
+        return True
+    value = raw.get("mvp")
+    if isinstance(value, bool):
+        return value
+    return True
+
+
+def with_mvp(config: object, enabled: bool) -> dict:
+    """Copy ``config`` and set ``ui.mvp``. The input is not changed."""
+    data = dict(config) if isinstance(config, dict) else {}
+    block = data.get("ui")
+    copied = dict(block) if isinstance(block, dict) else {}
+    copied["mvp"] = bool(enabled)
+    data["ui"] = copied
+    return data
 
 
 def resolve_desktop_escape(config: object, available: bool | None = None) -> bool:
