@@ -14,6 +14,7 @@ import os
 import re
 import secrets
 import stat
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -130,6 +131,15 @@ def attach(source: Path | str, room: Path | str, name: str | None = None, limit:
     finally:
         if part.exists():
             part.unlink()
+
+
+def attach_bytes(data: bytes, room: Path | str, name: str, limit: int = DEFAULT_MB << 20) -> Attached:
+    """``data`` saved as ``room/resources/<name>`` under the same rules as a dropped file."""
+    safe_name(name)
+    with tempfile.TemporaryDirectory() as temp:
+        source = Path(temp) / "payload"
+        source.write_bytes(data)
+        return attach(source, room, name=name, limit=limit)
 
 
 def _copy(source: Path, part: Path, limit: int) -> tuple[str, int]:

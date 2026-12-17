@@ -8,7 +8,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CHECKS = ("panel opens inside the window", "notes show the body only", "edits wait for the autosave",
+CHECKS = ("panel opens inside the window", "datos is the first tab", "paste adds a table", "wake row is compact",
+          "notes show the body only", "edits wait for the autosave",
           "esc closes and saves", "checklist ticks", "related note", "exchange entry", "wake flushes first",
           "mitosis plays over the row", "missing cli is a notice", "conflict offers reload")
 
@@ -72,6 +73,18 @@ def probe() -> int:
               panel.shown() and panel.frame.winfo_toplevel() is root and panel.frame.winfo_manager() == "place"
               and [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)] == tops
               and panel.heading.cget("text") == "Pulir la lente")
+        check("datos is the first tab", panel.tab == "datos" and panel.data.room == note.with_suffix(""))
+        root.clipboard_clear()
+        root.clipboard_append("Pieza\tCantidad\nTornillo\t12\n")
+        panel.data.paste()
+        pump()
+        name = panel.data.sel or ""
+        check("paste adds a table", name.endswith(".csv") and panel.data.cells[1][1].get() == "12"
+              and (note.with_suffix("") / "resources" / name).is_file()
+              and "Datos  1" in panel.tabs["datos"][0].cget("text"), name)
+        check("wake row is compact", panel.wake.frame.winfo_height() <= 80, panel.wake.frame.winfo_height())
+        panel.show_tab("notas")
+        pump()
         body = panel.text.get("1.0", "end-1c")
         check("notes show the body only", body.startswith("# Pulir la lente") and "status:" not in body, body)
         panel.text.insert("end", "Con gamuza.\n")

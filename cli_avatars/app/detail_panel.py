@@ -1,9 +1,10 @@
 """MVP.4: a task's detail panel, over the Dungeon in the single window (a placed frame: no new window, no grab).
 
-A click on a task room opens it: the Wake buttons, the task note to edit, its closing checklist, related notes and
-the async exchange log with attachments. ✕ or Esc closes it (saving first). Autosave every ``ui.autosave_min``
-minutes, and a flush before any Wake; a note changed on disk reloads, or with your unsaved edit shows Reload and
-Overwrite. File logic lives in ``task_detail``, ``vault.task_note``, ``vault.exchange`` and ``wake_wire``.
+A click on a task room opens it: the compact Wake row, the task's data (``data_pane``), the task note to edit, its
+closing checklist, related notes and the async exchange log with attachments. ✕ or Esc closes it (saving first).
+Autosave every ``ui.autosave_min`` minutes, and a flush before any Wake; a note changed on disk reloads, or with your
+unsaved edit shows Reload and Overwrite. File logic lives in ``task_detail``, ``vault.task_note``,
+``vault.exchange``, ``vault.task_data`` and ``wake_wire``.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import tkinter as tk
 from pathlib import Path
 
 from cli_avatars.app import mvp_rooms, mvp_tasks, task_detail, wake_wire
+from cli_avatars.app.data_pane import DataPane
 from cli_avatars.app.wake_row import WakeRow
 from vault import exchange, store, task_note
 
@@ -21,7 +23,7 @@ INK, DIM, GOLD, WARN = "#e8e6f4", "#9a98b8", "#ffcf4a", "#ff9a7a"
 KIND_INK = {"puntos": "#ffcf4a", "novedades": "#8fbfa0"}
 WIDTH = 560
 TICK_MS = 15_000
-TABS = ("notas", "checklist", "intercambio")
+TABS = ("datos", "notas", "checklist", "intercambio")
 ESC_TAG = "DetailPanelEsc"
 SHOWN = 8
 
@@ -78,7 +80,7 @@ class DetailPanel:
         _button(line, "✕", self.close).pack(side="right")
         self.wake = WakeRow(self.frame, BG, INK, DIM, self._wake,
                             int(wake_wire.window_s(getattr(self.app, "config", None)) // 60))
-        self.wake.frame.pack(fill="x", pady=(10, 4))
+        self.wake.frame.pack(fill="x", pady=(6, 4))
         self.status = tk.Label(self.frame, text="", bg=BG, fg=DIM, font="DungeonText", anchor="w", justify="left")
         self.status.pack(fill="x", padx=12)
         self.conflict = tk.Frame(self.frame, bg=BG)
@@ -87,7 +89,7 @@ class DetailPanel:
         tabs = tk.Frame(self.frame, bg=BG)
         tabs.pack(fill="x", padx=12, pady=(8, 0))
         self.tabs: dict[str, tuple[tk.Label, tk.Frame]] = {}
-        self.tab = "notas"
+        self.tab = "datos"
         body = tk.Frame(self.frame, bg=BG)
         body.pack(fill="both", expand=True, padx=12, pady=(0, 10))
         for key in TABS:
@@ -96,6 +98,9 @@ class DetailPanel:
             label.bind("<Button-1>", lambda _e, k=key: self.show_tab(k))
             self.tabs[key] = (label, tk.Frame(body, bg=BG))
         tk.Frame(self.frame, bg=EDGE, height=1).place(in_=tabs, relx=0, rely=1.0, relwidth=1.0, y=-1)
+        self.data = DataPane(self.tabs["datos"][1], self._say, lambda: getattr(self.app, "config", None), _button,
+                             lambda: self.shown() and self.tab == "datos")
+        self.tabs["datos"][1].bind("<<DataChanged>>", lambda _e: self._counts())
         notes = self.tabs["notas"][1]
         related = tk.Frame(notes, bg=BG)
         related.pack(side="bottom", fill="x", pady=(6, 0))
@@ -135,7 +140,7 @@ class DetailPanel:
         for kind, color in KIND_INK.items():
             self.log.tag_configure(kind, foreground=color)
         self.log.tag_configure("at", foreground=DIM)
-        self.show_tab("notas")
+        self.show_tab("datos")
         self.app.root.bind("<Escape>", self._escape, add="+")
         self.frame.bind_class(ESC_TAG, "<Escape>", self._escape)
         _tag(self.frame)
@@ -153,7 +158,8 @@ class DetailPanel:
     def _counts(self) -> None:
         items = getattr(self, "_items", None) or []
         done = sum(1 for d, _l in items if d)
-        words = {"notas": "Notas", "checklist": f"Checklist  {done}/{len(items)}",
+        words = {"datos": f"Datos  {self.data.count()}", "notas": "Notas",
+                 "checklist": f"Checklist  {done}/{len(items)}",
                  "intercambio": f"Intercambio  {len(exchange.entries(self.room, 99)) if self.room else 0}"}
         for key, (label, _frame) in self.tabs.items():
             label.config(text=words[key])
@@ -177,6 +183,7 @@ class DetailPanel:
         self.heading.config(text=self.title)
         self.draft = task_detail.Draft(note, task_detail.autosave_s(getattr(self.app, "config", None)))
         self._fill_text(self.draft.text)
+        self.data.show(self.room)
         self._render_checks()
         self._render_log()
         self._say(wake_wire.linked(self.links, rel, time.time(), wake_wire.window_s(getattr(self.app, "config", None))))
@@ -189,6 +196,7 @@ class DetailPanel:
         return max(420, min(WIDTH, self.view.scene.winfo_width() - 40))
 
     def close(self) -> None:
+        self.data.flush()
         if self.draft is not None:
             self._flush("Guardado")
         if self._job is not None:

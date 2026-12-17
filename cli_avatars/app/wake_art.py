@@ -388,6 +388,14 @@ def frames(state: str) -> list[Image.Image]:
     return [frame(state, i) for i in range(FRAMES[state])]
 
 
+ROW_SCALE, ROW_PAD = 1, 6
+
+
+def row_box(k: int = ROW_SCALE, pad: int = ROW_PAD) -> tuple[int, int]:
+    """The compact Wake row's size in pixels: three cells at ``k`` with ``pad`` between them."""
+    return 3 * W * k + 2 * pad, H * k
+
+
 def scaled(img: Image.Image, k: int) -> Image.Image:
     """Integer upscale, nearest neighbour, so pixels stay square."""
     return img.resize((img.width * k, img.height * k), Image.NEAREST)
