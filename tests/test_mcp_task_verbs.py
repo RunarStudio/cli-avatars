@@ -111,7 +111,7 @@ class Take(_Vault):
 
 
 class Next(_Vault):
-    def test_next_skips_your_turn_and_picks_an_open_ai_task(self):
+    def test_next_picks_a_free_a_medias_before_esperando(self):
         _note(self.root / MAPA, title="Mapa de la costa", status="doing")
         before = {p: p.read_bytes() for p in self.root.rglob("*.md")}
         out = self.call("task_next", S1)
@@ -128,16 +128,16 @@ class Next(_Vault):
         self.assertIsNone(out["task"])
         self.assertEqual(mvp_tasks.bucket(self.task(REGAR)), "te_toca")
 
-    def test_next_never_returns_waiting_done_or_held_tasks(self):
-        _note(self.root / REGAR, title="Regar tomates", status="done")
-        out = self.call("task_next", S1)
-        self.assertIsNone(out["task"])  # LENTE, MAPA, CAMPANA wait (Esperando); ACEITE is cursor's
+    def test_next_falls_back_to_esperando_past_your_turn_closed_and_held(self):
+        _note(self.root / MAPA, title="Mapa de la costa", status="done")
+        out = self.call("task_next", S1)  # REGAR is «Te toca»; ACEITE is cursor's; LENTE, CAMPANA wait
+        self.assertEqual((out["task"], out["turn"]), (CAMPANA, "Esperando"))
         self.rejected("task_next", "../x")
 
     def test_next_returns_your_own_taken_task(self):
         _note(self.root / LENTE, title="Pulir la lente", status="doing", taken_by="claude:11111111")
         self.assertEqual(self.call("task_next", S1)["task"], LENTE)
-        self.assertIsNone(self.call("task_next", S2)["task"])
+        self.assertEqual(self.call("task_next", S2)["task"], CAMPANA)
 
 
 class Link(_Vault):
