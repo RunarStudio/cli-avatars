@@ -164,6 +164,7 @@ def note_drag(book, aid: str, now: float, x: float, y: float) -> None:
 
 
 def _start_escapes(book, agents, now: float) -> None:
+    # ``desktop.escape`` is off unless the shell set this. Avatars stay inside.
     if not getattr(book.app, "desktop_escape", True):
         return
     door = book.door()

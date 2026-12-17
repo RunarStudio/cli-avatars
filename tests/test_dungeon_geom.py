@@ -59,9 +59,11 @@ class TestPrefs(unittest.TestCase):
         prefs = dungeon_prefs({})
         self.assertFalse(prefs.topmost)
         self.assertEqual(prefs.zoom, "auto")
-        self.assertEqual(prefs.door, "open")
+        self.assertEqual(prefs.door, "closed")
         self.assertEqual(prefs.idle_return_s, 300)
         self.assertTrue(prefs.escape_anim)
+        opened = dungeon_prefs({"desktop": {"escape": True}})
+        self.assertEqual(opened.door, "open")
         bad = dungeon_prefs({
             "dungeon": {
                 "topmost": 1,
@@ -73,7 +75,7 @@ class TestPrefs(unittest.TestCase):
         })
         self.assertFalse(bad.topmost)
         self.assertEqual(bad.zoom, "auto")
-        self.assertEqual(bad.door, "open")
+        self.assertEqual(bad.door, "closed")
         self.assertEqual(bad.idle_return_s, 300)
         self.assertTrue(bad.escape_anim)
         good = dungeon_prefs({

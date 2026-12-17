@@ -140,6 +140,9 @@ start = shell.OverlayApp.__init__
 
 def init(self):
     start(self)
+    # Escape defaults off, and that path minimizes. This probe still exercises the picker.
+    if how == "picker":
+        self.desktop_escape = True
     self.root.after(2500, lambda: trigger(self))
 
 

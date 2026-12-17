@@ -44,9 +44,8 @@ from cli_avatars.app.skin_picks import store_path as skin_store_path
 from cli_avatars.app.subagents import SubagentController
 from cli_avatars.app.tick import TickLoop
 from cli_avatars.app.update_ui import mount_update_status
-from cli_avatars.desktop.capabilities import desktop_escape_available
 from cli_avatars.desktop.focus import focus_linked_console
-from cli_avatars.desktop.settings import desktop_settings
+from cli_avatars.desktop.settings import desktop_settings, resolve_desktop_escape
 from cli_avatars.desktop.tray import setup_tray
 from cli_avatars.paths import CONFIG_PATH, images_dir
 from cli_avatars.sprites.registry import REGISTRY, load_sprites
@@ -161,7 +160,7 @@ class OverlayApp:
         self.config_screen = ConfigScreen(self)
         self.tick_loop = TickLoop(self)
 
-        self.desktop_escape = desktop_escape_available()
+        self.desktop_escape = resolve_desktop_escape(self.config)
         self.dungeon = DungeonWindow(self)
         self.dungeon.build()
         self.overlays = OverlayBoard(self)

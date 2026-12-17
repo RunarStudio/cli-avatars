@@ -90,6 +90,7 @@ def _setup_tray(self):
                 "Show Dungeon", lambda icon, item: self.root.after(0, self._show_hud_win), default=True,
             ),
         ]
+        # ``desktop.escape`` off: no Door or Call home. Quit stays on the menu.
         if getattr(self, "desktop_escape", True):
             items.append(pystray.MenuItem(
                 self._door_label, lambda icon, item: self.root.after(0, self._toggle_door),
