@@ -243,7 +243,8 @@ def build_server() -> FastMCP:
 
     @mcp.tool(structured_output=False, annotations=_READ)
     def task_next(session: str) -> str:
-        """The next open vault task in the column's order (Te toca, A medias, Esperando) no other session holds."""
+        """The next open «A medias» vault task no other session holds. Never «Te toca» (it waits for the user) nor
+        «Esperando» (on hold); none when no such task is free."""
         return _run(task_verbs.task_next, session)
 
     @mcp.tool(structured_output=False, annotations=_WRITE)

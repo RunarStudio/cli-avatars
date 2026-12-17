@@ -42,14 +42,13 @@ def task_take(session: str, task: str, cli: str = "claude", *, root=None, config
 
 
 def task_next(session: str, *, root=None, config_path=None) -> dict:
-    """The first open task in the column's order («Te toca», «A medias», «Esperando») no other session holds."""
+    """The first «A medias» task no other session holds; «Te toca» waits for the user, «Esperando» is on hold."""
     session = _session(session)
     groups = mvp_tasks.classify(mvp_tasks.load_tasks(_root(root, config_path)))
-    for key, label in mvp_tasks.SECTIONS:
-        for room in groups[key]:
-            if not room.error and not _held(room, session):
-                return safe({"task": room.rel, "title": room.title, "turn": label, "next": room.next,
-                             "taken_by": room.taken_by})
+    for room in groups["a_medias"]:
+        if not room.error and not _held(room, session):
+            return safe({"task": room.rel, "title": room.title, "turn": TURN["a_medias"], "next": room.next,
+                         "taken_by": room.taken_by})
     return {"task": None, "why": "No open task is free."}
 
 

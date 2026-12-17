@@ -162,7 +162,7 @@ open app redraws its map and tasks column when a verb writes (one stat on its 2 
 
 | Tool | Does | Limits |
 |------|------|--------|
-| `task_next` | The first open task in the column's order (Te toca, A medias, Esperando) no other session holds. | Read only. |
+| `task_next` | The first «A medias» task no other session holds. «Te toca» waits for the user and «Esperando» is on hold: never returned. | Read only; none when no such task is free. |
 | `task_take` | `status: doing`, `taken_by: <cli>:<session[:8]>`, a link; a `turn: daniel` becomes the CLI's. The badge shows «A medias». | Refused with why when another session holds it. |
 | `task_link_session` | Links the session to the task: Wake resumes it, `tasks_mine` lists it. | No note edit. |
 | `task_hand_over` | A «novedades» entry (`Handover · <who> → <to>` and the text) in the task's `exchange.md`; then `taken_by` passes to `to_session`, or is cleared with `turn: daniel` («Te toca»). | Text 1–4000 chars; only the holder or anyone on a free task. |
