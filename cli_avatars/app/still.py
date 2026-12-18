@@ -2,13 +2,14 @@
 
 Tk repaints an item's area on every ``coords``, option or stacking write, even when nothing changes. ``LAYERS`` is
 the floor's top stacking, lowest first, as the frame raises it (crypt in ``draw_inside``, the night at rest and the
-name plates it keeps readable, time-lapse entry, map control, then the boss after idle, the room tip on top).
+name plates it keeps readable, time-lapse entry, map control, then the boss after idle, the avatar bar, the room tip
+on top).
 """
 
 from __future__ import annotations
 
 LAYERS = ("crypt", "crypt-skull", "crypt-label", "night", "night-plate", "lapse-entry", "nav", "boss", "boss-list",
-          "room-tip")
+          "avatar-bar", "room-tip")
 
 
 def move(canvas, item, *xy) -> None:

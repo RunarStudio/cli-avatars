@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from cli_avatars.app import cues, edge_glow, focus_mode, map_editor_view, status_ink, you_view
+from cli_avatars.app import avatar_bar_view, cues, edge_glow, focus_mode, map_editor_view, status_ink, you_view
 from cli_avatars.app.dungeon_camera import Camera, key_pan
 from cli_avatars.app.nav_widget import widget_for
 
@@ -30,6 +30,7 @@ def attach(view) -> None:
     scene.bind("<Button-5>", lambda e: on_wheel(view, e), add="+")
     scene.bind("<KeyPress>", lambda e: on_key(view, e), add="+")
     scene.bind("<KeyRelease>", lambda e: you_view.key_up(view.app, e), add="+")
+    avatar_bar_view.attach(view)
 
 
 def restore(view, zoom: object, pan) -> None:
@@ -198,12 +199,13 @@ def refresh(view) -> None:
 
 
 def paint(book) -> None:
-    """Each frame: the edge glows, then the map control, over the actors."""
+    """Each frame: the edge glows, the avatar bar, then the map control, over the actors."""
     view = getattr(book.app, "dungeon", None)
     scene = getattr(view, "scene", None)
     if _camera(view) is None or getattr(view, "_center", "dungeon") != "dungeon":
         return
     edge_glow.paint(book)
+    avatar_bar_view.paint(book)
     widget_for(view).paint(scene, getattr(scene, "_rooms_painter", None))
     map_editor_view.paint(book.app)
 

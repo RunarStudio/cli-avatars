@@ -30,6 +30,7 @@ BOSS-ROOM.1 (``boss_cues``): ``grind``: stone dragged on stone, when the Oni Pit
 SELECT-LIGHT (``room_rise``): ``shimmer``: glassy pings rising over a faint airy swell, when a selected room's light
 rises from its floor.
 NAV (``dungeon_nav``): ``whoosh``: a soft rush of air and one muffled footstep, when the camera jumps to a room.
+AVATAR-BAR (``avatar_bar_view``): ``bubble``: a soft glass bubble rising a sixth, when the avatar bar opens.
 UPDATE-BAR and REPOS (``chime_cues``): ``ready``: an anvil tap and a rising fifth, when an update finishes;
 ``rune``: a low hum and a glassy ping, when a repo goes in use; ``summon``: a horn and a hall bell, when the main
 orchestrator is summoned (SUMMON.1); ``found``: two soft rising pings, when Check for updates finds new commits
@@ -131,6 +132,10 @@ def wav(name: str) -> bytes:
         from cli_avatars.app.dungeon_nav import whoosh
 
         return _pcm(whoosh())
+    if name == "bubble":
+        from cli_avatars.app.avatar_bar_view import sound as bubble
+
+        return _pcm(bubble())
     if name in ("roar", "thud", "fanfare", "grind", "rattle"):
         from cli_avatars.app.boss_cues import sound as boss_sound
 

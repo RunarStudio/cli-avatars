@@ -121,6 +121,9 @@ def _build_config_ui(self, win):
     from cli_avatars.app.anim_settings import mount as mount_anim_setting
 
     mount_anim_setting(self, td)
+    from cli_avatars.app.avatar_bar_view import mount as mount_avatar_bar
+
+    mount_avatar_bar(self, td)
     row(td, "Avatar scale",  scale_widget)
     row(td, "Overlay FPS",   fps_widget)
 

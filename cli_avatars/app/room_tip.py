@@ -125,6 +125,10 @@ class Tip:
         if plan is None:
             return None
         x, y = self._at
+        from cli_avatars.app import avatar_bar_view
+
+        if avatar_bar_view.covers(app, x, y):
+            return None
         inside = getattr(app, "_inside", {})
         hits = [aid for aid, av in inside.items() if av.x <= x <= av.x + av.aw and av.y <= y <= av.y + av.ah]
         name = hall.room_of(max(hits, key=lambda aid: inside[aid].y)) if hits else None

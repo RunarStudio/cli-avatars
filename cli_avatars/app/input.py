@@ -7,7 +7,7 @@ not from the tick. Pose changes stay on ``world/avatar.py``.
 
 import time
 
-from cli_avatars.app import dungeon_nav, map_editor_view, you_hand
+from cli_avatars.app import avatar_bar_view, dungeon_nav, map_editor_view, you_hand
 from cli_avatars.effects.glitch import GlitchFlash
 from cli_avatars.tuning import THROW_SCALE, TUNING
 from cli_avatars.world.monitors import clamp_sprite
@@ -148,7 +148,7 @@ class InputController:
         if grabbed is not None and app._drag_av is grabbed:
             self.on_scene_release(event)
             return
-        if map_editor_view.press(app, event):
+        if map_editor_view.press(app, event) or avatar_bar_view.press(app, event):
             return
         book = getattr(app, "places", None)
         app._press_inside = book.hit(event.x, event.y) if book is not None else None
@@ -195,7 +195,7 @@ class InputController:
 
     def on_scene_release(self, event: object) -> None:
         app = self.app
-        if map_editor_view.release(app, event) or you_hand.release(app, event):
+        if map_editor_view.release(app, event) or avatar_bar_view.release(app, event) or you_hand.release(app, event):
             return
         kind = app._gesture.release()
         dungeon_nav.release(app, kind)
@@ -237,7 +237,7 @@ class InputController:
 
     def on_scene_double(self, event: object) -> None:
         app = self.app
-        if map_editor_view.press(app, event):  # a quick second grab of a room is a drag, not a glide
+        if map_editor_view.press(app, event) or avatar_bar_view.press(app, event):  # a second grab: a drag, not a glide
             return
         if you_hand.press(app, event):  # and of your avatar
             app._gesture.press(event.x, event.y)
