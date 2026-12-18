@@ -18,6 +18,7 @@ _INK = "#e8e6f4"
 _DIM = "#9a98b8"
 _FLOOR = "#1a1422"
 _TABS = "#0c0a10"
+SIZE_TAG = "DungeonWindowSize"
 
 
 def install_fonts(root, config=None) -> None:
@@ -46,7 +47,9 @@ def mount(view) -> None:
     view.app._status_parent = bar
     view.app._create_hud_win()
     root.bind("<Escape>", view.on_escape)
-    root.bind("<Configure>", view._on_configure)
+    root.bind_class(SIZE_TAG, "<Configure>", view._on_configure)
+    if SIZE_TAG not in root.bindtags():  # every child carries ".": only the window's own size calls back
+        root.bindtags((SIZE_TAG, *root.bindtags()))
     from cli_avatars.app.capture_strip import mount as mount_capture
 
     view.capture = mount_capture(view)

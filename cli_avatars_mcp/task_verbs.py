@@ -24,7 +24,7 @@ from cli_avatars_mcp.admin import _config
 
 TEXT_LIMIT = 4000
 USER = mvp_tasks._DANIEL  # the turn that puts a task in «Te toca»
-TURN = dict(mvp_tasks.SECTIONS)
+TURN = mvp_tasks.TITLES
 
 
 def task_take(session: str, task: str, cli: str = "claude", *, root=None, config_path=None) -> dict:
@@ -42,10 +42,10 @@ def task_take(session: str, task: str, cli: str = "claude", *, root=None, config
 
 
 def task_next(session: str, *, root=None, config_path=None) -> dict:
-    """The first «A medias», then «Esperando», task no other session holds; «Te toca» waits for the user."""
+    """The first free «A medias», «Esperando», then Backlog task; «Te toca» waits for the user."""
     session = _session(session)
     groups = mvp_tasks.classify(mvp_tasks.load_tasks(_root(root, config_path)))
-    for key in ("a_medias", "esperando"):
+    for key in ("a_medias", "esperando", mvp_tasks.BACKLOG):
         for room in groups[key]:
             if not room.error and not _held(room, session):
                 return safe({"task": room.rel, "title": room.title, "turn": TURN[key], "next": room.next,

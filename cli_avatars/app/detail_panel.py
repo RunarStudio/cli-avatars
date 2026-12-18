@@ -1,7 +1,8 @@
 """MVP.4: a task's detail panel, over the Dungeon in the single window (a placed frame: no new window, no grab).
 
-A click on a task room opens it: the compact Wake row, the task's data (``data_pane``), the task note to edit, its
-closing checklist, related notes and the async exchange log with attachments. ✕ or Esc closes it (saving first).
+A click on a task room or its row in the tasks column opens it: the compact Wake row, the task's data
+(``data_pane``), the task note to edit, its closing checklist, related notes and the async exchange log with
+attachments, in a box that scrolls rather than cut (``scroll_fit``). ✕ or Esc closes it (saving first).
 Autosave every ``ui.autosave_min`` minutes, and a flush before any Wake; a note changed on disk reloads, or with your
 unsaved edit shows Reload and Overwrite. File logic lives in ``task_detail``, ``vault.task_note``,
 ``vault.exchange``, ``vault.task_data`` and ``wake_wire``.
@@ -15,6 +16,7 @@ from pathlib import Path
 
 from cli_avatars.app import mvp_rooms, mvp_tasks, task_detail, wake_wire
 from cli_avatars.app.data_pane import DataPane
+from cli_avatars.app.scroll_fit import FitScroll
 from cli_avatars.app.wake_row import WakeRow
 from vault import exchange, store, task_note
 
@@ -69,7 +71,9 @@ class DetailPanel:
         self._filling = False
         self._strike = None
         self.frame = tk.Frame(view.scene.master, bg=BG, highlightthickness=1, highlightbackground=EDGE)
-        head = tk.Frame(self.frame, bg=BAR)
+        self.box = FitScroll(self.frame, BG, EDGE)
+        top = self.box.inner
+        head = tk.Frame(top, bg=BAR)
         head.pack(fill="x")
         self.kicker = tk.Label(head, text="", bg=BAR, fg=DIM, font="DungeonText", anchor="w")
         self.kicker.pack(fill="x", padx=12, pady=(8, 0))
@@ -78,26 +82,26 @@ class DetailPanel:
         self.heading = tk.Label(line, text="", bg=BAR, fg=GOLD, font="DungeonTitle", anchor="w", justify="left")
         self.heading.pack(side="left", fill="x", expand=True)
         _button(line, "✕", self.close).pack(side="right")
-        self.wake = WakeRow(self.frame, BG, INK, DIM, self._wake,
+        self.wake = WakeRow(top, BG, INK, DIM, self._wake,
                             int(wake_wire.window_s(getattr(self.app, "config", None)) // 60))
         self.wake.frame.pack(fill="x", pady=(6, 4))
-        self.status = tk.Label(self.frame, text="", bg=BG, fg=DIM, font="DungeonText", anchor="w", justify="left")
+        self.status = tk.Label(top, text="", bg=BG, fg=DIM, font="DungeonText", anchor="w", justify="left")
         self.status.pack(fill="x", padx=12)
-        self.conflict = tk.Frame(self.frame, bg=BG)
+        self.conflict = tk.Frame(top, bg=BG)
         _button(self.conflict, "Reload", self._reload).pack(side="left", padx=(12, 4))
         _button(self.conflict, "Overwrite", self._overwrite).pack(side="left")
-        tabs = tk.Frame(self.frame, bg=BG)
+        tabs = tk.Frame(top, bg=BG)
         tabs.pack(fill="x", padx=12, pady=(8, 0))
         self.tabs: dict[str, tuple[tk.Label, tk.Frame]] = {}
         self.tab = "datos"
-        body = tk.Frame(self.frame, bg=BG)
+        body = tk.Frame(top, bg=BG)
         body.pack(fill="both", expand=True, padx=12, pady=(0, 10))
         for key in TABS:
             label = tk.Label(tabs, text="", bg=BG, fg=DIM, font="DungeonTitle", padx=10, pady=4, cursor="hand2")
             label.pack(side="left")
             label.bind("<Button-1>", lambda _e, k=key: self.show_tab(k))
             self.tabs[key] = (label, tk.Frame(body, bg=BG))
-        tk.Frame(self.frame, bg=EDGE, height=1).place(in_=tabs, relx=0, rely=1.0, relwidth=1.0, y=-1)
+        tk.Frame(top, bg=EDGE, height=1).place(in_=tabs, relx=0, rely=1.0, relwidth=1.0, y=-1)
         self.data = DataPane(self.tabs["datos"][1], self._say, lambda: getattr(self.app, "config", None), _button,
                              lambda: self.shown() and self.tab == "datos")
         self.tabs["datos"][1].bind("<<DataChanged>>", lambda _e: self._counts())
@@ -144,6 +148,7 @@ class DetailPanel:
         self.app.root.bind("<Escape>", self._escape, add="+")
         self.frame.bind_class(ESC_TAG, "<Escape>", self._escape)
         _tag(self.frame)
+        self.box.wheel_on(self.frame)
 
     def show_tab(self, key: str) -> None:
         self.tab = key
@@ -193,7 +198,9 @@ class DetailPanel:
         self._schedule()
 
     def _width(self) -> int:
-        return max(420, min(WIDTH, self.view.scene.winfo_width() - 40))
+        """``WIDTH`` at 100 % DPI, wider with the fonts (the tabs read whole at 150 %), never past the map."""
+        zoom = max(1.0, float(self.frame.tk.call("tk", "scaling")) * 72 / 96)
+        return max(420, min(int(WIDTH * zoom), self.view.scene.winfo_width() - 40))
 
     def close(self) -> None:
         self.data.flush()

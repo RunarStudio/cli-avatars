@@ -55,8 +55,10 @@ class DataPane:
         self._confirm = None
         add = tk.Frame(parent, bg=BG)
         add.pack(fill="x", pady=(8, 0))
-        tk.Label(add, text="Pega o escribe texto, un enlace o una tabla (copiada de Excel o Sheets)", bg=BG, fg=DIM,
-                 font="DungeonText", anchor="w").pack(fill="x")
+        hint = tk.Label(add, text="Pega o escribe texto, un enlace o una tabla (copiada de Excel o Sheets)", bg=BG,
+                        fg=DIM, font="DungeonText", anchor="w", justify="left")
+        hint.pack(fill="x")
+        hint.bind("<Configure>", lambda e: hint.config(wraplength=max(120, e.width - 4)))
         self.box = _text(add, height=1)
         self.box.pack(fill="x", pady=(2, 4))
         bar = tk.Frame(add, bg=BG)

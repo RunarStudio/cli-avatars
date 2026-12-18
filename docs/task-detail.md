@@ -1,7 +1,9 @@
 # Task detail panel and Wake buttons (MVP increment 4)
 
-With `ui.mvp` on, a click on a task room in the Dungeon opens its detail panel over the map, in the same window (a
-placed frame: no new window, no `-topmost`, no grab). ✕ or Esc closes it and saves.
+With `ui.mvp` on, a click on a task room in the Dungeon, or on its row in the tasks column, opens its detail panel over
+the map, in the same window (a placed frame: no new window, no `-topmost`, no grab). ✕ or Esc closes it and saves.
+The panel widens with the fonts (125–150 % DPI) up to the map's width and scrolls when its content is taller than the
+window, so nothing is cut (`scroll_fit`).
 
 ## What it shows
 

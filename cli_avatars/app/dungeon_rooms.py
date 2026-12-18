@@ -3,7 +3,7 @@
 ``building/layouts/compact.json`` (tiling 4) is composed once into one RGBA image at an
 integer scale (nearest neighbour) and shown as a single canvas item tagged ``floor`` and
 ``rooms``, so it stays under every actor (``places`` lowers ``floor`` each frame). A resize
-only re-composes when the scale changes; otherwise the item is moved.
+only re-composes when the scale changes; otherwise the item is moved. During a sash drag the scale is held.
 
 Placement follows BLDG-SCHEMA and the kit manifest: a piece at tile ``(u, v)`` with
 footprint ``(w, h)`` puts its manifest anchor on the north vertex of tile ``(u + w, v + h)``
@@ -264,6 +264,8 @@ class RoomsPainter:
         except tk.TclError:
             return False
         scale = self.view((width, height), getattr(canvas, "_camera", None))
+        if getattr(canvas, "_drag_hold", False) and self._photo is not None:
+            scale = self._scale  # a sash drag only moves the map; ``dungeon_sash.release`` rescales it
         if scale != self._scale or self._photo is None:
             from PIL import Image, ImageTk
 

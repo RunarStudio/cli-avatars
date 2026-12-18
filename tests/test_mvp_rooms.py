@@ -84,7 +84,7 @@ class ReadTests(_Vault):
         self.assertEqual({t.title: t.turn for t in tasks}, by_title)
         self.assertEqual(by_title["Pulir la lente"], "te_toca")
         self.assertEqual(by_title["Subir el aceite"], "a_medias")
-        self.assertEqual(by_title["Mapa de la costa"], "esperando")
+        self.assertEqual(by_title["Mapa de la costa"], mvp_tasks.BACKLOG)
 
     def test_nested_dungeon_folder_keeps_the_project(self):
         _note(self.root / "cli-avatars-dungeon" / "1-Projects" / "nido" / "tasks" / "ramas.md", title="Ramas")
@@ -113,7 +113,7 @@ class LayoutTests(_Vault):
         self.assertEqual(room_title.words(rooms["Projects · faro"], []), ("Projects", "faro"))
         self.assertEqual(room_title.words(rooms["Pulir la lente"], []), ("faro", "Pulir la lente", "te_toca"))
         self.assertEqual(room_title.words(rooms["Subir el aceite"], [])[2], "a_medias")
-        self.assertEqual(room_title.words(rooms["Regar tomates"], [])[2], "esperando")
+        self.assertEqual(room_title.words(rooms["Regar tomates"], [])[2], mvp_tasks.BACKLOG)
 
     def test_badge_draws_the_column_wording(self):
         plain = room_title.title_image("faro", "Pulir la lente")

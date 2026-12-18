@@ -76,7 +76,7 @@ class Take(_Vault):
     def test_take_marks_the_task_and_moves_its_badge(self):
         before = mvp_tasks.bucket(self.task(MAPA))
         out = self.call("task_take", S1, MAPA)
-        self.assertEqual(before, "esperando")
+        self.assertEqual(before, mvp_tasks.BACKLOG)
         self.assertTrue(out["ok"])
         self.assertEqual((out["task"], out["turn"], out["taken_by"]), (MAPA, "A medias", "claude:11111111"))
         found = self.task(MAPA)
@@ -128,10 +128,10 @@ class Next(_Vault):
         self.assertIsNone(out["task"])
         self.assertEqual(mvp_tasks.bucket(self.task(REGAR)), "te_toca")
 
-    def test_next_falls_back_to_esperando_past_your_turn_closed_and_held(self):
+    def test_next_falls_back_to_backlog_past_your_turn_closed_and_held(self):
         _note(self.root / MAPA, title="Mapa de la costa", status="done")
-        out = self.call("task_next", S1)  # REGAR is «Te toca»; ACEITE is cursor's; LENTE, CAMPANA wait
-        self.assertEqual((out["task"], out["turn"]), (CAMPANA, "Esperando"))
+        out = self.call("task_next", S1)  # REGAR is «Te toca»; ACEITE is cursor's; LENTE, CAMPANA are backlog
+        self.assertEqual((out["task"], out["turn"]), (CAMPANA, "Backlog"))
         self.rejected("task_next", "../x")
 
     def test_next_returns_your_own_taken_task(self):
@@ -234,7 +234,7 @@ class MapRefresh(_Vault):
 
     def test_an_mcp_edit_shows_on_the_open_map(self):
         rooms = vault_atelier.AtelierRooms(self.root)
-        self.assertEqual(self.badge(rooms.layout(0.0), "Afinar la campana"), "esperando")
+        self.assertEqual(self.badge(rooms.layout(0.0), "Afinar la campana"), mvp_tasks.BACKLOG)
         seen = []
         rooms.on_change = lambda: seen.append(1)
         task_verbs.task_take(S1, CAMPANA, root=self.root)  # as the MCP server, another process, would

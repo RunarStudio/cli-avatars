@@ -123,12 +123,13 @@ class ClassifyTests(unittest.TestCase):
     def test_three_lists_and_closed_count(self):
         self.assertEqual(self._titles("te_toca"), {"Review the gate", "Answer Daniel"})
         self.assertEqual(self._titles("a_medias"), {"Walk cycle", "Read the notes", "Held by the imp", "Sprint plate"})
-        self.assertEqual(self._titles("esperando"), {"Queue the mail", "Later sketch", "Water the plants"})
+        self.assertEqual(self._titles("esperando"), {"Later sketch"})
+        self.assertEqual(self._titles("backlog"), {"Queue the mail", "Water the plants"})
         self.assertEqual(self._titles("closed"), {"Old sign", "Boxed", "Shouted done"})
 
     def test_badge_turn_and_preview(self):
         gate = next(task for task in self.groups["te_toca"] if task.title == "Review the gate")
-        plants = next(task for task in self.groups["esperando"] if task.title == "Water the plants")
+        plants = next(task for task in self.groups["backlog"] if task.title == "Water the plants")
         walk = next(task for task in self.groups["a_medias"] if task.title == "Walk cycle")
         self.assertEqual(badge(gate), "Projects · lantern")
         self.assertEqual(who(gate), "daniel")
@@ -239,8 +240,9 @@ def probe() -> int:
                   and any(line.startswith("A medias") for line in shown)
                   and any(line.startswith("Esperando") for line in shown)
                   and any(line.startswith("Hechas") for line in shown)
-                  and "Review the gate" in shown and "Walk cycle" in shown and "Queue the mail" in shown
-                  and "Water the plants" in shown and "Old sign" not in shown,
+                  and "Review the gate" in shown and "Walk cycle" in shown and "Later sketch" in shown
+                  and any("Backlog / ocultas  (2)" in line for line in shown)
+                  and "Queue the mail" not in shown and "Water the plants" not in shown and "Old sign" not in shown,
                   shown)
             width = view._right.winfo_width()
             check("tasks column width", 300 <= width <= 420, width)

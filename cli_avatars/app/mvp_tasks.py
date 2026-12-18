@@ -15,9 +15,13 @@ from vault import layout, para
 SECTIONS = (("te_toca", "Te toca"), ("a_medias", "A medias"), ("esperando", "Esperando"))
 COLORS = {"te_toca": "#ffcf4a", "a_medias": "#7aa8ff", "esperando": "#8fbfa0"}
 CLOSED = "closed"
+BACKLOG = "backlog"
+TITLES = {**dict(SECTIONS), BACKLOG: "Backlog"}
 _DONE = {"done", "archived"}
 _DOING = {"doing", "in_progress", "review"}
+_OPEN = {"", "todo", "open", "new", BACKLOG}
 _DANIEL = "daniel"
+_OWNER = {_DANIEL, "owner", "human", "user", "you", "dueño", "humano"}
 _LABEL = {
     layout.PROJECTS: "Projects",
     layout.AREAS: "Areas",
@@ -78,9 +82,9 @@ def load_tasks(root: Path | str) -> list:
 
 
 def classify(tasks: list) -> dict[str, list]:
-    """``te_toca``, ``a_medias``, ``esperando``, and ``closed`` (done / archived)."""
+    """``te_toca``, ``a_medias``, ``esperando``, ``backlog`` (hidden until opened) and ``closed`` (done / archived)."""
     groups: dict[str, list] = {key: [] for key, _title in SECTIONS}
-    groups[CLOSED] = []
+    groups[BACKLOG], groups[CLOSED] = [], []
     for task in tasks:
         groups[bucket(task)].append(task)
     for rows in groups.values():
@@ -89,14 +93,18 @@ def classify(tasks: list) -> dict[str, list]:
 
 
 def bucket(task) -> str:
-    """One list key. Done and archived leave the three active lists."""
+    """One list key. «Te toca»: your turn, blocked, waiting, input or an open question. Backlog: ``backlog``, or
+    ``todo`` nobody holds. Done and archived leave the lists."""
     status = _status(task)
     if status in _DONE:
         return CLOSED
-    if _text(getattr(task, "turn", "")).casefold() == _DANIEL or status == "blocked" or _waiting(task):
+    turn = _text(getattr(task, "turn", "")).casefold()
+    if turn in _OWNER or status == "blocked" or _waiting(task) or getattr(task, "needs_you", False) is True:
         return "te_toca"
     if status in _DOING or _text(getattr(task, "taken_by", "")):
         return "a_medias"
+    if status == BACKLOG or (status in _OPEN and not turn and not _text(getattr(task, "owner_bot", ""))):
+        return BACKLOG
     return "esperando"
 
 

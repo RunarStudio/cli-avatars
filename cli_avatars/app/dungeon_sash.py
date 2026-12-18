@@ -4,7 +4,8 @@ The column's width is the pointer's distance from the window body's own edge, so
 pointer. It used to be measured from the column's left edge, which lies right of its splitter: every drag
 clamped it to its minimum and it stayed there. The width Daniel picks is kept apart from the shown one: a
 narrow window shrinks the column so the map keeps room, a wide one gives the picked width back.
-``ui/dungeon_window.json`` stores the picked width. LEFT-COL: there is no left column.
+``ui/dungeon_window.json`` stores the picked width. LEFT-COL: there is no left column. T2765: motion events
+coalesce to one width change per idle, and the map keeps its scale (it only moves) until the button is let go.
 """
 
 from __future__ import annotations
@@ -28,7 +29,11 @@ def prefs(view) -> dict:
 
 
 def drag(view, frame, event, low: int, high: int) -> None:
-    """Width from the body edge; under half the minimum the column collapses to its edge."""
+    """Width from the body edge; under half the minimum the column collapses to its edge. The map only moves until
+    the button is let go (``release``)."""
+    scene = getattr(view, "scene", None)
+    if scene is not None:
+        scene._drag_hold = True
     body = frame.master
     width = int(body.winfo_rootx()) + int(body.winfo_width()) - int(event.x_root)
     if width < low * COLLAPSE:
@@ -42,6 +47,16 @@ def drag(view, frame, event, low: int, high: int) -> None:
     if not view._right_open:
         view.set_right(True)
     view._schedule_save()
+
+
+def release(view) -> None:
+    """End of a drag: the map is drawn again at the scale the new width gives."""
+    from cli_avatars.app.dungeon_rooms import paint_rooms
+
+    scene = getattr(view, "scene", None)
+    if getattr(scene, "_drag_hold", False):
+        scene._drag_hold = False
+        paint_rooms(scene)
 
 
 def reset(view, side: str) -> None:
@@ -78,12 +93,29 @@ def make(view, body, side: str):
     sash = tk.Canvas(body, width=SASH_W, bg=_EDGE, highlightthickness=0, bd=0, cursor="sb_h_double_arrow")
     frame = view._right
     low, high = LIMITS[side]
-    sash.bind("<B1-Motion>", lambda e: view.drag_dock(frame, e, low, high))
+    sash.bind("<B1-Motion>", lambda e: _queue(view, sash, lambda: view.drag_dock(frame, e, low, high)))
+    sash.bind("<ButtonRelease-1>", lambda _e: (_apply(sash), release(view)))
     sash.bind("<Double-Button-1>", lambda _e: reset(view, side))
     sash.bind("<Configure>", lambda e: _grip(sash, e.height, _GRIP))
     sash.bind("<Enter>", lambda _e: _grip(sash, sash.winfo_height(), _LIT))
     sash.bind("<Leave>", lambda _e: _grip(sash, sash.winfo_height(), _GRIP))
     return sash
+
+
+def _queue(view, sash, step) -> None:
+    """Motion events coalesce: only the newest is applied, once Tk is idle, so the column reflows once per frame."""
+    sash._step = step
+    if getattr(sash, "_job", None) is None:
+        sash._job = sash.after_idle(_apply, sash)
+
+
+def _apply(sash) -> None:
+    step, sash._step = getattr(sash, "_step", None), None
+    job, sash._job = getattr(sash, "_job", None), None
+    if job is not None:
+        sash.after_cancel(job)
+    if step is not None:
+        step()
 
 
 def _grip(sash, height: int, color: str) -> None:
