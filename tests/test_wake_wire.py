@@ -71,7 +71,7 @@ class WakeWireTests(unittest.TestCase):
         self.assertEqual(out.action, ww.NEW)
         cli, args, cwd = opener.calls[0]
         self.assertEqual((cli, cwd), ("claude", room))
-        self.assertEqual(args[:2], ["--session-id", "00000000-0000-4000-8000-000000000001"])
+        self.assertEqual(args[-3:-1], ["--session-id", "00000000-0000-4000-8000-000000000001"])
         self.assertIn("handover.md", args[-1])
         hand = (room / "handover.md").read_text(encoding="utf-8")
         for part in ("Pulir la lente", "- [x] Paño", "- [ ] Brillo", "Mirar el borde.", "exchange.md", "novedades"):
@@ -84,10 +84,10 @@ class WakeWireTests(unittest.TestCase):
         opener.alive = False
         out = self.wake("claude", 39 * MIN, opener=opener)
         self.assertEqual(out.action, ww.RESUME)
-        self.assertEqual(opener.calls[-1][1], ["--resume", "00000000-0000-4000-8000-000000000001"])
+        self.assertEqual(opener.calls[-1][1][:2], ["--resume", "00000000-0000-4000-8000-000000000001"])
         out = self.wake("claude", 40 * MIN, shift=True, opener=opener)
         self.assertEqual(out.action, ww.NEW)
-        self.assertEqual(opener.calls[-1][1][1], "00000000-0000-4000-8000-000000000002")
+        self.assertEqual(opener.calls[-1][1][-2], "00000000-0000-4000-8000-000000000002")
 
     def test_a_session_still_open_is_not_started_twice(self):
         opener = Opener()

@@ -29,7 +29,7 @@ def _server_tools() -> dict[str, str]:
     tree = ast.parse((REPO / "cli_avatars_mcp" / "server.py").read_text(encoding="utf-8"))
     out = {}
     for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef) and any(
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
                 isinstance(d, ast.Call) and getattr(d.func, "attr", "") == "tool" for d in node.decorator_list):
             out[node.name] = ast.get_docstring(node) or ""
     return out

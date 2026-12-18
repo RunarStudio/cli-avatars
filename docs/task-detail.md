@@ -9,12 +9,13 @@ window, so nothing is cut (`scroll_fit`).
 
 | Part | What it does | Where it is stored |
 |------|--------------|--------------------|
-| Wake buttons | A compact row: Claude · Wake, Cursor · Wake, Grok · Dispatch (see below); the caption names the one under the pointer | — |
+| Archivar (header, beside ✕) | Asks «¿Archivar la tarea? Sí · No», then archives the task like the AI's `task_archive` and closes the panel | `status: archived` in the note |
 | Datos (first tab) | The task's data: paste or type text, a link or a table; add files; open, rename, edit, delete | `<task>/resources/` |
 | Notas | The task note's body (the frontmatter is kept as it was) | the note itself |
 | Nueva nota relacionada | Creates `<task>/<title>.md` and links it under `## Notas relacionadas` | the task's room folder |
 | Checklist | Add, tick and untick items | `- [ ]` / `- [x]` lines under `## Checklist de cierre` in the note |
 | Intercambio | Dated «puntos» (yours) and «novedades» (the AI's) entries; Adjuntar… copies a file | `<task>/exchange.md`, files in `<task>/resources/` |
+| Foot (always in view) | The woken AI's state and your reply box (see «The AI's state»), then the Wake row: Claude · Wake, Cursor · Wake, Grok · Dispatch; the caption names the one under the pointer | — |
 
 `<task>/` is the room folder beside the note (`tasks/pulir-lente.md` → `tasks/pulir-lente/`). The vault reader lists
 none of its files as a task. Attachments follow the chat rules (`chat_context/attach.py`): a plain file name, an
@@ -63,9 +64,32 @@ so after closing and reopening the app a click within `ui.wake_resume_min` still
 says what each linked session is: open, resumable (and how long ago) or stale (Wake opens a new one). A new
 session's `handover.md` names its session id for the MCP verbs.
 
+The Wake row sits at the panel's foot, under the scrolled content (waking is the last step, after the data, notes
+and points), its cells 10 % under the T2716 icon size (Lanczos from the 1x art).
+
+## The AI's state (T2767)
+
+The handover opens with «Work through the task panel»: with its session, task and CLI, the AI calls `task_take` on
+start, `task_ask` for any confirmation or answer (then `task_wait` for yours), `task_hand_over` with a summary when it
+is done, and `task_archive` when you ask to archive (`task_finish` with the checklist all ticked). Without MCP it
+appends a `### <date> · novedades` entry to `exchange.md`, sets `turn: owner` (or `status: archived`) in the note.
+Claude gets the room's `.mcp-wake.json` (`--mcp-config`: this app's Python serving `cli_avatars_mcp` from this
+checkout, on the app's data folder) and those verbs pre-allowed (`--allowedTools`), so a call never waits on a console
+prompt; a resume adds one fixed line: read the latest exchange entries. A frozen build writes no config: the session
+uses a server registered with `python -m cli_avatars_mcp install`, else the file fallback. Cursor and Grok get the same
+handover and use their registered server or the fallback.
+
+The panel checks the task every 2 s (one stat each of the exchange, the note, the link file and the room): a change
+redraws the log and the tasks column and reloads an unedited note. The foot then shows who is on the task and what
+it is doing: trabajando (a pulsing light), te pregunta · Te toca (its question, quoted, and a reply box), te devuelve
+la tarea (its summary), tarea archivada or cerrada; when it last moved and the files it changed since the handover.
+Your reply, from the foot or the Intercambio tab, is a «puntos» entry and gives the turn back to the AI that holds or
+is linked to the task, which `task_wait` returns to it.
+
 ## Code
 
 `vault/task_note.py` and `vault/exchange.py` (files), `cli_avatars/app/task_detail.py` (autosave draft),
-`vault/task_data.py` (the Datos items), `cli_avatars/app/wake_wire.py` (what a click does), `cli_avatars/app/wake_mitosis.py` and `wake_cues.py` (animation and
-sound), `cli_avatars/app/detail_panel.py`, `data_pane.py` and `wake_row.py` (Tk), `chat_window.open_console` → `cli_runner.open_console` (the only launch).
-Tests: `tests/test_task_detail.py`, `tests/test_task_data.py`, `tests/test_wake_wire.py`, `tests/test_detail_panel.py` (Tk, as a child probe).
+`vault/task_data.py` (the Datos items), `vault/task_state.py` (archive, your reply), `cli_avatars/app/agent_live.py`
+(the AI's state), `cli_avatars/app/wake_mcp.py` (the room's MCP config), `cli_avatars/app/wake_wire.py` (what a click does), `cli_avatars/app/wake_mitosis.py` and `wake_cues.py` (animation and
+sound), `cli_avatars/app/detail_panel.py`, `detail_foot.py`, `detail_widgets.py`, `data_pane.py` and `wake_row.py` (Tk), `chat_window.open_console` → `cli_runner.open_console` (the only launch).
+Tests: `tests/test_task_detail.py`, `tests/test_task_data.py`, `tests/test_wake_wire.py`, `tests/test_wake_loop.py`, `tests/test_detail_panel.py` (Tk, as a child probe).

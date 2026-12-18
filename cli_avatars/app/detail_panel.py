@@ -1,8 +1,9 @@
 """MVP.4: a task's detail panel, over the Dungeon in the single window (a placed frame: no new window, no grab).
 
-A click on a task room or its row in the tasks column opens it: the compact Wake row, the task's data
-(``data_pane``), the task note to edit, its closing checklist, related notes and the async exchange log with
-attachments, in a box that scrolls rather than cut (``scroll_fit``). ✕ or Esc closes it (saving first).
+A click on a task room or its row in the tasks column opens it: the task's data (``data_pane``), the task note to
+edit, its closing checklist, related notes and the async exchange log with attachments, in a box that scrolls rather
+than cut (``scroll_fit``); under it, always in view, the foot (``detail_foot``: the woken AI's live state, your reply,
+the Wake row). Archivar (asked once) archives the task like the AI's ``task_archive``. ✕ or Esc closes it.
 Autosave every ``ui.autosave_min`` minutes, and a flush before any Wake; a note changed on disk reloads, or with your
 unsaved edit shows Reload and Overwrite. File logic lives in ``task_detail``, ``vault.task_note``,
 ``vault.exchange``, ``vault.task_data`` and ``wake_wire``.
@@ -14,17 +15,22 @@ import time
 import tkinter as tk
 from pathlib import Path
 
-from cli_avatars.app import mvp_rooms, mvp_tasks, task_detail, wake_wire
+from cli_avatars.app import agent_live, mvp_rooms, mvp_tasks, task_detail, wake_wire
 from cli_avatars.app.data_pane import DataPane
+from cli_avatars.app.detail_foot import ArchiveButton, Foot
+from cli_avatars.app.detail_widgets import BAR, BG, DIM, EDGE, GOLD, INK, ROW, WARN
+from cli_avatars.app.detail_widgets import button as _button
+from cli_avatars.app.detail_widgets import clock as _clock
+from cli_avatars.app.detail_widgets import entry as _entry
+from cli_avatars.app.detail_widgets import struck as _struck
+from cli_avatars.app.detail_widgets import text_box as _text
 from cli_avatars.app.scroll_fit import FitScroll
-from cli_avatars.app.wake_row import WakeRow
-from vault import exchange, store, task_note
+from vault import exchange, store, task_links, task_note, task_state
 
-BG, BAR, ROW, EDGE = "#141018", "#111018", "#1c1726", "#3a3348"
-INK, DIM, GOLD, WARN = "#e8e6f4", "#9a98b8", "#ffcf4a", "#ff9a7a"
 KIND_INK = {"puntos": "#ffcf4a", "novedades": "#8fbfa0"}
 WIDTH = 560
 TICK_MS = 15_000
+LIVE_MS, CLOCK_S = 2_000, 30
 TABS = ("datos", "notas", "checklist", "intercambio")
 ESC_TAG = "DetailPanelEsc"
 SHOWN = 8
@@ -67,11 +73,17 @@ class DetailPanel:
         self.links = wake_wire.Links()
         self.draft: task_detail.Draft | None = None
         self.rel, self.title, self.room = "", "", None
-        self._job = None
+        self._job = self._live_job = None
+        self._seen, self._seen_at = None, 0.0
+        self.root = None
         self._filling = False
         self._strike = None
         self.frame = tk.Frame(view.scene.master, bg=BG, highlightthickness=1, highlightbackground=EDGE)
         self.box = FitScroll(self.frame, BG, EDGE)
+        self.foot = Foot(self.frame, self._wake, int(wake_wire.window_s(getattr(self.app, "config", None)) // 60),
+                         self._answer)
+        self.foot.frame.pack(side="bottom", fill="x", before=self.box.canvas)
+        self.wake = self.foot.wake
         top = self.box.inner
         head = tk.Frame(top, bg=BAR)
         head.pack(fill="x")
@@ -82,9 +94,8 @@ class DetailPanel:
         self.heading = tk.Label(line, text="", bg=BAR, fg=GOLD, font="DungeonTitle", anchor="w", justify="left")
         self.heading.pack(side="left", fill="x", expand=True)
         _button(line, "✕", self.close).pack(side="right")
-        self.wake = WakeRow(top, BG, INK, DIM, self._wake,
-                            int(wake_wire.window_s(getattr(self.app, "config", None)) // 60))
-        self.wake.frame.pack(fill="x", pady=(6, 4))
+        self.archive = ArchiveButton(line, self._archive)
+        self.archive.frame.pack(side="right", padx=(0, 6))
         self.status = tk.Label(top, text="", bg=BG, fg=DIM, font="DungeonText", anchor="w", justify="left")
         self.status.pack(fill="x", padx=12)
         self.conflict = tk.Frame(top, bg=BG)
@@ -182,7 +193,7 @@ class DetailPanel:
         note = task_note.note_path(root, rel)
         if self.links.root != Path(root):
             self.links = wake_wire.Links(root)
-        self.rel, self.room = rel, task_note.room_dir(note)
+        self.root, self.rel, self.room = Path(root), rel, task_note.room_dir(note)
         self.title = mvp_tasks.preview(task)["title"] if task is not None else note.stem
         self.kicker.config(text=" · ".join(x for x in (mvp_tasks.badge(task) if task else "", rel) if x))
         self.heading.config(text=self.title)
@@ -195,7 +206,10 @@ class DetailPanel:
         self.frame.place(in_=self.view.scene, relx=1.0, x=-10, y=10, anchor="ne", relheight=1.0, height=-20,
                          width=self._width())
         self.frame.lift()
+        self.archive.reset()
         self._schedule()
+        self._seen = None
+        self._live()
 
     def _width(self) -> int:
         """``WIDTH`` at 100 % DPI, wider with the fonts (the tabs read whole at 150 %), never past the map."""
@@ -206,9 +220,11 @@ class DetailPanel:
         self.data.flush()
         if self.draft is not None:
             self._flush("Guardado")
-        if self._job is not None:
-            self.frame.after_cancel(self._job)
-            self._job = None
+        for job in (self._job, self._live_job):
+            if job is not None:
+                self.frame.after_cancel(job)
+        self._job = self._live_job = None
+        self.foot.show(None, time.time())
         self.frame.place_forget()
 
     def _escape(self, _event=None):
@@ -232,6 +248,59 @@ class DetailPanel:
             result = self.draft.flush()
         self._report(result, "Autoguardado")
         self._schedule()
+
+    def _live(self) -> None:
+        """Every ``LIVE_MS`` while shown: a change to the exchange, the note, the links or the room's data (an MCP
+        verb, the handover's file fallback) redraws the log, reloads an unedited note, the tasks column and the AI's
+        state at the foot."""
+        self._live_job = None
+        if self.room is None or self.frame.winfo_manager() != "place":
+            return
+        now = time.time()
+        seen = (store.mark(exchange.path(self.room)), store.mark(self.draft.path), task_links.stamp(self.root),
+                store.mark(self.room / "resources"), store.mark(self.room))
+        if seen != self._seen or now - self._seen_at >= CLOCK_S:
+            if self._seen is not None and seen != self._seen:
+                self._render_log()
+                if not self.draft.dirty and self.draft.flush() == task_detail.RELOADED:
+                    self._fill_text(self.draft.text)
+                    self._render_checks()
+                from cli_avatars.app import mvp_panel
+
+                mvp_panel.refresh(self.view)
+            self._seen, self._seen_at = seen, now
+            self.foot.show(agent_live.read(self.root, self.rel, self.room, now), now)
+        self._live_job = self.frame.after(LIVE_MS, self._live)
+
+    def _answer(self, text: str) -> bool:
+        """Your reply from the foot or the Intercambio tab: a «puntos» entry; an AI on the task gets the turn back."""
+        try:
+            back = task_state.answer(self.root, self.rel, self.room, text)
+        except (OSError, ValueError, store.Changed) as exc:
+            self._say(f"No se guardó la respuesta: {exc}", WARN)
+            return False
+        self._render_log()
+        live = agent_live.read(self.root, self.rel, self.room, time.time())
+        self._say(f"Respuesta enviada a {live.who} · {_clock()}" if back and live else f"Guardado · {_clock()}")
+        self._seen = None
+        self._live()
+        return True
+
+    def _archive(self) -> None:
+        """Archivar, confirmed: the task closes the way the AI's ``task_archive`` closes it, and the panel with it."""
+        self.data.flush()
+        if self._flush("Guardado") == task_detail.CONFLICT:
+            return
+        try:
+            task_state.archive(self.root, self.rel, title=self.title)
+        except (OSError, ValueError, store.Changed) as exc:
+            self._say(f"No se archivó: {exc}", WARN)
+            return
+        self.draft.reload()
+        self.close()
+        from cli_avatars.app import mvp_panel
+
+        mvp_panel.refresh(self.view)
 
     def _sync(self) -> None:
         if self.draft is not None:
@@ -369,6 +438,10 @@ class DetailPanel:
         text = self.say.get().strip()
         if not text:
             return
+        if self.kind.get() == "puntos":
+            if self._answer(text):
+                self.say.delete(0, "end")
+            return
         try:
             exchange.add(self.room, self.kind.get(), text)
         except (OSError, ValueError, store.Changed) as exc:
@@ -420,73 +493,3 @@ def _tag(widget) -> None:
     widget.bindtags((ESC_TAG, *widget.bindtags()))
     for child in widget.winfo_children():
         _tag(child)
-
-
-def _struck():
-    """``DungeonText`` struck through, for a ticked item."""
-    import tkinter.font as tkfont
-
-    try:
-        font = tkfont.nametofont("DungeonText").copy()
-    except tk.TclError:
-        return "DungeonText"
-    font.configure(overstrike=1)
-    return font
-
-
-def _clock() -> str:
-    import time
-
-    return time.strftime("%H:%M")
-
-
-def _button(parent, text: str, command) -> tk.Button:
-    return tk.Button(parent, text=text, command=command, bg="#1f1a2b", fg=INK, activebackground="#2a2438",
-                     activeforeground="#ffffff", relief="flat", bd=0, padx=10, pady=3, cursor="hand2",
-                     font="DungeonText", highlightthickness=1, highlightbackground=EDGE)
-
-
-def _text(parent, **extra) -> tk.Text:
-    return tk.Text(parent, bg=ROW, fg=INK, relief="flat", wrap="word", font="DungeonText", padx=8, pady=6,
-                   spacing1=1, spacing2=1, spacing3=1, highlightthickness=1, highlightbackground=EDGE, **extra)
-
-
-class _Entry(tk.Entry):
-    """An entry with a dim hint while it is empty and unfocused; ``get`` never returns the hint."""
-
-    def __init__(self, parent, hint: str):
-        super().__init__(parent, bg=ROW, fg=INK, insertbackground=INK, relief="flat", font="DungeonText",
-                         highlightthickness=1, highlightbackground=EDGE)
-        self._hint, self._showing = hint, False
-        self.bind("<FocusIn>", self._hide, add="+")
-        self.bind("<FocusOut>", self._show, add="+")
-        self._show()
-
-    def _show(self, _event=None) -> None:
-        if not super().get():
-            self._showing = True
-            super().insert(0, self._hint)
-            self.config(fg=DIM)
-
-    def _hide(self, _event=None) -> None:
-        if self._showing:
-            self._showing = False
-            super().delete(0, "end")
-            self.config(fg=INK)
-
-    def get(self) -> str:
-        return "" if self._showing else super().get()
-
-    def insert(self, index, text) -> None:
-        if self._showing and text != self._hint:
-            self._hide()
-        super().insert(index, text)
-
-    def delete(self, first, last=None) -> None:
-        super().delete(first, last)
-        if self.focus_get() is not self:
-            self._show()
-
-
-def _entry(parent, hint: str = "") -> _Entry:
-    return _Entry(parent, hint)

@@ -166,6 +166,9 @@ open app redraws its map and tasks column when a verb writes (one stat on its 2 
 | `task_take` | `status: doing`, `taken_by: <cli>:<session[:8]>`, a link; a `turn: daniel` becomes the CLI's. The badge shows «A medias». | Refused with why when another session holds it. |
 | `task_link_session` | Links the session to the task: Wake resumes it, `tasks_mine` lists it. | No note edit. |
 | `task_hand_over` | A «novedades» entry (`Handover · <who> → <to>` and the text) in the task's `exchange.md`; then `taken_by` passes to `to_session`, or is cleared with `turn: daniel` («Te toca»). | Text 1–4000 chars; only the holder or anyone on a free task. |
+| `task_ask` | T2767: a «novedades» entry (`Pregunta · <who>` and the question); `turn: daniel` («Te toca») while the session keeps the task and its link. The panel shows the question with a reply box. | Text 1–4000 chars; only the holder or anyone on a free task. |
+| `task_wait` | Your «puntos» entries after the session's last question or hand-over, polled every 2 s up to `seconds` (default 300, max 600); `answer` is null when none came. Your reply gives the turn back to the AI. | Read only. |
+| `task_archive` | `status: archived` (the task leaves the lists and the map), no holder or turn, links dropped, an `Archivada · <who>` entry; the panel's Archivar does the same (`vault/task_state.py`). | Only when the user asked; only the holder or anyone on a free task. |
 | `task_finish` | `status: done` and the task's links dropped. | Only with the closing checklist all ticked; else `open` lists the items. |
 | `tasks_mine` | The session's linked tasks, newest first: title, CLI, last active, turn; `stale` past `ui.wake_resume_min` or when the task is gone. | Read only. |
 

@@ -16,6 +16,8 @@ from bots.roster import SKINS
 from events import EventRejected
 from vault import layout
 
+WAIT_S, WAIT_MAX_S, WAIT_EVERY_S = 300, 600, 2
+
 _READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 _WRITE = ToolAnnotations(
     readOnlyHint=False,
@@ -263,6 +265,32 @@ def build_server() -> FastMCP:
     def task_finish(session: str, task: str) -> str:
         """Mark a vault task done, only when its closing checklist is all ticked; else the open items are listed."""
         return _run(task_verbs.task_finish, session, task)
+
+    @mcp.tool(structured_output=False, annotations=_WRITE)
+    def task_ask(session: str, task: str, question: str, cli: str = "claude") -> str:
+        """Ask the user about a vault task: the question shows in the app's task panel and the task moves to «Te
+        toca»; you keep the task. Use it instead of asking only in your console, then call task_wait."""
+        return _run(task_verbs.task_ask, session, task, question, cli)
+
+    @mcp.tool(structured_output=False, annotations=_READ)
+    async def task_wait(session: str, task: str, cli: str = "claude", seconds: int = WAIT_S) -> str:
+        """Wait for the user's answer from the task panel (after task_ask or task_hand_over), up to seconds (max
+        600); answer is null when none came yet: call it again or end your turn."""
+        import anyio
+
+        seconds = max(1, min(int(seconds), WAIT_MAX_S))
+        out = task_verbs.task_answer(session, task, cli)
+        for _ in range(0, seconds, WAIT_EVERY_S):
+            if out["answer"] is not None:
+                break
+            await anyio.sleep(WAIT_EVERY_S)
+            out = task_verbs.task_answer(session, task, cli)
+        return _dump(out)
+
+    @mcp.tool(structured_output=False, annotations=_REPLACE)
+    def task_archive(session: str, task: str, cli: str = "claude") -> str:
+        """Archive a vault task, only when the user asked for it: it leaves the lists and the map, its links go."""
+        return _run(task_verbs.task_archive, session, task, cli)
 
     @mcp.tool(structured_output=False, annotations=_READ)
     def tasks_mine(session: str) -> str:

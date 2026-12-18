@@ -389,11 +389,20 @@ def frames(state: str) -> list[Image.Image]:
 
 
 ROW_SCALE, ROW_PAD = 1, 6
+ROW_SHRINK = 0.9  # T2767: 10 % under T2716's 1x row
+ROW_W, ROW_H = round(W * ROW_SCALE * ROW_SHRINK), round(H * ROW_SCALE * ROW_SHRINK)
 
 
-def row_box(k: int = ROW_SCALE, pad: int = ROW_PAD) -> tuple[int, int]:
-    """The compact Wake row's size in pixels: three cells at ``k`` with ``pad`` between them."""
-    return 3 * W * k + 2 * pad, H * k
+def row_box(pad: int = ROW_PAD) -> tuple[int, int]:
+    """The compact Wake row's size in pixels: three cells with ``pad`` between them."""
+    return 3 * ROW_W + 2 * pad, ROW_H
+
+
+def row_cell(img: Image.Image) -> Image.Image:
+    """A frame at the row's size: ``ROW_SHRINK`` of the 1x art, Lanczos on premultiplied alpha (Pillow's RGBA
+    resize), the cleanest of the filters for a 0.9 step; an image wider than a cell (the mitosis) keeps its ratio."""
+    size = (round(img.width * ROW_SCALE * ROW_SHRINK), round(img.height * ROW_SCALE * ROW_SHRINK))
+    return img if size == img.size else img.resize(size, Image.LANCZOS)
 
 
 def scaled(img: Image.Image, k: int) -> Image.Image:

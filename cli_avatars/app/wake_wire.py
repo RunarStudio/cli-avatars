@@ -9,15 +9,20 @@ not started twice. Grok always dispatches a new one. The CLI opens in its own te
 MVP.5: ``Links(root)`` keeps session ↔ task in the vault's link file (``vault.task_links``), shared with the MCP task
 verbs: a start, a resume and a click on an open session record the session and its last-active time, so the resume
 window holds after a restart. Only the running window (``proc``) stays in memory.
+
+T2767: the handover tells the session to work through the task panel (take, ask and wait, hand over, archive) with
+its ids, and gives an exchange.md fallback when it has no MCP; Claude loads the room's MCP config (``wake_mcp``).
 """
 
 from __future__ import annotations
 
+import os
 import time
 import uuid
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
+from cli_avatars.app import wake_mcp
 from vault import exchange, store, task_links, task_note
 
 RESUME, NEW, DISPATCH, OPEN, NONE = "resume", "new", "dispatch", "open", "none"
@@ -25,6 +30,7 @@ WINDOW_MIN = 40
 NAMES = {"claude": "Claude", "cursor": "Cursor", "grok": "Grok"}
 HANDOVER = "handover.md"
 PROMPT = "Read handover.md in this folder: it is your handover for this task. Continue from there."
+RESUME_PROMPT = "Read the latest entries of exchange.md in this folder: the user wrote in the task panel. Continue."
 ENTRIES = 8
 
 
@@ -111,34 +117,55 @@ def linked(links: Links, rel: str, now: float, window: float) -> str:
     return " · ".join(out)
 
 
-def handover(title: str, rel: str, text: str, entries: list[dict], resources: list[str], session: str = "") -> str:
-    """The new session's first read: what the task is, where it stands, how to answer."""
+def handover(title: str, rel: str, text: str, entries: list[dict], resources: list[str], session: str = "",
+             cli: str = "claude", note: str = "") -> str:
+    """The new session's first read: how the user follows it (the task panel), what the task is, where it stands."""
     items = task_note.checklist(text)
-    lines = [f"# Handover: {title}", "", f"Task note: `{rel}` in the vault (this folder is its room).", "",
-             "## Task note", "", text.strip() or "(empty)", ""]
+    note = note or f"../{PurePosixPath(rel).name}"
+    lines = [f"# Handover: {title}", "", f"Task note: `{rel}` in the vault (this folder is its room).", ""]
+    lines += _loop(rel, session, cli, note) if session else []
+    lines += ["## Task note", "", text.strip() or "(empty)", ""]
     if items:
         lines += ["## Closing checklist", ""] + [f"- [{'x' if done else ' '}] {label}" for done, label in items] + [""]
     lines += ["## Latest exchange", ""]
     lines += [f"### {e['at']} · {e['kind']}\n\n{e['text']}\n" for e in entries] or ["(none yet)", ""]
     if resources:
         lines += ["## Resources", ""] + [f"- resources/{name}" for name in resources] + [""]
-    lines += ["## How to answer", "",
+    lines += [] if session else ["## How to answer", "",
               f"Append your news to `{exchange.NAME}` here as `### <YYYY-MM-DD HH:MM> · novedades` entries. Edit the "
               "task note for the task itself; tick the checklist only when an item is really done.", ""]
-    if session:
-        lines += ["## Your session", "",
-                  f"Session id `{session}`, task `{rel}`. With the cli-avatars MCP server: `tasks_mine`, `task_take`, "
-                  "`task_hand_over` (your news, then the task goes back to the user or to another session), "
-                  "`task_finish` (only with the whole checklist ticked).", ""]
     return "\n".join(lines)
 
 
-def args(cli: str, action: str, link: Link | None, session: str) -> list[str]:
-    """The CLI's arguments after its binary: fixed flags, a session id, the fixed prompt."""
+def _loop(rel: str, session: str, cli: str, note: str) -> list[str]:
+    """T2767: the user follows and answers you in the CLI Avatars task panel, not in this console."""
+    ids = f"session `{session}`, task `{rel}`, cli `{cli}`"
+    return ["## Work through the task panel", "",
+            "The user follows this task in the CLI Avatars task panel, not in this console: what you do, ask or "
+            "finish must reach the panel through the cli-avatars MCP task verbs, always with " + ids + ".", "",
+            "1. Start: call `task_take` (`tasks_mine` lists the tasks linked to your session).",
+            "2. A confirmation, a choice or any answer you need: call `task_ask` with the question (not only a "
+            "question in this console). The panel shows it and the task moves to «Te toca». Then call `task_wait` "
+            "for the answer the user writes in the panel; call it again while it comes back null.",
+            "3. Done, or handing back: call `task_hand_over` with a short summary of what you did and the files you "
+            "changed.",
+            "4. When the user asks to archive the task (in the note, its data, the exchange or an answer): call "
+            "`task_archive`. `task_finish` marks it done when the closing checklist is all ticked.", "",
+            "Edit the task note for the task itself; tick the checklist only when an item is really done.", "",
+            f"No MCP tools in this session? Do the same in files: append to `{exchange.NAME}` here a "
+            "`### <YYYY-MM-DD HH:MM> · novedades` entry with your question or summary, and set `turn: owner` in the "
+            f"frontmatter of the task note (`{note}`); to archive, set `status: archived` there. The panel reads "
+            "both within seconds.", ""]
+
+
+def args(cli: str, action: str, link: Link | None, session: str, mcp: bool = False) -> list[str]:
+    """The CLI's arguments after its binary: fixed flags, a session id, the fixed prompt. ``mcp``: Claude loads the
+    room's MCP config with the task verbs allowed (``wake_mcp``)."""
+    tools = ["--mcp-config", wake_mcp.NAME, "--allowedTools", wake_mcp.TOOLS] if mcp and cli == "claude" else []
     if action == RESUME:
-        return ["--resume", link.session] if cli == "claude" else ["resume"]
+        return ["--resume", link.session, *tools, RESUME_PROMPT] if cli == "claude" else ["resume"]
     if cli == "claude":
-        return ["--session-id", session, PROMPT]
+        return [*tools, "--session-id", session, PROMPT]
     if cli == "grok":
         return ["-s", session, PROMPT]
     return [PROMPT]
@@ -163,10 +190,12 @@ def wake(cli: str, *, rel: str, title: str, note: Path, links: Links, now: float
         room.mkdir(parents=True, exist_ok=True)
         if action != RESUME:
             text, _stamp = task_note.load(note)
-            pack = handover(title, rel, text, exchange.entries(room, ENTRIES), _resources(room), session)
+            pack = handover(title, rel, text, exchange.entries(room, ENTRIES), _resources(room), session, cli,
+                            Path(os.path.relpath(note, room)).as_posix())
             target = room / HANDOVER
             store.write(target, pack, store.current(target))
-        proc = opener(cli, args(cli, action, link, session), room)
+        mcp = cli == "claude" and wake_mcp.write(room)
+        proc = opener(cli, args(cli, action, link, session, mcp), room)
     except Exception as exc:
         reason = str(exc) or type(exc).__name__
         return Outcome(NONE, rel, f"{name} could not start ({reason}). Is its CLI installed and on PATH?")

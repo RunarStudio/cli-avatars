@@ -1,6 +1,6 @@
 """MVP.4: the three Wake buttons in the detail panel (Claude, Cursor, Grok) and their animations: a compact row.
 
-The cells sit at ``wake_art.ROW_SCALE`` (T2716: icon size, so the panel's room goes to the task's data); the caption
+The cells sit at ``wake_art.row_cell`` (T2716: icon size; T2767: 10 % smaller, at the panel's foot); the caption
 beside them names the button under the pointer. A button breathes its idle loop, lights on hover, sinks on press.
 ``play`` runs a Wake outcome: a new session plays the mitosis over the row (the cell glides to the middle and divides
 there), Grok's Dispatch its burst, a resume one bright press; each with its cue.
@@ -14,7 +14,6 @@ from PIL import ImageTk
 
 from cli_avatars.app import wake_art, wake_cursor, wake_grok, wake_mitosis, wake_wire
 
-SCALE = wake_art.ROW_SCALE
 ORDER = (("claude", wake_art), ("cursor", wake_cursor), ("grok", wake_grok))
 IDLE_MS, ANIM_MS, HOLD_MS = 160, 60, 650
 GLIDE = 6
@@ -23,7 +22,7 @@ SHIFT = 0x0001
 
 
 def _photos(images) -> list:
-    return [ImageTk.PhotoImage(wake_art.scaled(img, SCALE)) for img in images]
+    return [ImageTk.PhotoImage(wake_art.row_cell(img)) for img in images]
 
 
 class WakeRow:
@@ -41,7 +40,7 @@ class WakeRow:
         row = self._row = tk.Frame(self.frame, bg=bg)
         row.pack(side="left", padx=(12, 0))
         for i, (cli, mod) in enumerate(ORDER):
-            canvas = tk.Canvas(row, width=wake_art.W * SCALE, height=wake_art.H * SCALE, bg=bg,
+            canvas = tk.Canvas(row, width=wake_art.ROW_W, height=wake_art.ROW_H, bg=bg,
                                highlightthickness=0, bd=0, cursor="hand2")
             canvas.pack(side="left", padx=(0 if i == 0 else wake_art.ROW_PAD, 0))
             idle = _photos(mod.frames("idle"))

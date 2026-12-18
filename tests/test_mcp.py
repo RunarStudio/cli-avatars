@@ -530,6 +530,8 @@ class TestStdio(unittest.TestCase):
                     "room_context", "resource_add",
                     # MVP.5
                     "task_take", "task_next", "task_link_session", "task_hand_over", "task_finish", "tasks_mine",
+                    # T2767
+                    "task_ask", "task_wait", "task_archive",
                 ]))
                 mapped = await session.call_tool("map_read", {})
                 self.assertFalse(mapped.isError)

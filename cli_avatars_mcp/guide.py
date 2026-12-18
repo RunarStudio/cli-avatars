@@ -26,7 +26,8 @@ GROUPS = (
     ("Task room chat (chat redesign on)", ("room_context", "resource_add")),
     ("Dungeon map (vault on)", ("map_read", "room_move", "room_resize", "map_reorganize", "rooms_reload")),
     ("Vault tasks for your session (single window)", ("task_next", "task_take", "task_link_session",
-                                                      "task_hand_over", "task_finish", "tasks_mine")),
+                                                      "task_hand_over", "task_ask", "task_wait", "task_archive",
+                                                      "task_finish", "tasks_mine")),
 )
 
 CONCEPTS = """CLI Avatars is a desktop app on this machine: the Dungeon window, where each AI CLI session is an avatar in \

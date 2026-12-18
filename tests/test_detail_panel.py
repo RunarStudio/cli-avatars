@@ -11,7 +11,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CHECKS = ("panel opens inside the window", "datos is the first tab", "paste adds a table", "wake row is compact",
           "notes show the body only", "edits wait for the autosave",
           "esc closes and saves", "checklist ticks", "related note", "exchange entry", "wake flushes first",
-          "mitosis plays over the row", "missing cli is a notice", "conflict offers reload")
+          "mitosis plays over the row", "missing cli is a notice", "conflict offers reload",
+          "wake row at the foot", "live shows the question", "answer gives the turn back", "archive asks first",
+          "archive closes the task")
 
 
 class DetailPanelTests(unittest.TestCase):
@@ -83,6 +85,12 @@ def probe() -> int:
               and (note.with_suffix("") / "resources" / name).is_file()
               and "Datos  1" in panel.tabs["datos"][0].cget("text"), name)
         check("wake row is compact", panel.wake.frame.winfo_height() <= 80, panel.wake.frame.winfo_height())
+        panel.box.canvas.yview_moveto(0.0)
+        pump()
+        bottom = panel.frame.winfo_rooty() + panel.frame.winfo_height()
+        wake_bottom = panel.wake.frame.winfo_rooty() + panel.wake.frame.winfo_height()
+        check("wake row at the foot", 0 <= bottom - wake_bottom <= 12 and panel.box.inner not in
+              _ancestors(panel.wake.frame), (bottom, wake_bottom))
         panel.show_tab("notas")
         pump()
         body = panel.text.get("1.0", "end-1c")
@@ -127,7 +135,7 @@ def probe() -> int:
             panel.text.insert("end", "Antes del Wake.\n")
             panel._wake("claude", False)
             check("wake flushes first", "Antes del Wake." in note.read_text(encoding="utf-8")
-                  and started and started[0][0] == "--session-id"
+                  and started and "--session-id" in started[0]
                   and (note.with_suffix("") / "handover.md").is_file())
             pump()
             check("mitosis plays over the row", panel.wake._overlay is not None
@@ -144,8 +152,48 @@ def probe() -> int:
         pump()
         check("conflict offers reload", panel.draft.conflict and panel.conflict.winfo_manager() == "pack"
               and "Mío." not in note.read_text(encoding="utf-8"))
+        panel._reload()
+        from cli_avatars_mcp import task_verbs
+        from vault import room_read
+
+        panel.close()
+        pump()
+        panel = detail_panel.open_task(view, vault, rel)
+        session = "33333333-aaaa-4bbb-8ccc-000000000003"
+        task_verbs.task_take(session, rel, root=vault)
+        task_verbs.task_ask(session, rel, "¿Archivo la tarea?", root=vault)
+        import time
+
+        end = time.time() + 2.6
+        while time.time() < end and panel.foot.state != "asking":
+            pump()
+            time.sleep(0.05)
+        check("live shows the question", panel.foot.state == "asking" and "¿Archivo la tarea?" in
+              panel.foot.words.cget("text") and panel.foot.reply.winfo_manager() == "pack"
+              and "Te toca" in panel.foot.head.cget("text"), panel.foot.head.cget("text"))
+        panel.foot.answer.insert(0, "Sí, archívala.")
+        panel.foot._send()
+        pump()
+        check("answer gives the turn back", task_verbs.task_answer(session, rel, root=vault)["answer"] ==
+              "Sí, archívala." and room_read.room(vault, rel).turn == "claude" and panel.foot.state == "working")
+        panel.archive.ask.invoke()
+        pump()
+        check("archive asks first", panel.archive.sure.winfo_manager() == "pack" and panel.shown()
+              and room_read.room(vault, rel).status != "archived")
+        panel.archive._yes()
+        pump()
+        check("archive closes the task", not panel.shown() and room_read.room(vault, rel).status == "archived"
+              and rel not in view._mvp_panel.rows)
         root.destroy()
     return 0
+
+
+def _ancestors(widget) -> list:
+    out = []
+    while widget is not None:
+        out.append(widget)
+        widget = widget.master
+    return out
 
 
 def _raise(exc):

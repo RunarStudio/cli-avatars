@@ -62,7 +62,7 @@ class Persist(unittest.TestCase):
         opener = Opener()
         out = self.wake(ww.Links(self.root), 39 * MIN, opener)
         self.assertEqual(out.action, ww.RESUME)
-        self.assertEqual(opener.calls[0][1], ["--resume", S1])
+        self.assertEqual(opener.calls[0][1][:2], ["--resume", S1])
         self.assertEqual(task_links.get(self.root, REL, "claude")["at"], 39 * MIN)
         self.assertEqual(self.wake(ww.Links(self.root), 39 * MIN + 41 * MIN, Opener()).action, ww.NEW)
 

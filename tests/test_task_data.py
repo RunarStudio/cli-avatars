@@ -177,7 +177,7 @@ class WakeRowSize(unittest.TestCase):
         w, h = wake_art.row_box()
         self.assertLessEqual(h, 80)
         self.assertLessEqual(w, 240)
-        self.assertGreaterEqual(wake_art.W * wake_art.ROW_SCALE, 48)
+        self.assertGreaterEqual(wake_art.ROW_W, 48)
         self.assertEqual(wake_art.ROW_SCALE, int(wake_art.ROW_SCALE))
 
 
