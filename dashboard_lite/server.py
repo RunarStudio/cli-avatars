@@ -1,5 +1,6 @@
 """LITE.1: the lite panel's server: stdlib ``http.server`` on 127.0.0.1 over a local vault folder; LITE.2 adds the
-sync badge (``GET /api/sync``) and one manual sync cycle (``POST /api/sync``).
+sync badge (``GET /api/sync``) and one manual sync cycle (``POST /api/sync``); LITE.login adds the Bitbucket
+sign-in (``GET /api/login``, ``POST /api/login`` with email + API token, ``POST /api/logout``).
 
 A random token per run rides in the printed URL's fragment; the page sends it back as ``X-Lite-Token``. Every POST
 also needs ``X-Lite-CSRF``, a JSON body and a same-origin ``Origin``, and is capped at ``MAX_BODY`` before it is
@@ -17,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from dashboard_lite.login import Login, LoginError
 from dashboard_lite.sync import Syncer
 from vault import room_read
 
@@ -32,16 +34,18 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' 
 class LiteServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, vault: Path, port: int, syncer: Syncer | None = None):
+    def __init__(self, vault: Path, port: int, syncer: Syncer | None = None, login: Login | None = None):
         self.vault = Path(vault)
         self.syncer = syncer
+        self.login = login
         self.token = secrets.token_urlsafe(32)
         self.csrf = hmac.new(self.token.encode(), b"cli-avatars-lite-csrf", hashlib.sha256).hexdigest()
         super().__init__((HOST, port), Handler)
 
 
-def make_server(vault: Path | str, port: int = 0, syncer: Syncer | None = None) -> LiteServer:
-    return LiteServer(Path(vault), port, syncer)
+def make_server(vault: Path | str, port: int = 0, syncer: Syncer | None = None,
+                login: Login | None = None) -> LiteServer:
+    return LiteServer(Path(vault), port, syncer, login)
 
 
 def url(httpd: LiteServer) -> str:
@@ -70,9 +74,12 @@ class Handler(BaseHTTPRequestHandler):
         if parts.path == "/api/tasks":
             rows = [r.summary() for r in room_read.rooms(self.server.vault)]
             return self._send(200, {"tasks": rows, "read_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                                    "csrf": self.server.csrf, "sync": self._sync_status()})
+                                    "csrf": self.server.csrf, "sync": self._sync_status(),
+                                    "login": self._login_status()})
         if parts.path == "/api/sync":
             return self._send(200, self._sync_status())
+        if parts.path == "/api/login":
+            return self._send(200, self._login_status())
         if parts.path == "/api/task":
             rel = parse_qs(parts.query).get("rel", [""])[0]
             found = room_read.room(self.server.vault, rel) if rel else None
@@ -99,11 +106,33 @@ class Handler(BaseHTTPRequestHandler):
         if size > MAX_BODY:
             self.close_connection = True
             return self._send(413, {"error": "too big"})
-        self.rfile.read(size)
-        if urlsplit(self.path).path == "/api/sync":
+        raw = self.rfile.read(size)
+        route = urlsplit(self.path).path
+        if route == "/api/sync":
             syncer = self.server.syncer
             return self._send(200, syncer.cycle(manual=True) if syncer else self._sync_status())
+        if route in ("/api/login", "/api/logout") and self.server.login:
+            return self._login(route, raw)
         return self._send(404, {"error": "no such write route"})
+
+    def _login(self, route: str, raw: bytes) -> None:
+        """Sign in or out; the token is only passed on to ``Login`` and never echoed."""
+        if route == "/api/logout":
+            return self._send(200, self.server.login.sign_out())
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except ValueError:
+            data = None
+        if not isinstance(data, dict):
+            data = {}
+        try:
+            return self._send(200, self.server.login.sign_in(data.get("email"), data.get("token")))
+        except LoginError as err:
+            return self._send(400, {"error": err.code, "notice": err.notice})
+
+    def _login_status(self) -> dict:
+        login = self.server.login
+        return login.status() if login else {"state": "none", "name": ""}
 
     def _sync_status(self) -> dict:
         syncer = self.server.syncer
