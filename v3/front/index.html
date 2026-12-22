@@ -26,13 +26,19 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.2V9h-4.8"/></symbol>
   <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.2"/><path d="M5.5 9v9a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/></symbol>
 </svg>
 
 <div id="app">
-  <h1 class="sr">CLI Avatars</h1>
+  <header class="bar">
+    <h1>CLI Avatars</h1>
+    <p id="link" class="link"></p>
+    <button id="refresh" class="bar-button" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>Actualizar</span></button>
+    <p id="link-spoken" class="sr" role="status"></p>
+  </header>
   <section id="now" aria-label="Ahora"></section>
-  <p id="wip" aria-label="Trabajo en curso"></p>
+  <section id="wip" aria-label="Trabajo en curso"></section>
   <section id="bots" aria-label="Bots"><ul class="bots"></ul></section>
   <main id="board" aria-label="Tablero"></main>
 </div>

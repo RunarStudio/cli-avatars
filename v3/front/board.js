@@ -1,7 +1,6 @@
 /** Kanban, listas del móvil, paneles inferiores e inspector. */
-import { botState, el, icon, isWaiting, stateLine } from './bots.js';
+import { HUMAN, botName, botState, cut, desktop, drag, el, fill, icon, isWaiting, morph, setAttr, setHidden, stateLine } from './bots.js';
 
-export const HUMAN = 'manual';
 const LABELS = {
   not_started: 'Por empezar',
   pending: 'Pendiente',
@@ -12,7 +11,7 @@ const LABELS = {
 };
 const OPEN = ['in_progress', 'pending', 'not_started'];
 const DONE_LIMIT = 10;
-export const desktop = matchMedia('(min-width: 960px)');
+const PAGE = 50;
 
 export const statusLabel = (status) => LABELS[status] ?? status;
 const byEdited = (a, b) => b.last_edited_at.localeCompare(a.last_edited_at);
@@ -35,21 +34,27 @@ export const waitingBots = (store) => store.bots().filter(isWaiting)
     return { bot, task: link && store.task(link.task_id) };
   });
 
-export function createBoard(store, storage) {
+export function createBoard(store, storage, onNotice) {
   const root = document.getElementById('board');
   const app = document.getElementById('app');
   const inspector = document.getElementById('inspector');
   const scrim = document.getElementById('scrim');
   const sheet = document.getElementById('sheet');
   const cards = new Map();
+  const lone = new Map();
   const columns = new Map();
   let current = 'in_progress';
-  let showAllDone = false;
-  let dragging = false;
+  const limits = new Map();
   let menu = null;
   let opened = null;
 
   const mine = el('div', { class: 'mine' });
+  const calm = el('p', { class: 'empty' }, 'Nada te espera.');
+  const groups = ['Bots que te esperan', 'Tus tareas', 'Sin asignar'].map((title) => {
+    const count = el('span', { class: 'count' });
+    return { head: el('h2', {}, title, count), count, list: el('ul', { class: 'cards' }) };
+  });
+  mine.append(calm, ...groups.flatMap(({ head, list }) => [head, list]));
   const picker = el('div', { class: 'segments', role: 'group', 'aria-label': 'Columna' });
   const kanban = el('div', { class: 'kanban' });
   root.append(mine, picker, kanban);
@@ -174,7 +179,9 @@ export function createBoard(store, storage) {
       const state = botState(bot);
       return {
         ...state,
-        name: bot.label,
+        name: botName(store, bot),
+        key: bot.bot_key,
+        level: binding.level,
         text: binding.level === 'project' ? `${state.text} · deducido` : state.text,
         deduced: binding.level === 'project',
         foreign: bot.engine !== task.engine,
@@ -207,6 +214,7 @@ export function createBoard(store, storage) {
     const tag = { none: 'Sin asignar', human: 'Tú', ai: model.owner }[owner];
     const locked = model.readOnly || model.draft;
     const open = () => { if (!model.draft) openTask(model.id); };
+    const target = (on) => node.classList.toggle('is-target', on);
     const waiting = model.links.some((link) => link.kind === 'waiting');
     const node = el('li', {
       class: ['card', `card--${owner}`, waiting && 'is-waiting', model.selected && 'is-selected', model.pending && 'is-pending'].filter(Boolean).join(' '),
@@ -215,12 +223,25 @@ export function createBoard(store, storage) {
       draggable: model.draggable && !locked,
       onclick: (event) => { if (!event.target.closest('button, [role=button], .menu')) open(); },
       ondragstart: (event) => {
-        dragging = true;
+        drag.task = model.id;
         event.dataTransfer.setData('text/plain', model.id);
         event.dataTransfer.effectAllowed = 'move';
         node.classList.add('is-dragging');
       },
-      ondragend: () => { dragging = false; node.classList.remove('is-dragging'); render(); },
+      ondragend: () => { drag.task = null; node.classList.remove('is-dragging'); render(); },
+      ondragover: (event) => {
+        if (!drag.bot || model.draft) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'link';
+        target(true);
+      },
+      ondragleave: (event) => { if (!node.contains(event.relatedTarget)) target(false); },
+      ondrop: (event) => {
+        if (!drag.bot) return;
+        event.preventDefault();
+        target(false);
+        store.bind(drag.bot, model.id);
+      },
     },
     el('div', { class: 'card-top' },
       el('span', { class: `tag tag--${owner}` }, tag),
@@ -241,43 +262,48 @@ export function createBoard(store, storage) {
     el('div', { class: 'card-foot' },
       el('span', { class: 'meta' }, model.projects.map((name) => el('span', {}, name)), model.tags.map((name) => el('span', {}, `#${name}`))),
       model.readOnly && el('span', { class: 'lock' }, icon('lock'), 'Notion'),
-      owner === 'none' && !locked && el('span', { class: 'anchor' }, el('button', {
+      owner === 'none' && !locked && el('button', {
         class: 'small assign', type: 'button', 'data-k': 'assign', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
         'aria-label': `Asignar «${model.title}»`, onclick: (event) => askOwner(task(), event.currentTarget),
-      }, 'Asignar')),
-      !locked && el('span', { class: 'anchor' }, el('button', {
-        class: 'small quiet', type: 'button', 'data-k': 'move', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+      }, 'Asignar'),
+      !locked && el('button', {
+        class: 'small quiet move', type: 'button', 'data-k': 'move', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
         'aria-label': `Mover a… «${model.title}»`, onclick: (event) => askMove(task(), event.currentTarget),
-      }, 'Mover a…', icon('chevron')))));
+      }, 'Mover a…')));
     return node;
   }
 
-  function cardFor(task) {
+  /** Nodo de una tarea; con `dirty`, solo se repasan las marcadas. */
+  function cardFor(task, dirty) {
+    const known = cards.get(task.id);
+    if (known && dirty && !dirty.has(task.id)) return known.node;
     const model = cardModel(task);
     const signature = JSON.stringify(model);
-    const known = cards.get(task.id);
     if (known?.signature === signature) return known.node;
-    const node = buildCard(model);
-    if (known) known.node.replaceWith(node);
+    const fresh = buildCard(model);
+    if (known) morph(known.node, fresh);
+    const node = known?.node ?? fresh;
     cards.set(task.id, { signature, node });
     return node;
   }
 
-  /** Coloca los nodos en orden tocando solo los que cambian de sitio. */
-  function fill(list, nodes) {
-    [...list.children].forEach((child) => { if (!nodes.includes(child)) child.remove(); });
-    nodes.forEach((node, index) => {
-      if (list.children[index] !== node) list.insertBefore(node, list.children[index] ?? null);
-    });
+  /** Con alguien escribiendo, lo que ya se ve conserva su orden. */
+  function settle(list, tasks, newcomer) {
+    if (!document.activeElement?.matches('input, textarea, select')) return tasks;
+    const at = new Map([...list.children].map((node, index) => [node.dataset.id, index]));
+    const place = (task) => at.get(task.id) ?? newcomer;
+    return [...tasks].sort((a, b) => (place(a) - place(b)) || 0);
   }
 
   // Columnas
+
+  const setText = (node, text) => { if (node.textContent !== String(text)) node.textContent = text; };
 
   function buildColumn(status) {
     const list = el('ul', { class: 'cards' });
     const count = el('span', { class: 'count' });
     const empty = el('p', { class: 'empty' }, status === 'done' ? 'Lo que termines aparecerá aquí.' : 'Nada por aquí.');
-    const more = el('button', { class: 'quiet more', type: 'button', onclick: () => { showAllDone = true; render(); } });
+    const more = el('button', { class: 'quiet more', type: 'button', onclick: () => { limits.set(status, limits.get(status) + PAGE); render(); } });
     const input = el('input', {
       type: 'text', maxLength: 500, placeholder: '+ Añadir tarea', autocomplete: 'off', enterKeyHint: 'done',
       'aria-label': `Añadir tarea en ${statusLabel(status)}`,
@@ -291,24 +317,27 @@ export function createBoard(store, storage) {
     const node = el('section', {
       class: 'column', 'data-status': status, 'aria-label': statusLabel(status),
       ondragover: (event) => {
-        if (!dragging) return;
+        if (!drag.task) return;
         event.preventDefault();
         node.classList.add('is-target');
       },
       ondragleave: (event) => { if (!node.contains(event.relatedTarget)) node.classList.remove('is-target'); },
       ondrop: (event) => {
+        if (!drag.task) return;
         event.preventDefault();
         node.classList.remove('is-target');
-        dragging = false;
-        const task = store.task(event.dataTransfer.getData('text/plain'));
+        const task = store.task(drag.task);
+        drag.task = null;
         if (task && task.status !== status) store.patch(task.id, { status });
       },
     }, el('h2', {}, statusLabel(status), count), status !== 'done' && input, list, empty, more);
-    const segment = el('button', { type: 'button', onclick: () => { current = status; render(); } });
-    columns.set(status, { node, list, count, empty, more, segment });
+    const total = el('span', { class: 'count' });
+    const segment = el('button', { type: 'button', onclick: () => { current = status; render(); } }, statusLabel(status), total);
+    limits.set(status, status === 'done' ? DONE_LIMIT : PAGE);
+    columns.set(status, { node, list, count, empty, more, segment, total });
   }
 
-  function renderKanban(tasks) {
+  function renderKanban(tasks, dirty) {
     const wanted = store.columns();
     if ([...columns.keys()].join() !== wanted.join()) {
       columns.clear();
@@ -318,50 +347,62 @@ export function createBoard(store, storage) {
       picker.replaceChildren(...[...columns.values()].map((column) => column.segment));
     }
     columns.forEach((column, status) => {
-      let shown = tasks.filter((task) => task.status === status);
-      const total = shown.length;
-      if (status === 'done') {
-        shown.sort(byEdited);
-        if (!showAllDone) shown = shown.slice(0, DONE_LIMIT);
-      } else {
-        shown.sort((a, b) => (b.engine === HUMAN) - (a.engine === HUMAN));
-      }
-      fill(column.list, shown.map(cardFor));
-      column.count.textContent = total;
-      column.empty.hidden = total > 0;
-      column.more.hidden = shown.length === total;
-      column.more.textContent = `Ver más (${total - shown.length})`;
+      const all = tasks.filter((task) => task.status === status);
+      const total = all.length;
+      all.sort(status === 'done' ? byEdited : (a, b) => (b.engine === HUMAN) - (a.engine === HUMAN));
+      const shown = settle(column.list, all, status === 'done' ? -1 : Infinity).slice(0, limits.get(status));
+      fill(column.list, shown.map((task) => cardFor(task, dirty)));
+      setText(column.count, total);
+      setHidden(column.empty, total > 0);
+      setHidden(column.more, shown.length === total);
+      setText(column.more, `Ver más (${total - shown.length})`);
       column.node.classList.toggle('is-current', status === current);
-      column.segment.setAttribute('aria-pressed', String(status === current));
-      column.segment.replaceChildren(statusLabel(status), el('span', { class: 'count' }, String(total)));
+      setAttr(column.segment, 'aria-pressed', String(status === current));
+      setText(column.total, total);
     });
   }
 
-  function renderMine() {
+  /** Lo que espera a la persona: bots parados, tareas suyas y tareas sin dueño. */
+  function renderMine(dirty) {
     const waiting = waitingBots(store);
     const own = humanTasks(store);
-    const group = (title, items) => items.length > 0 && [el('h2', {}, title, el('span', { class: 'count' }, String(items.length))), el('ul', { class: 'cards' }, items)];
-    const nodes = [
-      group('Bots que te esperan', waiting.map(({ bot, task }) => (task ? cardFor(task)
-        : el('li', { class: 'card is-waiting' }, el('div', { class: 'card-top' }, el('span', { class: 'tag tag--ai' }, bot.label), stateLine(botState(bot))), el('p', { class: 'meta' }, el('span', {}, 'Responde en su sesión')))))),
-      waiting.length + own.length === 0 && el('p', { class: 'empty' }, 'Nada te espera.'),
-      group('Tus tareas', own.map(cardFor)),
-      group('Sin asignar', orphanTasks(store).map(cardFor)),
-    ].flat().filter(Boolean);
-    mine.replaceChildren(...nodes);
+    const ids = new Set(waiting.map(({ task }) => task?.id));
+    const lists = [
+      waiting.map(({ bot, task }) => (task ? cardFor(task, dirty) : loneBot(bot))),
+      own.filter((task) => !ids.has(task.id)).map((task) => cardFor(task, dirty)),
+      orphanTasks(store).filter((task) => !ids.has(task.id)).map((task) => cardFor(task, dirty)),
+    ].map((nodes) => [...new Set(nodes)]);
+    setHidden(calm, waiting.length + own.length > 0);
+    groups.forEach(({ head, count, list }, index) => {
+      setHidden(head, !lists[index].length);
+      setText(count, lists[index].length);
+      fill(list, lists[index]);
+    });
   }
 
-  function render() {
-    if (dragging || menu) return;
+  /** Tarjeta de un bot que espera sin tener tarea. */
+  function loneBot(bot) {
+    const fresh = buildLoneBot(bot);
+    const node = lone.get(bot.bot_key) ?? fresh;
+    morph(node, fresh);
+    lone.set(bot.bot_key, node);
+    return node;
+  }
+
+  const buildLoneBot = (bot) => el('li', { class: 'card is-waiting' },
+    el('div', { class: 'card-top' }, el('span', { class: 'tag tag--ai' }, botName(store, bot)), stateLine(botState(bot))),
+    el('p', { class: 'meta' }, el('span', {}, 'Responde en su sesión')));
+
+  function render(dirty) {
+    if (drag.task || drag.bot || menu) return;
     const { activeElement } = document;
     const focused = activeElement?.closest?.('.card[data-id]');
     const key = activeElement?.dataset?.k;
     const tasks = store.tasks().filter((task) => task.on_kanban);
     const inMine = !desktop.matches && document.body.dataset.tab === 'mine';
-    renderKanban(inMine ? [] : tasks);
-    if (inMine) renderMine(); else mine.replaceChildren();
-    const ids = new Set(tasks.map((task) => task.id));
-    cards.forEach((_, id) => { if (!ids.has(id)) cards.delete(id); });
+    renderKanban(inMine ? [] : tasks, dirty);
+    if (inMine) renderMine(dirty); else groups.forEach(({ list }) => fill(list, []));
+    cards.forEach(({ node }, id) => { if (!node.isConnected) cards.delete(id); });
     if (focused && key && document.activeElement !== activeElement) focusCard(focused.dataset.id, key);
     renderInspector();
   }
@@ -377,7 +418,7 @@ export function createBoard(store, storage) {
     const add = () => {
       const value = input.value.trim();
       input.value = '';
-      if (value) onAdd(value);
+      if (value && store.task(opened?.id)) onAdd(value);
     };
     input.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.isComposing) add(); });
     input.addEventListener('change', add);
@@ -393,6 +434,7 @@ export function createBoard(store, storage) {
     const asRefs = (projects) => projects.map((p) => (p.id ? { id: p.id } : { title: p.title }));
     const saveTitle = () => {
       const value = title.value.trim();
+      if (!task()) return;
       if (!value) title.value = task().title;
       else if (value !== task().title) store.patch(id, { title: value });
     };
@@ -420,6 +462,14 @@ export function createBoard(store, storage) {
       if (tag && !task().tags.includes(tag)) store.patch(id, { tags: [...task().tags, tag] });
     });
     const bots = el('ul', { class: 'linked' });
+    const linker = el('select', {
+      'aria-label': 'Vincular un bot',
+      onchange: () => {
+        const key = linker.value;
+        linker.value = '';
+        store.bind(key, id);
+      },
+    });
     const notice = el('p', { class: 'locked' }, icon('lock'), 'Esta tarea se edita en Notion.');
     const archive = el('button', { class: 'archive', type: 'button', onclick: () => { closeInspector(); store.archive(id); } }, icon('archive'), 'Archivar');
     const saving = el('span', { class: 'saving' }, 'Guardando…');
@@ -429,50 +479,66 @@ export function createBoard(store, storage) {
       el('div', { class: 'panel-body' }, notice, field('Título', title), field('Columna', status), field('Asignada a', engine),
         el('div', { class: 'field' }, el('span', {}, 'Proyectos'), projects, addProject, known),
         el('div', { class: 'field' }, el('span', {}, 'Etiquetas'), tags, addTag),
-        el('div', { class: 'field' }, el('span', {}, 'Bots vinculados'), bots), archive),
+        el('div', { class: 'field' }, el('span', {}, 'Bots vinculados'), bots, linker), archive),
     );
 
-    const sync = (control, value) => { if (document.activeElement !== control) control.value = value; };
-    let signature = '';
-    return () => {
+    let shownTitle = '';
+    const seen = {};
+    const when = (part, value, update) => {
+      const signature = JSON.stringify(value);
+      if (seen[part] !== signature) { seen[part] = signature; update(); }
+    };
+    const update = () => {
       const now = task();
       const locked = store.readOnly(now);
       const linked = links(now);
       saving.hidden = !now.pending;
-      sync(title, now.title);
+      if (document.activeElement !== title) { shownTitle = now.title; title.value = now.title; }
       status.value = now.status;
       engine.value = now.engine ?? '';
-      const next = JSON.stringify([now.projects, now.tags, linked, locked, store.projects()]);
-      if (next === signature) return;
-      signature = next;
-      notice.hidden = !locked;
-      [title, status, engine, addProject, addTag, archive].forEach((control) => { control.disabled = locked; });
-      known.replaceChildren(...store.projects().map((p) => el('option', { value: p.title })));
-      projects.replaceChildren(...now.projects.map((p) => chip(p.title ?? 'Proyecto sin nombre', 'el proyecto', !locked && (() => {
+      when('locked', locked, () => {
+        notice.hidden = !locked;
+        [title, status, engine, addProject, addTag, archive].forEach((control) => { control.disabled = locked; });
+      });
+      when('known', store.projects(), () => known.replaceChildren(...store.projects().map((p) => el('option', { value: p.title }))));
+      when('projects', [now.projects, locked], () => projects.replaceChildren(...now.projects.map((p) => chip(p.title ?? 'Proyecto sin nombre', 'el proyecto', !locked && (() => {
         store.patch(id, { projects: asRefs(task().projects.filter((other) => other.id !== p.id || other.title !== p.title)) });
         addProject.focus();
-      }))));
-      tags.replaceChildren(...now.tags.map((tag) => chip(tag, 'la etiqueta', !locked && (() => {
+      })))));
+      when('tags', [now.tags, locked], () => tags.replaceChildren(...now.tags.map((tag) => chip(tag, 'la etiqueta', !locked && (() => {
         store.patch(id, { tags: task().tags.filter((other) => other !== tag) });
         addTag.focus();
-      }))));
-      bots.replaceChildren(...(linked.length
-        ? linked.map((link) => el('li', {}, el('strong', {}, link.name), stateLine(link)))
-        : [el('li', { class: 'empty' }, 'Ninguno.')]));
+      })))));
+      when('linked', linked, () => bots.replaceChildren(...(linked.length
+        ? linked.map((link) => el('li', {}, el('strong', {}, link.name), stateLine(link), link.level === 'explicit'
+          && el('button', { class: 'small quiet', type: 'button', 'aria-label': `Soltar ${link.name}`, onclick: () => { linker.focus(); store.bind(link.key); } }, 'Soltar')))
+        : [el('li', { class: 'empty' }, 'Ninguno.')])));
+      const free = store.bots().filter((bot) => bot.presence !== 'ended' && !linked.some((link) => link.key === bot.bot_key && link.level === 'explicit'));
+      const options = free.map((bot) => {
+        const other = store.bindings().find((b) => b.engine === bot.engine && b.session_id === bot.session_id && b.task_id !== id);
+        const title = other && store.task(other.task_id)?.title;
+        return { value: bot.bot_key, label: `${botName(store, bot)}${title ? ` · ahora en «${cut(title, 40)}»` : ''}` };
+      });
+      when('free', options, () => {
+        linker.replaceChildren(el('option', { value: '' }, options.length ? 'Vincular un bot…' : 'No hay más bots'), ...options.map(({ value, label }) => el('option', { value }, label)));
+        linker.disabled = !options.length;
+      });
     };
+    return { update, draft: () => (document.activeElement === title && title.value.trim() !== shownTitle ? title.value.trim() : '') };
   }
 
   function renderInspector() {
     if (!opened) return;
-    if (store.task(opened.id)) opened.update();
-    else closeInspector();
+    if (store.task(opened.id)) { opened.update(); return; }
+    const draft = opened.draft();
+    closeInspector();
+    onNotice({ text: `Esta tarea se archivó en otro sitio.${draft && ` Escribías: «${draft}»`}`, action: null });
   }
 
   function openTask(id, returnTo) {
     closeSheet();
     if (!store.task(id)) return;
-    opened = { id, returnTo };
-    opened.update = buildInspector(id);
+    opened = { id, returnTo, ...buildInspector(id) };
     storage.set('task', id);
     inspector.hidden = false;
     document.body.classList.add('has-inspector');

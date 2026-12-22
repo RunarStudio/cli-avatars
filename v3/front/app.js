@@ -1,9 +1,10 @@
-/** Arranque: elige cliente, une el estado con las vistas y pinta «Ahora», pestañas y avisos. */
+/** Arranque: elige cliente, une el estado con las vistas y pinta la barra, «Ahora», pestañas y avisos. */
 import { createStore } from './store.js';
-import { createBoard, desktop, humanTasks, statusLabel, waitingBots } from './board.js';
-import { ago, el, icon, renderBots, renderWip } from './bots.js';
+import { createBoard, humanTasks, statusLabel, waitingBots } from './board.js';
+import { ago, botName, createBots, createWip, cut, desktop, el, icon, morph, paint } from './bots.js';
 
 const TABS = [['mine', 'Me toca', 'hand'], ['doing', 'En curso', 'board'], ['bots', 'Bots', 'bot']];
+const SLEEP = 60000;
 const byId = (id) => document.getElementById(id);
 
 /** Preferencias de este dispositivo; sin almacenamiento, la página funciona igual. */
@@ -16,17 +17,81 @@ function notify({ text, kind = 'info', ms, action }) {
   const close = () => { clearTimeout(timer); node.remove(); };
   const node = el('div', { class: `notice notice--${kind}` },
     el('p', {}, text),
-    el('button', { class: 'notice-action', type: 'button', onclick: () => { close(); action.run(); } }, action.label),
+    action && el('button', { class: 'notice-action', type: 'button', onclick: () => { close(); action.run(); } }, action.label),
     el('button', { class: 'quiet square', type: 'button', 'aria-label': 'Cerrar aviso', onclick: close }, icon('close')));
   const timer = ms && setTimeout(close, ms);
   byId('notices').append(node);
 }
 
-function showNoServer(message) {
+function showNoServer({ status, message }) {
+  const unpaired = status === 401;
   byId('app').replaceChildren(el('main', { class: 'no-server' },
-    el('h1', {}, 'El tablero no está conectado'),
-    el('p', {}, message),
-    el('a', { class: 'primary', href: '?mock=1' }, 'Abrir con datos de ejemplo')));
+    el('h1', {}, unpaired ? 'Vuelve a emparejar' : 'El tablero no está conectado'),
+    el('p', {}, unpaired ? 'Abre en este navegador el enlace completo que muestra el servidor al arrancar.'
+      : `Motivo: ${message ?? 'no se pudo cargar el tablero'}. Arranca el servidor y prueba otra vez.`),
+    el('div', { class: 'no-server-actions' },
+      el('button', { class: 'primary', type: 'button', onclick: () => location.reload() }, 'Reintentar'),
+      el('a', { class: 'quiet', href: '?mock=1' }, 'Abrir con datos de ejemplo'))));
+}
+
+/** Empareja con el token del enlace, que sale de la barra antes de usarse. */
+async function pairFromUrl(client) {
+  const token = location.hash.slice(1);
+  if (!token) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  await client.pair(token);
+  return true;
+}
+
+const clock = (date) => date.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+
+/** Barra superior: si los datos son de fiar, de cuándo son y el botón para pedirlos otra vez. */
+function createBar(store, client) {
+  const status = byId('link');
+  const spoken = byId('link-spoken');
+  const button = byId('refresh');
+  let busy = false;
+  let done;
+
+  const words = () => {
+    const { state, seenAt, failure } = store.link();
+    const since = `datos de las ${clock(seenAt)}`;
+    if (state === 'unpaired') return ['bad', 'Vuelve a emparejar', since];
+    if (failure) return ['bad', `No se actualizó: ${failure.message}`, since];
+    if (state === 'offline') return ['bad', 'Sin conexión', since];
+    if (state === 'connecting') return ['wait', 'Conectando', since];
+    return ['ok', 'Al día', clock(seenAt)];
+  };
+
+  function render() {
+    const [tone, text, since] = words();
+    morph(status, el('p', { id: 'link', class: `link link--${tone}` }, el('strong', {}, text), el('span', { class: 'dot' }, ' · '), el('span', { class: 'since' }, since)));
+    if (spoken.tone && spoken.tone !== tone && tone !== 'wait') paint(spoken, `${text} · ${since}`);
+    if (tone !== 'wait') spoken.tone = tone;
+  }
+
+  const face = (name, text) => paint(button, icon(name), el('span', {}, text));
+  button.addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    clearTimeout(done);
+    button.setAttribute('aria-busy', 'true');
+    face('refresh', 'Actualizando');
+    const ok = await store.refresh();
+    busy = false;
+    button.removeAttribute('aria-busy');
+    face(ok ? 'check' : 'nosignal', 'Actualizar');
+    done = setTimeout(face, 2000, 'refresh', 'Actualizar');
+    render();
+    paint(spoken, status.textContent);
+  });
+  if (client.updateApp) {
+    button.after(el('button', {
+      id: 'update-app', class: 'bar-button', type: 'button',
+      onclick: () => client.updateApp().catch((error) => notify({ text: `No se actualizó la app: ${error.message}.`, kind: 'error' })),
+    }, 'Actualizar app'));
+  }
+  return render;
 }
 
 /** Todo lo que espera a la persona, en el orden del bloque «Ahora». */
@@ -35,9 +100,9 @@ function nowItems(store) {
     ...waitingBots(store).map(({ bot, task }) => ({
       kind: 'waiting',
       icon: 'hand',
-      title: `${bot.label} te espera`,
-      details: [task?.title, ago(bot.last_signal_at), 'Responde en su sesión'].filter(Boolean),
-      short: [`${bot.label} te espera`, task?.title].filter(Boolean).join(' · '),
+      title: `${botName(store, bot)} te espera`,
+      details: [task && cut(task.title), ago(bot.last_signal_at), 'Responde en su sesión'].filter(Boolean),
+      short: [`${botName(store, bot)} te espera`, task && cut(task.title)].filter(Boolean).join(' · '),
       taskId: task?.id,
     })),
     ...humanTasks(store).filter((task) => !task.draft).map((task) => ({
@@ -45,7 +110,7 @@ function nowItems(store) {
       icon: 'person',
       title: task.title,
       details: ['Te toca', statusLabel(task.status)],
-      short: `${task.title} · ${statusLabel(task.status)}`,
+      short: `${cut(task.title)} · ${statusLabel(task.status)}`,
       taskId: task.id,
     })),
   ];
@@ -66,8 +131,8 @@ function renderNow(root, store, { openTask, showMine }) {
   root.className = `now now--${first.kind}`;
 
   const list = el('ul', { class: 'now-rest', hidden: !wasOpen }, rest.map((item) => el('li', {}, item.taskId
-    ? el('button', { class: 'quiet', type: 'button', onclick: (event) => openTask(item.taskId, event.currentTarget) }, icon(item.icon), item.short)
-    : el('span', {}, icon(item.icon), item.short))));
+    ? el('button', { class: 'quiet', type: 'button', 'data-k': item.taskId, onclick: (event) => openTask(item.taskId, event.currentTarget) }, icon(item.icon), el('span', {}, item.short))
+    : el('span', {}, icon(item.icon), el('span', {}, item.short)))));
   const more = rest.length > 0 && el('button', {
     class: 'quiet now-more', type: 'button', 'data-k': 'more', 'aria-expanded': String(wasOpen),
     onclick: () => {
@@ -87,7 +152,7 @@ function renderNow(root, store, { openTask, showMine }) {
     }, 'Ver tarea')),
     list,
   );
-  if (focused) root.querySelector(`[data-k="${focused}"]`)?.focus();
+  if (focused) root.querySelector(`[data-k="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
 }
 
 function createTabs(onSelect) {
@@ -102,33 +167,63 @@ function createTabs(onSelect) {
   return select;
 }
 
+/** Con la página oculta no se pinta y, pasado un minuto, se cierra el stream. */
+function followVisibility(store, repaint) {
+  let sleep;
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(sleep);
+    if (document.hidden) {
+      sleep = setTimeout(store.pause, SLEEP);
+    } else {
+      store.resume();
+      repaint();
+    }
+  });
+}
+
 async function start() {
   const mock = new URLSearchParams(location.search).get('mock') === '1';
   const { createClient } = await import(mock ? './dev/mock.js' : './api.js');
-  const store = createStore(createClient());
-  let board;
-  let selectTab;
+  const client = createClient();
+  const store = createStore(client);
+  let running = false;
+  addEventListener('hashchange', () => pairFromUrl(client).then((paired) => {
+    if (paired) running ? store.refresh() : location.reload();
+  }, (error) => notify({ text: `No se emparejó: ${error.message}.`, kind: 'error' })));
+  await pairFromUrl(client);
 
-  const render = () => {
-    if (!board) {
-      board = createBoard(store, storage);
-      selectTab = createTabs(() => { render(); scrollTo(0, 0); });
-      byId('app').append(el('button', { class: 'fab', type: 'button', 'aria-label': 'Nueva tarea', onclick: (event) => board.openCreate(event.currentTarget) }, icon('plus')));
-      const tab = storage.get('tab');
-      const task = desktop.matches && storage.get('task');
-      selectTab(TABS.some(([id]) => id === tab) ? tab : 'mine');
-      document.body.classList.add('is-ready');
-      if (task) board.openTask(task);
-      return;
-    }
+  let frame = 0;
+  let paintAll = () => {};
+  const schedule = () => {
+    if (!frame && !document.hidden) frame = requestAnimationFrame(() => { frame = 0; paintAll(store.takeDirty()); });
+  };
+  await store.start({ onChange: schedule, onNotice: notify });
+  running = true;
+
+  const renderBar = createBar(store, client);
+  const board = createBoard(store, storage, notify);
+  const renderWip = createWip(byId('wip'), store, board.openTask);
+  const renderBots = createBots(byId('bots').firstElementChild, store, board.openTask);
+  let selectTab;
+  paintAll = (dirty) => {
+    renderBar();
+    if (dirty && [...dirty].every((key) => key === 'link')) return;
     renderNow(byId('now'), store, { openTask: board.openTask, showMine: () => selectTab('mine') });
-    renderWip(byId('wip'), store.wip());
-    renderBots(byId('bots').firstElementChild, store, board.openTask);
-    board.render();
+    renderWip();
+    renderBots();
+    board.render(dirty);
   };
 
-  await store.start({ onChange: render, onNotice: notify });
-  setInterval(() => { if (!document.hidden) render(); }, 30000);
+  selectTab = createTabs(() => { paintAll(); scrollTo(0, 0); });
+  byId('app').append(el('button', { class: 'fab', type: 'button', 'aria-label': 'Nueva tarea', onclick: (event) => board.openCreate(event.currentTarget) }, icon('plus')));
+  const tab = storage.get('tab');
+  selectTab(TABS.some(([id]) => id === tab) ? tab : 'mine');
+  document.body.classList.add('is-ready');
+  const task = desktop.matches && storage.get('task');
+  if (task) board.openTask(task);
+  followVisibility(store, schedule);
+  desktop.addEventListener('change', () => paintAll());
+  setInterval(() => { if (!document.hidden) paintAll(); }, 30000);
 }
 
-start().catch((error) => showNoServer(error.message ?? 'No se pudo cargar el tablero.'));
+start().catch(showNoServer);

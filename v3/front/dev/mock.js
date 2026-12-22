@@ -4,6 +4,8 @@ const OFF_KANBAN = ['permanent', 'cancel'];
 const HUMAN = 'manual';
 const CREATE_FIELDS = ['title', 'status', 'engine', 'projects', 'tags'];
 const PATCH_FIELDS = [...CREATE_FIELDS, 'archived'];
+const FIXTURES = ['daily', 'load', 'notion', 'conflicts'];
+const ACTIVITY = [['thinking', null], ['busy', 'Read'], ['busy', 'Edit'], ['blocked', null], ['busy', 'Bash'], ['idle', null]];
 const ISO = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/;
 
 const fail = (status, code, message) => { throw { status, code, message }; };
@@ -18,23 +20,51 @@ function shiftDates(value, offset) {
   return typeof value === 'string' && ISO.test(value) ? stamp(Date.parse(value) + offset) : value;
 }
 
+const asked = new URLSearchParams(location.search).get('fixture');
+const fixtureName = FIXTURES.includes(asked) ? asked : FIXTURES[0];
+
 async function loadFixture() {
-  const response = await fetch(new URL('./fixtures/snapshot.daily.json', import.meta.url));
+  const response = await fetch(new URL(`./fixtures/snapshot.${fixtureName}.json`, import.meta.url));
   const fixture = await response.json();
   return shiftDates(fixture, Date.now() - Date.parse(fixture.generated_at));
 }
 
 export function createClient() {
-  const panel = createPanel();
+  const panel = createPanel({ onCut: cut, onJump: () => { simulate(true); simulate(); }, onActivity: () => simulate() });
   const listeners = new Set();
   const ready = loadFixture();
   let db;
+  let step = 0;
   ready.then((fixture) => { db = fixture; });
 
   const emit = (type, data) => {
+    if (panel.isCut()) return;
     const event = structuredClone({ type, rev: db.rev, data });
-    listeners.forEach((onEvent) => setTimeout(() => onEvent(event), 0));
+    listeners.forEach((listener) => setTimeout(() => { if (listeners.has(listener)) listener.onEvent(event); }, 0));
   };
+
+  const greet = ({ onEvent, onStatus }) => {
+    onStatus('open');
+    onEvent(structuredClone({ type: 'snapshot', rev: db.rev, data: db }));
+  };
+
+  function cut(on) {
+    listeners.forEach((listener) => (on ? listener.onStatus('offline') : greet(listener)));
+  }
+
+  const reach = () => { if (panel.isCut()) fail(0, 'offline', 'sin conexión'); };
+
+  /** Un bot vivo pasa al siguiente estado; en silencio, el evento se pierde. */
+  function simulate(silent = false) {
+    const live = db.bots.filter((bot) => bot.presence === 'live');
+    if (!live.length) return;
+    const bot = live[step % live.length];
+    const [status, tool] = ACTIVITY[(step + Math.floor(step / live.length)) % ACTIVITY.length];
+    step += 1;
+    db.rev += 1;
+    Object.assign(bot, { status, tool, last_signal_at: stamp() });
+    if (!silent) emit('bot.upsert', bot);
+  }
 
   const findTask = (id) => db.tasks.find((task) => task.id === id)
     || fail(404, 'not_found', 'la tarea ya no existe');
@@ -133,6 +163,7 @@ export function createClient() {
     panel.record(method, path, body);
     await ready;
     await wait(panel.latency());
+    reach();
     if (failing) fail(503, 'unavailable', 'el servidor no responde');
     return structuredClone(run());
   }
@@ -152,13 +183,16 @@ export function createClient() {
     async snapshot() {
       await ready;
       await wait(panel.latency());
+      reach();
       return structuredClone(db);
     },
-    subscribe({ onEvent, onStatus }) {
-      listeners.add(onEvent);
-      onStatus('open');
-      ready.then(() => emit('snapshot', db));
-      return () => listeners.delete(onEvent);
+    subscribe(listener) {
+      listeners.add(listener);
+      ready.then(() => setTimeout(() => {
+        if (!listeners.has(listener)) return;
+        if (panel.isCut()) listener.onStatus('offline'); else greet(listener);
+      }, 0));
+      return () => listeners.delete(listener);
     },
     createTask: (body) => write('POST', 'api/tasks', body, () => {
       checkBody(body, CREATE_FIELDS);
@@ -213,26 +247,43 @@ export function createClient() {
   };
 }
 
-/** Panel de desarrollo: latencia, fallo de la próxima escritura y registro de cuerpos. */
-function createPanel() {
+/** Panel de desarrollo: fixture, latencia, fallos, cortes, saltos de rev, actividad y cuerpos enviados. */
+function createPanel({ onCut, onJump, onActivity }) {
   const make = (tag, props = {}, ...children) => {
     const node = Object.assign(document.createElement(tag), props);
     node.append(...children);
     return node;
   };
+  const fixture = make('select', { id: 'dev-fixture' }, ...FIXTURES.map((name) => make('option', { value: name, textContent: name, selected: name === fixtureName })));
   const latency = make('input', { type: 'number', min: 0, max: 5000, step: 50, value: 250, id: 'dev-latency' });
   const failNext = make('input', { type: 'checkbox', id: 'dev-fail' });
+  const offline = make('input', { type: 'checkbox', id: 'dev-cut' });
+  const active = make('input', { type: 'checkbox', id: 'dev-activity' });
+  const jump = make('button', { type: 'button', id: 'dev-jump', textContent: 'Saltar rev' });
   const log = make('ol', { id: 'dev-log' });
   const empty = make('p', { textContent: 'Aún no se ha enviado nada.' });
+  let timer;
+  fixture.addEventListener('change', () => { location.search = `?mock=1&fixture=${fixture.value}`; });
+  offline.addEventListener('change', () => onCut(offline.checked));
+  jump.addEventListener('click', onJump);
+  active.addEventListener('change', () => {
+    clearInterval(timer);
+    if (active.checked) timer = setInterval(onActivity, 1500);
+  });
   document.getElementById('app').append(make(
     'details', { className: 'dev', id: 'dev' },
     make('summary', { textContent: 'Datos de ejemplo · panel de desarrollo' }),
     make('div', { className: 'dev-controls' },
+      make('label', {}, 'Datos ', fixture),
       make('label', {}, 'Latencia (ms) ', latency),
-      make('label', {}, failNext, ' Fallar la próxima escritura')),
+      make('label', {}, failNext, ' Fallar la próxima escritura'),
+      make('label', {}, offline, ' Cortar la conexión'),
+      make('label', {}, active, ' Simular actividad'),
+      jump),
     make('h3', { textContent: 'Cuerpos enviados' }), empty, log,
   ));
   return {
+    isCut: () => offline.checked,
     latency: () => Math.min(5000, Math.max(0, Number(latency.value) || 0)),
     takeFailure() {
       const failing = failNext.checked;
