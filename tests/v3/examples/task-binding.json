@@ -1,0 +1,9 @@
+{
+  "key": "11111111-2222-4333-8444-555555555555|claude:0f8b6c1e-3d2a-4b5c-9e7f-1a2b3c4d5e6f",
+  "task_id": "11111111-2222-4333-8444-555555555555",
+  "engine": "claude",
+  "session_id": "0f8b6c1e-3d2a-4b5c-9e7f-1a2b3c4d5e6f",
+  "level": "explicit",
+  "source": "ui",
+  "created_at": "2026-01-15T10:03:00Z"
+}

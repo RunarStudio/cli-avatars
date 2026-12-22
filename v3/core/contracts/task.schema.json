@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cav3:task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "source", "title", "ai_board", "engine", "status", "on_kanban", "archived", "projects", "tags", "url", "last_edited_at"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$" },
+    "source": { "enum": ["local", "notion"] },
+    "externalId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "title": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "ai_board": { "const": true },
+    "engine": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+    "status": { "enum": ["not_started", "pending", "in_progress", "permanent", "done", "cancel"] },
+    "on_kanban": { "type": "boolean" },
+    "archived": { "type": "boolean" },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "url": { "type": ["string", "null"], "pattern": "^https://" },
+    "last_edited_at": { "type": "string", "format": "date-time" }
+  },
+  "if": { "properties": { "source": { "const": "local" } } },
+  "then": { "not": { "required": ["externalId"] } },
+  "else": { "required": ["externalId"] }
+}

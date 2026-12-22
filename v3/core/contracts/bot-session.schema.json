@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cav3:bot-session",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bot_key", "engine", "session_id", "label", "status", "presence", "presence_reason", "liveness", "tool", "project", "subagents", "last_signal_at"],
+  "properties": {
+    "bot_key": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}:[A-Za-z0-9][A-Za-z0-9_-]{8,127}$" },
+    "engine": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+    "session_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{8,127}$" },
+    "label": { "type": "string", "maxLength": 80 },
+    "status": { "enum": ["idle", "thinking", "busy", "blocked"] },
+    "presence": { "enum": ["live", "stale", "ended"] },
+    "presence_reason": { "enum": ["signal", "process_alive", "no_signal", "process_gone", "session_end"] },
+    "liveness": { "enum": ["pid", "heartbeat", "none"] },
+    "tool": { "type": ["string", "null"], "maxLength": 40 },
+    "project": { "type": ["string", "null"], "maxLength": 80 },
+    "subagents": { "type": "integer", "minimum": 0 },
+    "last_signal_at": { "type": "string", "format": "date-time" }
+  }
+}

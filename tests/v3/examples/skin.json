@@ -1,0 +1,22 @@
+{
+  "contract": 1,
+  "id": "little_grok",
+  "label": "little Grok",
+  "version": "1.0.0",
+  "kind": "spritesheet",
+  "sheet": { "file": "little_grok.png", "frame_w": 32, "frame_h": 32 },
+  "mode": "ground",
+  "placeholder": true,
+  "states": {
+    "idle": { "row": 0, "frames": 4, "fps": 4 },
+    "thinking": { "row": 1, "frames": 4, "fps": 4 },
+    "busy": { "row": 1, "frames": 4, "fps": 8 },
+    "blocked": { "row": 0, "frames": 4, "fps": 2 },
+    "ended": { "row": 2, "frames": 4, "fps": 8, "loop": false }
+  },
+  "params": {
+    "hue": { "type": "range", "label": "Tono", "target": "hue", "min": 0, "max": 359, "step": 1, "default": 0 },
+    "glow": { "type": "color", "label": "Brillo", "target": "glow", "default": "#7aa7e0" },
+    "shadow": { "type": "boolean", "label": "Sombra", "target": "shadow", "default": true }
+  }
+}
