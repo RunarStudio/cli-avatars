@@ -70,6 +70,49 @@ class ProjectRef:
 
 
 @dataclass(frozen=True)
+class NextOption:
+    id: str
+    label: str
+
+
+@dataclass(frozen=True)
+class NextAction:
+    kind: str  # decide | approve | reply | manual (enforced by the schema)
+    summary: str
+    prompt: str | None = None
+    options: tuple[NextOption, ...] | None = None
+    link: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        data: dict[str, Any] = {"kind": self.kind, "summary": self.summary}
+        if self.prompt is not None:
+            data["prompt"] = self.prompt
+        if self.options is not None:
+            data["options"] = [asdict(o) for o in self.options]
+        if self.link is not None:
+            data["link"] = self.link
+        return data
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> NextAction:
+        options = data.get("options")
+        return cls(
+            kind=data["kind"],
+            summary=data["summary"],
+            prompt=data.get("prompt"),
+            options=None if options is None else tuple(NextOption(o["id"], o["label"]) for o in options),
+            link=data.get("link"),
+        )
+
+
+@dataclass(frozen=True)
+class ChecklistItem:
+    id: str
+    text: str
+    done: bool
+
+
+@dataclass(frozen=True)
 class Task:
     id: str
     source: Literal["local", "notion"]
@@ -84,12 +127,20 @@ class Task:
     url: str | None = None
     externalId: str | None = None  # noqa: N815 - wire name
     ai_board: bool = True
+    # Optional, backwards-compatible fields: omitted from the wire when unset.
+    next_action: NextAction | None = None
+    notes: str | None = None
+    checklist: tuple[ChecklistItem, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["projects"] = [asdict(p) for p in self.projects]
         data["tags"] = list(self.tags)
-        return _drop_none_keys(data, ("externalId",))
+        data["next_action"] = None if self.next_action is None else self.next_action.to_dict()
+        data["checklist"] = [asdict(c) for c in self.checklist]
+        if not data["checklist"]:
+            data.pop("checklist")
+        return _drop_none_keys(data, ("externalId", "next_action", "notes"))
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Task:
@@ -107,6 +158,9 @@ class Task:
             url=data["url"],
             externalId=data.get("externalId"),
             ai_board=data["ai_board"],
+            next_action=None if data.get("next_action") is None else NextAction.from_dict(data["next_action"]),
+            notes=data.get("notes"),
+            checklist=tuple(ChecklistItem(c["id"], c["text"], c["done"]) for c in data.get("checklist", ())),
         )
 
 

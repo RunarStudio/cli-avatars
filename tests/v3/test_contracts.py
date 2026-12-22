@@ -107,6 +107,103 @@ class TaskContract(unittest.TestCase):
             models.assert_valid("task", t)
 
 
+class TaskOptionalFields(unittest.TestCase):
+    """next_action, notes and checklist are optional and backwards compatible."""
+
+    def _task(self, **extra):
+        t = ex("task.local")
+        t.update(extra)
+        return t
+
+    def test_existing_tasks_unchanged(self):
+        for name in ("task.local", "task.notion"):
+            t = ex(name)
+            for key in ("next_action", "notes", "checklist"):
+                self.assertNotIn(key, t)
+            self.assertTrue(models.is_valid("task", t))
+            task = models.Task.from_dict(t)
+            self.assertIsNone(task.next_action)
+            self.assertIsNone(task.notes)
+            self.assertEqual(task.checklist, ())
+            self.assertEqual(task.to_dict(), t)
+
+    def test_snapshot_with_and_without_new_fields(self):
+        s = ex("snapshot.populated")
+        self.assertTrue(models.is_valid("snapshot", s))
+        s["tasks"][0].update(
+            next_action={"kind": "reply", "summary": "Answer the bot"},
+            notes="# Notes\n- item",
+            checklist=[{"id": "c1", "text": "Step", "done": False}],
+        )
+        self.assertTrue(models.is_valid("snapshot", s))
+        self.assertEqual(models.Snapshot.from_dict(s).to_dict(), s)
+        s["tasks"][0]["next_action"]["kind"] = "nope"
+        self.assertFalse(models.is_valid("snapshot", s))
+
+    def test_valid_next_actions(self):
+        cases = {
+            "decide": {
+                "kind": "decide", "summary": "Pick one", "prompt": "Which path?",
+                "options": [{"id": "a", "label": "Path A"}, {"id": "b", "label": "Path B"}],
+            },
+            "approve": {"kind": "approve", "summary": "Review PR", "link": "https://example.com/pr/1"},
+            "reply": {"kind": "reply", "summary": "Answer the bot", "prompt": "It asked X"},
+            "manual": {"kind": "manual", "summary": "Do it by hand"},
+        }
+        for label, na in cases.items():
+            with self.subTest(label):
+                t = self._task(next_action=na, notes="# Hi", checklist=[{"id": "1", "text": "a", "done": True}])
+                models.assert_valid("task", t)
+                self.assertEqual(models.Task.from_dict(t).to_dict(), t)
+
+    def test_null_next_action_and_notes(self):
+        t = self._task(next_action=None, notes=None, checklist=[])
+        models.assert_valid("task", t)
+        task = models.Task.from_dict(t)
+        self.assertIsNone(task.next_action)
+        models.assert_valid("task", task.to_dict())
+
+    def test_empty_notes_and_options_roundtrip(self):
+        t = self._task(notes="", next_action={"kind": "decide", "summary": "x", "options": []})
+        models.assert_valid("task", t)
+        self.assertEqual(models.Task.from_dict(t).to_dict(), t)
+
+    def test_invalid_next_action_rejected(self):
+        bad = {
+            "unknown kind": {"kind": "ask", "summary": "x"},
+            "missing summary": {"kind": "manual"},
+            "missing kind": {"summary": "x"},
+            "empty summary": {"kind": "manual", "summary": ""},
+            "multiline summary": {"kind": "manual", "summary": "a\nb"},
+            "extra field": {"kind": "manual", "summary": "x", "other": 1},
+            "option missing label": {"kind": "decide", "summary": "x", "options": [{"id": "a"}]},
+            "option not object": {"kind": "decide", "summary": "x", "options": ["a"]},
+            "options not array": {"kind": "decide", "summary": "x", "options": {"id": "a", "label": "A"}},
+            "option extra field": {"kind": "decide", "summary": "x", "options": [{"id": "a", "label": "A", "z": 1}]},
+            "prompt not string": {"kind": "reply", "summary": "x", "prompt": 3},
+            "link not string": {"kind": "approve", "summary": "x", "link": 3},
+        }
+        for label, na in bad.items():
+            with self.subTest(label):
+                self.assertFalse(models.is_valid("task", self._task(next_action=na)))
+
+    def test_invalid_checklist_and_notes_rejected(self):
+        bad = {
+            "missing done": [{"id": "1", "text": "a"}],
+            "done not bool": [{"id": "1", "text": "a", "done": "yes"}],
+            "done int": [{"id": "1", "text": "a", "done": 1}],
+            "missing text": [{"id": "1", "done": True}],
+            "missing id": [{"text": "a", "done": True}],
+            "extra field": [{"id": "1", "text": "a", "done": True, "x": 1}],
+            "not array": {"id": "1", "text": "a", "done": True},
+            "item not object": ["a"],
+        }
+        for label, cl in bad.items():
+            with self.subTest(label):
+                self.assertFalse(models.is_valid("task", self._task(checklist=cl)))
+        self.assertFalse(models.is_valid("task", self._task(notes=5)))
+
+
 class SessionIds(unittest.TestCase):
     def test_short_id_rejected(self):
         for value in ("0f8b6c1e", "abc", "", "12345678", "-0f8b6c1e-3d2a"):
