@@ -328,6 +328,11 @@ button.bot:hover { border-color: var(--border-strong); }
   #board { margin-top: var(--s-4); }
   [data-tab=mine] .mine { display: block; }
   .mine .cards + h2 { margin-top: var(--s-4); }
+  /* En «Me toca» cada tarjeta ocupa dos filas, para que quepan las tres preguntas en una pantalla. */
+  .mine .card { display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: var(--s-1); padding-bottom: var(--s-1); }
+  .mine .card-foot { display: contents; }
+  .mine .meta { grid-area: 1 / 2 / auto / span 2; justify-self: end; }
+  .mine h3 { grid-column: 1; line-height: 1.25; }
   [data-tab=doing] .segments { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 2px; padding: 3px; border-radius: var(--r-2); background: var(--surface); }
   .segments button { display: grid; justify-items: center; align-content: center; min-height: 52px; padding: 0 2px; color: var(--text-muted); font-size: 13px; font-weight: 600; line-height: 1.3; }
   .segments .count { padding: 0; background: none; line-height: 1.2; }

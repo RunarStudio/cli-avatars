@@ -58,6 +58,7 @@ export function createClient() {
     if ('tags' in body && !(Array.isArray(body.tags) && body.tags.every((tag) => typeof tag === 'string' && tag))) {
       fail(400, 'invalid_tags', 'las etiquetas no son válidas');
     }
+    if (new Set(body.tags).size !== (body.tags ?? []).length) fail(400, 'invalid_tags', 'hay etiquetas repetidas');
     if ('projects' in body && !Array.isArray(body.projects)) {
       fail(400, 'invalid_projects', 'los proyectos no son válidos');
     }

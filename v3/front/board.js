@@ -22,6 +22,11 @@ export const humanTasks = (store) => store.tasks()
   .filter((task) => task.engine === HUMAN && OPEN.includes(task.status))
   .sort((a, b) => OPEN.indexOf(a.status) - OPEN.indexOf(b.status) || byEdited(a, b));
 
+/** Tareas abiertas sin dueño. */
+const orphanTasks = (store) => store.tasks()
+  .filter((task) => !task.engine && !task.draft && OPEN.includes(task.status))
+  .sort((a, b) => OPEN.indexOf(a.status) - OPEN.indexOf(b.status) || byEdited(a, b));
+
 /** Bots que esperan, primero el que lleva más tiempo. */
 export const waitingBots = (store) => store.bots().filter(isWaiting)
   .sort((a, b) => a.last_signal_at.localeCompare(b.last_signal_at))
@@ -339,9 +344,11 @@ export function createBoard(store, storage) {
     const nodes = [
       group('Bots que te esperan', waiting.map(({ bot, task }) => (task ? cardFor(task)
         : el('li', { class: 'card is-waiting' }, el('div', { class: 'card-top' }, el('span', { class: 'tag tag--ai' }, bot.label), stateLine(botState(bot))), el('p', { class: 'meta' }, el('span', {}, 'Responde en su sesión')))))),
+      waiting.length + own.length === 0 && el('p', { class: 'empty' }, 'Nada te espera.'),
       group('Tus tareas', own.map(cardFor)),
+      group('Sin asignar', orphanTasks(store).map(cardFor)),
     ].flat().filter(Boolean);
-    mine.replaceChildren(...(nodes.length ? nodes : [el('p', { class: 'empty' }, 'Nada te espera.')]));
+    mine.replaceChildren(...nodes);
   }
 
   function render() {
