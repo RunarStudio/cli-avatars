@@ -1,3 +1,8 @@
+const MAX_BODY = 16384;
+
+/** Si un cambio cabe en una escritura (16 KB). */
+export const fits = (body) => new TextEncoder().encode(JSON.stringify(body)).length <= MAX_BODY;
+
 /** Estado en memoria: lo que dice el servidor más los cambios aún sin confirmar. */
 export function createStore(client) {
   const tasks = new Map();
@@ -5,6 +10,7 @@ export function createStore(client) {
   let base = { rev: -1, sync: { source: null }, engines: [], columns: [], bindings: [], wip: null };
   let pending = [];
   let dirty = new Set();
+  const queue = new Map();
   let nextTmp = 1;
   let onChange = () => {};
   let onNotice = () => {};
@@ -150,7 +156,7 @@ export function createStore(client) {
 
   const withPending = (task) => pending
     .filter((op) => op.id === task.id)
-    .reduce((view, op) => ({ ...view, ...op.view, pending: true }), task);
+    .reduce((view, op) => ({ ...view, ...op.view?.(view), pending: true }), task);
 
   const allTasks = () => [
     ...[...tasks.values()].map(withPending),
@@ -175,7 +181,7 @@ export function createStore(client) {
       onNotice({
         text: `${problem}: ${error.message || 'error inesperado'}.`,
         kind: 'error',
-        action: { label: 'Reintentar', run: op.retry },
+        action: !error.final && { label: 'Reintentar', run: op.retry },
       });
       return { ok: false };
     } finally {
@@ -195,11 +201,27 @@ export function createStore(client) {
     if (ok) merge(result);
   }
 
-  async function patch(id, changes) {
-    const title = tasks.get(id)?.title ?? '';
-    const op = { id, view: preview(changes), retry: () => patch(id, changes) };
-    const { ok, result } = await write(op, () => client.patchTask(id, changes), `No se guardó «${title}»`);
-    if (ok && tasks.has(id)) merge(result);
+  /**
+   * Cambia una tarea y devuelve si se guardó. `change` son los campos o una función que los saca de la
+   * tarea; null si ya no procede. Los cambios de una misma tarea salen de uno en uno.
+   */
+  function patch(id, change, { problem = `No se guardó «${tasks.get(id)?.title ?? ''}»`, retry = () => patch(id, change, { problem }) } = {}) {
+    const fields = typeof change === 'function' ? change : () => change;
+    const before = queue.get(id);
+    const send = async () => {
+      await before;
+      const body = tasks.has(id) ? fields(tasks.get(id)) : null;
+      if (!body) throw { message: 'la tarea cambió mientras tanto', final: true };
+      if (!fits(body)) throw { status: 413, message: body.notes ? 'con las notas pasa de 16 KB, acórtalas' : 'el cambio pasa de 16 KB' };
+      return client.patchTask(id, body);
+    };
+    const op = { id, view: (task) => preview(fields(task) ?? {}), retry };
+    const job = write(op, send, problem).then(({ ok, result }) => {
+      if (ok && tasks.has(id)) merge(result);
+      return ok;
+    });
+    queue.set(id, job);
+    return job;
   }
 
   async function restore(id, title) {
@@ -212,7 +234,7 @@ export function createStore(client) {
 
   async function archive(id) {
     const { title } = tasks.get(id);
-    const op = { id, view: { archived: true }, retry: () => archive(id) };
+    const op = { id, view: () => ({ archived: true }), retry: () => archive(id) };
     const { ok } = await write(op, () => client.archiveTask(id), `No se archivó «${title}»`);
     if (!ok) return;
     tasks.delete(id);
@@ -262,6 +284,8 @@ export function createStore(client) {
     projects,
     tasks: allTasks,
     task: findTask,
+    /** La tarea como la dio el servidor, sin los cambios en camino. */
+    saved: (id) => tasks.get(id),
     bots: () => [...bots.values()],
     bindings,
     engines: () => base.engines,

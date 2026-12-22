@@ -1,6 +1,6 @@
 /** Arranque: elige cliente, une el estado con las vistas y pinta la barra, «Ahora», pestañas y avisos. */
 import { createStore } from './store.js';
-import { createBoard, humanTasks, statusLabel, waitingBots } from './board.js';
+import { createBoard, humanTasks, kindLabel, statusLabel, waitingBots } from './board.js';
 import { ago, botName, createBots, createWip, cut, desktop, el, icon, morph, paint } from './bots.js';
 
 const TABS = [['mine', 'Me toca', 'hand'], ['doing', 'En curso', 'board'], ['bots', 'Bots', 'bot']];
@@ -94,23 +94,27 @@ function createBar(store, client) {
   return render;
 }
 
+const askLine = ({ kind, summary }) => `${kindLabel(kind)}: ${cut(summary)}`;
+
 /** Todo lo que espera a la persona, en el orden del bloque «Ahora». */
 function nowItems(store) {
+  const waiting = waitingBots(store);
+  const listed = new Set(waiting.map(({ task }) => task?.id));
   return [
-    ...waitingBots(store).map(({ bot, task }) => ({
+    ...waiting.map(({ bot, task }) => ({
       kind: 'waiting',
       icon: 'hand',
       title: `${botName(store, bot)} te espera`,
-      details: [task && cut(task.title), ago(bot.last_signal_at), 'Responde en su sesión'].filter(Boolean),
+      details: [task && cut(task.title), task?.next_action && askLine(task.next_action), ago(bot.last_signal_at), !task?.next_action && 'Responde en su sesión'].filter(Boolean),
       short: [`${botName(store, bot)} te espera`, task && cut(task.title)].filter(Boolean).join(' · '),
       taskId: task?.id,
     })),
-    ...humanTasks(store).filter((task) => !task.draft).map((task) => ({
+    ...humanTasks(store).filter((task) => !task.draft && !listed.has(task.id)).map((task) => ({
       kind: 'human',
       icon: 'person',
       title: task.title,
-      details: ['Te toca', statusLabel(task.status)],
-      short: `${cut(task.title)} · ${statusLabel(task.status)}`,
+      details: [task.next_action ? askLine(task.next_action) : 'Te toca', statusLabel(task.status)],
+      short: `${cut(task.title)} · ${task.next_action ? askLine(task.next_action) : statusLabel(task.status)}`,
       taskId: task.id,
     })),
   ];

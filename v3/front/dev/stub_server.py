@@ -33,8 +33,9 @@ MAX_BODY = 16 * 1024
 HUMAN = "manual"
 STATUSES = ("not_started", "pending", "in_progress", "permanent", "done", "cancel")
 OFF_KANBAN = ("permanent", "cancel")
-CREATE_FIELDS = {"title", "status", "engine", "projects", "tags"}
+CREATE_FIELDS = {"title", "status", "engine", "projects", "tags", "next_action", "notes", "checklist"}
 PATCH_FIELDS = CREATE_FIELDS | {"archived"}
+KINDS = ("decide", "approve", "reply", "manual")
 ACTIVITY = (("thinking", None), ("busy", "Read"), ("busy", "Edit"), ("blocked", None), ("busy", "Bash"), ("idle", None))
 ISO = re.compile(r"\d{4}-\d\d-\d\dT[\d:.]+Z")
 HELP = """Órdenes:
@@ -69,6 +70,33 @@ def shift(value, delta: timedelta):
     if isinstance(value, str) and ISO.fullmatch(value):
         return stamp(parse(value) + delta)
     return value
+
+
+def is_text(low: int, high: int):
+    return lambda value: isinstance(value, str) and low <= len(value) <= high
+
+
+def is_list(rule):
+    return lambda value: isinstance(value, list) and all(map(rule, value))
+
+
+def is_shape(required: dict, optional: dict | None = None):
+    """Objeto con esas claves y ninguna más, cada una con su regla."""
+    rules = {**required, **(optional or {})}
+    return lambda value: (
+        isinstance(value, dict) and required.keys() <= value.keys() <= rules.keys()
+        and all(rules[key](item) for key, item in value.items())
+    )
+
+
+is_action = is_shape(
+    {"kind": lambda value: value in KINDS, "summary": lambda value: is_text(1, 200)(value) and not re.search(r"[\r\n]", value)},
+    {
+        "prompt": is_text(0, 4000), "link": is_text(1, 2000),
+        "options": is_list(is_shape({"id": is_text(1, 64), "label": is_text(1, 200)})),
+    },
+)
+is_checklist = is_list(is_shape({"id": is_text(1, 64), "text": is_text(1, 500), "done": lambda value: isinstance(value, bool)}))
 
 
 class Board:
@@ -196,6 +224,10 @@ class Board:
         need(len(set(tags)) == len(tags), "invalid_tags", "hay etiquetas repetidas")
         projects = body.get("projects", [])
         need(isinstance(projects, list) and all(isinstance(p, dict) for p in projects), "invalid_projects", "los proyectos no son válidos")
+        action, notes = body.get("next_action"), body.get("notes")
+        need(action is None or is_action(action), "invalid_next_action", "lo que se pide no es válido")
+        need(notes is None or is_text(0, 20000)(notes), "invalid_notes", "las notas no son válidas")
+        need(is_checklist(body.get("checklist", [])), "invalid_checklist", "la lista no es válida")
 
     def resolve_project(self, ref: dict) -> dict:
         known = [p for t in self.db["tasks"] for p in t["projects"]]
@@ -217,6 +249,9 @@ class Board:
         if "projects" in body:
             fields["projects"] = [self.resolve_project(ref) for ref in body["projects"]]
         task.update(fields)
+        for key in ("next_action", "notes", "checklist"):
+            if task.get(key) in (None, []):
+                task.pop(key, None)
         task["on_kanban"] = task["status"] not in OFF_KANBAN
         task["last_edited_at"] = stamp()
         return task

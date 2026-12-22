@@ -2,7 +2,8 @@
 const STATUSES = ['not_started', 'pending', 'in_progress', 'permanent', 'done', 'cancel'];
 const OFF_KANBAN = ['permanent', 'cancel'];
 const HUMAN = 'manual';
-const CREATE_FIELDS = ['title', 'status', 'engine', 'projects', 'tags'];
+const CREATE_FIELDS = ['title', 'status', 'engine', 'projects', 'tags', 'next_action', 'notes', 'checklist'];
+const KINDS = ['decide', 'approve', 'reply', 'manual'];
 const PATCH_FIELDS = [...CREATE_FIELDS, 'archived'];
 const FIXTURES = ['daily', 'load', 'notion', 'conflicts'];
 const ACTIVITY = [['thinking', null], ['busy', 'Read'], ['busy', 'Edit'], ['blocked', null], ['busy', 'Bash'], ['idle', null]];
@@ -11,6 +12,21 @@ const ISO = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/;
 const fail = (status, code, message) => { throw { status, code, message }; };
 const stamp = (ms = Date.now()) => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z');
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
+
+const isText = (low, high) => (value) => typeof value === 'string' && [...value].length >= low && [...value].length <= high;
+const isList = (rule) => (value) => Array.isArray(value) && value.every(rule);
+/** Objeto con esas claves y ninguna más; las que acaban en «?» pueden faltar. */
+const isShape = (rules) => (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+  && Object.keys(value).every((key) => key in rules || `${key}?` in rules)
+  && Object.entries(rules).every(([key, rule]) => (key.endsWith('?') && !(key.slice(0, -1) in value)) || rule(value[key.replace('?', '')]));
+const isAction = isShape({
+  kind: (value) => KINDS.includes(value),
+  summary: (value) => isText(1, 200)(value) && !/[\r\n]/.test(value),
+  'prompt?': isText(0, 4000),
+  'options?': isList(isShape({ id: isText(1, 64), label: isText(1, 200) })),
+  'link?': isText(1, 2000),
+});
+const isChecklist = isList(isShape({ id: isText(1, 64), text: isText(1, 500), done: (value) => typeof value === 'boolean' }));
 
 function shiftDates(value, offset) {
   if (Array.isArray(value)) return value.map((item) => shiftDates(item, offset));
@@ -95,6 +111,9 @@ export function createClient() {
     if ('archived' in body && typeof body.archived !== 'boolean') {
       fail(400, 'invalid_archived', 'archivar solo admite sí o no');
     }
+    if ((body.next_action ?? null) !== null && !isAction(body.next_action)) fail(400, 'invalid_next_action', 'lo que se pide no es válido');
+    if ((body.notes ?? null) !== null && !isText(0, 20000)(body.notes)) fail(400, 'invalid_notes', 'las notas no son válidas');
+    if ('checklist' in body && !isChecklist(body.checklist)) fail(400, 'invalid_checklist', 'la lista no es válida');
   }
 
   function resolveProject({ id, title }) {
@@ -173,6 +192,8 @@ export function createClient() {
     if (body.title !== undefined) fields.title = body.title.trim();
     if (body.projects) fields.projects = body.projects.map(resolveProject);
     Object.assign(task, fields);
+    ['next_action', 'notes'].forEach((key) => { if (task[key] === null) delete task[key]; });
+    if (!task.checklist?.length) delete task.checklist;
     task.on_kanban = !OFF_KANBAN.includes(task.status);
     task.last_edited_at = stamp();
   }

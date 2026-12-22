@@ -1,4 +1,5 @@
 /** Kanban, listas del móvil, paneles inferiores e inspector. */
+import { fits } from './store.js';
 import { HUMAN, botName, botState, cut, desktop, drag, el, fill, icon, isWaiting, morph, setAttr, setHidden, stateLine } from './bots.js';
 
 const LABELS = {
@@ -9,21 +10,23 @@ const LABELS = {
   done: 'Hecho',
   cancel: 'Cancelada',
 };
+const KINDS = { decide: 'Decidir', approve: 'Aprobar', reply: 'Responder', manual: 'Manual' };
 const OPEN = ['in_progress', 'pending', 'not_started'];
 const DONE_LIMIT = 10;
 const PAGE = 50;
 
 export const statusLabel = (status) => LABELS[status] ?? status;
+export const kindLabel = (kind) => KINDS[kind] ?? kind;
 const byEdited = (a, b) => b.last_edited_at.localeCompare(a.last_edited_at);
 
-/** Tareas abiertas de la persona, en el orden del bloque «Ahora». */
+/** Tareas abiertas que esperan a la persona, sean suyas o le pidan algo, en el orden del bloque «Ahora». */
 export const humanTasks = (store) => store.tasks()
-  .filter((task) => task.engine === HUMAN && OPEN.includes(task.status))
+  .filter((task) => (task.engine === HUMAN || task.next_action) && OPEN.includes(task.status))
   .sort((a, b) => OPEN.indexOf(a.status) - OPEN.indexOf(b.status) || byEdited(a, b));
 
 /** Tareas abiertas sin dueño. */
 const orphanTasks = (store) => store.tasks()
-  .filter((task) => !task.engine && !task.draft && OPEN.includes(task.status))
+  .filter((task) => !task.engine && !task.next_action && !task.draft && OPEN.includes(task.status))
   .sort((a, b) => OPEN.indexOf(a.status) - OPEN.indexOf(b.status) || byEdited(a, b));
 
 /** Bots que esperan, primero el que lleva más tiempo. */
@@ -33,6 +36,31 @@ export const waitingBots = (store) => store.bots().filter(isWaiting)
     const link = store.bindings().find((b) => b.engine === bot.engine && b.session_id === bot.session_id);
     return { bot, task: link && store.task(link.task_id) };
   });
+
+/** Enlace que se puede abrir: solo http y https. */
+function webLink(text) {
+  try {
+    const url = new URL(text);
+    return ['https:', 'http:'].includes(url.protocol) ? url : null;
+  } catch { return null; }
+}
+
+/** Renglón con fecha local para las notas. */
+const noteLine = (text) => `- ${new Date().toLocaleString('sv').slice(0, 16)} · ${text.replace(/\n/g, '\n  ')}`;
+
+function addLine(notes, line) {
+  if (!notes) return line;
+  return notes.includes(line) ? notes : `${notes.replace(/\n?$/, '\n')}${line}`;
+}
+
+/** Lleva lo escrito a unas notas que han crecido por el final; null si cambiaron de otra forma. */
+function rebase(value, now, origins) {
+  if (now === origins[0]) return value;
+  const [from] = [value, ...origins].filter((text) => now.startsWith(text)).sort((a, b) => b.length - a.length);
+  if (from === undefined) return null;
+  const tail = now.slice(from.length);
+  return value && tail && !/\n$/.test(value) && !tail.startsWith('\n') ? `${value}\n${tail}` : value + tail;
+}
 
 export function createBoard(store, storage, onNotice) {
   const root = document.getElementById('board');
@@ -47,6 +75,7 @@ export function createBoard(store, storage, onNotice) {
   const limits = new Map();
   let menu = null;
   let opened = null;
+  const drafts = new Map(); // por tarea: respuesta y notas sin guardar
 
   const mine = el('div', { class: 'mine' });
   const calm = el('p', { class: 'empty' }, 'Nada te espera.');
@@ -202,6 +231,7 @@ export function createBoard(store, storage, onNotice) {
       readOnly: store.readOnly(task),
       pending: Boolean(task.pending),
       draft: Boolean(task.draft),
+      ask: task.next_action && { kind: task.next_action.kind, summary: task.next_action.summary },
       open: OPEN.includes(task.status),
       selected: opened?.id === task.id,
       draggable: desktop.matches,
@@ -245,7 +275,8 @@ export function createBoard(store, storage, onNotice) {
     },
     el('div', { class: 'card-top' },
       el('span', { class: `tag tag--${owner}` }, tag),
-      owner === 'human' && model.open && el('span', { class: 'state state--human' }, 'Te toca'),
+      model.ask && el('span', { class: 'ask-kind' }, kindLabel(model.ask.kind)),
+      owner === 'human' && model.open && !model.ask && el('span', { class: 'state state--human' }, 'Te toca'),
       model.links.map((link) => {
         const line = stateLine(link.foreign ? { ...link, text: `${link.name} · ${link.text}` } : link);
         line.classList.toggle('is-deduced', Boolean(link.deduced));
@@ -259,6 +290,7 @@ export function createBoard(store, storage, onNotice) {
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
       },
     }, model.title)),
+    model.ask && el('p', { class: 'card-ask', title: model.ask.summary }, model.ask.summary),
     el('div', { class: 'card-foot' },
       el('span', { class: 'meta' }, model.projects.map((name) => el('span', {}, name)), model.tags.map((name) => el('span', {}, `#${name}`))),
       model.readOnly && el('span', { class: 'lock' }, icon('lock'), 'Notion'),
@@ -428,8 +460,219 @@ export function createBoard(store, storage, onNotice) {
   const chip = (text, label, onRemove) => el('li', { class: 'chip' }, text, onRemove
     && el('button', { type: 'button', 'aria-label': `Quitar ${label} ${text}`, onclick: onRemove }, icon('close')));
 
+  /** Lo que se pide a la persona; responder lo cierra y deja la respuesta en las notas. */
+  function buildAsk(id, draft) {
+    let shown = null;
+    let key = '';
+    let open = false;
+    const kind = el('span', { class: 'ask-kind' });
+    const summary = el('h3');
+    const prompt = el('p', { class: 'ask-prompt', tabIndex: 0 });
+    const link = el('p', { class: 'ask-link' });
+    const moved = el('p', { class: 'ask-moved', role: 'status' });
+    const choices = el('div', { class: 'ask-choices' });
+    const area = el('textarea', {
+      rows: 3, value: draft.reply,
+      oninput: () => {
+        if (!draft.reply) draft.asked = key;
+        draft.reply = area.value;
+      },
+    });
+    const label = el('span');
+    const send = el('button', { class: 'primary', type: 'button', onclick: () => sendText() });
+    const box = el('div', { class: 'ask-reply' }, el('label', { class: 'field' }, label, area), send);
+    const node = el('section', { class: 'ask', 'aria-label': 'Te toca' },
+      el('p', { class: 'ask-head' }, 'Te toca', kind), summary, prompt, link, moved, choices, box);
+
+    async function save(change, problem, typed, retry) {
+      if (draft.sending) return;
+      draft.sending = true;
+      const job = store.patch(id, change, { problem: `${problem} «${cut(store.task(id)?.title ?? '', 60)}»`, retry });
+      if (opened?.id === id) inspector.focus({ preventScroll: true });
+      const ok = await job;
+      draft.sending = false;
+      if (ok && typed) Object.assign(draft, { reply: '', changes: false });
+      if (opened?.id === id) opened.update();
+    }
+
+    function answer(said, typed = false) {
+      const asked = key;
+      const line = noteLine(`${kindLabel(shown.kind)}: «${shown.summary}» → ${said}`);
+      const change = (task) => (JSON.stringify(task.next_action ?? null) === asked ? { next_action: null, notes: addLine(task.notes, line) } : null);
+      const problem = 'No se envió tu respuesta a';
+      // si el texto se corrigió tras el fallo, se envía el de ahora
+      const retry = () => (typed && key === asked && draft.reply.trim() ? sendText() : save(change, problem, typed, retry));
+      save(change, problem, typed, retry);
+    }
+
+    function sendText() {
+      const text = draft.reply.trim();
+      if (!text) { area.focus(); return; }
+      if (open) answer(shown.kind === 'approve' ? `Pedir cambios: ${text}` : text, true); else toNotes();
+    }
+
+    function toNotes() {
+      const line = noteLine(draft.reply.trim());
+      save((task) => ({ notes: addLine(task.notes, line) }), 'No se guardó tu texto en', true, () => { if (draft.reply.trim()) toNotes(); });
+    }
+
+    const choice = (text, onclick, props = {}) => el('button', { class: 'choice', type: 'button', onclick, ...props }, text);
+    const buttons = {
+      decide: () => (shown.options ?? []).map((option) => choice(option.label, () => answer(`${option.label} [${option.id}]`))),
+      approve: () => [
+        choice('Aprobar', () => answer('Aprobado'), { class: 'primary' }),
+        choice('Pedir cambios', () => { draft.changes = !draft.changes; opened.update(); if (draft.changes) area.focus(); }, { 'data-k': 'changes' }),
+      ],
+      reply: () => [],
+      manual: () => [choice('Hecho', () => answer('Hecho'), { class: 'primary' })],
+    };
+
+    function update(now, locked) {
+      const next = JSON.stringify(now.next_action ?? null);
+      const typed = draft.reply.trim() && !draft.sending;
+      const fresh = next !== key;
+      shown = now.next_action ?? null;
+      key = next;
+      open = Boolean(shown) && (shown.kind === 'reply' || (shown.kind === 'decide' && !shown.options?.length) || (shown.kind === 'approve' && Boolean(draft.changes)));
+      setHidden(node, !shown && !typed);
+      if (fresh) {
+        const url = shown?.link && webLink(shown.link);
+        if (choices.contains(document.activeElement)) inspector.focus({ preventScroll: true });
+        setHidden(kind, !shown);
+        kind.textContent = shown ? kindLabel(shown.kind) : '';
+        summary.textContent = shown?.summary ?? 'Ya no te piden nada aquí';
+        setHidden(prompt, !shown?.prompt);
+        prompt.textContent = shown?.prompt ?? '';
+        prompt.scrollTop = 0;
+        setHidden(link, !shown?.link);
+        link.replaceChildren(url ? el('a', { href: url.href, target: '_blank', rel: 'noopener noreferrer' }, `Abrir ${url.host}`) : `Enlace que no se puede abrir: ${shown?.link}`);
+        choices.replaceChildren(...(shown ? buttons[shown.kind]() : []));
+        setHidden(choices, !choices.children.length);
+      }
+      setHidden(moved, !typed || draft.asked === key);
+      setText(moved, moved.hidden ? '' : `${shown ? 'Ahora te piden otra cosa.' : 'Lo retiraron mientras escribías.'} Tu texto sigue aquí.`);
+      choices.querySelector('[data-k=changes]')?.setAttribute('aria-expanded', String(open));
+      setHidden(box, !open && !typed);
+      setText(label, !open ? 'Tu texto' : shown.kind === 'approve' ? 'Qué cambiarías' : 'Tu respuesta');
+      setText(send, !open ? 'Pasar a las notas' : shown.kind === 'approve' ? 'Enviar cambios' : 'Enviar');
+      if (area.value !== draft.reply) area.value = draft.reply;
+      node.querySelectorAll('button, textarea').forEach((control) => { control.disabled = locked; });
+    }
+    return { node, update };
+  }
+
+  /** Notas: se guardan al salir del campo; lo que llega de fuera se suma a lo que se está escribiendo. */
+  function buildNotes(id, note) {
+    const area = el('textarea', {
+      class: 'notes', rows: 4, 'aria-label': 'Notas', placeholder: 'Contexto, enlaces, lo que quieras recordar…',
+      oninput: () => { note.value = area.value; paintState(); },
+      onblur: () => save(),
+    });
+    const state = el('span', { class: 'note-state' }, 'Sin guardar');
+    const keep = el('button', { class: 'small', type: 'button', onclick: () => save() }, 'Guardar');
+    const problem = el('p', { class: 'note-problem', role: 'status' });
+    const clash = el('div', { class: 'note-clash' },
+      el('button', { class: 'small', type: 'button', onclick: () => { note.base = remote(); note.clash = false; save(); } }, 'Guardar las mías'),
+      el('button', { class: 'small', type: 'button', onclick: () => { note.base = remote(); note.value += `\n\n${note.base}`; note.clash = false; sync(); area.focus(); } }, 'Juntar las dos'));
+    const node = el('section', { class: 'block', 'aria-label': 'Notas' }, el('div', { class: 'block-head' }, el('h3', {}, 'Notas'), state, keep), area, problem, clash);
+    const remote = () => store.saved(id)?.notes ?? '';
+
+    function sync() {
+      const now = remote();
+      const sent = note.sent === null ? [] : [note.sent];
+      if (now === note.base) note.clash = false;
+      else {
+        const next = note.value === note.base && !sent.length ? now : rebase(note.value, now, [note.base, ...sent]);
+        note.clash = next === null;
+        if (!note.clash) Object.assign(note, { base: now, value: next });
+      }
+      if (area.value !== note.value) {
+        const { selectionStart, selectionEnd, scrollTop } = area;
+        area.value = note.value;
+        if (document.activeElement === area) area.setSelectionRange(selectionStart, selectionEnd);
+        area.scrollTop = scrollTop;
+      }
+      paintState();
+    }
+
+    async function save() {
+      const { base, value } = note;
+      if (value === base || note.sent !== null || note.clash || area.readOnly || !store.task(id) || !fits({ notes: value })) return;
+      note.sent = value;
+      paintState();
+      const ok = await store.patch(id, (task) => {
+        const notes = rebase(value, task.notes ?? '', [base]);
+        return notes === null ? null : { notes };
+      }, { problem: `No se guardaron las notas de «${cut(store.task(id).title, 60)}»`, retry: save });
+      if (ok) sync();
+      note.sent = null;
+      if (ok) save();
+      paintState();
+    }
+
+    function paintState() {
+      const size = new TextEncoder().encode(JSON.stringify({ notes: note.value })).length / 1024;
+      const big = !fits({ notes: note.value });
+      const loose = note.value !== note.base && note.value !== note.sent;
+      setHidden(state, !loose);
+      setHidden(keep, !loose || big || note.clash);
+      setHidden(problem, !loose || !(big || note.clash));
+      setHidden(clash, !loose || !note.clash);
+      setText(problem, problem.hidden ? '' : note.clash ? 'Cambiaron en otro sitio mientras escribías.' : `Ocupan ${size.toFixed(1).replace('.', ',')} KB y caben 16. Acórtalas para guardarlas.`);
+    }
+
+    return { node, sync, area };
+  }
+
+  function buildChecklist(id) {
+    const rows = new Map();
+    const count = el('span', { class: 'count' });
+    const list = el('ul', { class: 'checks' });
+    const title = store.task(id).title;
+    const input = adder('Añadir a la checklist', (text) => {
+      // randomUUID solo existe con HTTPS o en local
+      const item = { id: [...crypto.getRandomValues(new Uint8Array(12))].map((byte) => byte.toString(16).padStart(2, '0')).join(''), text, done: false };
+      store.patch(id, ({ checklist = [] }) => ({ checklist: checklist.some((other) => other.id === item.id) ? checklist : [...checklist, item] }), { problem: `No se añadió «${text}»` });
+    });
+    input.maxLength = 500;
+
+    function build(itemId) {
+      const box = el('input', {
+        type: 'checkbox',
+        onchange: () => {
+          const { checked } = box;
+          store.patch(id, ({ checklist = [] }) => ({ checklist: checklist.map((item) => (item.id === itemId ? { ...item, done: checked } : item)) }), { problem: `No se marcó «${cut(text.textContent, 60)}» en «${cut(title, 60)}»` });
+        },
+      });
+      const text = el('span');
+      return { node: el('li', {}, el('label', {}, box, text)), box, text };
+    }
+
+    function update({ checklist = [] }, locked) {
+      fill(list, checklist.map((item) => {
+        if (!rows.has(item.id)) rows.set(item.id, build(item.id));
+        const row = rows.get(item.id);
+        setText(row.text, item.text);
+        row.box.checked = item.done;
+        row.box.disabled = locked;
+        return row.node;
+      }));
+      input.disabled = locked;
+      setHidden(count, !checklist.length);
+      setText(count, `${checklist.filter((item) => item.done).length} de ${checklist.length}`);
+    }
+    const node = el('section', { class: 'block', 'aria-label': 'Checklist' }, el('div', { class: 'block-head' }, el('h3', {}, 'Checklist'), count), list, input);
+    return { node, update, input };
+  }
+
   function buildInspector(id) {
     const task = () => store.task(id);
+    if (!drafts.has(id)) drafts.set(id, { reply: '', asked: '', changes: false, sending: false, note: { base: '', value: '', sent: null, clash: false } });
+    const draft = drafts.get(id);
+    const ask = buildAsk(id, draft);
+    const notes = buildNotes(id, draft.note);
+    const checklist = buildChecklist(id);
+    const heading = el('h2');
     const sameText = (a, b) => a.toLowerCase() === b.toLowerCase();
     const asRefs = (projects) => projects.map((p) => (p.id ? { id: p.id } : { title: p.title }));
     const saveTitle = () => {
@@ -474,12 +717,13 @@ export function createBoard(store, storage, onNotice) {
     const archive = el('button', { class: 'archive', type: 'button', onclick: () => { closeInspector(); store.archive(id); } }, icon('archive'), 'Archivar');
     const saving = el('span', { class: 'saving' }, 'Guardando…');
     inspector.replaceChildren(
-      el('div', { class: 'panel-head' }, el('h2', {}, 'Tarea'), saving,
+      el('div', { class: 'panel-head' }, heading, saving,
         el('button', { class: 'quiet square', type: 'button', 'aria-label': 'Cerrar', onclick: () => closeInspector() }, icon('close'))),
-      el('div', { class: 'panel-body' }, notice, field('Título', title), field('Columna', status), field('Asignada a', engine),
-        el('div', { class: 'field' }, el('span', {}, 'Proyectos'), projects, addProject, known),
-        el('div', { class: 'field' }, el('span', {}, 'Etiquetas'), tags, addTag),
-        el('div', { class: 'field' }, el('span', {}, 'Bots vinculados'), bots, linker), archive),
+      el('div', { class: 'panel-body' }, notice, ask.node, notes.node, checklist.node,
+        el('section', { class: 'details', 'aria-label': 'Detalles' }, field('Título', title), field('Columna', status), field('Asignada a', engine),
+          el('div', { class: 'field' }, el('span', {}, 'Proyectos'), projects, addProject, known),
+          el('div', { class: 'field' }, el('span', {}, 'Etiquetas'), tags, addTag),
+          el('div', { class: 'field' }, el('span', {}, 'Bots vinculados'), bots, linker), archive)),
     );
 
     let shownTitle = '';
@@ -493,6 +737,11 @@ export function createBoard(store, storage, onNotice) {
       const locked = store.readOnly(now);
       const linked = links(now);
       saving.hidden = !now.pending;
+      setText(heading, now.title);
+      notes.area.readOnly = locked;
+      notes.sync();
+      ask.update(now, locked);
+      checklist.update(now, locked);
       if (document.activeElement !== title) { shownTitle = now.title; title.value = now.title; }
       status.value = now.status;
       engine.value = now.engine ?? '';
@@ -524,15 +773,24 @@ export function createBoard(store, storage, onNotice) {
         linker.disabled = !options.length;
       });
     };
-    return { update, draft: () => (document.activeElement === title && title.value.trim() !== shownTitle ? title.value.trim() : '') };
+    const loose = () => draft.note.value !== draft.note.base && draft.note.value !== draft.note.sent;
+    return {
+      update,
+      loose,
+      /** Lo escrito que aún no tiene el servidor. */
+      drafts: () => [
+        document.activeElement === title && title.value.trim() !== shownTitle && title.value,
+        draft.reply, draft.note.value !== draft.note.base && draft.note.value, checklist.input.value,
+      ].filter((text) => text && text.trim()).map((text) => text.trim()),
+    };
   }
 
   function renderInspector() {
     if (!opened) return;
     if (store.task(opened.id)) { opened.update(); return; }
-    const draft = opened.draft();
+    const texts = opened.drafts();
     closeInspector();
-    onNotice({ text: `Esta tarea se archivó en otro sitio.${draft && ` Escribías: «${draft}»`}`, action: null });
+    onNotice({ text: `Esta tarea se archivó en otro sitio.${texts.length ? ` Escribías: ${texts.map((text) => `«${text}»`).join(' y ')}` : ''}`, action: null });
   }
 
   function openTask(id, returnTo) {
@@ -551,8 +809,9 @@ export function createBoard(store, storage, onNotice) {
   function closeInspector() {
     if (!opened) return;
     if (inspector.contains(document.activeElement)) document.activeElement.blur();
-    const { id, returnTo } = opened;
+    const { id, returnTo, loose } = opened;
     opened = null;
+    if (store.task(id) && loose()) onNotice({ text: `Las notas de «${cut(store.task(id).title, 60)}» siguen sin guardar. Tu texto te espera al abrirla.`, ms: 8000 });
     storage.set('task', '');
     inspector.hidden = true;
     document.body.classList.remove('has-inspector');
