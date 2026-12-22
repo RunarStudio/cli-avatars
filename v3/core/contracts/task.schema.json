@@ -28,7 +28,44 @@
     },
     "tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
     "url": { "type": ["string", "null"], "pattern": "^https://" },
-    "last_edited_at": { "type": "string", "format": "date-time" }
+    "last_edited_at": { "type": "string", "format": "date-time" },
+    "next_action": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["kind", "summary"],
+      "properties": {
+        "kind": { "enum": ["decide", "approve", "reply", "manual"] },
+        "summary": { "type": "string", "pattern": "^[^\\r\\n]+$", "minLength": 1, "maxLength": 200 },
+        "prompt": { "type": "string", "maxLength": 4000 },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "label": { "type": "string", "minLength": 1, "maxLength": 200 }
+            }
+          }
+        },
+        "link": { "type": "string", "minLength": 1, "maxLength": 2000 }
+      }
+    },
+    "notes": { "type": ["string", "null"], "maxLength": 20000 },
+    "checklist": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text", "done"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "done": { "type": "boolean" }
+        }
+      }
+    }
   },
   "if": { "properties": { "source": { "const": "local" } } },
   "then": { "not": { "required": ["externalId"] } },
