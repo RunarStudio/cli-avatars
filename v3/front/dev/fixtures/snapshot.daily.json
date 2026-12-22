@@ -1,0 +1,25 @@
+{"v":1,"rev":42,"generated_at":"2026-01-15T10:05:13Z",
+"sync":{"source":null,"state":"never","job_id":null,"last_ok_at":null,"error":null},
+"engines":[{"id":"claude","label":"Claude","health":"ok"},
+{"id":"cursor","label":"Cursor","health":"ok"},{"id":"fleet","label":"Fleet","health":"ok"},
+{"id":"grok","label":"Grok","health":"ok"},{"id":"manual","label":"Tú","health":"ok"}],
+"columns":["not_started","pending","in_progress","done"],
+"tasks":[
+{"id":"10000000-0000-4000-8000-000000000001","source":"local","title":"Contrato de skins v1","ai_board":true,"engine":"claude","status":"in_progress","on_kanban":true,"archived":false,"projects":[{"id":"20000000-0000-4000-8000-000000000001","title":"CLI Avatars"}],"tags":["foco"],"url":null,"last_edited_at":"2026-01-15T10:02:00Z"},
+{"id":"10000000-0000-4000-8000-000000000002","source":"local","title":"Revisar contraste de la skin Clean","ai_board":true,"engine":"manual","status":"in_progress","on_kanban":true,"archived":false,"projects":[{"id":"20000000-0000-4000-8000-000000000001","title":"CLI Avatars"}],"tags":[],"url":null,"last_edited_at":"2026-01-15T10:01:00Z"},
+{"id":"10000000-0000-4000-8000-000000000003","source":"local","title":"Comparar formatos de spritesheet","ai_board":true,"engine":"grok","status":"in_progress","on_kanban":true,"archived":false,"projects":[],"tags":[],"url":null,"last_edited_at":"2026-01-15T09:50:00Z"},
+{"id":"10000000-0000-4000-8000-000000000004","source":"local","title":"Panel de bots en móvil","ai_board":true,"engine":"cursor","status":"in_progress","on_kanban":true,"archived":false,"projects":[{"id":"20000000-0000-4000-8000-000000000001","title":"CLI Avatars"}],"tags":[],"url":null,"last_edited_at":"2026-01-15T09:45:00Z"},
+{"id":"10000000-0000-4000-8000-000000000005","source":"local","title":"Elegir la skin por defecto","ai_board":true,"engine":"manual","status":"pending","on_kanban":true,"archived":false,"projects":[],"tags":[],"url":null,"last_edited_at":"2026-01-15T09:30:00Z"},
+{"id":"10000000-0000-4000-8000-000000000006","source":"local","title":"Documentar el modo mock","ai_board":true,"engine":null,"status":"not_started","on_kanban":true,"archived":false,"projects":[],"tags":[],"url":null,"last_edited_at":"2026-01-15T09:20:00Z"}],
+"bots":[
+{"bot_key":"claude:demo-claude-0001","engine":"claude","session_id":"demo-claude-0001","label":"Claude","status":"busy","presence":"live","presence_reason":"process_alive","liveness":"pid","tool":"Edit","project":"cli-avatars","subagents":0,"last_signal_at":"2026-01-15T10:05:12Z"},
+{"bot_key":"cursor:demo-cursor-0001","engine":"cursor","session_id":"demo-cursor-0001","label":"Cursor","status":"blocked","presence":"live","presence_reason":"signal","liveness":"heartbeat","tool":null,"project":"cli-avatars","subagents":0,"last_signal_at":"2026-01-15T10:04:50Z"},
+{"bot_key":"fleet:demo-fleet-0001","engine":"fleet","session_id":"demo-fleet-0001","label":"Fleet","status":"idle","presence":"stale","presence_reason":"no_signal","liveness":"heartbeat","tool":null,"project":null,"subagents":0,"last_signal_at":"2026-01-15T10:01:00Z"}],
+"bindings":[
+{"key":"10000000-0000-4000-8000-000000000001|claude:demo-claude-0001","task_id":"10000000-0000-4000-8000-000000000001","engine":"claude","session_id":"demo-claude-0001","level":"explicit","source":"ui","created_at":"2026-01-15T10:03:00Z"},
+{"key":"10000000-0000-4000-8000-000000000004|cursor:demo-cursor-0001","task_id":"10000000-0000-4000-8000-000000000004","engine":"cursor","session_id":"demo-cursor-0001","level":"explicit","source":"emit","created_at":"2026-01-15T10:03:00Z"},
+{"key":"10000000-0000-4000-8000-000000000003|grok:-","task_id":"10000000-0000-4000-8000-000000000003","engine":"grok","session_id":null,"level":"engine","source":"rule","created_at":"2026-01-15T10:03:00Z"}],
+"wip":{"tasks_in_progress":4,"tasks_working_now":2,"bots_live":2,"bots_stale":1,"bots_unbound":0,
+"by_engine":{"claude":{"tasks_in_progress":1,"bots_live":1},"cursor":{"tasks_in_progress":1,"bots_live":1},"fleet":{"tasks_in_progress":0,"bots_live":0},"grok":{"tasks_in_progress":1,"bots_live":0},"manual":{"tasks_in_progress":1,"bots_live":0}},
+"by_project":[{"project_id":"20000000-0000-4000-8000-000000000001","tasks_in_progress":3},{"project_id":null,"tasks_in_progress":1}],
+"mismatches":[{"kind":"in_progress_without_bot","task_id":"10000000-0000-4000-8000-000000000003","bot_key":null}]}}
