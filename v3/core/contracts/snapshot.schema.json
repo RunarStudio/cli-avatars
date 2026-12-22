@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cav3:snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "rev", "generated_at", "sync", "engines", "columns", "tasks", "bots", "bindings", "wip"],
+  "properties": {
+    "v": { "const": 1 },
+    "rev": { "type": "integer", "minimum": 0 },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "sync": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "state", "job_id", "last_ok_at", "error"],
+      "properties": {
+        "source": { "enum": [null, "notion"] },
+        "state": { "enum": ["never", "running", "ok", "failed"] },
+        "job_id": { "type": ["string", "null"] },
+        "last_ok_at": { "type": ["string", "null"], "format": "date-time" },
+        "error": { "enum": [null, "auth", "not_shared", "schema_drift", "rate_limited", "network", "connector_error", "internal"] }
+      }
+    },
+    "engines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "health"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "health": { "enum": ["ok", "degraded"] }
+        }
+      }
+    },
+    "columns": { "type": "array", "items": { "type": "string" } },
+    "tasks": { "type": "array", "items": { "$ref": "cav3:task" } },
+    "bots": { "type": "array", "items": { "$ref": "cav3:bot-session" } },
+    "bindings": { "type": "array", "items": { "$ref": "cav3:task-binding" } },
+    "wip": { "$ref": "cav3:wip-summary" }
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cav3:skin",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "id", "label", "version", "kind", "sheet", "states", "params"],
+  "properties": {
+    "contract": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9_]{1,64}$" },
+    "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "kind": { "const": "spritesheet" },
+    "sheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "frame_w", "frame_h"],
+      "properties": {
+        "file": { "type": "string", "pattern": "^[A-Za-z0-9_-]+\\.png$" },
+        "frame_w": { "type": "integer", "minimum": 8, "maximum": 512 },
+        "frame_h": { "type": "integer", "minimum": 8, "maximum": 512 }
+      }
+    },
+    "mode": { "enum": ["ground", "fly"] },
+    "placeholder": { "type": "boolean" },
+    "states": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["idle"],
+      "properties": {
+        "idle": { "$ref": "#/$defs/anim" },
+        "thinking": { "$ref": "#/$defs/anim" },
+        "busy": { "$ref": "#/$defs/anim" },
+        "blocked": { "$ref": "#/$defs/anim" },
+        "ended": { "$ref": "#/$defs/anim" }
+      }
+    },
+    "params": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,31}$" },
+      "additionalProperties": {
+        "oneOf": [
+          { "$ref": "#/$defs/range" },
+          { "$ref": "#/$defs/color" },
+          { "$ref": "#/$defs/boolean" },
+          { "$ref": "#/$defs/select" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "anim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["row", "frames", "fps"],
+      "properties": {
+        "row": { "type": "integer", "minimum": 0 },
+        "frames": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "fps": { "type": "number", "exclusiveMinimum": 0, "maximum": 30 },
+        "loop": { "type": "boolean" }
+      }
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "target", "min", "max", "step", "default"],
+      "properties": {
+        "type": { "const": "range" },
+        "label": { "type": "string" },
+        "target": { "enum": ["hue", "scale", "speed"] },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "step": { "type": "number", "exclusiveMinimum": 0 },
+        "default": { "type": "number" }
+      }
+    },
+    "color": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "target", "default"],
+      "properties": {
+        "type": { "const": "color" },
+        "label": { "type": "string" },
+        "target": { "enum": ["glow", "nameplate"] },
+        "default": { "type": "string", "pattern": "^#[0-9a-f]{6}$" }
+      }
+    },
+    "boolean": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "target", "default"],
+      "properties": {
+        "type": { "const": "boolean" },
+        "label": { "type": "string" },
+        "target": { "enum": ["shadow", "flip"] },
+        "default": { "type": "boolean" }
+      }
+    },
+    "select": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "target", "options", "default"],
+      "properties": {
+        "type": { "const": "select" },
+        "label": { "type": "string" },
+        "target": { "enum": ["mode"] },
+        "options": { "type": "array", "minItems": 1, "items": { "enum": ["ground", "fly"] } },
+        "default": { "enum": ["ground", "fly"] }
+      }
+    }
+  }
+}

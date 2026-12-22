@@ -1,0 +1,14 @@
+{
+  "bot_key": "claude:0f8b6c1e-3d2a-4b5c-9e7f-1a2b3c4d5e6f",
+  "engine": "claude",
+  "session_id": "0f8b6c1e-3d2a-4b5c-9e7f-1a2b3c4d5e6f",
+  "label": "Claude",
+  "status": "busy",
+  "presence": "live",
+  "presence_reason": "process_alive",
+  "liveness": "pid",
+  "tool": "Edit",
+  "project": "cli-avatars",
+  "subagents": 0,
+  "last_signal_at": "2026-01-15T10:05:12Z"
+}

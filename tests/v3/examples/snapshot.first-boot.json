@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "rev": 0,
+  "generated_at": "2026-01-15T09:00:00Z",
+  "sync": { "source": null, "state": "never", "job_id": null, "last_ok_at": null, "error": null },
+  "engines": [{ "id": "claude", "label": "Claude", "health": "ok" }],
+  "columns": ["not_started", "pending", "in_progress", "done"],
+  "tasks": [],
+  "bots": [],
+  "bindings": [],
+  "wip": {
+    "tasks_in_progress": 0, "tasks_working_now": 0, "bots_live": 0, "bots_stale": 0,
+    "bots_unbound": 0, "by_engine": {}, "by_project": [], "mismatches": []
+  }
+}

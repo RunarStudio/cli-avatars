@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cav3:wip-summary",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tasks_in_progress", "tasks_working_now", "bots_live", "bots_stale", "bots_unbound", "by_engine", "by_project", "mismatches"],
+  "properties": {
+    "tasks_in_progress": { "$ref": "#/$defs/n" },
+    "tasks_working_now": { "$ref": "#/$defs/n" },
+    "bots_live": { "$ref": "#/$defs/n" },
+    "bots_stale": { "$ref": "#/$defs/n" },
+    "bots_unbound": { "$ref": "#/$defs/n" },
+    "by_engine": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tasks_in_progress", "bots_live"],
+        "properties": {
+          "tasks_in_progress": { "$ref": "#/$defs/n" },
+          "bots_live": { "$ref": "#/$defs/n" }
+        }
+      }
+    },
+    "by_project": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["project_id", "tasks_in_progress"],
+        "properties": {
+          "project_id": { "type": ["string", "null"] },
+          "tasks_in_progress": { "$ref": "#/$defs/n" }
+        }
+      }
+    },
+    "mismatches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "task_id", "bot_key"],
+        "properties": {
+          "kind": { "enum": ["bot_on_inactive_task", "engine_differs", "in_progress_without_bot"] },
+          "task_id": { "type": "string" },
+          "bot_key": { "type": ["string", "null"] }
+        }
+      }
+    }
+  },
+  "$defs": { "n": { "type": "integer", "minimum": 0 } }
+}

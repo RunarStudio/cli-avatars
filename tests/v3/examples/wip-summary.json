@@ -1,0 +1,10 @@
+{
+  "tasks_in_progress": 1,
+  "tasks_working_now": 1,
+  "bots_live": 1,
+  "bots_stale": 0,
+  "bots_unbound": 0,
+  "by_engine": { "claude": { "tasks_in_progress": 1, "bots_live": 1 } },
+  "by_project": [{ "project_id": "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff", "tasks_in_progress": 1 }],
+  "mismatches": []
+}

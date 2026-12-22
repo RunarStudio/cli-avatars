@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cav3:task-binding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["key", "task_id", "engine", "session_id", "level", "source", "created_at"],
+  "properties": {
+    "key": { "type": "string" },
+    "task_id": { "type": "string" },
+    "engine": { "type": "string" },
+    "session_id": { "type": ["string", "null"], "minLength": 9 },
+    "level": { "enum": ["explicit", "project", "engine"] },
+    "source": { "enum": ["ui", "emit", "env", "rule"] },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "if": { "properties": { "level": { "const": "engine" } } },
+  "then": { "properties": { "session_id": { "type": "null" } } },
+  "else": { "properties": { "session_id": { "type": "string" } } }
+}

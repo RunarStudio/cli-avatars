@@ -1,0 +1,9 @@
+{
+  "contract": 1,
+  "id": "skins-modeler",
+  "label": "Skins Modeler",
+  "version": "0.1.0",
+  "ui": { "mount": "nav.tab", "module": "modeler.js", "style": "modeler.css" },
+  "server": "server:Kit",
+  "permissions": ["snapshot:read", "skins:read", "skins:write-user", "prefs:skins"]
+}
