@@ -1,0 +1,10 @@
+main { max-width: 860px; margin: 0 auto; padding: var(--s-5) var(--s-4); }
+#total { margin: var(--s-2) 0 var(--s-4); font-size: 1.133rem; font-weight: 600; }
+#cases { display: grid; gap: var(--s-2); }
+#cases li { display: grid; grid-template-columns: 64px 1fr; gap: 0 var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--border); border-radius: var(--r-2); background: var(--surface); }
+#cases b { grid-row: span 2; color: var(--working-text); }
+#cases .is-bad { border-color: var(--danger); }
+#cases .is-bad b { color: var(--danger); }
+#cases small { color: var(--text-muted); font-size: .933rem; overflow-wrap: anywhere; }
+#cases .bot { grid-column: 2; }
+#skins { display: none; }

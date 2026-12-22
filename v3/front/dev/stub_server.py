@@ -26,8 +26,11 @@ from urllib.parse import unquote, urlsplit
 
 HOST = "127.0.0.1"
 FRONT = Path(__file__).resolve().parents[1]
+SKINS = FRONT.parent / "skins"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
-TYPES = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json"}
+TYPES = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".png": "image/png"}
+SKIN_ID = re.compile(r"[a-z0-9_]{1,64}")
+PNG = re.compile(r"[A-Za-z0-9_-]+\.png")
 COOKIE = "cav3_stub"
 MAX_BODY = 16 * 1024
 HUMAN = "manual"
@@ -97,6 +100,41 @@ is_action = is_shape(
     },
 )
 is_checklist = is_list(is_shape({"id": is_text(1, 64), "text": is_text(1, 500), "done": lambda value: isinstance(value, bool)}))
+
+
+def read_json(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def skin_folder(skin_id: str) -> Path | None:
+    folder = SKINS / skin_id
+    return folder if SKIN_ID.fullmatch(skin_id) and folder.is_dir() and not folder.is_symlink() else None
+
+
+def list_skins() -> list[dict]:
+    """Los paquetes de v3/skins, leídos cada vez: basta con añadir una carpeta."""
+    folders = [folder for path in sorted(SKINS.glob("*")) if (folder := skin_folder(path.name))]
+    packs = [(folder, read_json(folder / "skin.json")) for folder in folders]
+    return [
+        {"manifest": manifest, "has_tokens": (folder / "tokens.json").is_file()}
+        for folder, manifest in packs if manifest.get("id") == folder.name
+    ]
+
+
+def skin_file(skin_id: str, name: str) -> Path | None:
+    """Solo tokens.json y los PNG que el paquete declara."""
+    folder = skin_folder(skin_id)
+    if not folder:
+        return None
+    sheet, assets = read_json(folder / "skin.json").get("sheet"), read_json(folder / "tokens.json").get("assets")
+    declared = [*(sheet.values() if isinstance(sheet, dict) else ()), *(assets.values() if isinstance(assets, dict) else ())]
+    path = folder / name
+    allowed = name == "tokens.json" or (PNG.fullmatch(name) and name in declared)
+    return path if allowed and path.is_file() and not path.is_symlink() else None
 
 
 class Board:
@@ -370,7 +408,7 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self, status: int, body: bytes = b"", kind: str = "application/json", **headers: str) -> None:
         self.send_response(status)
         if status != 204:
-            self.send_header("Content-Type", f"{kind}; charset=utf-8")
+            self.send_header("Content-Type", kind if kind == "image/png" else f"{kind}; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         for name, value in headers.items():
@@ -411,6 +449,8 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("api/"):
                 self.api(self.command, path.split("/")[1:], body)
             elif self.command == "GET" and (file := self.server.files.get(path or "index.html")):
+                self.reply(200, file.read_bytes(), TYPES[file.suffix])
+            elif self.command == "GET" and path.startswith("skins/") and path.count("/") == 2 and (file := skin_file(*path.split("/")[1:])):
                 self.reply(200, file.read_bytes(), TYPES[file.suffix])
             else:
                 raise ApiError(404, "not_found", "no existe")
@@ -464,7 +504,7 @@ class Handler(BaseHTTPRequestHandler):
             case ["snapshot"]:
                 self.reply_json(200, self.server.board.snapshot())
             case ["skins"]:
-                self.reply_json(200, {"skins": []})
+                self.reply_json(200, {"skins": list_skins()})
             case ["events"]:
                 self.stream()
             case _:

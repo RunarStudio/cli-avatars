@@ -1,5 +1,6 @@
 /** Arranque: elige cliente, une el estado con las vistas y pinta la barra, «Ahora», pestañas y avisos. */
 import { createStore } from './store.js';
+import { createSkins } from './skins.js';
 import { createBoard, humanTasks, kindLabel, statusLabel, waitingBots } from './board.js';
 import { ago, botName, createBots, createWip, cut, desktop, el, icon, morph, paint } from './bots.js';
 
@@ -207,7 +208,9 @@ async function start() {
   const renderBar = createBar(store, client);
   const board = createBoard(store, storage, notify);
   const renderWip = createWip(byId('wip'), store, board.openTask);
-  const renderBots = createBots(byId('bots').firstElementChild, store, board.openTask);
+  const skins = createSkins({ client, store, storage });
+  byId('refresh').after(skins.button);
+  const renderBots = createBots(byId('bots').firstElementChild, store, board.openTask, skins);
   let selectTab;
   paintAll = (dirty) => {
     renderBar();
@@ -226,6 +229,7 @@ async function start() {
   const task = desktop.matches && storage.get('task');
   if (task) board.openTask(task);
   followVisibility(store, schedule);
+  skins.start();
   desktop.addEventListener('change', () => paintAll());
   setInterval(() => { if (!document.hidden) paintAll(); }, 30000);
 }

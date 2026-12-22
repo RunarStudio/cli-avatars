@@ -7,6 +7,7 @@ const KINDS = ['decide', 'approve', 'reply', 'manual'];
 const PATCH_FIELDS = [...CREATE_FIELDS, 'archived'];
 const FIXTURES = ['daily', 'load', 'notion', 'conflicts'];
 const ACTIVITY = [['thinking', null], ['busy', 'Read'], ['busy', 'Edit'], ['blocked', null], ['busy', 'Bash'], ['idle', null]];
+const SKINS = ['clean', 'signal_deck', 'paper_town']; // las de v3/skins; aquí se apunta la que se añada
 const ISO = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/;
 
 const fail = (status, code, message) => { throw { status, code, message }; };
@@ -263,8 +264,13 @@ export function createClient() {
       publish();
       return null;
     }),
-    listSkins: async () => ({ skins: [] }),
-    skinAssetUrl: (id, file) => `skins/${encodeURIComponent(id)}/${encodeURIComponent(file)}`,
+    /** Los paquetes están junto a front/: hay que servir la carpeta v3. Sirviendo solo front/ no se alcanzan. */
+    async listSkins() {
+      if (/^\/[^/]*$/.test(location.pathname)) return { skins: [] };
+      const manifests = await Promise.all(SKINS.map((id) => fetch(`../skins/${id}/skin.json`).then((r) => r.json(), () => null)));
+      return { skins: manifests.filter((manifest, index) => manifest?.id === SKINS[index]).map((manifest) => ({ manifest, has_tokens: true })) };
+    },
+    skinAssetUrl: (id, file) => `../skins/${encodeURIComponent(id)}/${encodeURIComponent(file)}`,
   };
 }
 

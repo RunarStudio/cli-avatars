@@ -3,8 +3,8 @@ const SVG = 'http://www.w3.org/2000/svg';
 export const HUMAN = 'manual';
 export const desktop = matchMedia('(min-width: 960px)');
 
-/** Arrastre en marcha: id de tarea o bot_key. Mientras dura, nada se repinta ni cambia de sitio. */
-export const drag = { task: null, bot: null };
+/** Arrastre en marcha: id de tarea, bot_key o id de skin. Con los dos primeros, nada se repinta ni cambia de sitio. */
+export const drag = { task: null, bot: null, skin: null };
 
 /** Crea un nodo; los textos entran siempre como nodos de texto. */
 export function el(tag, props = {}, ...children) {
@@ -41,10 +41,11 @@ export function paint(root, ...children) {
   old.forEach((node, index) => morph(node, fresh[index]));
 }
 
-/** Lleva un nodo al aspecto de otro; quien escucha en él debe leer sus datos al momento. */
+/** Lleva un nodo al aspecto de otro; quien escucha en él debe leer sus datos al momento. Una figura la viste skins.js. */
 export function morph(old, fresh) {
   if (old.isEqualNode(fresh)) return;
   if (old.nodeType === Node.TEXT_NODE) { old.data = fresh.data; return; }
+  if (old.classList.contains('figure')) return;
   new Set([...old.getAttributeNames(), ...fresh.getAttributeNames()]).forEach((name) => {
     const value = fresh.getAttribute(name);
     if (value === null) old.removeAttribute(name);
@@ -199,7 +200,7 @@ export function createWip(root, store, openTask) {
 }
 
 /** Un puesto por bot, primero los que esperan; al pulsarlo se abre su tarea y arrastrado a otra, se vincula. */
-export function createBots(root, store, openTask) {
+export function createBots(root, store, openTask, skins) {
   const seats = new Map();
   const empty = el('li', { class: 'empty' }, 'Ningún bot conectado.');
 
@@ -217,6 +218,14 @@ export function createBots(root, store, openTask) {
         document.body.classList.add('is-linking');
       },
       ondragend: () => { drag.bot = null; document.body.classList.remove('is-linking'); render(); },
+      ondragover: (event) => { if (drag.skin) { event.preventDefault(); node.classList.add('is-target'); } },
+      ondragleave: () => node.classList.remove('is-target'),
+      ondrop: (event) => {
+        if (!drag.skin) return;
+        event.preventDefault();
+        node.classList.remove('is-target');
+        skins.wear(model.key, drag.skin);
+      },
     }, el('div', {
       class: `bot bot--${model.state.kind}`,
       ...(model.taskId && { role: 'button', tabIndex: 0 }),
@@ -256,6 +265,8 @@ export function createBots(root, store, openTask) {
     const keys = new Set(bots.map((bot) => bot.bot_key));
     seats.forEach((_, key) => { if (!keys.has(key)) seats.delete(key); });
     fill(root, bots.length ? bots.map(seatFor) : [empty]);
+    bots.forEach((bot) => skins.dress(seats.get(bot.bot_key).node.querySelector('.figure'), bot));
+    skins.settle(keys);
   }
 
   return render;
