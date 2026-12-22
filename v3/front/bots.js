@@ -102,10 +102,14 @@ export const stateLine = ({ kind, icon: name, text }) => el('span', { class: `st
 /** Recorta un texto largo donde solo hace de referencia. */
 export const cut = (text, max = 90) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 
-/** Nombre en pantalla; con dos bots del mismo motor se añade el final de su sesión. */
+/** Nombre en pantalla; si otro bot se llama igual, se añade el final de su sesión que los distingue. */
 export function botName(store, bot) {
-  const twins = store.bots().filter((other) => other.engine === bot.engine).length > 1;
-  return twins ? `${bot.label} · ${bot.session_id.slice(-4)}` : bot.label;
+  const twins = store.bots().filter((other) => other.label === bot.label && other.bot_key !== bot.bot_key);
+  if (!twins.length) return bot.label;
+  const id = bot.session_id;
+  let size = 4;
+  while (size <= id.length && twins.some((other) => other.session_id.slice(-size) === id.slice(-size))) size += 1;
+  return `${bot.label} · ${twins.some((other) => other.session_id === id) ? bot.bot_key : id.slice(-size)}`;
 }
 
 const taskOf = (store, bot) => {
@@ -136,9 +140,11 @@ function tidyItems(store) {
     ...store.wip().mismatches.map(({ kind, task_id, bot_key }) => {
       const task = store.task(task_id);
       const bot = bots.get(bot_key);
+      // una espera externa no tiene sesión que enseñar ni que echar en falta
+      if (store.isExternal(bot_key ? bot_key.split(':')[0] : task?.engine)) return null;
       return task && mismatch[kind] && { task: task_id, text: mismatch[kind](task, bot ? botName(store, bot) : 'Un bot') };
     }).filter(Boolean),
-    ...store.engines().filter((engine) => engine.health === 'degraded')
+    ...store.engines().filter((engine) => engine.health === 'degraded' && !store.isExternal(engine.id))
       .map((engine) => ({ text: `${engine.label} no informa bien: su estado puede fallar` })),
     ...store.tasks().filter((task) => !task.engine && !task.draft && store.columns().includes(task.status) && task.status !== 'done')
       .map((task) => ({ task: task.id, text: `${quoted(task.title)} no tiene dueño` })),
@@ -173,7 +179,7 @@ export function createWip(root, store, openTask) {
     paint(engines, [...store.engines()].sort((a, b) => people(b) - people(a)).map((engine) => {
       const count = wip.by_engine[engine.id] ?? { tasks_in_progress: 0, bots_live: 0 };
       return el('li', { class: people(engine) && 'is-human' }, engine.label, ' ', el('strong', {}, String(count.tasks_in_progress)),
-        !people(engine) && ` · ${plural(count.bots_live, 'vivo', 'vivos')}`);
+        !people(engine) && (store.isExternal(engine.id) ? ' · externa' : ` · ${plural(count.bots_live, 'vivo', 'vivos')}`));
     }));
 
     const { source, state, error, last_ok_at } = store.sync();

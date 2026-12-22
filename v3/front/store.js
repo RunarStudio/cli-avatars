@@ -1,5 +1,8 @@
 const MAX_BODY = 16384;
 
+/** Motores que son una espera externa y no un bot propio; el contrato no los marca todavía. */
+const EXTERNAL = ['fleet'];
+
 /** Si un cambio cabe en una escritura (16 KB). */
 export const fits = (body) => new TextEncoder().encode(JSON.stringify(body)).length <= MAX_BODY;
 
@@ -69,8 +72,13 @@ export function createStore(client) {
   const apply = {
     'task.upsert': merge,
     'task.remove': ({ task_id }) => { tasks.delete(task_id); changed(...near(task_id)); },
-    'bot.upsert': (bot) => { bots.set(bot.bot_key, bot); changed(...near(bot.bot_key)); },
-    'bot.remove': ({ bot_key }) => { bots.delete(bot_key); changed(...near(bot_key)); },
+    // si entra, sale o cambia un nombre, los de los demás bots pueden necesitar repaso
+    'bot.upsert': (bot) => {
+      const renamed = bots.get(bot.bot_key)?.label !== bot.label;
+      bots.set(bot.bot_key, bot);
+      changed(...(renamed ? [] : near(bot.bot_key)));
+    },
+    'bot.remove': ({ bot_key }) => { bots.delete(bot_key); changed(); },
     bindings: setBindings,
     wip: (wip) => { base.wip = wip; changed('wip'); },
     sync: ({ state, job_id, error }) => { Object.assign(base.sync, { state, job_id, error }); changed('sync'); },
@@ -286,9 +294,10 @@ export function createStore(client) {
     task: findTask,
     /** La tarea como la dio el servidor, sin los cambios en camino. */
     saved: (id) => tasks.get(id),
-    bots: () => [...bots.values()],
+    bots: () => [...bots.values()].filter((bot) => !EXTERNAL.includes(bot.engine)),
     bindings,
     engines: () => base.engines,
+    isExternal: (engine) => EXTERNAL.includes(engine),
     engineLabel: (id) => base.engines.find((engine) => engine.id === id)?.label ?? id,
     columns: () => base.columns,
     wip: () => base.wip,

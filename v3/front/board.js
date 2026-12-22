@@ -200,9 +200,12 @@ export function createBoard(store, storage, onNotice) {
 
   // Tarjetas
 
-  /** Vínculos de una tarea, ya en palabras. */
+  /** Vínculos de una tarea, ya en palabras; sin nada que pedir a la persona, la de un motor externo es una espera. */
   function links(task) {
-    return store.bindings().filter((binding) => binding.task_id === task.id).map((binding) => {
+    const wait = store.isExternal(task.engine) && !task.next_action && OPEN.includes(task.status)
+      && { kind: 'external', icon: 'wait', text: 'Espera externa', name: store.engineLabel(task.engine) };
+    const own = store.bindings().filter((binding) => binding.task_id === task.id && !store.isExternal(binding.engine));
+    return [wait, ...own.map((binding) => {
       const bot = store.bots().find((b) => b.engine === binding.engine && b.session_id === binding.session_id);
       if (!bot) return { kind: 'unconfirmed', icon: 'nosignal', text: 'Sin sesión confirmada', name: store.engineLabel(binding.engine) };
       const state = botState(bot);
@@ -215,7 +218,7 @@ export function createBoard(store, storage, onNotice) {
         deduced: binding.level === 'project',
         foreign: bot.engine !== task.engine,
       };
-    });
+    })].filter(Boolean);
   }
 
   function cardModel(task) {
