@@ -1,4 +1,4 @@
-// Avatares 3D de los bots: figura, esqueleto y gestos, hechos en código. index.html usa enCaja(), posar() y tick(); poule.js, suelta() y las herramientas de escultura.
+// Avatares 3D de los bots: figura, esqueleto y gestos, hechos en código. index.html usa quien(), posar() y tick(); poule.js, suelta() y las herramientas de escultura.
 import * as T from 'three';
 
 /* ---------- pieles: los datos que cambian de un bot a otro ---------- */
@@ -10,8 +10,18 @@ const PIELES = {
     cuero: '#6b3f26', metal: '#c08a45', ojo: '#ffe27a', liquido: '#6fe9ff', pelo: '#3a2a1c',
   },
 };
+// Ayudantes: una piel por IA, de su color, para todo el que no tiene la suya
+const AYUDANTE = { bots: [], cuerpo: 'goblin', gafas: true, accesorio: 'matraz', tela: ['#160c1c', '#2f1d38', '#54405f', '#83708d', '#c4b3cb'], cuero: '#3b2430', metal: '#cfc6d6' };
+Object.assign(PIELES, {
+  Claude: { ...AYUDANTE, piel: ['#4d1a04', '#a8440a', '#f07a12', '#ff9e3d', '#ffd394'], ojo: '#fff0b8', liquido: '#ff8420' },
+  Cursor: { ...AYUDANTE, piel: ['#08204f', '#1450a3', '#2f88f0', '#6bb6ff', '#c6e5ff'], ojo: '#fff3c4', liquido: '#3a97ff' },
+  Grok: { ...AYUDANTE, piel: ['#29084f', '#5c22a6', '#a052ee', '#c78bff', '#ecd2ff'], ojo: '#fff0b8', liquido: '#a94dff' },
+});
 const nombre = s => String(s || '').toLowerCase().replace(/[^\p{L}\d ]+/gu, '').replace(/\s+/g, ' ').trim();
 export const pielDe = s => { const n = nombre(s); return Object.keys(PIELES).find(k => PIELES[k].bots.includes(n)); };
+// Identidad de un avatar: con piel propia es el mismo bot en todas partes; si no, cada chat es uno
+export const quien = c => { const p = c.ia === 'Grok' && pielDe(c.title); return { id: p || c.id, piel: p || c.ia, ia: c.ia, nombre: c.title }; };
+
 
 /* ---------- escultura: campos de distancia fundidos y convertidos en malla ---------- */
 const { min, max, abs, sin, cos, sqrt, exp, PI } = Math, hypot = (x, y, z = 0) => sqrt(x * x + y * y + z * z);
@@ -243,13 +253,13 @@ function alcanza(m, hombro, codo, destino, polo, estira = 1) {
 const ESC = .86, geos = {}, idos = [];
 let inversas;
 class Avatar {
-  constructor(id) {
-    const K = PIELES[id]; this.id = id; this.raiz = new T.Group(); this.raiz.scale.setScalar(ESC); this.g = new T.Group(); this.raiz.add(this.g);
+  constructor(bot) {
+    const id = bot.piel, K = PIELES[id]; this.bot = bot; this.id = bot.id; this.raiz = new T.Group(); this.raiz.scale.setScalar(ESC); this.g = new T.Group(); this.raiz.add(this.g);
     this.h = {}; const l = HUESOS.map(([n, padre, ...p]) => { const b = this.h[n] = new T.Bone(), q = padre ? H[padre].p : [0, 0, 0]; b.position.set(...p.map((v, i) => v - q[i])); if (padre) this.h[padre].add(b); return b; });
     this.mat = material(); const m = this.piel = new T.SkinnedMesh(geos[id] ??= figura(id), this.mat); m.add(this.h.cadera); m.updateMatrixWorld(true); m.bind(new T.Skeleton(l, inversas), new T.Matrix4()); inversas ??= m.skeleton.boneInverses; m.castShadow = m.receiveShadow = true;
     m.boundingSphere = new T.Sphere(V(0, .6, .05), 1.15); this.g.add(m);
     // Para el puntero basta una bola: recorrer la malla con huesos sale caro
-    const bola = new T.Sphere(), hit = V(); m.raycast = (r, out) => { bola.set(hit.set(0, .75, .05).applyMatrix4(m.matrixWorld), .42 * ESC); if (r.ray.intersectSphere(bola, hit)) out.push({ distance: r.ray.origin.distanceTo(hit), point: hit.clone(), object: m }); };
+    const bola = new T.Sphere(), hit = V(); m.raycast = (r, out) => { bola.set(hit.set(0, .75, .05).applyMatrix4(m.matrixWorld), .42 * this.raiz.scale.x); if (r.ray.intersectSphere(bola, hit)) out.push({ distance: r.ray.origin.distanceTo(hit), point: hit.clone(), object: m }); };
     this.acc = ACC[K.accesorio](K); this.g.add(this.acc.g); this.acc.g.traverse(o => o.raycast = nada);
     this.aviso = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false })); this.aviso.raycast = nada; this.aviso.renderOrder = 5; this.g.add(this.aviso);
     const tramo = (a, b, r) => { const p = H[a].p, q = H[b].p, u = resta(q, p), v = resta(r, q); return { A: this.h[a], B: this.h[b], S: V(...p), la: u.length(), lb: v.length(), ra: u.normalize(), rb: v.normalize() }; };
@@ -289,13 +299,19 @@ class Avatar {
 }
 
 /* ---------- lo que usa index.html ---------- */
-// elenco: [{title, on}] con los bots de la tarea. En la caja queda el que trabaja ahora o, si un chat pregunta, el primero; los demás están libres.
-export const enCaja = (elenco, estado) => { const l = elenco.filter(b => pielDe(b.title)); return estado === 'hecho' ? undefined : l.find(b => b.on) || (estado === 'pregunta' ? l[0] : undefined); };
-// Devuelve el avatar colocado en la caja, o undefined si no le toca ninguno. Al terminar lo celebra allí antes de irse ("adios").
-export function posar(av, caja, file, bot, estado) {
-  const now = performance.now(), id = bot && pielDe(bot.title);
-  if (!id && av && estado === 'hecho') { av.estado('hecho', now); av.adios ||= now + 1900; if (now > av.adios) { av.fuera(); return; } } else { if (av && av.id !== id) { av.fuera(); av = undefined; } if (!id) return; av ??= new Avatar(id); av.adios = 0; av.estado(estado === 'pregunta' ? 'pregunta' : 'trabaja', now); }
-  av.piel.userData.f = file; if (av.raiz.parent !== caja.v.g) caja.v.g.add(av.raiz); av.raiz.position.set(1.1, caja.v.h, .74); return av;
+// Sitio de cada avatar según cuántos haya: [x, z, escala]. Con varios, entre el título y la franja del equipo
+const LUGAR = [[], [[1.1, .74, ESC]], [[.34, .41, .62], [1.1, .41, .62]], [[-.3, .41, .58], [.4, .41, .58], [1.1, .41, .58]]];
+// Deja en la caja a "bots" (identidad y estado) y devuelve sus avatares. Al terminar la tarea lo celebran allí antes de irse ("adios").
+export function posar(avs, caja, file, bots, hecho) {
+  const now = performance.now();
+  if (hecho) avs = avs.filter(a => { a.estado('hecho', now); a.adios ||= now + 1900; return now <= a.adios || a.fuera(); });
+  else {
+    const antes = new Map(avs.map(a => [a.id, a])); for (const a of avs) if (!bots.some(b => b.id === a.id)) a.fuera();
+    avs = bots.map(b => { const a = antes.get(b.id) ?? new Avatar(b); a.adios = 0; a.estado(b.estado, now); return a; });
+    avs.forEach((a, i) => { const [x, z, k] = LUGAR[avs.length][i]; a.raiz.position.set(x, 0, z); a.raiz.scale.setScalar(k); });
+  }
+  for (const a of avs) { a.piel.userData.f = file; if (a.raiz.parent !== caja.v.g) caja.v.g.add(a.raiz); a.raiz.position.y = caja.v.h; }
+  return avs;
 }
 // Un bot fuera de las cajas, en el sitio que le den
-export const suelta = (id, sitio) => { const av = new Avatar(id); sitio.v.g.add(av.raiz); return av; };
+export const suelta = (bot, sitio) => { const av = new Avatar(bot); sitio.v.g.add(av.raiz); return av; };

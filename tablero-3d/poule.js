@@ -79,13 +79,13 @@ export class Poule {
     V.forEach(([x, z, g, u, h, f, k], i) => { m.setMatrixAt(i, M.compose(new T.Vector3(x, h / 2 - .1, z), new T.Quaternion().setFromEuler(e.set((azar(i) - .5) * .06, g, (azar(i + 50) - .5) * .05)), new T.Vector3(u, h, f))); m.setColorAt(i, c.setRGB(k, k * .97, k)); });
     m.castShadow = m.receiveShadow = true; this.obra.add(m);
   }
-  // conocidos: Map piel → nombre. ocupados: pieles que ya están en una caja
+  // conocidos: Map id → identidad, como la da quien(). ocupados: los id que trabajan o están en una caja
   reparte(conocidos, ocupados) {
     this.n = max(this.n, conocidos.size); this.bots = conocidos;
     for (const [id, s] of this.plazas) if (!conocidos.has(id) || ocupados.has(id)) { s.av.fuera(); this.scene.remove(s.v.g, s.aro); if (s.agua) this.salpica(s.p, 7); this.plazas.delete(id); }
     const usados = new Set([...this.plazas.values()].map(s => s.i));
-    for (const id of conocidos.keys()) if (!ocupados.has(id) && !this.plazas.has(id)) {
-      let i = 0; while (usados.has(i)) i++; usados.add(i); const s = { i, p: new T.Vector3(), v3: new T.Vector3(), v: { g: new T.Group(), h: 0 }, aro: new T.Mesh(this.gAro, this.mAro) }; s.aro.visible = false; s.av = suelta(id, s);
+    for (const [id, bot] of conocidos) if (!ocupados.has(id) && !this.plazas.has(id)) {
+      let i = 0; while (usados.has(i)) i++; usados.add(i); const s = { i, p: new T.Vector3(), v3: new T.Vector3(), v: { g: new T.Group(), h: 0 }, aro: new T.Mesh(this.gAro, this.mAro) }; s.aro.visible = false; s.av = suelta(bot, s);
       s.av.cae = () => { s.aro.visible = true; this.salpica(s.p, s.agua ? 16 : 5); }; this.scene.add(s.v.g, s.aro); this.plazas.set(id, s);
     }
     if (this.clave) { this.sienta(); this.rotula(); }
@@ -111,5 +111,5 @@ export class Poule {
     return pide;
   }
   // Nombre del bot bajo el puntero, si hay alguno
-  quien(rayo) { for (const [id, s] of this.plazas) if (rayo.distanceSqToPoint(s.aro.position.clone().setY(.55)) < .3) return this.bots.get(id); }
+  quien(rayo) { for (const [id, s] of this.plazas) if (rayo.distanceSqToPoint(s.aro.position.clone().setY(.55)) < .3) return this.bots.get(id).nombre; }
 }

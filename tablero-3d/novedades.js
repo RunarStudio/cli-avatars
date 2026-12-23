@@ -1,6 +1,9 @@
 // Recorrido por lo nuevo. Cada cambio visible añade aquí su entrada; sale una vez y se puede repetir desde ajustes.
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 const NOVEDADES=[
+  {id:'ayudantes',fecha:'2026-12-23',titulo:'Cada IA, con su duende',pasos:[
+    {en:'trabaja',t:'Si una IA trabaja en una tarea, la caja brilla de su color y allí está su duende: naranja Claude, azul Cursor, morado Grok. Si te pregunta, levanta el brazo.'},
+    {en:'libres',t:'Cuando para, espera aquí mientras su tarea siga abierta. Si pasa una semana sin moverse, se va.'}]},
   {id:'ajustes',fecha:'2026-12-23',titulo:'Ajustes',pasos:[
     {en:'#abrir-ajustes',t:'Aquí están ahora las actualizaciones y la conexión con cada IA.'},
     {en:'#actualizaciones',t:'«Buscar» solo mira si hay algo nuevo. «Actualizar» sigue gris hasta que lo encuentra; entonces lo trae y recarga el tablero.'},
@@ -10,7 +13,7 @@ const NOVEDADES=[
   {id:'libres',fecha:'2026-12-23',titulo:'El estanque de los libres',pasos:[
     {en:'libres',t:'Aquí esperan los bots sin trabajo. Un clic en uno dice su nombre; cuando empieza una tarea, salta a su caja.'}]},
   {id:'duende',fecha:'2026-12-23',titulo:'PR Simulator, en 3D',pasos:[
-    {en:'duende',t:'Si trabaja, lleva las gafas puestas y su matraz burbujea. Si te pregunta algo, levanta el brazo.'}]},
+    {en:'duende',t:'Tiene su propia figura. Si trabaja, lleva las gafas puestas y su matraz burbujea.'}]},
 ];
 const $=s=>document.querySelector(s),lim=(x,a,b)=>Math.max(a,Math.min(b,x));
 document.head.insertAdjacentHTML('beforeend',`<style>

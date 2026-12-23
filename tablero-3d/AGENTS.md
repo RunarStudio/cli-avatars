@@ -31,8 +31,8 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | Archivo | Qué hace |
 |---|---|
 | `index.html` | Toda la página: escena 3D, panel, arrastre, cámara, enlaces |
-| `avatares.js` | Avatares 3D de los bots: pieles, figura, esqueleto y gestos. `index.html` solo llama a `enCaja()`, `posar()`, `tick()` y `fuera()` |
-| `poule.js` | La poule: el estanque donde esperan los bots libres. Tamaño, sitios, piedra, agua y turnos |
+| `avatares.js` | Avatares 3D de los bots y las IAs: pieles, figura, esqueleto y gestos. `index.html` solo llama a `quien()`, `posar()`, `tick()` y `fuera()` |
+| `poule.js` | La poule: el estanque donde esperan los bots y chats libres. Tamaño, sitios, piedra, agua y turnos |
 | `server.js` | Servidor en 127.0.0.1. Lee y escribe las notas, y une chats, bots y refs en `/api/state` |
 | `actualizar.js` | Buscar y traer actualizaciones, lado servidor: git y relevo del proceso |
 | `boton-actualizar.js` | Los dos botones de actualizar, lado página: avisos y recarga |
@@ -81,7 +81,7 @@ node tarea.js soltar Claude "Título" --status waiting --toca Me
 Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y no imprime nada.
 
 ## Reglas de funcionamiento
-- **Brilla = trabajando ahora**, no «asignada». Claude y Cursor: actividad en 3 min. Grok: 10 min. O una firma de menos de 4 h.
+- **Brilla = trabajando ahora**, no «asignada», y siempre con su avatar encima: los dos salen de `curran()`. No los separes. Claude y Cursor: actividad en 3 min. Grok: 10 min. O una firma de menos de 4 h.
 - Color: naranja Claude, azul Cursor, morado Grok. Cada piso de una caja = 50k de contexto; ámbar desde 100k, rojo desde 150k.
 - En los selectores del panel, de Grok solo sale el orquestador (el bot llamado «Grok»), que elige bot. Un bot concreto se asigna al arrastrarlo o en «Nueva tarea».
 - Arrastrar un chat a una caja lo suma al equipo. Si no hay chat principal, o Grok está por repartir, queda como principal.
@@ -92,14 +92,17 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Sin `trackers` ni `prs` en la config, `refs.js` no detecta nada y el panel no ofrece fijar PRs ni tickets.
 
 ## Avatares
-- Tienen figura los bots cuyo nombre está en `bots` de alguna piel de `PIELES`: el que firma (`ia_bot`) o un chat de Grok. Los demás siguen como antes.
-- **Trabaja o pregunta = en su caja; si no, en la poule.** En la caja está el bot que trabaja ahora (gafas puestas, matraz burbujeando) o, si un chat de la tarea pregunta, el que trabaja o el primero (brazo en alto y «?»). Que brille por otra IA no lo retiene. Lo decide `enCaja()`.
-- Al pasar la tarea a `done` lo celebra en la caja y luego se va (`adios`). Entre caja y poule va de un salto (`fuera()` deja su sitio en `idos`).
-- Un bot está en la poule una sola vez, tenga las tareas que tenga, y nunca a la vez que en una caja. Salen los de las tareas, los de `S.bots` y los `vistos`. Sin ningún bot con figura no hay poule.
-- La poule va a la derecha, a la altura de «Alta»; con una sola columna por zona, encima del tablero. Crece con los bots conocidos (probada con 58) y «Centrar» la encuadra. Un clic en un bot libre dice su nombre y no abre ninguna tarea.
-- Otra piel es otra entrada en `PIELES`: `bots`, `cuerpo`, `accesorio`, `gafas`, `pelo` y colores. Un cuerpo nuevo va en `CUERPOS`; un accesorio nuevo, en `ACC`. No uses naranja, azul, morado, turquesa, ámbar ni rojo como color dominante: ya significan algo en el tablero.
+- **Todo el que trabaja tiene figura.** Un bot de Grok cuyo nombre está en `bots` de alguna piel de `PIELES` usa la suya; los demás, el ayudante de su IA (pieles `Claude`, `Cursor` y `Grok`: el mismo goblin en naranja, azul o morado).
+- Identidad: `quien(c)` da `{id, piel, ia, nombre}`, y cada avatar la lleva en `av.bot`. El `id` es la piel si es propia y, si no, el del chat; una firma sin chat es `IA@nota` y solo existe mientras dura.
+- **Trabaja o pregunta = en su caja; si no, en la poule.** `enCaja()` pone uno por cada IA que brilla, en el orden del brillo (gafas puestas, matraz burbujeando), y detrás los chats que preguntan (brazo en alto y «?»). Caben tres. Si trabajan varios de la misma IA sale uno, antes el que tiene piel propia; los otros no están en la poule, porque no están libres.
+- Con dos o tres, van más pequeños entre el título (dos líneas) y la franja del equipo. Los sitios están en `LUGAR`.
+- Al pasar la tarea a `done` lo celebran en la caja y luego se van (`adios`). Entre caja y poule van de un salto (`fuera()` deja su sitio en `idos`).
+- **En la poule esperan** los bots con piel propia, siempre (`S.bots` y `vistos`), y los chats de tareas en `active` o `waiting`, sin archivar y con actividad en 7 días. Lo decide `reparte()`. Cada uno está una sola vez y nunca a la vez que en una caja. El orquestador de Grok no sale. Sin nadie que esperar no hay poule.
+- Un chat que trabaja y está en dos tareas sale en las dos cajas, porque las dos brillan.
+- La poule va a la derecha, a la altura de «Alta»; con una sola columna por zona, encima del tablero. Crece con los conocidos (probada con 58) y «Centrar» la encuadra. Un clic en un bot libre dice su nombre y no abre ninguna tarea.
+- Otra piel es otra entrada en `PIELES`: `bots`, `cuerpo`, `accesorio`, `gafas`, `pelo` y colores. Un cuerpo nuevo va en `CUERPOS`; un accesorio nuevo, en `ACC`. No uses turquesa, ámbar ni rojo como color dominante, porque ya significan algo en el tablero. Naranja, azul y morado son solo para los ayudantes: dicen qué IA es.
 - Coste: `tick()` dice en cuántos ms quiere el próximo fotograma. Trabajando va a ~15 fps; preguntando saluda ~3 s de cada 7; en la poule nadie se mueve salvo un gesto de 2 s cada 9, de un bot por turno. Con movimiento reducido solo cambia de pose.
-- La carta deja libre la esquina inferior derecha si hay avatar (`av` en `face`), para que se lea el título.
+- La carta deja sitio a los avatares para que se lea el título (`hueco` en `face`).
 
 ## Novedades
 - **Todo cambio visible lleva su entrada** en `NOVEDADES` (`novedades.js`), al principio de la lista: `id` nuevo, `fecha`, `titulo` y `pasos`. Cada paso es `{en, t}`: qué señala y una frase de 180 caracteres como mucho.
