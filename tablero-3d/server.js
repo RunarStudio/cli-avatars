@@ -1,7 +1,7 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { actualizar, vigilar } = require('./actualizar.js');
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const PORT = cfg.port;
@@ -241,7 +241,7 @@ function create({ title, set }) {
 /* ---------- http ---------- */
 const HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
 module.exports = { equipo, stamp, TASKS, IAS, parse, update, create, OWNER };
-if (require.main === module) http.createServer((q, r) => {
+if (require.main === module) vigilar(http.createServer((q, r) => {
   const send = (c, b, t = 'application/json') => { r.writeHead(c, { 'Content-Type': t + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }); r.end(t === 'application/json' ? JSON.stringify(b) : b); };
   const run = async fn => { try { send(200, await fn()); } catch (e) { if (!e.code || typeof e.code !== 'number') console.error(e); send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); } };
   if (!HOSTS.includes(q.headers.host)) return send(403, { error: 'host' });
@@ -249,6 +249,7 @@ if (require.main === module) http.createServer((q, r) => {
     if (q.url === '/') return send(200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html');
     if (q.url === '/avatares.js') return send(200, fs.readFileSync(path.join(__dirname, 'avatares.js')), 'text/javascript');
     if (q.url === '/poule.js') return send(200, fs.readFileSync(path.join(__dirname, 'poule.js')), 'text/javascript');
+    if (q.url === '/boton-actualizar.js') return send(200, fs.readFileSync(path.join(__dirname, 'boton-actualizar.js')), 'text/javascript');
     if (q.url === '/api/state') return run(state);
     if (q.url.startsWith('/api/avances?')) return run(() => avances(new URL(q.url, 'http://x').searchParams.get('file')));
     return send(404, { error: 'no existe' });
@@ -256,5 +257,5 @@ if (require.main === module) http.createServer((q, r) => {
   // Escribir solo desde esta misma página
   if (q.method !== 'POST' || !HOSTS.some(h => q.headers.origin === 'http://' + h) || q.headers['content-type'] !== 'application/json') return send(403, { error: 'origen' });
   let b = ''; q.on('data', d => { b += d; if (b.length > 1e6) q.destroy(); });
-  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/enviar') return mensaje(j); throw new Bad(404, 'no existe'); }));
-}).listen(PORT, '127.0.0.1', () => console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})`));
+  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
+})).listen(PORT, '127.0.0.1', () => console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})`));

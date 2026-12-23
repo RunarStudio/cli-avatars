@@ -34,13 +34,15 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `avatares.js` | Avatares 3D de los bots: pieles, figura, esqueleto y gestos. `index.html` solo llama a `enCaja()`, `posar()`, `tick()` y `fuera()` |
 | `poule.js` | La poule: el estanque donde esperan los bots libres. Tamaño, sitios, piedra, agua y turnos |
 | `server.js` | Servidor en 127.0.0.1. Lee y escribe las notas, y une chats, bots y refs en `/api/state` |
+| `actualizar.js` | Botón «Actualizar», lado servidor: git y relevo del proceso |
+| `boton-actualizar.js` | Botón «Actualizar», lado página: avisos y recarga |
 | `config.js` | Carga flags, entorno y `config.json` |
 | `otras-ias.js` | Actividad de Grok Bot y Cursor (solo lectura) |
 | `mensajes.js` | Envía un mensaje a un chat de Claude en marcha |
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
 | `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva` |
 
-Cambios en `index.html`, `avatares.js` o `poule.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/avatares.js`, `/poule.js` y `/api/*`.
+Cambios en `index.html`, `avatares.js`, `poule.js` o `boton-actualizar.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/avatares.js`, `/poule.js`, `/boton-actualizar.js` y `/api/*`.
 
 ## Datos
 La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) y `vistos` (bots con figura que ya han salido, para la poule).
@@ -92,6 +94,13 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Otra piel es otra entrada en `PIELES`: `bots`, `cuerpo`, `accesorio`, `gafas`, `pelo` y colores. Un cuerpo nuevo va en `CUERPOS`; un accesorio nuevo, en `ACC`. No uses naranja, azul, morado, turquesa, ámbar ni rojo como color dominante: ya significan algo en el tablero.
 - Coste: `tick()` dice en cuántos ms quiere el próximo fotograma. Trabajando va a ~15 fps; preguntando saluda ~3 s de cada 7; en la poule nadie se mueve salvo un gesto de 2 s cada 9, de un bot por turno. Con movimiento reducido solo cambia de pose.
 - La carta deja libre la esquina inferior derecha si hay avatar (`av` en `face`), para que se lea el título.
+
+## Actualizar
+- El botón trae lo último de la rama en la que está la copia, desde su propio upstream: `fetch` y avance rápido. Nunca cambia de rama ni hace `reset`, `stash` o una fusión. Si algo choca o la rama ha divergido, no toca nada y lo dice.
+- Git solo corre al pulsar, con argumentos fijos y sin shell; nada del navegador llega al comando. Nunca pide contraseña: sin sesión, falla y avisa.
+- Si cambió algún `.js` que el servidor tiene cargado, se reinicia: el primer proceso se queda en su consola y lanza al nuevo con los mismos flags. Cerrar la consola cierra los dos.
+- No recarga la página con un arrastre, un envío o un texto a medias: `aMedias()` en `index.html`. Un campo de texto nuevo debe contar ahí.
+- Pruébalo con un repositorio desechable (`git init --bare` y un clon), nunca con el real.
 
 ## Mensajes
 - Claude en marcha: `mensajes.js` lanza un ayudante Haiku con la única herramienta `SendMessage`. Tarda 10-30 s y tiene un coste pequeño por envío. Un chat parado no lo recibe.

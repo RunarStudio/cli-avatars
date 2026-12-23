@@ -76,7 +76,7 @@ dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:blo
 @media(prefers-reduced-motion:reduce){#dock{transition:none}}
 </style></head><body>
 <header><h1>Mis tareas</h1><div id="counts"></div>
-<input id="q" type="search" placeholder="Buscar" aria-label="Buscar tarea o chat"><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main">Nueva tarea</button></header>
+<input id="q" type="search" placeholder="Buscar" aria-label="Buscar tarea o chat"><button id="upd" title="Trae lo último de la rama de esta copia">Actualizar</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main">Nueva tarea</button></header>
 <aside id="tray"><h2>Chats y bots</h2><p>Arrastra uno sobre una caja para sumarlo a esa tarea, o al suelo para crear una tarea nueva con él.</p><div id="list"></div></aside>
 <main id="stage"><div id="legend"><span>Cada piso = 50k de contexto</span><span><i style="background:var(--ok)"></i>bien</span><span><i style="background:var(--mid)"></i>desde 100k</span><span><i style="background:var(--full)"></i>desde 150k, renovar</span><span>Brilla = trabajando ahora</span><span>Mayús + clic amplía la nota, rueda acerca, botón derecho mueve, Mayús + botón derecho gira</span></div>
 <div id="ias"></div><button id="cam">Centrar</button>
@@ -91,6 +91,7 @@ dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:blo
 import * as T from 'three';
 import {posar,pielDe,enCaja} from './avatares.js';
 import {Poule,medir} from './poule.js';
+import {botonActualizar} from './boton-actualizar.js';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store={get:(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},set:(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}}};
@@ -518,5 +519,7 @@ let last='';
 async function load(){if(busy||drag)return;try{const r=await fetch('/api/state');if(!r.ok)throw 0;const txt=await r.text();if(busy||drag)return;if(txt===last&&!load.off){syncBoxes();return}last=txt;S=JSON.parse(txt);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;if(load.off){load.off=0;$('#toast').hidden=true}document.title=(S.test?'PRUEBA · ':'')+'Tablero 3D';refresh();watchRelay()}
   catch{if(!load.off){load.off=1;say('El servidor local no responde. Vuelve a abrir «Abrir Tablero.cmd».',[],6e8)}}}
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on)endDrag();else if(sel&&!$('#dlg').open&&!$('#big').open)select(null)}if($('#big').open)return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
-await document.fonts.ready;resize();await load();setInterval(load,4000);addEventListener('focus',load);
+// Lo que se perdería al recargar la página
+const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||document.activeElement?.id==='pnext'&&$('#pnext').value!==byFile(sel)?.next?'guarda o borra el texto que tienes a medias':'';
+await document.fonts.ready;resize();await load();botonActualizar({say,post,aMedias,parar:()=>{busy++;return()=>busy--}});setInterval(load,4000);addEventListener('focus',load);
 </script></body></html>

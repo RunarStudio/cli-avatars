@@ -12,6 +12,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `index.html` | 3D scene (three.js from jsDelivr), side panel, drag and drop |
 | `avatares.js` | 3D bot avatars: model, skins and gestures, built in code |
 | `poule.js` | The pool where bots with no work wait, built in code |
+| `actualizar.js`, `boton-actualizar.js` | “Actualizar” button: fast-forwards this copy to the latest of its own branch, on click only, and restarts the server if its code changed. Local changes in the way are left untouched |
 | `config.js` | Loads CLI flags, environment variables, and optional `config.json` |
 | `tarea.js` | CLI for AIs to list, claim, release, or create tasks |
 | `refs.js` | Optional ticket / PR link builder. No-op when trackers are not configured |
