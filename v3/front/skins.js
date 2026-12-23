@@ -3,6 +3,7 @@
  * Si un parámetro no cuadra: range se ignora, select usa su primera opción y una preferencia vuelve al `default`.
  */
 import { HUMAN, botName, desktop, drag, el, icon } from './bots.js';
+import { appear, crossfade } from './gestures.js';
 
 const COLORS = ['bg', 'surface', 'surface_raised', 'border', 'text', 'text_muted', 'focus', 'accent', 'on_accent', 'danger',
   'human', 'on_human', 'human_surface', 'ai', 'ai_surface', 'unassigned', 'state_working', 'state_thinking', 'state_waiting',
@@ -255,7 +256,8 @@ export function createSkins({ client, store, storage }) {
       .then(({ src }) => [name, `url("${src}")`], () => null)));
     if (!isLast()) return null;
     const slots = Object.fromEntries(images.filter(Boolean));
-    paint({ ...theme.style, ...slots, ...(slots['--avatar'] && { '--has-avatar': '""' }) });
+    const wear = () => paint({ ...theme.style, ...slots, ...(slots['--avatar'] && { '--has-avatar': '""' }) });
+    if (restored) wear(); else await crossfade(wear);
     themeId = id;
     storage.set('paint.v1', JSON.stringify({ id: restored ?? id, style: theme.style }));
     if (!restored) storage.set('ui.v1', JSON.stringify({ themeId }));
@@ -315,7 +317,8 @@ export function createSkins({ client, store, storage }) {
     const key = JSON.stringify([png && chosen.skin.id, chosen?.params]);
     if (figure.key !== key) {
       const look = build(node, chosen?.skin, png, png ? chosen.params : {});
-      Object.assign(figure, { key, look, place: '' }); // la hoja es nueva: se coloca abajo
+      if (figure.skin && figure.skin !== chosen?.skin.id) appear('skin', node);
+      Object.assign(figure, { key, look, skin: chosen?.skin.id, place: '' }); // la hoja es nueva: se coloca abajo
     }
     if (figure.state !== state) Object.assign(figure, { state, start: performance.now(), over: false, frame: 0, place: '' });
     figure.pose = png && pose(chosen.skin, png, state);

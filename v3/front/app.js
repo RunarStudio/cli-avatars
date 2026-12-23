@@ -1,6 +1,7 @@
 /** Arranque: elige cliente, une el estado con las vistas y pinta la barra, «Ahora», pestañas y avisos. */
 import { createStore } from './store.js';
 import { createSkins } from './skins.js';
+import { createGestures } from './gestures.js';
 import { createBoard, humanTasks, kindLabel, statusLabel, waitingBots } from './board.js';
 import { ago, botName, createBots, createWip, cut, desktop, el, icon, morph, paint } from './bots.js';
 
@@ -206,7 +207,7 @@ async function start() {
   running = true;
 
   const renderBar = createBar(store, client);
-  const board = createBoard(store, storage, notify);
+  const board = createBoard(store, storage, notify, createGestures(store));
   const renderWip = createWip(byId('wip'), store, board.openTask);
   const skins = createSkins({ client, store, storage });
   byId('refresh').after(skins.button);

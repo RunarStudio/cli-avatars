@@ -35,7 +35,11 @@ export function paint(root, ...children) {
   const fresh = children.flat().filter(Boolean).map((child) => (child.nodeType ? child : new Text(child)));
   const old = [...root.childNodes];
   if (old.length !== fresh.length || old.some((node, index) => node.nodeName !== fresh[index].nodeName)) {
-    root.replaceChildren(...fresh);
+    // lo que va igual delante se queda: un gesto a medias no se corta
+    const same = old.findIndex((node, index) => !fresh[index] || !node.isEqualNode(fresh[index]));
+    const from = same < 0 ? old.length : same;
+    old.slice(from).forEach((node) => node.remove());
+    root.append(...fresh.slice(from));
     return;
   }
   old.forEach((node, index) => morph(node, fresh[index]));
@@ -210,6 +214,7 @@ export function createBots(root, store, openTask, skins) {
       if (task) openTask(task.id, event.currentTarget);
     };
     const node = el('li', {
+      'data-bot': model.key,
       draggable: model.draggable,
       ondragstart: (event) => {
         drag.bot = model.key;

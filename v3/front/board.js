@@ -62,7 +62,7 @@ function rebase(value, now, origins) {
   return value && tail && !/\n$/.test(value) && !tail.startsWith('\n') ? `${value}\n${tail}` : value + tail;
 }
 
-export function createBoard(store, storage, onNotice) {
+export function createBoard(store, storage, onNotice, onPainted) {
   const root = document.getElementById('board');
   const app = document.getElementById('app');
   const inspector = document.getElementById('inspector');
@@ -283,8 +283,10 @@ export function createBoard(store, storage, onNotice) {
       model.links.map((link) => {
         const line = stateLine(link.foreign ? { ...link, text: `${link.name} · ${link.text}` } : link);
         line.classList.toggle('is-deduced', Boolean(link.deduced));
+        if (link.key) line.dataset.bot = link.key;
         return line;
       }),
+      model.status === 'done' && stateLine({ kind: 'done', icon: 'check', text: statusLabel('done') }),
       model.pending && el('span', { class: 'saving' }, 'Guardando…')),
     el('h3', {}, el('span', {
       class: 'card-title', role: 'button', tabIndex: 0, 'data-k': 'open',
@@ -424,7 +426,7 @@ export function createBoard(store, storage, onNotice) {
     return node;
   }
 
-  const buildLoneBot = (bot) => el('li', { class: 'card is-waiting' },
+  const buildLoneBot = (bot) => el('li', { class: 'card is-waiting', 'data-bot': bot.bot_key },
     el('div', { class: 'card-top' }, el('span', { class: 'tag tag--ai' }, botName(store, bot)), stateLine(botState(bot))),
     el('p', { class: 'meta' }, el('span', {}, 'Responde en su sesión')));
 
@@ -440,6 +442,7 @@ export function createBoard(store, storage, onNotice) {
     cards.forEach(({ node }, id) => { if (!node.isConnected) cards.delete(id); });
     if (focused && key && document.activeElement !== activeElement) focusCard(focused.dataset.id, key);
     renderInspector();
+    onPainted();
   }
 
   // Inspector

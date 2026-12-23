@@ -13,6 +13,7 @@ export function createStore(client) {
   let base = { rev: -1, sync: { source: null }, engines: [], columns: [], bindings: [], wip: null };
   let pending = [];
   let dirty = new Set();
+  let quiet = { all: false, refused: new Set() };
   const queue = new Map();
   let nextTmp = 1;
   let onChange = () => {};
@@ -49,6 +50,7 @@ export function createStore(client) {
     seenAt = new Date();
     failure = null;
     behind = false;
+    quiet.all = true;
     changed();
   };
 
@@ -186,6 +188,7 @@ export function createStore(client) {
       const result = await send();
       return { ok: true, result };
     } catch (error) {
+      quiet.refused.add(op.bot ?? op.id);
       onNotice({
         text: `${problem}: ${error.message || 'error inesperado'}.`,
         kind: 'error',
@@ -263,7 +266,7 @@ export function createStore(client) {
     };
     const rebind = (list) => [...list.filter((b) => botKey(b) !== key), ...(taskId ? [link] : [])];
     const send = () => (taskId ? client.bind(engine, session_id, taskId) : client.unbind(engine, session_id));
-    const op = { id: taskId, rebind, retry: () => bind(key, taskId) };
+    const op = { id: taskId, bot: key, rebind, retry: () => bind(key, taskId) };
     const { ok } = await write(op, send, `No se ${taskId ? 'vinculó' : 'soltó'} ${bot.label}`);
     if (ok) setBindings(rebind(base.bindings));
   }
@@ -283,6 +286,12 @@ export function createStore(client) {
       const keys = dirty;
       dirty = new Set();
       return keys;
+    },
+    /** Lo que no es un cambio nuevo: una carga entera, o las tareas y bots cuyo cambio se rechazó. */
+    takeQuiet() {
+      const taken = quiet;
+      quiet = { all: false, refused: new Set() };
+      return taken;
     },
     link: () => ({ state: link, seenAt, failure }),
     create,

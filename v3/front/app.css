@@ -51,6 +51,7 @@
   --strong: 700;
   --line: 1px;
   --ms: 120ms;
+  --reach: .7;
   --scene-h: 88px;
 
   --r-1: 6px;
@@ -81,6 +82,7 @@
 }
 [data-shadow=none] { --shadow: none; }
 [data-shadow=hard] { --shadow: 2px 3px 0 var(--border); --shadow-raised: 5px 6px 0 var(--border); }
+[data-motion=full] { --reach: 1; }
 [data-density=compact] { --s-2: 6px; --s-3: 10px; --s-4: 13px; --s-5: 18px; }
 [data-density=comfortable] { --s-2: 10px; --s-3: 14px; --s-4: 20px; --s-5: 28px; }
 
@@ -326,6 +328,7 @@ textarea { display: block; resize: none; line-height: 1.4; }
 .state--human { color: var(--human-text); }
 .state--working { color: var(--working-text); }
 .state--thinking { color: var(--thinking-text); }
+.state--done { color: var(--working-text); }
 .state--idle .icon { color: var(--state-idle); }
 .state--stale .icon { color: var(--state-stale); }
 .state--ended .icon { color: var(--state-ended); }
@@ -562,10 +565,20 @@ textarea { display: block; resize: none; line-height: 1.4; }
   .dev-controls label { min-height: 44px; }
 }
 
+/* Gestos: el resto está en gestures.js */
+
+.thread { position: fixed; z-index: 8; height: 2px; margin-top: -1px; background: var(--accent); transform-origin: 0 50%; pointer-events: none; }
+::view-transition { pointer-events: none; }
+::view-transition-group(root), ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: appear min(var(--ms) * 2, 240ms) linear; mix-blend-mode: normal; }
+
+@keyframes appear { from { opacity: 0; } }
 @keyframes turn { to { transform: rotate(1turn); } }
 @keyframes rise { from { transform: translateY(24px); opacity: .4; } }
 
 @media (prefers-reduced-motion: reduce) {
+  :root { --ms: 0ms !important; }
   * { animation: none !important; transition: none !important; }
 }
+[data-motion=none] { --ms: 0ms !important; }
 [data-motion=none] * { animation: none !important; transition: none !important; }
