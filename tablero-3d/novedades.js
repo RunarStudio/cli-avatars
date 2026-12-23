@@ -1,6 +1,8 @@
 // Recorrido por lo nuevo. Cada cambio visible añade aquí su entrada; sale una vez y se puede repetir desde ajustes.
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 const NOVEDADES=[
+  {id:'lava',fecha:'2026-12-23',titulo:'La fosa de mantenimiento',pasos:[
+    {en:'lava',t:'Si el tablero no puede leer una IA, sus duendes caen en esta lava y arriba sale su nombre. Un clic te dice qué falla y te lleva a Ajustes. Con todo conectado, está fría.'}]},
   {id:'a-pie',fecha:'2026-12-23',titulo:'Los duendes van a su tarea',pasos:[
     {en:'libres',t:'Cuando una IA empieza una tarea, su duende sale de aquí y va a pie hasta la caja. Al terminar, vuelve.'},
     {en:'libres',t:'Si uno trabaja y ninguna tarea lo nombra, está de pie en el borde, con su luz. Señálalo y te dice cómo sumarlo a su tarea.'},

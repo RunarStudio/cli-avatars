@@ -34,6 +34,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `avatares.js` | Avatares 3D de los bots y las IAs: pieles, figura, esqueleto y gestos. `index.html` solo llama a `quien()`, `posar()`, `sinSitio()`, `tick()` y `fuera()` |
 | `paseo.js` | Por dónde andan: los pasillos y el camino más corto entre dos puntos |
 | `poule.js` | La poule: el estanque donde esperan los bots y chats libres. Tamaño, sitios, piedra, agua y turnos |
+| `lava.js` | La fosa de lava: qué IA está caída, quiénes van, piedra, lava y clavija |
 | `server.js` | Servidor en 127.0.0.1. Lee y escribe las notas, y une chats, bots y refs en `/api/state` |
 | `actualizar.js` | Buscar y traer actualizaciones, lado servidor: git y relevo del proceso |
 | `boton-actualizar.js` | Los dos botones de actualizar, lado página: avisos y recarga |
@@ -46,10 +47,10 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
 | `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva` |
 
-Cambios en `index.html`, `avatares.js`, `poule.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/avatares.js`, `/poule.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/novedades.js` y `/api/*`.
+Cambios en `index.html`, `avatares.js`, `poule.js`, `lava.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/avatares.js`, `/poule.js`, `/lava.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/novedades.js` y `/api/*`.
 
 ## Datos
-La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `animaciones` (solo si se tocó el interruptor), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
+La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `gente` (los últimos de cada IA, para saber quién cae en la fosa), `animaciones` (solo si se tocó el interruptor), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
 
 | Campo | Significado |
 |---|---|
@@ -105,6 +106,9 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - **Una firma sin chat** la hace un libre cualquiera de esa IA (`prestados`), que mientras tanto falta de la poule. En la caja se llama como la IA: el tablero no sabe qué chat es, y no debe decirlo.
 - **Quien trabaja sin que ninguna tarea abierta lo nombre** está en la poule de pie en el borde, trabajando y con la luz de su IA; no cuenta como libre. Al señalarlo dice cómo sumarlo a su tarea. No adivines cuál es.
 - La poule va a la derecha, a la altura de «Alta»; con una sola columna por zona, encima del tablero. Crece con los conocidos (probada con 58) y «Centrar» la encuadra. Un clic en un bot libre dice su nombre y no abre ninguna tarea.
+- **La fosa de lava** (`lava.js`), a la derecha de la poule: los de una IA con `conectada: false` en `S.conexiones`. En calma no es caída. Con `sin-app` solo cuenta si alguna vez se la vio aquí. Quien está en la fosa no está en la poule ni en una caja. Van tres por IA (dos si caen las tres); los demás se hunden allí y se cuentan al señalar. Sin nadie recordado va uno con el nombre de la IA.
+- Cuando los chats de una IA desaparecen de golpe, los suyos esperan en la poule hasta 14 s, porque `conexiones.js` tarda 8 s en dar un fallo por bueno.
+- Con todo conectado la fosa está fría, con la clavija puesta, y no pide fotogramas; encendida va a ~12 fps. Su color es frambuesa: naranja, ámbar y rojo ya significan otra cosa. Un clic lleva a la fila de esa IA en «Ajustes» (`ajustes.abrir(ia)`).
 - Otra piel es otra entrada en `PIELES`: `bots`, `cuerpo`, `accesorio`, `gafas`, `pelo` y colores. Un cuerpo nuevo va en `CUERPOS`; un accesorio nuevo, en `ACC`. No uses turquesa, ámbar ni rojo como color dominante, porque ya significan algo en el tablero. Naranja, azul y morado son solo para los ayudantes: dicen qué IA es.
 - Coste: `tick()` dice en cuántos ms quiere el próximo fotograma. Trabajando va a ~15 fps; preguntando saluda ~3 s de cada 7; en la poule siempre se mueven uno o dos por turnos de 3 s, a ~15 fps, y los demás duermen. Quien camina va a fotogramas completos mientras dura.
 - `calm` = sin animaciones: solo cambian de pose y nadie camina. Sigue al sistema en vivo hasta que se toca el interruptor de «Ajustes»; entonces manda lo elegido. En CSS, `html.quieto`.

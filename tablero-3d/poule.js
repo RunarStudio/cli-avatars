@@ -28,7 +28,7 @@ export function medir(n, tope = 0) {
 
 /* ---------- piedra y agua ---------- */
 let sillar, calavera;
-const talla = (f, caja, c, luz) => { const t = new Taller(); t.añade(esculpe(f, caja, c, BLOQUE), (x, y, z, n, l) => rampa(PIEDRA, l + luz + .05 * sin(x * 7 + 1) * sin(z * 9 + y * 5)), [.9, 0]); return t.geometria(); };
+const talla = (f, caja, c, luz, tonos = PIEDRA) => { const t = new Taller(); t.añade(esculpe(f, caja, c, BLOQUE), (x, y, z, n, l) => rampa(tonos, l + luz + .05 * sin(x * 7 + 1) * sin(z * 9 + y * 5)), [.9, 0]); return t.geometria(); };
 const piedra = () => sillar ??= talla((x, y, z) => { const a = abs(x) - .4, b = abs(y) - .4, c = abs(z) - .4; return hypot(max(a, 0), max(b, 0), max(c, 0)) + min(max(a, b, c), 0) - .1 + .018 * sin(x * 9 + 2) * sin(y * 8) * sin(z * 11 + 1); }, [-.7, -.7, -.7, .7, .7, .7], .07, .02);
 // Caño: calavera con cuernos que vierte por la boca
 const cano = () => calavera ??= (() => {
@@ -43,6 +43,8 @@ const pinta = g => (w, d) => { // agua lechosa: honda en la orilla, clara en el 
   for (let i = 9; i--;) { g.strokeStyle = 'rgba(43,28,52,.13)'; g.lineWidth = .14 + i * .13; g.beginPath(); g.roundRect(0, 0, w, d, r); g.stroke(); }
 };
 const lienzo = (w, h, dibuja) => { const c = document.createElement('canvas'); c.width = w; c.height = h; dibuja(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+
+export { talla, lienzo, azar };
 
 export class Poule {
   // slab: losa del tablero; salpica(p, n): gotas; letra: tipografía de los rótulos
@@ -93,8 +95,8 @@ export class Poule {
   }
   // De donde sale quien no estaba en el tablero, y por donde se va: el agua, en el centro
   hondo() { const { x, z } = this.obra.position; return new T.Vector3(x + this.w / 2, AGUA - HUNDE, z + this.d * .55); }
-  // Uno que acaba y no se queda: viene a pie, se mete en el agua y desaparece
-  despide({ id, bot }) { const s = { v3: new T.Vector3(), v: { g: new T.Group(), h: 0 }, p: this.hondo() }; s.v.g.position.copy(s.p); s.av = suelta(bot, s); s.av.alias = id; s.av.estado('remojo', performance.now()); s.av.cae = () => { s.fin = 1.6; this.salpica(s.p, 16); }; this.scene.add(s.v.g); this.visitas.set(id, s); }
+  // Uno que acaba y no se queda: viene a pie, se mete en el agua (o donde diga p) y desaparece
+  despide({ id, bot }, p = this.hondo()) { const s = { v3: new T.Vector3(), v: { g: new T.Group(), h: 0 }, p }; s.v.g.position.copy(s.p); s.av = suelta(bot, s); s.av.alias = id; s.av.estado('remojo', performance.now()); s.av.cae = () => { s.fin = 1.6; this.salpica(s.p, 16); }; this.scene.add(s.v.g); this.visitas.set(id, s); }
   echa(id, s, mudo) { s.av.fuera(mudo); s.v.g.removeFromParent(); this.visitas.delete(id); }
   sienta() {
     const enBorde = i => this.sitios[i % this.sitios.length].y === BORDE;

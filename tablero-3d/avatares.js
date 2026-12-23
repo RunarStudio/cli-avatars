@@ -210,13 +210,16 @@ const ACC = {
   },
 };
 
-/* ---------- carteles: la pregunta y el sueño ---------- */
+/* ---------- carteles: la pregunta, el sueño y la falta de conexión ---------- */
 const letreros = {};
 function letrero(k) {
   return letreros[k] ??= (() => {
     const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 128; g.textAlign = 'center'; g.lineJoin = 'round';
     if (k === '?') { g.fillStyle = '#24122b'; g.strokeStyle = '#fbf1ec'; g.lineWidth = 9; g.beginPath(); g.roundRect(18, 8, 92, 88, 30); g.stroke(); g.fill(); g.beginPath(); g.moveTo(34, 86); g.lineTo(26, 120); g.lineTo(62, 94); g.stroke(); g.fill(); g.fillRect(34, 72, 34, 22); g.fillStyle = '#fbf1ec'; g.font = '800 78px system-ui,sans-serif'; g.fillText('?', 64, 80); }
-    else { g.strokeStyle = '#24122b'; g.fillStyle = '#e9dcf0'; for (const [x, y, s] of [[30, 118, 58], [84, 66, 92]]) { g.font = `800 ${s}px system-ui,sans-serif`; g.lineWidth = s / 3.5; g.strokeText('z', x, y); g.fillText('z', x, y); } }
+    else if (k === 'sin') {
+      const onda = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; for (const r of [26, 50, 74]) { g.beginPath(); g.arc(64, 100, r, PI * 1.25, PI * 1.75); g.stroke(); } g.beginPath(); g.moveTo(64, 100); g.lineTo(64, 100); g.stroke(); }, tacha = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(22, 20); g.lineTo(106, 112); g.stroke(); };
+      onda('#24122b', 26); onda('#fbf1ec', 12); tacha('#24122b', 30); tacha('#ff5c9d', 14);
+    } else { g.strokeStyle = '#24122b'; g.fillStyle = '#e9dcf0'; for (const [x, y, s] of [[30, 118, 58], [84, 66, 92]]) { g.font = `800 ${s}px system-ui,sans-serif`; g.lineWidth = s / 3.5; g.strokeText('z', x, y); g.fillText('z', x, y); } }
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
   })();
 }
@@ -242,6 +245,8 @@ const GESTOS = {
   remojo: (t, a) => ({ y: a * (.1 + .1 * sin(t * 3)), giro: .5 * a * sin(t * 1.5), pecho: [-.14, 0, .14 * a * sin(t * 3)], cab: [-.5, .12, .16 - .3 * a], ore: [-.3 + .7 * a, -.4 + .8 * a], mL: [.5, .02 + a * (.26 + .3 * sin(t * 6)), .14], mR: [-.5, .02 + a * (.26 - .3 * sin(t * 6)), .14], parp: 1 - .9 * a, coge: 0, acc: [.74, .3, .16] }),
   flota: (t, a) => ({ x: .22 * a * sin(t * 1.5), y: .2 + .05 * a * sin(t * 4), z: .22, giro: .55 * a * sin(t * 1.5), cad: [-1.38, 0, 0], cab: [.34, 0, .1 - .2 * a], ore: [.1, .1], mL: [.52, .1 + .32 * a * sin(t * 5), .02 + .2 * a * cos(t * 5)], mR: [-.52, .1 + .32 * a * sin(t * 5), .02 - .2 * a * cos(t * 5)], pL: [.2, .56 + .14 * a * sin(t * 10), .5], pR: [-.2, .56 - .14 * a * sin(t * 10), .5], punta: -.9, parp: .9 - .7 * a, coge: 0, acc: [.78, .3, .3] }),
   acodado: (t, a) => ({ y: .14 * a, giro: .3 * a * sin(t * 2), pecho: [.16, 0, .12 * a * sin(t * 4)], cab: [-.36, .16 - .7 * a * sin(t * 2), .2], ore: [-.25 + .4 * a, .1 + .4 * a], mL: [.2, .14, .34], mR: [mez(-.24, -.42 - .16 * sin(t * 8), a), mez(.14, .56, a), mez(.33, .16, a)], parp: .6 - .6 * a, coge: 0, acc: [.68, .72, .6] }),
+  // En la lava, con el agua al cuello: pide ayuda con un brazo y salva el matraz con el otro
+  lava: t => { const s = sin(t * 5.2), v = sin(t * 1.9), b = abs(sin(t * 2.6)); return { giro: .28 * v, x: .06 * v, y: .02 + .08 * b, pecho: [-.06, 0, .13 * s], cad: [0, 0, .05 * v], cab: [-.5 - .08 * b, .2 * v, .1 * s], ore: [-.3 + .5 * b, -.3 + .5 * b], mL: [.4, .62 + .05 * s, .16], mR: [-.46 - .16 * s, .66, .12], largo: .3, parp: -.1, incl: [.12 * s, 0], pompas: .25 }; },
   // f: fase del paso, un giro por zancada. prisa: 1 si va a trabajar, 0 si vuelve de paseo
   camina: (f, prisa) => { const s = sin(f), c = cos(f); return { y: -.03 + .07 * abs(s), cad: [0, .12 * c, .07 * s], pecho: [.06 + .16 * prisa, -.16 * c, -.07 * s], cab: [-.36, .1 * c, .08 * s], ore: [.1 + .3 * abs(s), .1 + .3 * abs(s)],
     mL: [.46 - .1 * prisa, -.08 + .3 * prisa, .12 + .22 * prisa - .24 * c * (1 - prisa)], mR: [-.42, -.1 + .1 * prisa, .1 + .28 * c], pL: [.12, .06 + .17 * max(0, -s), .3 * c], pR: [-.12, .06 + .17 * max(0, s), -.3 * c], punta: .2 * abs(s), gafas: prisa, parp: .05, pompas: .3 * prisa }; },
@@ -274,7 +279,7 @@ class Avatar {
     this.br = [tramo('brazoL', 'anteL', MANO), tramo('brazoR', 'anteR', esp(MANO, -1))]; this.pi = [tramo('musloL', 'tibiaL', H.pieL.p), tramo('musloR', 'tibiaR', H.pieR.p)];
     this.c = structuredClone(BASE); this.muelle = [0, 0]; this.ore = [0, 0]; this.vy = 0; this.desde = -1e9; fase = (fase + .382) % 1; this.t0 = fase * CICLO; this.nuevo = true; this.vivo = 0;
   }
-  estado(e, now) { if (e === this.e) return; this.antes = this.e; this.e = e; this.desde = now; const m = { pregunta: '?', aparcado: 'z' }[e]; this.aviso.material.map = m ? letrero(m) : null; this.aviso.material.needsUpdate = true; }
+  estado(e, now) { if (e === this.e) return; this.antes = this.e; this.e = e; this.desde = now; const m = { pregunta: '?', aparcado: 'z', lava: 'sin' }[e]; this.aviso.material.map = m ? letrero(m) : null; this.aviso.material.needsUpdate = true; }
   // Deja dicho dónde estaba: quien aparezca luego con su id, o con su alias, sale de ahí
   fuera(mudo) { const t = performance.now(); while (idos[0] && t - idos[0].t > 5e3) idos.shift(); if (!mudo) idos.push({ id: this.alias ?? this.id, bot: this.bot, p: this.raiz.getWorldPosition(V()), k: this.raiz.scale.x, t }); this.raiz.removeFromParent(); this.piel.skeleton.dispose(); this.mat.dispose(); this.aviso.material.dispose(); this.acc.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
   // Su sitio: grupo, punto y escala. De camino va suelto por el suelo y se queda en él al llegar
@@ -291,8 +296,8 @@ class Avatar {
   anda(now, dt) {
     const { g, p, k } = this.casa, R = this.raiz; let v = this.viaje; g.updateWorldMatrix(true, false); const fin = g.localToWorld(_a.copy(p)); if (now > v.t && (v.version !== camino.version || llano(fin, v.fin) > .8)) { this.parte({ p: R.position, k: R.scale.x }, now, true); v = this.viaje; }
     const s = (now - v.t) / 1e3, x = R.position.x, z = R.position.z, salta = (a, b, q, h) => { R.position.lerpVectors(a, b, q); R.position.y += h * 4 * q * (1 - q); }; let e = ESC, obj, gesto = 'camina', f = 0;
-    if (s < v.d1) { const q = max(0, s) / v.d1; salta(v.a, v.r[0] ?? fin, q, v.h1); e = mez(v.k, ESC, q); if (s > 0 && v.h1) gesto = 'vuela'; else f = q * v.d1 * v.vel; }
-    else if ((s - v.d1) * v.vel < v.L) { let d = (s - v.d1) * v.vel, i = 1, l; f = d; while (d > (l = llano(v.r[i - 1], v.r[i])) && i < v.r.length - 1) { d -= l; i++; } R.position.lerpVectors(v.r[i - 1], v.r[i], min(1, d / l)); }
+    if (s < v.d1) { const q = v.d1 ? max(0, s) / v.d1 : 1; salta(v.a, v.r[0] ?? fin, q, v.h1); e = mez(v.k, ESC, q); if (s > 0 && v.h1) gesto = 'vuela'; else f = q * v.d1 * v.vel; }
+    else if ((s - v.d1) * v.vel < v.L) { let d = (s - v.d1) * v.vel, i = 1, l; f = d; while (d > (l = llano(v.r[i - 1], v.r[i])) && i < v.r.length - 1) { d -= l; i++; } R.position.lerpVectors(v.r[i - 1], v.r[i], min(1, d / (l || 1))); }
     else { const q = v.r.length ? (s - v.d1 - v.L / v.vel) / v.d2 : 1; if (q >= 1) { this.posa(); this.desde = this.llego = now; this.muelle[1] -= 3; this.cae?.(); return; } salta(v.r.at(-1), fin, q, v.h2); e = mez(ESC, k, q); gesto = 'vuela'; if (q > .5) obj = g.rotation.y; }
     const dx = R.position.x - x, dz = R.position.z - z; obj ??= hypot(dx, dz) > 1e-4 ? Math.atan2(dx, dz) : this.rumbo; this.rumbo += (((obj - this.rumbo + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI) * (1 - exp(-dt * 11));
     R.rotation.y = this.rumbo; R.scale.setScalar(e); return [gesto, gesto === 'camina' ? f / ZANCADA * 2 * PI : now / 1e3, v.prisa];
@@ -311,7 +316,7 @@ class Avatar {
     this.pose(c, m[0], va ? 0 : lim(caja.v3.x * .03, -.3, .3));
     if (s === 1 && !this.viene && !this.cayo) { this.cayo = true; this.cae?.(); } this.g.scale.set(1, 1 + m[0], 1).multiplyScalar(max(.01, 1 - (1 - s) ** 3));
     this.acc.tick(gesto === 'celebra' ? 'trabaja' : this.e, tt, c.pompas * (calma ? .8 : 1)); const tono = tenue ? .45 : 1; for (const q of [this.mat, ...this.acc.mats]) q.userData.tono.value = tono; this.aviso.material.color.setScalar(tono);
-    this.aviso.visible = !va && !!this.aviso.material.map; if (this.aviso.visible) { const p = this.e === 'pregunta', a = calma ? 1 : suave(0, 260, edad) * (p ? 1 + .12 * sin(min(edad, 700) / 700 * PI) : 1); this.aviso.position.set(p ? .6 : .5, p ? 1.62 : 1.12, .1); this.aviso.scale.setScalar((p ? .8 : .66) * max(a, .01)); }
+    this.aviso.visible = !va && !!this.aviso.material.map; if (this.aviso.visible) { const p = this.e !== 'aparcado', a = calma ? 1 : suave(0, 260, edad) * (p ? 1 + .12 * sin(min(edad, 700) / 700 * PI) : 1); this.aviso.position.set(...{ lava: [0, 1.94, .1], aparcado: [.5, 1.12, .1] }[this.e] ?? [.6, 1.62, .1]); this.aviso.scale.setScalar(({ pregunta: .8, lava: .56 }[this.e] ?? .66) * max(a, .01)); }
     if (calma) return Infinity;
     if (va || aire || fiesta || this.adios || s < 1 || edad < 900 || now - this.llego < 900 || abs(m[1]) > .05) return 0;
     return this.e === 'trabaja' ? 50 : this.e === 'pregunta' ? ronda > 3200 ? 7e3 - ronda : 50 : Infinity;
