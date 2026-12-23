@@ -1,6 +1,8 @@
 // Recorrido por lo nuevo. Cada cambio visible añade aquí su entrada; sale una vez y se puede repetir desde ajustes.
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 const NOVEDADES=[
+  {id:'ias',fecha:'2026-12-23',titulo:'La columna de las IAs',pasos:[
+    {en:'ias',t:'La columna del centro es ahora de todas tus IAs: aquí está lo que le toca a Claude, a Cursor o a Grok. Si arrastras aquí una tarea, sigue con la IA que ya tenía.'}]},
   {id:'skins',fecha:'2026-12-23',titulo:'Elige el mundo de tu tablero',pasos:[
     {en:'#skins',t:'Tu tablero estrena Pradera: césped, tierra y bloques de piedra. Si prefieres neón y atardecer, pulsa Synthwave. Cambia al momento y se queda así.'}]},
   {id:'elenco',fecha:'2026-12-23',titulo:'Diez avatares nuevos',pasos:[

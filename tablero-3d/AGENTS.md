@@ -61,7 +61,7 @@ La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base 
 | Campo | Significado |
 |---|---|
 | `status` | `active`, `waiting`, `parked`, `done` |
-| `toca` | De quién es el turno. Con `status`, decide la zona |
+| `toca` | De quién es el turno: el dueño, `Claude`, `Cursor`, `Grok` u otra persona. Con `status`, decide la zona |
 | `priority` | `high`, `medium`, `low`: la fila |
 | `next`, `due`, `created` | Siguiente paso, fecha límite y fecha de creación |
 | `ia` | IA principal: decide qué app abren los botones |
@@ -93,6 +93,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Color: naranja Claude, azul Cursor, morado Grok. Cada piso de una caja = 50k de contexto; ámbar desde 100k, rojo desde 150k.
 - En los selectores del panel, de Grok solo sale el orquestador (el bot llamado «Grok»), que elige bot. Un bot concreto se asigna al arrastrarlo o en «Nueva tarea».
 - Arrastrar un chat a una caja lo suma al equipo. Si no hay chat principal, o Grok está por repartir, queda como principal.
+- La columna del centro, «IAs», es de las tres: ahí va toda tarea `active` cuyo `toca` es una IA. En la nota se escribe el nombre de la IA, nunca «IAs». Al soltar una tarea ahí sigue con la que tenía (`iaOf`); sin ninguna, Claude. `waiting` va siempre a «Otros / espera».
 - Las cajas no cambian de sitio solas. No recolocar al refrescar.
 - Cada ticket usa la plantilla de su propio tracker. Una PR de otro repositorio conserva su dirección. Una plantilla sin `https://` lo recibe; si aun así no es una dirección web, la ref sale sin enlace: nunca un `href` vacío, que abriría el propio tablero.
 - El navegador solo deja abrir una pestaña por clic: «Abrir los N» abre la primera y ofrece las demás una a una.

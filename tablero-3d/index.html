@@ -105,9 +105,9 @@ const animaciones={get si(){return !calm},get elegida(){return store.get('animac
 function mideCalma(){calm=!store.get('animaciones',!sistema.matches);document.documentElement.classList.toggle('quieto',calm)}mideCalma();
 /* ---------- modelo ---------- */
 let OWNER='Me';
-const ZONES={mine:{t:'Me toca',set:{status:'active',toca:'Me'}},claude:{t:'Claude',set:{status:'active',toca:'Claude'}},wait:{t:'Otros / espera',set:{status:'waiting'}},parked:{t:'Aparcado',set:{status:'parked'}},done:{t:'Hecho',set:{status:'done'}}};
+const ZONES={mine:{t:'Me toca',set:{status:'active',toca:'Me'}},claude:{t:'IAs',set:{status:'active',toca:'Claude'}},wait:{t:'Otros / espera',set:{status:'waiting'}},parked:{t:'Aparcado',set:{status:'parked'}},done:{t:'Hecho',set:{status:'done'}}};
 const PR=['high','medium','low'],PT={high:'Alta',medium:'Media',low:'Baja'};
-const zoneOf=t=>t.status==='done'?'done':t.status==='parked'?'parked':t.status==='waiting'?'wait':t.toca===OWNER?'mine':t.toca==='Claude'?'claude':'wait';
+const zoneOf=t=>t.status==='done'?'done':t.status==='parked'?'parked':t.status==='waiting'?'wait':t.toca===OWNER?'mine':IA[t.toca]?'claude':'wait';
 const lvl=c=>c==null?'':c>=150e3?'full':c>=100e3?'mid':'ok', k=n=>n==null?'sin dato':Math.round(n/1e3)+'k';
 const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')};
 const late=t=>t.due&&t.due<today()&&t.status!=='done';
@@ -376,14 +376,14 @@ async function write(t,set,noUndo,was=slots[t.file]){ // se mueve ya; si la nota
   finally{busy--;await load()}}
 async function moveTo(t,z,p,slot){
   const was=slots[t.file];if(slot)slots[t.file]=slot;
-  const from=zoneOf(t),want={...ZONES[z].set};if(p)want.priority=p;if(from===z)delete want.status,delete want.toca;else if(z==='claude'&&t.ia&&t.ia!=='Claude'&&!t.team.some(m=>m.ia==='Claude'))want.ia='Claude';
+  const from=zoneOf(t),want={...ZONES[z].set};if(p)want.priority=p;if(from===z)delete want.status,delete want.toca;else if(z==='claude')want.toca=iaOf(t);
   const set=Object.fromEntries(Object.entries(want).filter(([x,v])=>t[F[x]]!==v));if(!Object.keys(set).length){plan();place();return}
-  const file=t.file;if(!await write(t,set,0,was)){slots[file]=was;plan();place();return}t=S.tasks.find(x=>x.file===file);if(!t)return;const c=(z==='claude'&&open(t).find(m=>m.ia==='Claude'))||(t.chat&&!t.chat.archived?t.chat:null),full=c&&lvl(c.ctx)==='full';
-  const w=iaOf(t),chatActs=t.team.length&&open(t).length?openActs(t):w!=='Claude'?[['Abrir '+w,()=>openChat(t),1]]:full?[['Chat nuevo con relevo',()=>relay(t),1],['Abrir el actual',()=>openChat(t)]]:c?[['Abrir su chat',()=>openChat(t),1]]:[['Abrir chat nuevo',()=>relay(t),1]];
+  const file=t.file;if(!await write(t,set,0,was)){slots[file]=was;plan();place();return}t=S.tasks.find(x=>x.file===file);if(!t)return;const w=iaOf(t),c=z==='claude'?open(t).find(m=>m.ia===w):t.chat&&!t.chat.archived?t.chat:null,full=c&&lvl(c.ctx)==='full';
+  const chatActs=t.team.length&&open(t).length?openActs(t):w!=='Claude'?[['Abrir '+w,()=>openChat(t),1]]:full?[['Chat nuevo con relevo',()=>relay(t),1],['Abrir el actual',()=>openChat(t)]]:c?[['Abrir su chat',()=>openChat(t),1]]:[['Abrir chat nuevo',()=>relay(t),1]];
   if(from===z)return say('Prioridad '+PT[t.priority].toLowerCase()+'.');
   if(z==='mine')say(t.next?'Te toca: '+t.next:'Te toca. No tiene siguiente paso escrito.',t.next?chatActs:[['Escribir el paso',()=>{select(file);$('#pnext')?.focus()},1]]);
-  if(z==='claude')say(full?`Le toca a Claude, pero su chat ya va por ${k(c.ctx)}. Mejor uno nuevo.`:c?'Le toca a Claude. Su chat no lo sabe hasta que se lo digas.':'Le toca a Claude y no tiene chat abierto.',chatActs);
-  if(z==='wait')say('En espera. ¿De quién depende?',[...new Set([...S.tasks.map(x=>x.toca).filter(x=>x&&x!==OWNER&&x!=='Claude'),OWNER])].slice(0,6).map(n=>[n,()=>{const x=S.tasks.find(x=>x.file===file);if(x&&x.toca!==n)write(x,{toca:n})}]).concat([['Otra persona',()=>{select(file);$('#ptoca')?.focus();$('#ptoca')?.select()}]]),16000);
+  if(z==='claude')say(full?`Le toca a ${w}, pero su chat ya va por ${k(c.ctx)}. Mejor uno nuevo.`:c?`Le toca a ${w}. Su chat no lo sabe hasta que se lo digas.`:`Le toca a ${w} y no tiene chat abierto.`,chatActs);
+  if(z==='wait')say('En espera. ¿De quién depende?',[...new Set([...S.tasks.map(x=>x.toca).filter(x=>x&&x!==OWNER&&!IA[x]),OWNER])].slice(0,6).map(n=>[n,()=>{const x=S.tasks.find(x=>x.file===file);if(x&&x.toca!==n)write(x,{toca:n})}]).concat([['Otra persona',()=>{select(file);$('#ptoca')?.focus();$('#ptoca')?.select()}]]),16000);
   if(z==='parked')say('Aparcada.'+(c?' Su chat sigue abierto.':''),c?[['Abrir su chat',()=>openChat(t)]]:[]);
   if(z==='done'){const b=boxes.get(file);burst(b.to.x,2,b.to.z,34,mBits,7,1.5);wake();say('Hecha.'+(c?' Cierra su chat con /v-store.':''),c?[['Abrir su chat',()=>openChat(t),1]]:[])}
 }
@@ -446,7 +446,7 @@ let nt={};
 function newTask(o={}){nt=o;$('#ntitle').value=o.chat&&o.chat.ia!=='Grok'?o.chat.title.replace(/\s*\[.*?\]$/,''):'';$('#nnext').value='';$('#nia').value=o.chat?o.chat.ia:o.q?.n==='claude'?'Claude':'';$('#nia').disabled=!!o.chat;$('#nbot').innerHTML=(orq()?`<option value="${esc(orq().id)}">Que lo decida Grok</option>`:'<option value="">Decidir luego</option>')+botOpts();$('#nia').onchange();$('#nchat').textContent=o.chat?(o.chat.ia==='Grok'?'La lleva el bot «':'Con el chat «')+o.chat.title+'».':'';$('#dlg').returnValue='';$('#dlg').showModal();$('#ntitle').select()}
 $('#nia').onchange=()=>$('#nbotl').hidden=$('#nia').value!=='Grok'||!!nt.chat;
 $('#new').onclick=()=>newTask();
-$('#dlg').onclose=async()=>{if($('#dlg').returnValue!=='ok')return;const q=nt.q,set={...(q?ZONES[q.n].set:ZONES.mine.set),next:$('#nnext').value};if(q?.p)set.priority=q.p;const nia=$('#nia').value;if(nia){set.ia=nia;if(!q||q.n==="wait")set.toca=nia}if(nt.chat)set.chat=nt.chat.id;else if(nia==='Grok'&&$('#nbot').value)set.chat=$('#nbot').value;
+$('#dlg').onclose=async()=>{if($('#dlg').returnValue!=='ok')return;const q=nt.q,set={...(q?ZONES[q.n].set:ZONES.mine.set),next:$('#nnext').value};if(q?.p)set.priority=q.p;const nia=$('#nia').value;if(nia){set.ia=nia;if(!q||q.n==="wait"||q.n==="claude")set.toca=nia}if(nt.chat)set.chat=nt.chat.id;else if(nia==='Grok'&&$('#nbot').value)set.chat=$('#nbot').value;
   try{const r=await post('/api/new',{title:$('#ntitle').value,set});await load();select(r.file);const n=S.tasks.find(x=>x.file===r.file);say('Tarea creada.',nia&&n?[[n.chat?.orq?'Pasar encargo':n.chat?'Abrir en '+nia:'Empezar en '+nia,()=>n.chat&&!n.chat.orq?openChat(n):relay(n),1]]:[])}catch(e){say('No se creó: '+e.message+'.')}};
 /* ---------- nota ---------- */
 const obs=n=>S.vaultName?'obsidian://open?vault='+encodeURIComponent(S.vaultName)+'&file='+encodeURIComponent(n):'';
@@ -578,6 +578,7 @@ const ajustes=crearAjustes({say,post,aMedias,esc,conexiones:()=>S.conexiones,ani
 // Sitios del suelo 3D que puede señalar un paso: puntos en el espacio que encierran la cosa
 const cubo=(a,b)=>[0,1,2,3,4,5,6,7].map(i=>new T.Vector3(i&1?a.x:b.x,i&2?a.y:b.y,i&4?a.z:b.z));
 const SITIOS={libres:()=>{const{x,z}=poule.obra.position;return poule.clave&&cubo({x:x-.4,y:0,z:z-1.9},{x:x+poule.w+.4,y:.9,z:z+poule.d+.4})},
+  ias:()=>{const l=lay.zones.filter(q=>q.n==='claude'),a=l[0],b=l.at(-1),m=lay.d/2;return a&&cubo({x:a.x,y:0,z:a.z-m-2.2},{x:a.x+a.w,y:.3,z:b.z+b.d-m})},
   lava:()=>{const{x,z}=lava.obra.position;return lava.obra.visible&&cubo({x:x-2.1,y:0,z:z-4},{x:x+2.2,y:1,z:z+2.5})},
   trabaja:()=>{const l=[...boxes.values()].filter(b=>curran(b.t).length),b=l.find(b=>b.avs.some(a=>a.bot.piel===a.bot.ia))||l[0];return b&&cubo({x:b.p.x-BW/2,y:0,z:b.p.z-BD/2},{x:b.p.x+BW/2+.2,y:b.v.h+1.2,z:b.p.z+BD/2})},
   duende:()=>{const a=[...[...boxes.values()].flatMap(b=>b.avs),...[...poule.plazas.values()].map(s=>s.av)].find(a=>a.bot.piel!==a.bot.ia);if(!a)return;const q=new T.Box3().setFromObject(a.raiz);return cubo(q.min,q.max)}};
