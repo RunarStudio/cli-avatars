@@ -31,6 +31,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | Archivo | Qué hace |
 |---|---|
 | `index.html` | Toda la página: escena 3D, panel, arrastre, cámara, enlaces |
+| `avatares.js` | Avatares 3D de los bots: pieles, figura, esqueleto y gestos. `index.html` solo llama a `posar()`, `tick()` y `fuera()` |
 | `server.js` | Servidor en 127.0.0.1. Lee y escribe las notas, y une chats, bots y refs en `/api/state` |
 | `config.js` | Carga flags, entorno y `config.json` |
 | `otras-ias.js` | Actividad de Grok Bot y Cursor (solo lectura) |
@@ -38,7 +39,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
 | `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva` |
 
-Cambios en `index.html`: basta recargar la página. Cambios en un `.js`: hay que reiniciar el servidor.
+Cambios en `index.html` o `avatares.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/avatares.js` y `/api/*`.
 
 ## Datos
 La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables) y `relevo` (chat nuevo pendiente de vincular).
@@ -80,6 +81,13 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Arrastrar un chat a una caja lo suma al equipo. Si no hay chat principal, o Grok está por repartir, queda como principal.
 - Las cajas no cambian de sitio solas. No recolocar al refrescar.
 - Sin `trackers` ni `prs` en la config, `refs.js` no detecta nada y el panel no ofrece fijar PRs ni tickets.
+
+## Avatares
+- Sale el bot que firma (`ia_bot`) o el chat de Grok vinculado, si su nombre está en `bots` de alguna piel de `PIELES`. Los demás bots siguen como antes. Con varios en una tarea sale uno: el que trabaja o, si no, el primero.
+- Estado, por este orden: `done` = sentado y contento; un chat de la tarea pregunta = brazo en alto y «?»; ese bot trabaja = gafas puestas y matraz burbujeando; `parked` = dormido; si no, de pie esperando. Así nunca contradice al brillo ni a «Te pregunta».
+- Otra piel es otra entrada en `PIELES`: `bots`, `cuerpo`, `accesorio`, `gafas`, `pelo` y colores. Un cuerpo nuevo va en `CUERPOS`; un accesorio nuevo, en `ACC`. No uses naranja, azul, morado, turquesa, ámbar ni rojo como color dominante: ya significan algo en el tablero.
+- Coste: `tick()` dice en cuántos ms quiere el próximo fotograma. Trabajando va a ~15 fps; preguntando saluda ~3 s de cada 7; quieto, aparcado y hecho no piden ninguno. Con movimiento reducido solo cambia de pose.
+- La carta deja libre la esquina inferior derecha si hay avatar (`av` en `face`), para que se lea el título.
 
 ## Mensajes
 - Claude en marcha: `mensajes.js` lanza un ayudante Haiku con la única herramienta `SendMessage`. Tarda 10-30 s y tiene un coste pequeño por envío. Un chat parado no lo recibe.
