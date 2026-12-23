@@ -31,12 +31,13 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | Archivo | Qué hace |
 |---|---|
 | `index.html` | Toda la página: escena 3D, panel, arrastre, cámara, enlaces |
-| `avatares.js` | Avatares 3D de los bots y las IAs: pieles, figura, esqueleto y gestos. `index.html` solo llama a `quien()`, `posar()`, `tick()` y `fuera()` |
+| `avatares.js` | Avatares 3D de los bots y las IAs: pieles, figura, esqueleto y gestos. `index.html` solo llama a `quien()`, `posar()`, `sinSitio()`, `tick()` y `fuera()` |
+| `paseo.js` | Por dónde andan: los pasillos y el camino más corto entre dos puntos |
 | `poule.js` | La poule: el estanque donde esperan los bots y chats libres. Tamaño, sitios, piedra, agua y turnos |
 | `server.js` | Servidor en 127.0.0.1. Lee y escribe las notas, y une chats, bots y refs en `/api/state` |
 | `actualizar.js` | Buscar y traer actualizaciones, lado servidor: git y relevo del proceso |
 | `boton-actualizar.js` | Los dos botones de actualizar, lado página: avisos y recarga |
-| `ajustes.js` | Ventana «Ajustes»: actualizaciones, conexión de cada IA y repaso de novedades |
+| `ajustes.js` | Ventana «Ajustes»: actualizaciones, conexión de cada IA, animaciones y repaso de novedades |
 | `conexiones.js` | Estado de la conexión con cada IA y el texto para conectarla |
 | `novedades.js` | Recorrido por lo nuevo. La lista de entradas está al principio |
 | `config.js` | Carga flags, entorno y `config.json` |
@@ -45,10 +46,10 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
 | `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva` |
 
-Cambios en `index.html`, `avatares.js`, `poule.js`, `boton-actualizar.js`, `ajustes.js` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/avatares.js`, `/poule.js`, `/boton-actualizar.js`, `/ajustes.js`, `/novedades.js` y `/api/*`.
+Cambios en `index.html`, `avatares.js`, `poule.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/avatares.js`, `/poule.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/novedades.js` y `/api/*`.
 
 ## Datos
-La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
+La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `animaciones` (solo si se tocó el interruptor), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
 
 | Campo | Significado |
 |---|---|
@@ -96,12 +97,17 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Identidad: `quien(c)` da `{id, piel, ia, nombre}`, y cada avatar la lleva en `av.bot`. El `id` es la piel si es propia y, si no, el del chat; una firma sin chat es `IA@nota` y solo existe mientras dura.
 - **Trabaja o pregunta = en su caja; si no, en la poule.** `enCaja()` pone uno por cada IA que brilla, en el orden del brillo (gafas puestas, matraz burbujeando), y detrás los chats que preguntan (brazo en alto y «?»). Caben tres. Si trabajan varios de la misma IA sale uno, antes el que tiene piel propia; los otros no están en la poule, porque no están libres.
 - Con dos o tres, van más pequeños entre el título (dos líneas) y la franja del equipo. Los sitios están en `LUGAR`.
-- Al pasar la tarea a `done` lo celebran en la caja y luego se van (`adios`). Entre caja y poule van de un salto (`fuera()` deja su sitio en `idos`).
-- **En la poule esperan** los bots con piel propia, siempre (`S.bots` y `vistos`), y los chats de tareas en `active` o `waiting`, sin archivar y con actividad en 7 días. Lo decide `reparte()`. Cada uno está una sola vez y nunca a la vez que en una caja. El orquestador de Grok no sale. Sin nadie que esperar no hay poule.
+- Al pasar la tarea a `done` lo celebran en la caja y luego se van (`adios`). Entre caja y poule van a pie.
+- **En la poule esperan** los bots con piel propia, siempre (`S.bots` y `vistos`), y los chats sin archivar de tareas en `active` o `waiting` con actividad en 7 días, o en `done` con actividad en 1 día. Lo decide `reparte()`. Cada uno está una sola vez y nunca a la vez que en una caja. El orquestador de Grok no sale. Sin nadie que esperar no hay poule.
 - Un chat que trabaja y está en dos tareas sale en las dos cajas, porque las dos brillan.
+- **El paseo.** `fuera()` deja en `idos` el sitio de quien se va; el siguiente avatar con ese `id` (o `alias`) sale de ahí y anda por los pasillos hasta el suyo. El avatar ya pertenece a su destino mientras camina: por eso no se pierde ni se dobla si lo llaman a mitad, y si el tablero cambia recalcula desde donde está. Los pasillos se trazan en `pasillos()` (`index.html`), y prefieren el borde del tablero.
+- Quien empieza en una caja sin venir de ningún sitio sale del agua de la poule; quien acaba y no se queda va hasta ella y se hunde (`despide()`). Al abrir la página nadie camina.
+- **Una firma sin chat** la hace un libre cualquiera de esa IA (`prestados`), que mientras tanto falta de la poule. En la caja se llama como la IA: el tablero no sabe qué chat es, y no debe decirlo.
+- **Quien trabaja sin que ninguna tarea abierta lo nombre** está en la poule de pie en el borde, trabajando y con la luz de su IA; no cuenta como libre. Al señalarlo dice cómo sumarlo a su tarea. No adivines cuál es.
 - La poule va a la derecha, a la altura de «Alta»; con una sola columna por zona, encima del tablero. Crece con los conocidos (probada con 58) y «Centrar» la encuadra. Un clic en un bot libre dice su nombre y no abre ninguna tarea.
 - Otra piel es otra entrada en `PIELES`: `bots`, `cuerpo`, `accesorio`, `gafas`, `pelo` y colores. Un cuerpo nuevo va en `CUERPOS`; un accesorio nuevo, en `ACC`. No uses turquesa, ámbar ni rojo como color dominante, porque ya significan algo en el tablero. Naranja, azul y morado son solo para los ayudantes: dicen qué IA es.
-- Coste: `tick()` dice en cuántos ms quiere el próximo fotograma. Trabajando va a ~15 fps; preguntando saluda ~3 s de cada 7; en la poule nadie se mueve salvo un gesto de 2 s cada 9, de un bot por turno. Con movimiento reducido solo cambia de pose.
+- Coste: `tick()` dice en cuántos ms quiere el próximo fotograma. Trabajando va a ~15 fps; preguntando saluda ~3 s de cada 7; en la poule siempre se mueven uno o dos por turnos de 3 s, a ~15 fps, y los demás duermen. Quien camina va a fotogramas completos mientras dura.
+- `calm` = sin animaciones: solo cambian de pose y nadie camina. Sigue al sistema en vivo hasta que se toca el interruptor de «Ajustes»; entonces manda lo elegido. En CSS, `html.quieto`.
 - La carta deja sitio a los avatares para que se lea el título (`hueco` en `face`).
 
 ## Novedades

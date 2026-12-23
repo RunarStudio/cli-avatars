@@ -1,5 +1,6 @@
-// Avatares 3D de los bots: figura, esqueleto y gestos, hechos en código. index.html usa quien(), posar() y tick(); poule.js, suelta() y las herramientas de escultura.
+// Avatares 3D de los bots: figura, esqueleto y gestos, hechos en código. index.html usa quien(), posar(), sinSitio() y tick(); poule.js, suelta() y las herramientas de escultura.
 import * as T from 'three';
+import { camino, ruta, SUELO } from './paseo.js';
 
 /* ---------- pieles: los datos que cambian de un bot a otro ---------- */
 // piel y tela van de sombra a luz. bots: nombres con los que firma, sin emojis y en minúsculas.
@@ -223,25 +224,32 @@ function letrero(k) {
 /* ---------- gestos: cada estado dice dónde van manos, pies y cabeza ---------- */
 // mL/mR: manos respecto al pecho; largo estira el brazo libre. pL/pR: pies respecto al suelo. y: altura de la cadera. gafas 1 = puestas. parp 1 = cerrado. coge 1 = accesorio en la mano.
 const BASE = { x: 0, y: 0, z: 0, giro: 0, cad: [0, 0, 0], pecho: [0, 0, 0], cab: [-.42, 0, 0], ore: [0, 0], mL: [.44, -.12, .16], mR: [-.42, -.16, .1], pL: [.14, .06, .02], pR: [-.14, .06, .02], punta: 0, gafas: 0, parp: .12, coge: 1, acc: [.5, 0, 0], incl: [0, 0], pompas: 0, largo: 0 };
+const CICLO = 6.4;
 const GESTOS = {
+  // Agita con todo el cuerpo, mira el matraz al trasluz, brinca con el hallazgo y se inclina a apuntarlo
   trabaja: t => {
-    const c = t % 4.2, agita = suave(0, .3, c) * suave(2.7, 2.3, c), alza = suave(2.5, 2.9, c) * suave(4.2, 3.8, c), a = t * 10;
-    return { giro: .1, y: -.05 + .03 * abs(sin(t * 5)) * agita + .06 * alza, cad: [0, .06 * sin(a) * agita, .05 * sin(a) * agita], pecho: [.12 - .16 * alza, .16, -.05], cab: [-.5 - .1 * alza, .26 - .1 * alza, .1 * sin(a * .5) * agita], ore: [.1 + .4 * alza + .1 * sin(a) * agita, .1 + .4 * alza - .1 * sin(a) * agita],
-      mL: [.36 + .08 * cos(a) * agita - .04 * alza, .04 + .52 * alza, .4 + .08 * sin(a) * agita], mR: [-.12 - .26 * alza, .16 - .2 * alza + .05 * abs(sin(a * .5)) * agita, .37 - .1 * alza], pL: [.2, .06, .05], pR: [-.2, .06, -.03], gafas: 1, incl: [.3 * sin(a) * agita, .3 * cos(a) * agita], pompas: mez(.55, 1, alza) };
+    const c = t % CICLO, en = (a, b) => suave(a, a + .3, c) * suave(b, b - .3, c), agita = en(0, 2.5), alza = en(2.4, 3.9), brinca = en(3.8, 4.9), apunta = en(4.8, CICLO), a = t * 10, s = sin(a), v = sin(a / 2), b = abs(sin((c - 3.9) * PI * 2)) * brinca, e = sin(t * 7);
+    return { giro: .1 + .3 * v * agita - .45 * apunta, x: .07 * v * agita - .05 * apunta, y: -.05 + .08 * abs(v) * agita + .08 * alza + .3 * b - .07 * apunta, cad: [0, .1 * v * agita, .12 * v * agita],
+      pecho: [.12 - .3 * alza - .2 * brinca + .3 * apunta, .16, -.05 + .2 * v * agita], cab: [-.5 - .15 * alza, .2 - .1 * alza + .25 * e * apunta, .14 * v * agita], ore: [.1 + .5 * alza + .5 * b + .2 * s * agita, .1 + .5 * alza + .5 * b - .2 * s * agita],
+      mL: [.36 - .06 * agita + .06 * brinca, .06 + (.24 + .26 * s) * agita + .62 * alza + .6 * brinca, .38 - .12 * alza - .2 * brinca], mR: [-.2 + .04 * agita - .24 * alza - .22 * brinca - (.12 + .2 * e) * apunta, .06 + (.2 + .26 * s) * agita - .2 * alza + .6 * brinca + .06 * cos(t * 14) * apunta, .37 - .3 * alza - .2 * brinca + .1 * apunta],
+      pL: [.2, .06 + .3 * b, .05], pR: [-.2, .06 + .3 * b, -.03 - .1 * apunta], punta: .5 * alza + .5 * b, gafas: 1, incl: [.45 * s * agita, .3 * cos(a) * agita], pompas: mez(.55, 1, max(alza, brinca)) };
   },
   pregunta: t => { const s = sin(t * 9), b = abs(sin(t * 4.5)); return { giro: -.08, y: .09 * b, cad: [0, 0, -.05 * s], pecho: [-.04, -.06, .12 + .05 * s], cab: [-.42, -.1, .12 * s], ore: [.34, -.62], mL: [.4, -.12, .16], largo: .4, mR: [-.52 - .2 * s, .7, .12], punta: .45 * b, pL: [.13, .06 + .09 * b, .02], pR: [-.13, .06 + .09 * b, .02], parp: -.1 }; },
-  aparcado: t => ({ y: -.23, z: .1, pecho: [.3 + .02 * sin(t * 1.3), 0, -.1], cad: [-.1, 0, 0], cab: [.02 + .03 * sin(t * 1.3), -.12, -.3], ore: [-.7, -.95], mL: [.18, -.2, .3], mR: [-.18, -.2, .29], pL: [.13, -.18, .37], pR: [-.13, -.17, .36], parp: 1, coge: 0, acc: [.44, 0, -.02] }),
+  aparcado: (t, a) => ({ y: -.23 + .05 * a * sin(t * 2), z: .1, pecho: [.3 + .02 * sin(t * 1.3) - .3 * a, 0, -.1 + .2 * a * sin(t * 2)], cad: [-.1, 0, 0], cab: [.02 + .03 * sin(t * 1.3), -.12, -.3], ore: [-.7 + .8 * a, -.95 + .8 * a * abs(sin(t * 5))], mL: [.18, -.2, .3], mR: [-.18, -.2, .29], pL: [.13, -.18, .37], pR: [-.13, -.17, .36], parp: 1, coge: 0, acc: [.44, 0, -.02] }),
   hecho: t => ({ y: -.23, z: .1, pecho: [-.22, 0, 0], cad: [-.12, 0, 0], cab: [-.26, -.14, -.12], ore: [.16, .16], mL: [.34, -.27, -.2], mR: [-.36, -.27, -.2], pL: [.15, -.1 + .05 * sin(t * 3), .42], pR: [-.13, -.17, .37], parp: .62, coge: 0, acc: [.47, 0, .02] }),
-  // En la poule. a (0 a 1) es el gesto corto de quien tiene el turno; con 0 la pose no se mueve
-  orilla: (t, a) => ({ y: -.23, z: -.04, cad: [-.12, 0, 0], pecho: [-.2, 0, 0], cab: [-.28, -.14 + .3 * a * sin(t * 2), -.12], ore: [.12, .06 + .3 * a], mL: [.34, -.27, -.2], mR: [-.36, -.27, -.2], pL: [.15, -.1 + .12 * a * sin(t * 7), .27], pR: [-.14, -.1 - .12 * a * sin(t * 7), .27], parp: .5 - .4 * a, coge: 0, acc: [.5, 0, -.08] }),
-  remojo: (t, a) => ({ y: .03 * a * sin(t * 4), pecho: [-.14, 0, 0], cab: [-.5, .12, .16 - .3 * a], ore: [-.3 + .4 * a, -.4 + .4 * a], mL: [.5, .02 + .1 * a * sin(t * 6), .14], mR: [-.5, .02 - .1 * a * sin(t * 6), .14], parp: 1 - .8 * a, coge: 0, acc: [.74, .3, .16] }),
-  flota: (t, a) => ({ y: .2 + .02 * a * sin(t * 4), z: .22, cad: [-1.38, 0, 0], cab: [.34, 0, .1 - .2 * a], ore: [.1, .1], mL: [.52, .1 + .16 * a * sin(t * 5), .02], mR: [-.52, .1 + .16 * a * sin(t * 5), .02], pL: [.2, .56 + .05 * a * sin(t * 9), .5], pR: [-.2, .56 - .05 * a * sin(t * 9), .5], punta: -.9, parp: .9 - .7 * a, coge: 0, acc: [.78, .3, .3] }),
-  acodado: (t, a) => ({ pecho: [.16, 0, 0], cab: [-.36, .16 - .5 * a * sin(t * 2), .2], ore: [-.25, .1 + .4 * a], mL: [.2, .14, .34], mR: [-.24, .14, .33], parp: .6 - .5 * a, coge: 0, acc: [.68, .72, .6] }),
+  // En la poule. a (0 a 1) es el gesto de quien tiene el turno; con 0 la pose no se mueve
+  orilla: (t, a) => ({ y: -.23, z: -.04, giro: .3 * a * sin(t * 1.6), cad: [-.12, 0, 0], pecho: [-.2 + .12 * a, 0, .16 * a * sin(t * 3.2)], cab: [-.28, -.14 + .5 * a * sin(t * 1.6), -.12 + .12 * a], ore: [.12 + .3 * a, .06 + .4 * a], mL: [.34, -.27, -.2], mR: [mez(-.36, -.46 - .16 * sin(t * 8), a), mez(-.27, .6, a), mez(-.2, .1, a)], pL: [.15, -.1 + .17 * a * sin(t * 8), .27 + .06 * a], pR: [-.14, -.1 - .17 * a * sin(t * 8), .27 + .06 * a], parp: .5 - .5 * a, coge: 0, acc: [.5, 0, -.08] }),
+  remojo: (t, a) => ({ y: a * (.1 + .1 * sin(t * 3)), giro: .5 * a * sin(t * 1.5), pecho: [-.14, 0, .14 * a * sin(t * 3)], cab: [-.5, .12, .16 - .3 * a], ore: [-.3 + .7 * a, -.4 + .8 * a], mL: [.5, .02 + a * (.26 + .3 * sin(t * 6)), .14], mR: [-.5, .02 + a * (.26 - .3 * sin(t * 6)), .14], parp: 1 - .9 * a, coge: 0, acc: [.74, .3, .16] }),
+  flota: (t, a) => ({ x: .22 * a * sin(t * 1.5), y: .2 + .05 * a * sin(t * 4), z: .22, giro: .55 * a * sin(t * 1.5), cad: [-1.38, 0, 0], cab: [.34, 0, .1 - .2 * a], ore: [.1, .1], mL: [.52, .1 + .32 * a * sin(t * 5), .02 + .2 * a * cos(t * 5)], mR: [-.52, .1 + .32 * a * sin(t * 5), .02 - .2 * a * cos(t * 5)], pL: [.2, .56 + .14 * a * sin(t * 10), .5], pR: [-.2, .56 - .14 * a * sin(t * 10), .5], punta: -.9, parp: .9 - .7 * a, coge: 0, acc: [.78, .3, .3] }),
+  acodado: (t, a) => ({ y: .14 * a, giro: .3 * a * sin(t * 2), pecho: [.16, 0, .12 * a * sin(t * 4)], cab: [-.36, .16 - .7 * a * sin(t * 2), .2], ore: [-.25 + .4 * a, .1 + .4 * a], mL: [.2, .14, .34], mR: [mez(-.24, -.42 - .16 * sin(t * 8), a), mez(.14, .56, a), mez(.33, .16, a)], parp: .6 - .6 * a, coge: 0, acc: [.68, .72, .6] }),
+  // f: fase del paso, un giro por zancada. prisa: 1 si va a trabajar, 0 si vuelve de paseo
+  camina: (f, prisa) => { const s = sin(f), c = cos(f); return { y: -.03 + .07 * abs(s), cad: [0, .12 * c, .07 * s], pecho: [.06 + .16 * prisa, -.16 * c, -.07 * s], cab: [-.36, .1 * c, .08 * s], ore: [.1 + .3 * abs(s), .1 + .3 * abs(s)],
+    mL: [.46 - .1 * prisa, -.08 + .3 * prisa, .12 + .22 * prisa - .24 * c * (1 - prisa)], mR: [-.42, -.1 + .1 * prisa, .1 + .28 * c], pL: [.12, .06 + .17 * max(0, -s), .3 * c], pR: [-.12, .06 + .17 * max(0, s), -.3 * c], punta: .2 * abs(s), gafas: prisa, parp: .05, pompas: .3 * prisa }; },
   // De paso: al terminar, y mientras la caja vuela o la arrastran
   celebra: t => { const b = abs(sin(t * 7)); return { y: .2 * b, cab: [-.45, 0, .1 * sin(t * 7)], ore: [.4, .4], mL: [.42, .64, .15], mR: [-.42, .64, .15], pL: [.15, .06 + .2 * b, .02], pR: [-.15, .06 + .2 * b, .02], punta: .5 * b, parp: 0, pompas: 1 }; },
   vuela: t => ({ y: .1, pecho: [.1, 0, .1 * sin(t * 13)], cab: [-.35, 0, -.1 * sin(t * 13)], ore: [.75, .75], mL: [.44, .6, .1 + .1 * sin(t * 15)], mR: [-.44, .6, .1 - .1 * sin(t * 15)], pL: [.18, .17, .1 * sin(t * 15)], pR: [-.18, .17, -.1 * sin(t * 15)], punta: .6, parp: -.1 }),
 };
-const V = (...a) => new T.Vector3(...a), _d = V(), _p = V(), _e = V(), _f = V(), _q = new T.Quaternion(), _m = new T.Matrix4(), resta = (a, b) => V(...a).sub(V(...b));
+const V = (...a) => new T.Vector3(...a), _d = V(), _p = V(), _e = V(), _f = V(), _a = V(), _q = new T.Quaternion(), _m = new T.Matrix4(), resta = (a, b) => V(...a).sub(V(...b));
 // Dos huesos hacia un punto; "polo" es hacia dónde dobla el codo o la rodilla
 function alcanza(m, hombro, codo, destino, polo, estira = 1) {
   const { ra, rb } = m, la = m.la * estira, lb = m.lb * estira; m.A.scale.setScalar(estira); _d.copy(destino).sub(hombro); const L = lim(_d.length(), abs(la - lb) + .02, la + lb - .002); _d.normalize(); const a = (la * la - lb * lb + L * L) / (2 * L);
@@ -249,9 +257,9 @@ function alcanza(m, hombro, codo, destino, polo, estira = 1) {
   m.A.quaternion.setFromUnitVectors(ra, _e.normalize()); codo.quaternion.copy(m.A.quaternion).invert().multiply(_q.setFromUnitVectors(rb, _f));
 }
 
-/* ---------- un bot en su caja ---------- */
-const ESC = .86, geos = {}, idos = [];
-let inversas;
+/* ---------- un bot en su sitio, o de camino a él ---------- */
+const ESC = .86, ZANCADA = 1.03, geos = {}, idos = [], llano = (a, b) => hypot(b.x - a.x, b.z - a.z);
+let inversas, fase = 0, salida = 0;
 class Avatar {
   constructor(bot) {
     const id = bot.piel, K = PIELES[id]; this.bot = bot; this.id = bot.id; this.raiz = new T.Group(); this.raiz.scale.setScalar(ESC); this.g = new T.Group(); this.raiz.add(this.g);
@@ -264,26 +272,48 @@ class Avatar {
     this.aviso = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false })); this.aviso.raycast = nada; this.aviso.renderOrder = 5; this.g.add(this.aviso);
     const tramo = (a, b, r) => { const p = H[a].p, q = H[b].p, u = resta(q, p), v = resta(r, q); return { A: this.h[a], B: this.h[b], S: V(...p), la: u.length(), lb: v.length(), ra: u.normalize(), rb: v.normalize() }; };
     this.br = [tramo('brazoL', 'anteL', MANO), tramo('brazoR', 'anteR', esp(MANO, -1))]; this.pi = [tramo('musloL', 'tibiaL', H.pieL.p), tramo('musloR', 'tibiaR', H.pieR.p)];
-    this.c = structuredClone(BASE); this.muelle = [0, 0]; this.ore = [0, 0]; this.vy = 0; this.desde = -1e9; this.t0 = Math.random() * 40; this.nuevo = true; this.vivo = 0;
+    this.c = structuredClone(BASE); this.muelle = [0, 0]; this.ore = [0, 0]; this.vy = 0; this.desde = -1e9; fase = (fase + .382) % 1; this.t0 = fase * CICLO; this.nuevo = true; this.vivo = 0;
   }
-  estado(e, now) { if (e === this.e) return; this.antes = this.e; this.e = e; this.desde = now; this.aviso.visible = e === 'pregunta' || e === 'aparcado'; if (this.aviso.visible) { this.aviso.material.map = letrero(e === 'pregunta' ? '?' : 'z'); this.aviso.material.needsUpdate = true; } }
-  fuera() { const t = performance.now(); while (idos[0] && t - idos[0].t > 5e3) idos.shift(); idos.push({ id: this.id, p: this.raiz.getWorldPosition(V()), t }); this.raiz.removeFromParent(); this.piel.skeleton.dispose(); this.mat.dispose(); this.aviso.material.dispose(); this.acc.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
+  estado(e, now) { if (e === this.e) return; this.antes = this.e; this.e = e; this.desde = now; const m = { pregunta: '?', aparcado: 'z' }[e]; this.aviso.material.map = m ? letrero(m) : null; this.aviso.material.needsUpdate = true; }
+  // Deja dicho dónde estaba: quien aparezca luego con su id, o con su alias, sale de ahí
+  fuera(mudo) { const t = performance.now(); while (idos[0] && t - idos[0].t > 5e3) idos.shift(); if (!mudo) idos.push({ id: this.alias ?? this.id, bot: this.bot, p: this.raiz.getWorldPosition(V()), k: this.raiz.scale.x, t }); this.raiz.removeFromParent(); this.piel.skeleton.dispose(); this.mat.dispose(); this.aviso.material.dispose(); this.acc.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
+  // Su sitio: grupo, punto y escala. De camino va suelto por el suelo y se queda en él al llegar
+  vive(g, p, k) { this.casa = { g, p, k }; if (!this.viaje) this.posa(); }
+  posa() { const { g, p, k } = this.casa; this.viaje = null; if (this.raiz.parent !== g) g.add(this.raiz); this.raiz.position.copy(p); this.raiz.rotation.y = 0; this.raiz.scale.setScalar(k); }
+  // Sale de "o" ({ p, k }) hacia su sitio: salta al suelo, camina y salta a su sitio. Los que salen a la vez se separan un poco
+  parte(o, now, sigue) {
+    const { g, p } = this.casa; g.updateWorldMatrix(true, false); const a = o.p.clone(), fin = g.localToWorld(V().copy(p)), r = ruta(a, fin), pie = r.length && abs(a.y - SUELO) < .02, d1 = llano(a, r[0] ?? fin), d2 = r.length ? llano(r.at(-1), fin) : 0, prisa = +['trabaja', 'pregunta'].includes(this.e);
+    let L = 0; for (let i = 1; i < r.length; i++) L += llano(r[i - 1], r[i]); const vel = 3.3 + 1.1 * prisa;
+    this.viaje = { a, r, L, vel, prisa, fin, k: o.k, version: camino.version, t: sigue ? now : salida = max(now, salida + 380), d1: pie ? d1 / vel : .44 + .05 * d1, h1: pie ? 0 : .5 + .1 * d1, d2: .44 + .05 * d2, h2: .6 + .1 * d2 };
+    const q = r[0] ?? fin; if (!sigue) this.rumbo = Math.atan2(q.x - a.x, q.z - a.z); camino.suelo.add(this.raiz); this.raiz.position.copy(a);
+  }
+  // Un paso del viaje. Si su sitio se mueve o cambian los pasillos, sigue desde donde está
+  anda(now, dt) {
+    const { g, p, k } = this.casa, R = this.raiz; let v = this.viaje; g.updateWorldMatrix(true, false); const fin = g.localToWorld(_a.copy(p)); if (now > v.t && (v.version !== camino.version || llano(fin, v.fin) > .8)) { this.parte({ p: R.position, k: R.scale.x }, now, true); v = this.viaje; }
+    const s = (now - v.t) / 1e3, x = R.position.x, z = R.position.z, salta = (a, b, q, h) => { R.position.lerpVectors(a, b, q); R.position.y += h * 4 * q * (1 - q); }; let e = ESC, obj, gesto = 'camina', f = 0;
+    if (s < v.d1) { const q = max(0, s) / v.d1; salta(v.a, v.r[0] ?? fin, q, v.h1); e = mez(v.k, ESC, q); if (s > 0 && v.h1) gesto = 'vuela'; else f = q * v.d1 * v.vel; }
+    else if ((s - v.d1) * v.vel < v.L) { let d = (s - v.d1) * v.vel, i = 1, l; f = d; while (d > (l = llano(v.r[i - 1], v.r[i])) && i < v.r.length - 1) { d -= l; i++; } R.position.lerpVectors(v.r[i - 1], v.r[i], min(1, d / l)); }
+    else { const q = v.r.length ? (s - v.d1 - v.L / v.vel) / v.d2 : 1; if (q >= 1) { this.posa(); this.desde = this.llego = now; this.muelle[1] -= 3; this.cae?.(); return; } salta(v.r.at(-1), fin, q, v.h2); e = mez(ESC, k, q); gesto = 'vuela'; if (q > .5) obj = g.rotation.y; }
+    const dx = R.position.x - x, dz = R.position.z - z; obj ??= hypot(dx, dz) > 1e-4 ? Math.atan2(dx, dz) : this.rumbo; this.rumbo += (((obj - this.rumbo + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI) * (1 - exp(-dt * 11));
+    R.rotation.y = this.rumbo; R.scale.setScalar(e); return [gesto, gesto === 'camina' ? f / ZANCADA * 2 * PI : now / 1e3, v.prisa];
+  }
   // Devuelve en cuántos ms quiere el próximo fotograma: 0 = ya, Infinity = duerme
   tick(now, caja, tenue, calma) {
-    if (this.nuevo) { this.nuevo = false; const i = idos.findIndex(o => o.id === this.id && now - o.t < 5e3); this.raiz.updateWorldMatrix(true, false); const p = i < 0 ? V(0, 0, 0) : this.raiz.worldToLocal(idos.splice(i, 1)[0].p), L = p.length(); this.salto = { p, t: now, d: i < 0 ? 450 : min(1700, 800 + 45 * L), h: i < 0 ? 0 : 2.4 + .05 * L }; }
-    const dt = lim((now - (this.ult ?? now)) / 1e3, 0, .1), t = now / 1e3 + this.t0, edad = now - this.desde, aire = !calma && caja.p.y > .4, fiesta = !calma && this.e === 'hecho' && this.antes && edad < 1900, s = this.salto && !calma ? lim((now - this.salto.t) / this.salto.d) : 1, posado = now - this.salto.t - this.salto.d; this.ult = now;
-    const ronda = edad % 7e3, descansa = this.e === 'pregunta' && ronda > 2600, gesto = aire || s < 1 && this.salto.h ? 'vuela' : fiesta ? 'celebra' : this.e, tt = calma ? ({ trabaja: 3.3, pregunta: .17 }[this.e] ?? 1) : fiesta ? edad / 1e3 : descansa ? .17 : t;
+    if (this.nuevo) { this.nuevo = false; this.llego = now; const i = idos.findLastIndex(o => o.id === (this.alias ?? this.id) && now - o.t < 5e3), o = i < 0 ? this.origen : idos.splice(i, 1)[0]; if (o && !calma) { this.parte(o, now); this.viene = true; } }
+    if (this.viaje && calma) this.posa();
+    const dt = lim((now - (this.ult ?? now)) / 1e3, 0, .1), va = this.viaje && this.anda(now, dt), t = now / 1e3 + this.t0, edad = now - this.desde, aire = !calma && !va && caja.p.y > .4, fiesta = !calma && this.e === 'hecho' && this.antes && edad < 1900, s = calma || this.viene ? 1 : lim((now - this.llego) / 450); this.ult = now;
+    const ronda = edad % 7e3, descansa = this.e === 'pregunta' && ronda > 2600, gesto = va ? va[0] : aire ? 'vuela' : fiesta ? 'celebra' : this.e, tt = va ? va[1] : calma ? ({ trabaja: 2.9, pregunta: .17 }[this.e] ?? 1) : fiesta ? edad / 1e3 : descansa ? .17 : t;
     // Mezcla hacia la pose del gesto
-    const o = { ...BASE, ...GESTOS[gesto](tt, this.vivo) }, c = this.c, k = calma || !this.listo ? 1 : 1 - exp(-dt * (gesto === 'vuela' ? 20 : 13)); this.listo = true;
+    const o = { ...BASE, ...GESTOS[gesto](tt, va ? va[2] : this.vivo) }, c = this.c, k = calma || !this.listo ? 1 : 1 - exp(-dt * (gesto === 'vuela' || va ? 20 : 13)); this.listo = true;
     for (const n in o) if (typeof o[n] === 'number') c[n] += (o[n] - c[n]) * k; else for (let i = 0; i < o[n].length; i++) c[n][i] += (o[n][i] - c[n][i]) * k;
     // Muelle: la figura se aplasta al caer y las orejas llegan tarde
-    const m = this.muelle, dv = lim(caja.v3.y - this.vy, -8, 8); this.vy = caja.v3.y; if (!calma) for (let n = 0; n < 3; n++) { const q = dt / 3; m[1] += (-260 * m[0] - 17 * m[1]) * q; m[0] = lim(m[0] + m[1] * q, -.3, .3); } if (dv > 1.5) m[1] -= dv * .32;
-    this.pose(c, m[0], lim(caja.v3.x * .03, -.3, .3));
-    const e = s < 1 ? 1 - (1 - s) ** 3 : 1; this.g.position.set(0, 0, 0); if (s < 1 && this.salto.h) { this.g.position.copy(this.salto.p).multiplyScalar(1 - suave(0, 1, s)); this.g.position.y += this.salto.h * sin(PI * s); } if (s === 1 && !this.cayo) { this.cayo = true; if (this.salto.h) m[1] -= 3; this.cae?.(); } this.g.scale.set(1, 1 + m[0], 1).multiplyScalar(this.salto?.h ? 1 : max(.01, e));
+    const m = this.muelle, dv = va ? 0 : lim(caja.v3.y - this.vy, -8, 8); this.vy = caja.v3.y; if (!calma) for (let n = 0; n < 3; n++) { const q = dt / 3; m[1] += (-260 * m[0] - 17 * m[1]) * q; m[0] = lim(m[0] + m[1] * q, -.3, .3); } if (dv > 1.5) m[1] -= dv * .32;
+    this.pose(c, m[0], va ? 0 : lim(caja.v3.x * .03, -.3, .3));
+    if (s === 1 && !this.viene && !this.cayo) { this.cayo = true; this.cae?.(); } this.g.scale.set(1, 1 + m[0], 1).multiplyScalar(max(.01, 1 - (1 - s) ** 3));
     this.acc.tick(gesto === 'celebra' ? 'trabaja' : this.e, tt, c.pompas * (calma ? .8 : 1)); const tono = tenue ? .45 : 1; for (const q of [this.mat, ...this.acc.mats]) q.userData.tono.value = tono; this.aviso.material.color.setScalar(tono);
-    if (this.aviso.visible) { const p = this.e === 'pregunta', a = calma ? 1 : suave(0, 260, edad) * (p ? 1 + .12 * sin(min(edad, 700) / 700 * PI) : 1); this.aviso.position.set(p ? .6 : .5, p ? 1.62 : 1.12, .1); this.aviso.scale.setScalar((p ? .8 : .66) * max(a, .01)); }
+    this.aviso.visible = !va && !!this.aviso.material.map; if (this.aviso.visible) { const p = this.e === 'pregunta', a = calma ? 1 : suave(0, 260, edad) * (p ? 1 + .12 * sin(min(edad, 700) / 700 * PI) : 1); this.aviso.position.set(p ? .6 : .5, p ? 1.62 : 1.12, .1); this.aviso.scale.setScalar((p ? .8 : .66) * max(a, .01)); }
     if (calma) return Infinity;
-    if (aire || fiesta || this.adios || s < 1 || edad < 900 || posado < 900 || abs(m[1]) > .05) return 0;
+    if (va || aire || fiesta || this.adios || s < 1 || edad < 900 || now - this.llego < 900 || abs(m[1]) > .05) return 0;
     return this.e === 'trabaja' ? 50 : this.e === 'pregunta' ? ronda > 3200 ? 7e3 - ronda : 50 : Infinity;
   }
   pose(c, aplasta, vaiven) {
@@ -308,10 +338,12 @@ export function posar(avs, caja, file, bots, hecho) {
   else {
     const antes = new Map(avs.map(a => [a.id, a])); for (const a of avs) if (!bots.some(b => b.id === a.id)) a.fuera();
     avs = bots.map(b => { const a = antes.get(b.id) ?? new Avatar(b); a.adios = 0; a.estado(b.estado, now); return a; });
-    avs.forEach((a, i) => { const [x, z, k] = LUGAR[avs.length][i]; a.raiz.position.set(x, 0, z); a.raiz.scale.setScalar(k); });
+    avs.forEach((a, i) => { const [x, z, k] = LUGAR[avs.length][i]; a.casa = { p: V(x, 0, z), k }; });
   }
-  for (const a of avs) { a.piel.userData.f = file; if (a.raiz.parent !== caja.v.g) caja.v.g.add(a.raiz); a.raiz.position.y = caja.v.h; }
+  for (const a of avs) { a.piel.userData.f = file; a.vive(caja.v.g, a.casa.p.setY(caja.v.h), a.casa.k); }
   return avs;
 }
 // Un bot fuera de las cajas, en el sitio que le den
-export const suelta = (bot, sitio) => { const av = new Avatar(bot); sitio.v.g.add(av.raiz); return av; };
+export const suelta = (bot, sitio) => { const av = new Avatar(bot); av.vive(sitio.v.g, V(), ESC); return av; };
+// Los que se han ido y no están en "aqui" (los id con sitio); cada uno sale una vez
+export const sinSitio = aqui => idos.filter(o => !o.va && !aqui.has(o.id) && (o.va = true));

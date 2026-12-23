@@ -12,6 +12,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `index.html` | 3D scene (three.js from jsDelivr), side panel, drag and drop |
 | `avatares.js` | 3D avatars for the bots and for each AI at work: model, skins and gestures, built in code |
 | `poule.js` | The pool where bots and chats with no work wait, built in code |
+| `paseo.js` | Where the avatars walk: the lanes round the board and the shortest way between two spots |
 | `ajustes.js` | “Ajustes” (settings) window: updates, the connection of each AI, and a replay of what is new |
 | `conexiones.js` | Tells whether Claude, Cursor and Grok are connected, why not, and the prompt that makes that AI sign its work here |
 | `novedades.js` | Short tour of what is new, shown once after an update. Every visible change adds an entry |

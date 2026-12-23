@@ -251,6 +251,7 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/') return send(200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html');
     if (q.url === '/avatares.js') return send(200, fs.readFileSync(path.join(__dirname, 'avatares.js')), 'text/javascript');
     if (q.url === '/poule.js') return send(200, fs.readFileSync(path.join(__dirname, 'poule.js')), 'text/javascript');
+    if (q.url === '/paseo.js') return send(200, fs.readFileSync(path.join(__dirname, 'paseo.js')), 'text/javascript');
     if (q.url === '/boton-actualizar.js') return send(200, fs.readFileSync(path.join(__dirname, 'boton-actualizar.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');

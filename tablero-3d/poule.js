@@ -1,10 +1,10 @@
-// La poule: el estanque de piedra donde esperan los bots libres. index.html llama a medir(), coloca(), reparte(), tick() y quien().
+// La poule: el estanque de piedra donde esperan los bots libres. index.html llama a medir(), coloca(), reparte(), despide(), tick() y quien().
 import * as T from 'three';
 import { suelta, medir as esculpe, Taller, material, rampa, une, elip, cono, lim } from './avatares.js';
 
 const { min, max, abs, sin, cos, hypot, PI, floor, ceil } = Math, suave = (a, b, x) => { x = lim((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const azar = i => { const x = sin(i * 127.1 + 11.7) * 43758.5453; return x - floor(x); };
-const ANCHO = 4.2, GRANDE = 5.8, LARGO = 4.4, BORDE = .3, AGUA = .15, HUNDE = .47, TURNO = 9e3;
+const ANCHO = 4.2, GRANDE = 5.8, LARGO = 4.4, BORDE = .3, AGUA = .15, HUNDE = .47, GESTO = 3;
 const PIEDRA = ['#170f1d', '#33283a', '#5e5264', '#8a7d8b', '#bdb0b8'], BLOQUE = [[[0, 1]]];
 
 /* ---------- sitios: orilla del fondo, lados, agua y orilla de cerca ---------- */
@@ -47,7 +47,7 @@ const lienzo = (w, h, dibuja) => { const c = document.createElement('canvas'); c
 export class Poule {
   // slab: losa del tablero; salpica(p, n): gotas; letra: tipografía de los rótulos
   constructor(scene, { slab, salpica, letra }) {
-    Object.assign(this, { scene, slab, salpica, letra, plazas: new Map(), bots: new Map(), n: 0, obra: new T.Group(), sitios: [], vapor: [], t: 0 }); scene.add(this.obra);
+    Object.assign(this, { scene, slab, salpica, letra, plazas: new Map(), visitas: new Map(), bots: new Map(), n: 0, obra: new T.Group(), sitios: [], vapor: [], t: 0 }); scene.add(this.obra);
     this.piedra = material(); this.niebla = lienzo(128, 128, g => { const q = g.createRadialGradient(64, 64, 4, 64, 64, 62); q.addColorStop(0, 'rgba(255,248,246,.55)'); q.addColorStop(.5, 'rgba(255,248,246,.2)'); q.addColorStop(1, 'rgba(255,248,246,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
     const aro = lienzo(256, 256, g => { for (const [r, a, l] of [[62, .75, 7], [86, .4, 5], [112, .2, 4]]) { g.strokeStyle = `rgba(255,251,249,${a})`; g.lineWidth = l; g.beginPath(); g.ellipse(128, 128, r, r * .92, .3, 0, 7); g.stroke(); } });
     this.gAro = new T.PlaneGeometry(1.9, 1.9).rotateX(-PI / 2); this.mAro = new T.MeshBasicMaterial({ map: aro, transparent: true, depthWrite: false });
@@ -79,10 +79,11 @@ export class Poule {
     V.forEach(([x, z, g, u, h, f, k], i) => { m.setMatrixAt(i, M.compose(new T.Vector3(x, h / 2 - .1, z), new T.Quaternion().setFromEuler(e.set((azar(i) - .5) * .06, g, (azar(i + 50) - .5) * .05)), new T.Vector3(u, h, f))); m.setColorAt(i, c.setRGB(k, k * .97, k)); });
     m.castShadow = m.receiveShadow = true; this.obra.add(m);
   }
-  // conocidos: Map id → identidad, como la da quien(). ocupados: los id que trabajan o están en una caja
-  reparte(conocidos, ocupados) {
-    this.n = max(this.n, conocidos.size); this.bots = conocidos;
-    for (const [id, s] of this.plazas) if (!conocidos.has(id) || ocupados.has(id)) { s.av.fuera(); this.scene.remove(s.v.g, s.aro); if (s.agua) this.salpica(s.p, 7); this.plazas.delete(id); }
+  // conocidos: Map id → identidad, como la da quien(); con "color" si trabaja sin tarea. ocupados: los id que trabajan en una tarea o están en una caja
+  reparte(conocidos, ocupados, enCajas) {
+    this.n = max(this.n, conocidos.size, min(1, enCajas)); this.bots = conocidos;
+    for (const [id, s] of this.plazas) if (!conocidos.has(id) || ocupados.has(id)) { s.av.fuera(); this.scene.remove(s.v.g, s.aro); s.luz?.removeFromParent(); s.luz?.material.dispose(); if (s.agua) this.salpica(s.p, 7); this.plazas.delete(id); }
+    for (const [id, s] of this.visitas) if (ocupados.has(id) || this.plazas.has(id) || conocidos.has(id)) this.echa(id, s);
     const usados = new Set([...this.plazas.values()].map(s => s.i));
     for (const [id, bot] of conocidos) if (!ocupados.has(id) && !this.plazas.has(id)) {
       let i = 0; while (usados.has(i)) i++; usados.add(i); const s = { i, p: new T.Vector3(), v3: new T.Vector3(), v: { g: new T.Group(), h: 0 }, aro: new T.Mesh(this.gAro, this.mAro) }; s.aro.visible = false; s.av = suelta(bot, s);
@@ -90,26 +91,36 @@ export class Poule {
     }
     if (this.clave) { this.sienta(); this.rotula(); }
   }
+  // De donde sale quien no estaba en el tablero, y por donde se va: el agua, en el centro
+  hondo() { const { x, z } = this.obra.position; return new T.Vector3(x + this.w / 2, AGUA - HUNDE, z + this.d * .55); }
+  // Uno que acaba y no se queda: viene a pie, se mete en el agua y desaparece
+  despide({ id, bot }) { const s = { v3: new T.Vector3(), v: { g: new T.Group(), h: 0 }, p: this.hondo() }; s.v.g.position.copy(s.p); s.av = suelta(bot, s); s.av.alias = id; s.av.estado('remojo', performance.now()); s.av.cae = () => { s.fin = 1.6; this.salpica(s.p, 16); }; this.scene.add(s.v.g); this.visitas.set(id, s); }
+  echa(id, s, mudo) { s.av.fuera(mudo); s.v.g.removeFromParent(); this.visitas.delete(id); }
   sienta() {
-    for (const s of this.plazas.values()) {
-      const q = this.sitios[s.i % this.sitios.length], { x, z } = this.obra.position; if (s.q === q) continue; s.q = q; s.duerme = false; s.agua = q.y < 0;
-      s.p.set(x + q.x, q.y, z + q.z); s.v.g.position.copy(s.p); s.v.g.rotation.y = q.giro; const k = s.agua ? 0 : .42; s.aro.position.set(s.p.x + sin(q.giro) * k, AGUA + .01, s.p.z + cos(q.giro) * k); s.aro.scale.setScalar(s.agua ? q.gesto === 'flota' ? .95 : .75 : .42); s.av.estado(q.gesto, performance.now());
+    const enBorde = i => this.sitios[i % this.sitios.length].y === BORDE;
+    for (const [id, s] of this.plazas) {
+      // Quien trabaja sin tarea lo hace de pie en el borde, con su luz; los demás descansan
+      const { color } = this.bots.get(id), { x, z } = this.obra.position; if (color && !enBorde(s.i)) { const usados = new Set([...this.plazas.values()].map(s => s.i)); let i = 0; while (i < this.sitios.length && (usados.has(i) || !enBorde(i))) i++; if (i < this.sitios.length) s.i = i; }
+      if (color && !s.luz) { s.luz = new T.Mesh(this.gAro, new T.MeshBasicMaterial({ map: this.niebla, color, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); s.luz.scale.setScalar(1.25); s.v.g.add(s.luz); }
+      const q = this.sitios[s.i % this.sitios.length]; if (s.q === q && s.color === color) continue; s.q = q; s.color = color; s.duerme = false; s.agua = q.y < 0;
+      s.p.set(x + q.x, q.y, z + q.z); s.v.g.position.copy(s.p); s.v.g.rotation.y = q.giro; const k = s.agua ? 0 : .42; s.aro.position.set(s.p.x + sin(q.giro) * k, AGUA + .01, s.p.z + cos(q.giro) * k); s.aro.scale.setScalar(s.talla = s.agua ? q.gesto === 'flota' ? .95 : .75 : .42); s.av.estado(color ? 'trabaja' : q.gesto, performance.now()); if (s.luz) s.luz.position.y = .02;
     }
   }
   rotula() {
-    const n = this.plazas.size; if (n === this.cuenta) return; this.cuenta = n; const m = this.cartel; m.material.map?.dispose(); m.material.map = lienzo(ceil((this.w + .4) * 110), 110, g => { g.fillStyle = '#fbf3f0'; g.font = `600 ${this.letras}px ${this.letra}`; g.textBaseline = 'middle'; g.fillText('Libres  ' + n, 4, 55); }); m.material.needsUpdate = true; m.position.set(this.w / 2 + .1, .03, -1.7);
+    const n = [...this.plazas.values()].filter(s => !s.color).length; if (n === this.cuenta) return; this.cuenta = n; const m = this.cartel; m.material.map?.dispose(); m.material.map = lienzo(ceil((this.w + .4) * 110), 110, g => { g.fillStyle = '#fbf3f0'; g.font = `600 ${this.letras}px ${this.letra}`; g.textBaseline = 'middle'; g.fillText('Libres  ' + n, 4, 55); }); m.material.needsUpdate = true; m.position.set(this.w / 2 + .1, .03, -1.7);
   }
-  // Igual que Avatar.tick(). En reposo nadie se mueve: por turnos, uno hace un gesto corto
+  // Igual que Avatar.tick(). Siempre hay alguien moviéndose, por turnos; los demás duermen
   tick(now, dt, tenue, calma) {
-    const l = [...this.plazas.values()], fase = now % TURNO, vez = l[floor(azar(floor(now / TURNO)) * l.length)]; let pide = calma || !l.length ? Infinity : TURNO - fase; this.t += dt;
-    for (const s of l) {
-      const toca = !calma && s === vez && fase < 2200; s.av.vivo = toca ? suave(0, 300, fase) * suave(1700, 1300, fase) : 0; if (toca) pide = min(pide, 50);
+    const n = this.plazas.size, periodo = max(4.4, GESTO * n / (1.5 + n / 8)); let pide = Infinity; this.t += dt;
+    for (const s of this.plazas.values()) {
+      const fase = (now / 1e3 + s.i * .618 * periodo) % periodo, toca = !calma && !s.color && fase < GESTO; s.av.vivo = toca ? suave(0, .4, fase) * suave(GESTO, GESTO - .5, fase) : 0; if (!calma && !s.color) pide = min(pide, toca ? 66 : (periodo - fase) * 1e3);
       s.v.g.matrixWorldAutoUpdate = toca || !s.duerme || s.tenue !== tenue; if (!s.v.g.matrixWorldAutoUpdate) continue;
-      const n = s.av.tick(now, s, tenue, calma); s.tenue = tenue; s.duerme = n === Infinity; pide = min(pide, n);
+      const n = s.av.tick(now, s, tenue, calma); if (s.luz) s.luz.visible = !!s.color && !s.av.viaje; s.tenue = tenue; s.duerme = n === Infinity; pide = min(pide, n); if (toca && s.aro.visible) s.aro.scale.setScalar(s.talla * (1 + .22 * s.av.vivo * (1 + sin(now / 210))));
     }
+    for (const [id, s] of this.visitas) { if (s.fin) { s.fin -= dt; s.v.g.position.y -= dt * .9; } if (s.fin < 0 || calma) { this.echa(id, s, true); continue; } pide = 0; s.av.tick(now, s, tenue, calma); }
     for (const s of this.vapor) { const u = s.userData, q = (this.t * .09 + u.f) % 1; s.position.set(u.x + .3 * sin(q * 5 + u.f * 9), AGUA + .25 + q * 1.1, u.z - q * .4); s.scale.setScalar(.9 + q * 1.3); s.material.opacity = .7 * sin(PI * q); }
     return pide;
   }
-  // Nombre del bot bajo el puntero, si hay alguno
-  quien(rayo) { for (const [id, s] of this.plazas) if (rayo.distanceSqToPoint(s.aro.position.clone().setY(.55)) < .3) return this.bots.get(id).nombre; }
+  // El bot bajo el puntero, si hay alguno
+  quien(rayo) { for (const [id, s] of this.plazas) if (rayo.distanceSqToPoint(s.aro.position.clone().setY(.55)) < .3) return this.bots.get(id); }
 }

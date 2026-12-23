@@ -1,6 +1,10 @@
 // Recorrido por lo nuevo. Cada cambio visible añade aquí su entrada; sale una vez y se puede repetir desde ajustes.
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 const NOVEDADES=[
+  {id:'a-pie',fecha:'2026-12-23',titulo:'Los duendes van a su tarea',pasos:[
+    {en:'libres',t:'Cuando una IA empieza una tarea, su duende sale de aquí y va a pie hasta la caja. Al terminar, vuelve.'},
+    {en:'libres',t:'Si uno trabaja y ninguna tarea lo nombra, está de pie en el borde, con su luz. Señálalo y te dice cómo sumarlo a su tarea.'},
+    {en:'#animaciones',t:'Aquí enciendes o apagas las animaciones. Si no lo tocas, siguen lo que diga tu sistema.'}]},
   {id:'ayudantes',fecha:'2026-12-23',titulo:'Cada IA, con su duende',pasos:[
     {en:'trabaja',t:'Si una IA trabaja en una tarea, la caja brilla de su color y allí está su duende: naranja Claude, azul Cursor, morado Grok. Si te pregunta, levanta el brazo.'},
     {en:'libres',t:'Cuando para, espera aquí mientras su tarea siga abierta. Si pasa una semana sin moverse, se va.'}]},
@@ -11,7 +15,7 @@ const NOVEDADES=[
   {id:'enlaces',fecha:'2026-12-23',titulo:'Tickets y PRs',pasos:[
     {en:'#prefs',t:'Cada ticket y cada PR abre su propia página en otra pestaña. Si no se conoce su dirección, lo dice en vez de parecer un enlace.'}]},
   {id:'libres',fecha:'2026-12-23',titulo:'El estanque de los libres',pasos:[
-    {en:'libres',t:'Aquí esperan los bots sin trabajo. Un clic en uno dice su nombre; cuando empieza una tarea, salta a su caja.'}]},
+    {en:'libres',t:'Aquí esperan los bots sin trabajo. Un clic en uno dice su nombre; cuando empieza una tarea, va a su caja.'}]},
   {id:'duende',fecha:'2026-12-23',titulo:'PR Simulator, en 3D',pasos:[
     {en:'duende',t:'Tiene su propia figura. Si trabaja, lleva las gafas puestas y su matraz burbujea.'}]},
 ];
