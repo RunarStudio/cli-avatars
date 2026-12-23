@@ -100,7 +100,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Sin `trackers` ni `prs` en la config, `refs.js` no detecta nada y el panel no ofrece fijar PRs ni tickets.
 
 ## Skins
-- Hay dos: `synthwave`, la de fábrica, y `pradera`. `ponSkin(id)` cambia `SKIN` y `viste()` (`index.html`) rehace la escena sin recargar. Quien dibuja algo del tablero pregunta a `SKIN` en ese momento: no copies un color suyo a una constante.
+- Hay dos: `pradera`, la de fábrica (la pone el guion del principio de `index.html`), y `synthwave`. `ponSkin(id)` cambia `SKIN` y `viste()` (`index.html`) rehace la escena sin recargar. Quien dibuja algo del tablero pregunta a `SKIN` en ese momento: no copies un color suyo a una constante.
 - **Una skin nueva**: su entrada en `SKINS` con los mismos campos que las otras, su bloque `[data-skin=…]` en `skins.css` con las mismas variables, y su cuadro en `skins.webp`.
 - En la página, los colores salen de variables CSS. Un guion al principio de `index.html` pone `data-skin` antes de pintar, para que no se vea la otra al abrir. Los de estado (bien, ámbar, rojo) cambian de tono, nunca de significado; los de cada IA no cambian.
 - El paisaje, la piedra y las zonas se guardan por skin y reparto, y solo se rehacen si cambian. Los rótulos van aparte, porque llevan la cuenta.

@@ -1,4 +1,4 @@
-/* Los colores de la página en cada skin. Las formas 3D están en skins.js. Sin data-skin, o con otra cosa, es Synthwave. */
+/* Los colores de la página en cada skin. Las formas 3D están en skins.js. index.html pone pradera si no hay otra elegida; con un nombre desconocido, es Synthwave. */
 :root{--bg:#0b041f;--slab:#1b0d3f;--line:#46249a;--ink:#fdf3ff;--mute:#b9a3ea;--rose:#ff4fb8;--ok:#2fe0ae;--mid:#ffc23d;--full:#ff3d55;
   --hondo:#0d0528;--campo:#0a0320;--borde:#5a30c4;--alza:#5b31c0;--tinta:#1c0428;--velo:#0a0320b0;--papel:#e9dcfb;--letra:#210a45}
 body{background:linear-gradient(180deg,#160838,#0b041f 45%,#1d0838)}

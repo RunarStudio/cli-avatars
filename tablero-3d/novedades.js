@@ -2,7 +2,7 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 const NOVEDADES=[
   {id:'skins',fecha:'2026-12-23',titulo:'Elige el mundo de tu tablero',pasos:[
-    {en:'#skins',t:'Tu tablero estrena Synthwave, neón y atardecer. Si prefieres césped, tierra y bloques de piedra, pulsa Pradera. Cambia al momento y se queda así.'}]},
+    {en:'#skins',t:'Tu tablero estrena Pradera: césped, tierra y bloques de piedra. Si prefieres neón y atardecer, pulsa Synthwave. Cambia al momento y se queda así.'}]},
   {id:'elenco',fecha:'2026-12-23',titulo:'Diez avatares nuevos',pasos:[
     {en:'trabaja',t:'Cada chat sale ahora con un cuerpo propio y lo conserva: caballero, samurái, polilla… El color sigue diciendo qué IA es.'},
     {en:'#avatares',t:'Aquí eliges cuáles pueden salir. Si quitas uno, quien lo llevaba cambia a otro. Siempre queda al menos uno.'}]},
