@@ -1,6 +1,6 @@
 // Avatares 3D de los bots: figura, esqueleto y gestos, hechos en código. index.html usa quien(), posar(), sinSitio(), alLlegar() y tick(); ajustes.js, cambia(); poule.js, suelta() y las herramientas de escultura.
 import * as T from 'three';
-import { camino, ruta, SUELO } from './paseo.js';
+import { camino, ruta } from './paseo.js';
 import { ELENCO, elenco, adapta } from './elenco.js';
 
 /* ---------- pieles: los datos que cambian de un bot a otro ---------- */
@@ -293,7 +293,7 @@ class Avatar {
     m.boundingSphere = new T.Sphere(V(0, .8, .05), 1.5); this.g.add(m);
     // Para el puntero basta una bola: recorrer la malla con huesos sale caro
     const bola = new T.Sphere(), hit = V(); m.raycast = (r, out) => { bola.set(hit.set(0, .75, .05).applyMatrix4(m.matrixWorld), .42 * this.raiz.scale.x); if (r.ray.intersectSphere(bola, hit)) out.push({ distance: r.ray.origin.distanceTo(hit), point: hit.clone(), object: m }); };
-    this.aviso = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false })); this.aviso.raycast = nada; this.aviso.renderOrder = 5; this.g.add(this.aviso);
+    this.aviso = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false })); this.aviso.raycast = nada; this.aviso.visible = false; this.aviso.renderOrder = 5; this.g.add(this.aviso);
     const tramo = (a, b, r) => { const p = H[a].p, q = H[b].p, u = resta(q, p), v = resta(r, q); return { A: this.h[a], B: this.h[b], S: V(...p), la: u.length(), lb: v.length(), ra: u.normalize(), rb: v.normalize() }; };
     this.br = [tramo('brazoL', 'anteL', MANO), tramo('brazoR', 'anteR', esp(MANO, -1))]; this.pi = [tramo('musloL', 'tibiaL', H.pieL.p), tramo('musloR', 'tibiaR', H.pieR.p)];
     this.c = structuredClone(BASE); this.muelle = [0, 0]; this.ore = [0, 0]; this.vy = 0; this.desde = -1e9; fase = (fase + .382) % 1; this.t0 = fase * CICLO; this.nuevo = true; this.vivo = 0; vivos.add(this);
@@ -314,7 +314,7 @@ class Avatar {
   posa() { const { g, p, k } = this.casa; this.viaje = null; if (this.raiz.parent !== g) g.add(this.raiz); this.raiz.position.copy(p); this.raiz.rotation.y = 0; this.raiz.scale.setScalar(k); }
   // Sale de "o" ({ p, k }) hacia su sitio: salta al suelo, camina y salta a su sitio. Los que salen a la vez se separan un poco
   parte(o, now, sigue) {
-    const { g, p } = this.casa; g.updateWorldMatrix(true, false); const a = o.p.clone(), fin = g.localToWorld(V().copy(p)), r = ruta(a, fin), pie = r.length && abs(a.y - SUELO) < .02, d1 = llano(a, r[0] ?? fin), d2 = r.length ? llano(r.at(-1), fin) : 0, prisa = +['trabaja', 'pregunta'].includes(this.e);
+    const { g, p } = this.casa; g.updateWorldMatrix(true, false); const a = o.p.clone(), fin = g.localToWorld(V().copy(p)), r = ruta(a, fin), pie = r.length && abs(a.y - camino.y) < .02, d1 = llano(a, r[0] ?? fin), d2 = r.length ? llano(r.at(-1), fin) : 0, prisa = +['trabaja', 'pregunta'].includes(this.e);
     let L = 0; for (let i = 1; i < r.length; i++) L += llano(r[i - 1], r[i]); const vel = 3.3 + 1.1 * prisa;
     this.viaje = { a, r, L, vel, prisa, fin, k: o.k, version: camino.version, t: sigue ? now : salida = max(now, salida + 380), d1: pie ? d1 / vel : .44 + .05 * d1, h1: pie ? 0 : .5 + .1 * d1, d2: .44 + .05 * d2, h2: .6 + .1 * d2 };
     const q = r[0] ?? fin; if (!sigue) this.rumbo = Math.atan2(q.x - a.x, q.z - a.z); camino.suelo.add(this.raiz); this.raiz.position.copy(a);

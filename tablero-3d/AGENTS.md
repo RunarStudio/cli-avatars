@@ -31,6 +31,8 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | Archivo | Qué hace |
 |---|---|
 | `index.html` | Toda la página: escena 3D, panel, arrastre, cámara, enlaces |
+| `skins.js`, `skins.css` | Las skins del tablero: `skins.js`, la escena 3D (colores, piezas, suelo y paisaje); `skins.css`, los paneles |
+| `skins.webp` | Las fotos de «Ajustes»: un cuadro por skin, en el orden de `SKINS` |
 | `avatares.js` | Avatares 3D de los bots y las IAs: pieles, figura, esqueleto y gestos. `index.html` solo llama a `quien()`, `posar()`, `sinSitio()`, `tick()` y `fuera()` |
 | `elenco.js` | El elenco: nombre, pose, gesto y objeto de cada cuerpo, cuáles pueden salir y quién lleva cada uno |
 | `cuerpos1.js`, `cuerpos2.js`, `escultor.js` | Los diez cuerpos nuevos y las herramientas con las que se esculpen |
@@ -42,7 +44,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `server.js` | Servidor en 127.0.0.1. Lee y escribe las notas, y une chats, bots y refs en `/api/state` |
 | `actualizar.js` | Buscar y traer actualizaciones, lado servidor: git y relevo del proceso |
 | `boton-actualizar.js` | Los dos botones de actualizar, lado página: avisos y recarga |
-| `ajustes.js` | Ventana «Ajustes»: actualizaciones, conexión de cada IA, avatares, animaciones y repaso de novedades |
+| `ajustes.js` | Ventana «Ajustes»: actualizaciones, conexión de cada IA, skins, avatares, animaciones y repaso de novedades |
 | `conexiones.js` | Estado de la conexión con cada IA y el texto para conectarla |
 | `novedades.js` | Recorrido por lo nuevo. La lista de entradas está al principio |
 | `config.js` | Carga flags, entorno y `config.json` |
@@ -51,10 +53,10 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
 | `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva` |
 
-Cambios en `index.html`, `avatares.js`, `elenco.js`, `cuerpos1.js`, `cuerpos2.js`, `escultor.js`, `taller.js`, `poule.js`, `lava.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/avatares.js`, `/elenco.js`, `/cuerpos1.js`, `/cuerpos2.js`, `/escultor.js`, `/taller.js`, `/elenco.webp`, `/poule.js`, `/lava.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/novedades.js` y `/api/*`.
+Cambios en `index.html`, `skins.js`, `skins.css`, `avatares.js`, `elenco.js`, `cuerpos1.js`, `cuerpos2.js`, `escultor.js`, `taller.js`, `poule.js`, `lava.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/skins.js`, `/skins.css`, `/skins.webp`, `/avatares.js`, `/elenco.js`, `/cuerpos1.js`, `/cuerpos2.js`, `/escultor.js`, `/taller.js`, `/elenco.webp`, `/poule.js`, `/lava.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/novedades.js` y `/api/*`.
 
 ## Datos
-La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `gente` (los últimos de cada IA, para saber quién cae en la fosa), `animaciones` (solo si se tocó el interruptor), `elenco` (los avatares desmarcados y el cuerpo de cada chat), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
+La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `gente` (los últimos de cada IA, para saber quién cae en la fosa), `skin` (la elegida), `animaciones` (solo si se tocó el interruptor), `elenco` (los avatares desmarcados y el cuerpo de cada chat), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
 
 | Campo | Significado |
 |---|---|
@@ -96,6 +98,15 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - El navegador solo deja abrir una pestaña por clic: «Abrir los N» abre la primera y ofrece las demás una a una.
 - El panel no se repinta con el ratón pulsado: se perdería el clic en un enlace.
 - Sin `trackers` ni `prs` en la config, `refs.js` no detecta nada y el panel no ofrece fijar PRs ni tickets.
+
+## Skins
+- Hay dos: `synthwave`, la de fábrica, y `pradera`. `ponSkin(id)` cambia `SKIN` y `viste()` (`index.html`) rehace la escena sin recargar. Quien dibuja algo del tablero pregunta a `SKIN` en ese momento: no copies un color suyo a una constante.
+- **Una skin nueva**: su entrada en `SKINS` con los mismos campos que las otras, su bloque `[data-skin=…]` en `skins.css` con las mismas variables, y su cuadro en `skins.webp`.
+- En la página, los colores salen de variables CSS. Un guion al principio de `index.html` pone `data-skin` antes de pintar, para que no se vea la otra al abrir. Los de estado (bien, ámbar, rojo) cambian de tono, nunca de significado; los de cada IA no cambian.
+- El paisaje, la piedra y las zonas se guardan por skin y reparto, y solo se rehacen si cambian. Los rótulos van aparte, porque llevan la cuenta.
+- El brillo de quien trabaja se suma a la luz en Synthwave; sobre la hierba clara eso no se ve, y Pradera lo mezcla normal (`halo`).
+- `camino` es la altura del suelo por donde se anda: en Pradera va más alto, encima del césped.
+- **La hierba** es una sola malla repetida, con las matas del borde primero. `aligera()` mide una vez por skin lo que tarda un fotograma y quita matas del campo si no cabe en 28 ms; las del borde se quedan siempre.
 
 ## Avatares
 - **Todo el que trabaja tiene figura.** Un bot de Grok cuyo nombre está en `bots` de alguna piel de `PIELES` usa la suya; los demás, la de su IA (pieles `Claude`, `Cursor` y `Grok`: naranja, azul o morado) con uno de los once cuerpos del elenco.

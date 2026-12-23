@@ -1,14 +1,15 @@
 // La fosa de lava: a la derecha de la poule, donde caen los bots de una IA que no conecta. index.html llama a caida(), reparte(), coloca(), tick() y quien().
 import * as T from 'three';
+import { SKIN } from './skins.js';
 import { suelta, material, elip, cono, lim, medir as esculpe, Taller, rampa } from './avatares.js';
 import { talla, lienzo, azar } from './poule.js';
 
 const { min, max, abs, sin, cos, hypot, PI } = Math;
 const W = 3.6, D = 4.2, ALTO = .1, HUNDE = .44, MEMORIA = 14e3, IAS = ['Claude', 'Cursor', 'Grok'], ID = { Claude: /^local_/, Cursor: /^cursor_/, Grok: /^grok_/ };
 // Lo que ocupa a la derecha de la poule, desde el borde del agua
-export const HUECO = 1.18, PASO = HUECO + W;
+export const HUECO = 1.18, PASO = HUECO + W, FOSA = { w: W, d: D };
 const SITIOS = [[-.5, .15], [.6, .5], [.3, -.65], [-.7, -.85], [-.55, 1.05], [.5, 1.35]];
-const BASALTO = ['#0d0811', '#1d1524', '#352a3d', '#54465c', '#8b7a90'], COLOR = { Claude: '#ff9e3d', Cursor: '#6bb6ff', Grok: '#c78bff' };
+const COLOR = { Claude: '#ff9e3d', Cursor: '#6bb6ff', Grok: '#c78bff' };
 // Contorno redondeado: 1 en el borde de media anchura a, b
 const cerco = (x, z, a, b) => ((abs(x) / a) ** 3 + (abs(z) / b) ** 3) ** (1 / 3);
 
@@ -39,13 +40,13 @@ function basalto(vida, viva) {
 }
 const smax = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return max(a, b) + h * h * k * .25; };
 // Columna hexagonal de un metro, para plantarlas como una calzada de gigantes
-const columna = () => talla((x, y, z) => smax(max(abs(x) * .866 + abs(z) * .5, abs(z)) - .196, abs(y - .5) - .5 + .03 * sin(x * 9 + z * 5), .07), [-.3, -.1, -.3, .3, 1.1, .3], .055, .03, BASALTO);
+const columna = () => talla((x, y, z) => smax(max(abs(x) * .866 + abs(z) * .5, abs(z)) - .196, abs(y - .5) - .5 + .03 * sin(x * 9 + z * 5), .07), [-.3, -.1, -.3, .3, 1.1, .3], .055, .03, SKIN.basalto);
 // El enchufe en la piedra: dos agujeros que miran
 const toma = () => talla((x, y, z) => {
   const q = [abs(x) - .4 + .1 * y, abs(y - .6) - .62, abs(z) - .16], d = hypot(max(q[0], 0), max(q[1], 0), max(q[2], 0)) + min(max(...q), 0) - .09;
   const plato = hypot(max(hypot(x, y - .72) - .29, 0), max(abs(z - .3) - .11, 0)) - .015, ojo = max(hypot(abs(x) - .12, y - .74) - .062, abs(z - .2) - .3);
   return smax(smax(d, -plato, .04), -ojo, .02);
-}, [-.65, -.15, -.4, .65, 1.4, .45], .036, .1, BASALTO);
+}, [-.65, -.15, -.4, .65, 1.4, .45], .036, .1, SKIN.basalto);
 // La clavija: las patas miran hacia +z
 function clavija() {
   const t = new Taller(), goma = ['#4a3f52', '#8c7f92', '#cbbfc9', '#f0e6e6', '#fffaf5'];
@@ -90,13 +91,14 @@ export class Lava {
     if (this.obra.visible) { this.sienta(); this.rotula(); }
   }
   // x, z: la esquina del fondo
-  coloca(x, z) { if (!this.lava) this.levanta(); this.obra.visible = true; this.obra.position.set(x + W / 2, 0, z + D / 2); this.sienta(); this.rotula(); }
+  coloca(x, z) { if (this.skin !== SKIN.id) this.levanta(); this.obra.visible = true; this.obra.position.set(x + W / 2, 0, z + D / 2); this.sienta(); this.rotula(); }
   // Por donde se va quien no cabe, si su IA está caída
   hondo(ia) { const o = this.obra.position; if (this.fallos.includes(ia)) return new T.Vector3(o.x, ALTO - HUNDE, o.z); }
   sienta() { const o = this.obra.position; for (const s of this.plazas.values()) { const [x, z] = SITIOS[s.i]; s.p.set(o.x + x, ALTO - HUNDE, o.z + z); s.v.g.position.copy(s.p); s.v.g.rotation.y = -x * .3; } }
   levanta() {
+    this.obra.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); this.obra.clear(); this.skin = SKIN.id; this.dice = null;
     const viva = { value: new T.Color('#ff1f7d') }, pon = (g, m) => { const o = new T.Mesh(g, m); this.obra.add(o); return o; }, piedra = basalto(this.vida, viva), M = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion(), c = new T.Color(), L = [];
-    const base = pon(this.slab(W + .9, D + .9, .3, 1.3), new T.MeshStandardMaterial({ color: '#1f1426', roughness: .95 })); base.position.y = -.3; base.receiveShadow = true;
+    const base = pon(this.slab(W + .9, D + .9, .3, 1.3), new T.MeshStandardMaterial({ color: SKIN.losaLava, roughness: .95 })); base.position.y = -.3; base.receiveShadow = true;
     this.lava = pon(new T.PlaneGeometry(W - .5, D - .5).rotateX(-PI / 2), new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { t: { value: 0 }, vida: this.vida, b: { value: SITIOS.map(() => new T.Vector3()) }, viva, costra: { value: new T.Color('#241a2a') }, vino: { value: new T.Color('#5c1238') }, blanca: { value: new T.Color('#ffeadf') } } })); this.lava.position.y = ALTO;
     // Columnas en panal entre los dos contornos: altas al fondo, bajas delante para no tapar a nadie
     for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) {
@@ -106,22 +108,22 @@ export class Lava {
     const col = new T.InstancedMesh(columna(), piedra, L.length); L.forEach(([x, h, z, k, n], i) => { col.setMatrixAt(i, M.compose(new T.Vector3(x, -.02, z), q.setFromEuler(e.set((azar(n + 1) - .5) * .09, 0, (azar(n + 6) - .5) * .09)), new T.Vector3(.99, h, .99))); col.setColorAt(i, c.setRGB(k, k * .97, k)); }); col.castShadow = col.receiveShadow = true; this.obra.add(col);
     const t = pon(toma().translate(-.45, -.26, -1.62), piedra); t.castShadow = t.receiveShadow = true;
     // Clavija y cable: metida si todo conecta, tirada en el borde si algo falla
-    const gC = clavija(), mC = material(), mCable = new T.MeshStandardMaterial({ color: '#8d7a94', roughness: .6 }), cable = (...p) => new T.TubeGeometry(new T.CatmullRomCurve3(p.map(v => new T.Vector3(...v))), 28, .062, 7);
+    const gC = clavija(), mC = material(), mCable = new T.MeshStandardMaterial({ color: SKIN.cable, roughness: .6 }), cable = (...p) => new T.TubeGeometry(new T.CatmullRomCurve3(p.map(v => new T.Vector3(...v))), 28, .062, 7);
     [this.puesta, this.suelta] = [[[-.45, .48, -1], [0, PI, 0], cable([-.45, .48, -.74], [-.3, .42, -.52], [.1, .34, -.68], [.5, .58, -1.2], [1.05, .58, -1.6], [1.7, .2, -1.75], [2.1, .02, -1.5])], [[1.02, .8, -1.42], [-.35, -.95, .25], cable([1.24, .7, -1.6], [1.45, .62, -1.72], [1.75, .3, -1.6], [1.9, .05, -1.2], [2.1, .02, -1.5])]].map(([p, r, tubo]) => { const g = new T.Group(), a = new T.Mesh(gC, mC), b = new T.Mesh(tubo, mCable); a.position.set(...p); a.rotation.set(...r); a.castShadow = b.castShadow = true; g.add(a, b); this.obra.add(g); return g; });
     const luz = redondo('255,45,130'), suma = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
     this.halo = pon(new T.PlaneGeometry(W * 2.1, D * 2.05).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: luz, ...suma })); this.halo.position.y = .012;
     this.bruma = new T.Sprite(new T.SpriteMaterial({ map: luz, ...suma })); this.bruma.position.set(0, .7, 0); this.bruma.scale.set(4.4, 3.4, 1); this.obra.add(this.bruma);
     this.brasas = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(66), 3)), new T.PointsMaterial({ map: redondo('255,205,215'), size: .17, ...suma })); this.brasas.frustumCulled = false; this.obra.add(this.brasas);
-    this.cartel = pon(new T.PlaneGeometry(4.1, 1.7).rotateX(-PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false })); this.cartel.position.set(4.1 / 2 - W / 2 - .1, .03, -D / 2 - 1.35);
+    this.cartel = pon(new T.PlaneGeometry(4.1, 1.7).rotateX(-PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false })); this.cartel.renderOrder = 2; this.cartel.position.set(4.1 / 2 - W / 2 - .1, SKIN.yRotulo, -D / 2 - 1.35);
     this.obra.traverse(o => { if (o !== this.lava) o.raycast = () => {}; });
   }
   // El título y, debajo, qué IA falla
   rotula() {
     const k = this.fallos.join(); if (k === this.dice) return; this.dice = k; const m = this.cartel.material; m.map?.dispose();
-    m.map = lienzo(451, 187, g => {
-      g.textBaseline = 'middle'; g.fillStyle = '#fbf3f0'; g.font = `600 61px ${this.letra}`; g.fillText('Mantenimiento', 4, 55, 440); g.font = `600 54px ${this.letra}`; let x = 4;
-      const l = this.fallos.length ? this.fallos.flatMap((ia, i) => [...i ? [[' · ', '#cdb9d4']] : [], [ia, COLOR[ia]]]) : [['Todo conecta', '#a893b0']], k = min(1, 440 / g.measureText(l.map(q => q[0]).join('')).width); g.font = `600 ${54 * k}px ${this.letra}`;
-      for (const [s, c] of l) { g.fillStyle = c; g.fillText(s, x, 121); x += g.measureText(s).width; }
+    m.map = lienzo(902, 374, g => {
+      g.scale(2, 2); SKIN.rotulo(g, 'Mantenimiento', 12, 55, 54, { letra: this.letra }); g.font = `600 54px ${this.letra}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.shadowColor = 'rgba(8,10,4,.95)'; g.shadowBlur = 10; let x = 12;
+      const l = this.fallos.length ? this.fallos.flatMap((ia, i) => [...i ? [[' · ', '#cdb9d4']] : [], [ia, COLOR[ia]]]) : [['Todo conecta', '#efe6f2']], k = min(1, 420 / g.measureText(l.map(q => q[0]).join('')).width); g.font = `600 ${54 * k}px ${this.letra}`;
+      for (const [s, c] of l) { g.fillStyle = c; g.fillText(s, x, 115); g.fillText(s, x, 115); x += g.measureText(s).width; }
     }); m.needsUpdate = true;
   }
   // Igual que Avatar.tick(). Encendida late a ~12 fps; fría no pide nada

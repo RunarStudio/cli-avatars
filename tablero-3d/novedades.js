@@ -1,6 +1,8 @@
 // Recorrido por lo nuevo. Cada cambio visible añade aquí su entrada; sale una vez y se puede repetir desde ajustes.
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 const NOVEDADES=[
+  {id:'skins',fecha:'2026-12-23',titulo:'Elige el mundo de tu tablero',pasos:[
+    {en:'#skins',t:'Tu tablero estrena Synthwave, neón y atardecer. Si prefieres césped, tierra y bloques de piedra, pulsa Pradera. Cambia al momento y se queda así.'}]},
   {id:'elenco',fecha:'2026-12-23',titulo:'Diez avatares nuevos',pasos:[
     {en:'trabaja',t:'Cada chat sale ahora con un cuerpo propio y lo conserva: caballero, samurái, polilla… El color sigue diciendo qué IA es.'},
     {en:'#avatares',t:'Aquí eliges cuáles pueden salir. Si quitas uno, quien lo llevaba cambia a otro. Siempre queda al menos uno.'}]},
@@ -27,7 +29,7 @@ const NOVEDADES=[
 const $=s=>document.querySelector(s),lim=(x,a,b)=>Math.max(a,Math.min(b,x));
 document.head.insertAdjacentHTML('beforeend',`<style>
 #tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border-radius:0;background:none;overflow:hidden}#tour::backdrop{background:none}
-#tour .foco{position:absolute;border-radius:12px;box-shadow:0 0 0 2px var(--rose),0 0 0 200vmax #120a16c7;pointer-events:none}
+#tour .foco{position:absolute;border-radius:12px;box-shadow:0 0 0 2px var(--rose),0 0 0 200vmax var(--velo);pointer-events:none}
 #tour .carta{position:absolute;width:min(340px,calc(100% - 24px));background:var(--slab);border-radius:12px;padding:15px 17px;box-shadow:0 12px 32px #0009}
 #tour h2{font-size:19px;margin:0 0 6px}#tour p{margin:0 0 13px}#tour .row{align-items:center}#tour small{flex:1;color:var(--mute);font-size:13px}
 </style>`);

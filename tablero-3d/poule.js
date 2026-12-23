@@ -1,11 +1,12 @@
 // La poule: el estanque de piedra donde esperan los bots libres. index.html llama a medir(), coloca(), reparte(), despide(), tick() y quien().
 import * as T from 'three';
+import { SKIN } from './skins.js';
 import { suelta, medir as esculpe, Taller, material, rampa, une, elip, cono, lim } from './avatares.js';
 
 const { min, max, abs, sin, cos, hypot, PI, floor, ceil } = Math, suave = (a, b, x) => { x = lim((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const azar = i => { const x = sin(i * 127.1 + 11.7) * 43758.5453; return x - floor(x); };
 const ANCHO = 4.2, GRANDE = 5.8, LARGO = 4.4, BORDE = .3, AGUA = .15, HUNDE = .47, GESTO = 3;
-const PIEDRA = ['#170f1d', '#33283a', '#5e5264', '#8a7d8b', '#bdb0b8'], BLOQUE = [[[0, 1]]];
+const BLOQUE = [[[0, 1]]];
 
 /* ---------- sitios: orilla del fondo, lados, agua y orilla de cerca ---------- */
 const pasoDe = w => w === GRANDE ? 1.18 : 1.35;
@@ -27,24 +28,24 @@ export function medir(n, tope = 0) {
 }
 
 /* ---------- piedra y agua ---------- */
-let sillar, calavera;
-const talla = (f, caja, c, luz, tonos = PIEDRA) => { const t = new Taller(); t.añade(esculpe(f, caja, c, BLOQUE), (x, y, z, n, l) => rampa(tonos, l + luz + .05 * sin(x * 7 + 1) * sin(z * 9 + y * 5)), [.9, 0]); return t.geometria(); };
-const piedra = () => sillar ??= talla((x, y, z) => { const a = abs(x) - .4, b = abs(y) - .4, c = abs(z) - .4; return hypot(max(a, 0), max(b, 0), max(c, 0)) + min(max(a, b, c), 0) - .1 + .018 * sin(x * 9 + 2) * sin(y * 8) * sin(z * 11 + 1); }, [-.7, -.7, -.7, .7, .7, .7], .07, .02);
+const hechas = {}, guarda = (n, f) => hechas[SKIN.id + n] ??= f(); // la piedra lleva su color dentro: una por skin
+const talla = (f, caja, c, luz, tonos = SKIN.piedra) => { const t = new Taller(); t.añade(esculpe(f, caja, c, BLOQUE), (x, y, z, n, l) => rampa(tonos, l + luz + .05 * sin(x * 7 + 1) * sin(z * 9 + y * 5)), [.9, 0]); return t.geometria(); };
+const piedra = () => guarda('sillar', () => talla((x, y, z) => { const a = abs(x) - .4, b = abs(y) - .4, c = abs(z) - .4; return hypot(max(a, 0), max(b, 0), max(c, 0)) + min(max(a, b, c), 0) - .1 + .018 * sin(x * 9 + 2) * sin(y * 8) * sin(z * 11 + 1); }, [-.7, -.7, -.7, .7, .7, .7], .07, .02));
 // Caño: calavera con cuernos que vierte por la boca
-const cano = () => calavera ??= (() => {
+const cano = () => guarda('calavera', () => {
   const p = [[.08, elip([0, .86, 0], [.44, .4, .44])], [.08, elip([0, .5, .14], [.3, .2, .3])], [.05, cono([-.3, .72, .3], [.3, .72, .3], .1, .1)], [.1, elip([0, .16, -.02], [.56, .24, .46])]];
   for (const s of [1, -1]) p.push([.05, cono([.36 * s, 1, .02], [.66 * s, 1.12, .06], .12, .08)], [.03, cono([.66 * s, 1.12, .06], [.74 * s, 1.42, .1], .08, .015)]);
   const vacia = [elip([.18, .75, .42], [.13, .13, .24]), elip([-.18, .75, .42], [.13, .13, .24]), elip([0, .58, .46], [.05, .07, .1]), elip([0, .4, .44], [.17, .09, .22])];
   return talla((x, y, z) => { let d = 9; for (const [k, f] of p) d = une(d, f(x, y, z), k); for (const f of vacia) d = -une(-d, f(x, y, z), .015); return d; }, [-.95, -.2, -.65, .95, 1.6, .75], .045, .04);
-})();
-const pinta = g => (w, d) => { // agua lechosa: honda en la orilla, clara en el centro, con ondas
-  const r = 1, u = g.canvas.width / w; g.scale(u, u); g.beginPath(); g.roundRect(0, 0, w, d, r); g.clip(); g.fillStyle = '#a79ba6'; g.fillRect(0, 0, w, d);
-  g.lineCap = 'round'; for (let i = 0; i < w * d * 2.2; i++) { const x = azar(i) * w, y = azar(i + 500) * d, a = .18 + azar(i + 900) * .5; g.strokeStyle = `rgba(255,250,248,${.1 + .22 * azar(i + 70)})`; g.lineWidth = .02 + .03 * azar(i + 31); g.beginPath(); g.ellipse(x, y, a, a * .34, (azar(i + 7) - .5) * .5, PI * azar(i + 5), PI * (azar(i + 5) + .5 + .5 * azar(i + 8))); g.stroke(); }
-  for (let i = 9; i--;) { g.strokeStyle = 'rgba(43,28,52,.13)'; g.lineWidth = .14 + i * .13; g.beginPath(); g.roundRect(0, 0, w, d, r); g.stroke(); }
+});
+const pinta = g => (w, d) => {
+  const r = 1, u = g.canvas.width / w; g.scale(u, u); g.beginPath(); g.roundRect(0, 0, w, d, r); g.clip(); SKIN.agua(g, w, d);
 };
 const lienzo = (w, h, dibuja) => { const c = document.createElement('canvas'); c.width = w; c.height = h; dibuja(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 
 export { talla, lienzo, azar };
+// Una piedra suelta, para el paisaje de la skin
+export const sillar = () => ({ geo: piedra(), mat: material() });
 
 export class Poule {
   // slab: losa del tablero; salpica(p, n): gotas; letra: tipografía de los rótulos
@@ -56,16 +57,16 @@ export class Poule {
   }
   // Levanta el estanque con la esquina del fondo en (x, z) y sienta a todos
   coloca({ x, z, w, d, letras }) {
-    const clave = [x, z, w, d].join(); if (clave !== this.clave) {
+    const clave = [SKIN.id, x, z, w, d].join(); if (clave !== this.clave) {
       this.clave = clave; for (const m of this.obra.children) { if (m.userData.propio) { m.geometry.dispose(); m.material.map?.dispose(); } if (m.userData.propio || m.isSprite) m.material.dispose(); m.dispose?.(); } this.obra.clear(); this.obra.position.set(x, 0, z); this.w = w; this.d = d; this.sitios = sitios(w, d);
       const pon = (g, m, propio = 1) => { const o = new T.Mesh(g, m); o.userData.propio = propio; o.receiveShadow = true; this.obra.add(o); return o; };
-      pon(this.slab(w + 1.15, d + 1.15, .3, 1.1), new T.MeshStandardMaterial({ color: '#2b1c33', roughness: .95 })).position.set(w / 2, -.3, d / 2);
+      pon(this.slab(w + 1.15, d + 1.15, .3, 1.1), new T.MeshStandardMaterial({ color: SKIN.losaPoule, roughness: .95 })).position.set(w / 2, -.3, d / 2);
       this.agua = pon(new T.PlaneGeometry(w - .5, d - .5).rotateX(-PI / 2), new T.MeshStandardMaterial({ map: lienzo(ceil(w * 110), ceil(d * 110), g => pinta(g)(w - .5, d - .5)), roughness: .4, alphaTest: .5 })); this.agua.position.set(w / 2, AGUA, d / 2);
       this.muro(w, d); const c = pon(cano(), this.piedra, 0); c.castShadow = true; c.position.set(w / 2, .02, .3); c.scale.setScalar(.8);
-      const caida = new T.CatmullRomCurve3([[0, .32, .3], [0, .33, .46], [0, .27, .6], [0, .08, .66]].map(p => new T.Vector3(...p))); pon(new T.TubeGeometry(caida, 10, .075, 7), new T.MeshStandardMaterial({ color: '#e9e0e4', roughness: .25 })).position.set(w / 2, 0, .3);
+      const caida = new T.CatmullRomCurve3([[0, .32, .3], [0, .33, .46], [0, .27, .6], [0, .08, .66]].map(p => new T.Vector3(...p))); pon(new T.TubeGeometry(caida, 10, .075, 7), new T.MeshStandardMaterial({ color: SKIN.espuma, roughness: .25 })).position.set(w / 2, 0, .3);
       const o = pon(this.gAro, this.mAro, 0); o.position.set(w / 2, AGUA + .012, 1); o.scale.setScalar(.62); o.receiveShadow = false;
       this.vapor = Array.from({ length: Math.round(w * d / 4) }, (_, i) => { const s = new T.Sprite(new T.SpriteMaterial({ map: this.niebla, transparent: true, depthWrite: false })); s.raycast = () => {}; s.userData = { x: .8 + azar(i + 60) * (w - 1.6), z: .9 + azar(i + 80) * (d - 1.6), f: azar(i + 90) }; this.obra.add(s); return s; });
-      this.cartel = pon(new T.PlaneGeometry(w + .4, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ transparent: true })); this.cartel.receiveShadow = false; this.letras = letras; this.cuenta = -1;
+      this.cartel = pon(new T.PlaneGeometry(w + .4, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false })); this.cartel.receiveShadow = false; this.letras = letras; this.cuenta = -1;
     }
     this.sienta(); this.rotula();
   }
@@ -109,7 +110,7 @@ export class Poule {
     }
   }
   rotula() {
-    const n = [...this.plazas.values()].filter(s => !s.color).length; if (n === this.cuenta) return; this.cuenta = n; const m = this.cartel; m.material.map?.dispose(); m.material.map = lienzo(ceil((this.w + .4) * 110), 110, g => { g.fillStyle = '#fbf3f0'; g.font = `600 ${this.letras}px ${this.letra}`; g.textBaseline = 'middle'; g.fillText('Libres  ' + n, 4, 55); }); m.material.needsUpdate = true; m.position.set(this.w / 2 + .1, .03, -1.7);
+    const n = [...this.plazas.values()].filter(s => !s.color).length; if (n === this.cuenta) return; this.cuenta = n; const m = this.cartel; m.material.map?.dispose(); m.material.map = lienzo(ceil((this.w + .4) * 220), 220, g => { g.scale(2, 2); SKIN.rotulo(g, 'Libres  ' + n, 12, 55, this.letras, { letra: this.letra }); }); m.material.needsUpdate = true; m.renderOrder = 2; m.position.set(this.w / 2 + .1, SKIN.yRotulo, -1.7);
   }
   // Igual que Avatar.tick(). Siempre hay alguien moviéndose, por turnos; los demás duermen
   tick(now, dt, tenue, calma) {
@@ -120,7 +121,7 @@ export class Poule {
       const n = s.av.tick(now, s, tenue, calma); if (s.luz) s.luz.visible = !!s.color && !s.av.viaje; s.tenue = tenue; s.duerme = n === Infinity; pide = min(pide, n); if (toca && s.aro.visible) s.aro.scale.setScalar(s.talla * (1 + .22 * s.av.vivo * (1 + sin(now / 210))));
     }
     for (const [id, s] of this.visitas) { if (s.fin) { s.fin -= dt; s.v.g.position.y -= dt * .9; } if (s.fin < 0 || calma) { this.echa(id, s, true); continue; } pide = 0; s.av.tick(now, s, tenue, calma); }
-    for (const s of this.vapor) { const u = s.userData, q = (this.t * .09 + u.f) % 1; s.position.set(u.x + .3 * sin(q * 5 + u.f * 9), AGUA + .25 + q * 1.1, u.z - q * .4); s.scale.setScalar(.9 + q * 1.3); s.material.opacity = .7 * sin(PI * q); }
+    for (const s of this.vapor) { const u = s.userData, q = (this.t * .09 + u.f) % 1; s.position.set(u.x + .3 * sin(q * 5 + u.f * 9), AGUA + .25 + q * 1.1, u.z - q * .4); s.scale.setScalar(.9 + q * 1.3); s.material.opacity = SKIN.vapor * sin(PI * q); }
     return pide;
   }
   // El bot bajo el puntero, si hay alguno

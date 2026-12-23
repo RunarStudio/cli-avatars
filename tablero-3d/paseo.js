@@ -1,7 +1,8 @@
 // El paseo: por dónde van a pie los avatares. Rodean el tablero y usan los pasillos entre zonas; nunca pisan cajas ni rótulos.
 import { Vector3 } from 'three';
 
-export const SUELO = -.32, camino = { suelo: null, version: 0 };
+// y: la altura del suelo en la skin puesta
+export const camino = { suelo: null, version: 0, y: 0 };
 const { abs, hypot, min, max } = Math, SALTO = 3;
 let carriles = [];
 
@@ -26,7 +27,7 @@ export function ruta(p, q) {
   // Tramos rectos, cada uno por la derecha de su carril; las esquinas son sus cruces
   const pasos = []; for (let i = N[1].de; i > 1; i = N[i].de) pasos.unshift(N[i]); if (!pasos.length) return [];
   const T = []; for (let i = 1; i < pasos.length; i++) { const c = pasos[i].por, a = pasos[i - 1], b = pasos[i], de = c.h ? a.x : a.z, hasta = c.h ? b.x : b.z; if (T.at(-1)?.c === c) T.at(-1).hasta = hasta; else T.push({ c, de, hasta }); }
-  if (!T.length) return [new Vector3(pasos[0].x, SUELO, pasos[0].z)];
-  const P = (c, k, v) => c.h ? new Vector3(v, SUELO, k) : new Vector3(k, SUELO, v); for (const t of T) t.k = t.c.c + (t.hasta > t.de === t.c.h ? 1 : -1) * t.c.m;
+  if (!T.length) return [new Vector3(pasos[0].x, camino.y, pasos[0].z)];
+  const P = (c, k, v) => c.h ? new Vector3(v, camino.y, k) : new Vector3(k, camino.y, v); for (const t of T) t.k = t.c.c + (t.hasta > t.de === t.c.h ? 1 : -1) * t.c.m;
   return [P(T[0].c, T[0].k, T[0].de), ...T.slice(1).map((t, i) => P(t.c, t.k, T[i].k)), P(T.at(-1).c, T.at(-1).k, T.at(-1).hasta)];
 }
