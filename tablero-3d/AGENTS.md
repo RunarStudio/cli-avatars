@@ -31,7 +31,8 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | Archivo | Qué hace |
 |---|---|
 | `index.html` | Toda la página: escena 3D, panel, arrastre, cámara, enlaces |
-| `avatares.js` | Avatares 3D de los bots: pieles, figura, esqueleto y gestos. `index.html` solo llama a `posar()`, `tick()` y `fuera()` |
+| `avatares.js` | Avatares 3D de los bots: pieles, figura, esqueleto y gestos. `index.html` solo llama a `enCaja()`, `posar()`, `tick()` y `fuera()` |
+| `poule.js` | La poule: el estanque donde esperan los bots libres. Tamaño, sitios, piedra, agua y turnos |
 | `server.js` | Servidor en 127.0.0.1. Lee y escribe las notas, y une chats, bots y refs en `/api/state` |
 | `config.js` | Carga flags, entorno y `config.json` |
 | `otras-ias.js` | Actividad de Grok Bot y Cursor (solo lectura) |
@@ -39,10 +40,10 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
 | `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva` |
 
-Cambios en `index.html` o `avatares.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/avatares.js` y `/api/*`.
+Cambios en `index.html`, `avatares.js` o `poule.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/avatares.js`, `/poule.js` y `/api/*`.
 
 ## Datos
-La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables) y `relevo` (chat nuevo pendiente de vincular).
+La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) y `vistos` (bots con figura que ya han salido, para la poule).
 
 | Campo | Significado |
 |---|---|
@@ -83,10 +84,13 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Sin `trackers` ni `prs` en la config, `refs.js` no detecta nada y el panel no ofrece fijar PRs ni tickets.
 
 ## Avatares
-- Sale el bot que firma (`ia_bot`) o el chat de Grok vinculado, si su nombre está en `bots` de alguna piel de `PIELES`. Los demás bots siguen como antes. Con varios en una tarea sale uno: el que trabaja o, si no, el primero.
-- Estado, por este orden: `done` = sentado y contento; un chat de la tarea pregunta = brazo en alto y «?»; ese bot trabaja = gafas puestas y matraz burbujeando; `parked` = dormido; si no, de pie esperando. Así nunca contradice al brillo ni a «Te pregunta».
+- Tienen figura los bots cuyo nombre está en `bots` de alguna piel de `PIELES`: el que firma (`ia_bot`) o un chat de Grok. Los demás siguen como antes.
+- **Trabaja o pregunta = en su caja; si no, en la poule.** En la caja está el bot que trabaja ahora (gafas puestas, matraz burbujeando) o, si un chat de la tarea pregunta, el que trabaja o el primero (brazo en alto y «?»). Que brille por otra IA no lo retiene. Lo decide `enCaja()`.
+- Al pasar la tarea a `done` lo celebra en la caja y luego se va (`adios`). Entre caja y poule va de un salto (`fuera()` deja su sitio en `idos`).
+- Un bot está en la poule una sola vez, tenga las tareas que tenga, y nunca a la vez que en una caja. Salen los de las tareas, los de `S.bots` y los `vistos`. Sin ningún bot con figura no hay poule.
+- La poule va a la derecha, a la altura de «Alta»; con una sola columna por zona, encima del tablero. Crece con los bots conocidos (probada con 58) y «Centrar» la encuadra. Un clic en un bot libre dice su nombre y no abre ninguna tarea.
 - Otra piel es otra entrada en `PIELES`: `bots`, `cuerpo`, `accesorio`, `gafas`, `pelo` y colores. Un cuerpo nuevo va en `CUERPOS`; un accesorio nuevo, en `ACC`. No uses naranja, azul, morado, turquesa, ámbar ni rojo como color dominante: ya significan algo en el tablero.
-- Coste: `tick()` dice en cuántos ms quiere el próximo fotograma. Trabajando va a ~15 fps; preguntando saluda ~3 s de cada 7; quieto, aparcado y hecho no piden ninguno. Con movimiento reducido solo cambia de pose.
+- Coste: `tick()` dice en cuántos ms quiere el próximo fotograma. Trabajando va a ~15 fps; preguntando saluda ~3 s de cada 7; en la poule nadie se mueve salvo un gesto de 2 s cada 9, de un bot por turno. Con movimiento reducido solo cambia de pose.
 - La carta deja libre la esquina inferior derecha si hay avatar (`av` en `face`), para que se lea el título.
 
 ## Mensajes

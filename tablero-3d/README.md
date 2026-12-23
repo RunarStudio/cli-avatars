@@ -11,6 +11,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `server.js` | HTTP server on `127.0.0.1`. Reads task notes, optional chat metadata, serves `/api/state` |
 | `index.html` | 3D scene (three.js from jsDelivr), side panel, drag and drop |
 | `avatares.js` | 3D bot avatars: model, skins and gestures, built in code |
+| `poule.js` | The pool where bots with no work wait, built in code |
 | `config.js` | Loads CLI flags, environment variables, and optional `config.json` |
 | `tarea.js` | CLI for AIs to list, claim, release, or create tasks |
 | `refs.js` | Optional ticket / PR link builder. No-op when trackers are not configured |

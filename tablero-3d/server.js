@@ -248,6 +248,7 @@ if (require.main === module) http.createServer((q, r) => {
   if (q.method === 'GET') {
     if (q.url === '/') return send(200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html');
     if (q.url === '/avatares.js') return send(200, fs.readFileSync(path.join(__dirname, 'avatares.js')), 'text/javascript');
+    if (q.url === '/poule.js') return send(200, fs.readFileSync(path.join(__dirname, 'poule.js')), 'text/javascript');
     if (q.url === '/api/state') return run(state);
     if (q.url.startsWith('/api/avances?')) return run(() => avances(new URL(q.url, 'http://x').searchParams.get('file')));
     return send(404, { error: 'no existe' });
