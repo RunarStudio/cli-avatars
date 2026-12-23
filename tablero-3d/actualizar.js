@@ -1,4 +1,4 @@
-// Trae lo último de la rama de esta copia (solo avance rápido) y vuelve a arrancar el servidor si su código cambió.
+// Busca y trae lo último de la rama de esta copia (solo avance rápido) y vuelve a arrancar el servidor si su código cambió.
 const { execFile, spawn } = require('child_process'), fs = require('fs'), path = require('path');
 const REINICIO = 75, hijo = !!process.env.TABLERO_HIJO && !!process.send;
 if (hijo) process.on('disconnect', () => process.exit());
@@ -19,7 +19,8 @@ function porQueNoBaja(r, rama) {
   return 'Git no pudo descargar la rama. El detalle está en la ventana del tablero.';
 }
 
-async function traer() {
+// Descarga y cuenta lo que falta, sin aplicar nada
+async function mirar() {
   const mia = await git(['ls-files', '--error-unmatch', 'server.js']);
   if (mia.falta) no('No encuentro Git en este PC. Instálalo y vuelve a abrir el tablero.');
   if (/dubious ownership/.test(mia.err)) no('Git no se fía de esta carpeta porque es de otro usuario del PC. El detalle está en la ventana del tablero.', mia);
@@ -36,9 +37,12 @@ async function traer() {
   const cuenta = await git(['rev-list', '--left-right', '--count', `HEAD...${nuevo}`]);
   if (!cuenta.bien) no('Git no pudo comparar tu copia con la rama. El detalle está en la ventana del tablero.', cuenta);
   const [mios, cambios] = cuenta.out.split(/\s+/).map(Number);
+  if (cambios && mios) no(`Tu copia y la rama «${rama}» han seguido caminos distintos: hay ${cambios} por traer y ${mios} solo en tu PC. No he tocado nada; hay que unirlos a mano.`);
+  return { rama, cambios, nuevo };
+}
+async function traer() {
+  const { rama, cambios, nuevo } = await mirar();
   if (!cambios) return { rama, cambios };
-  if (mios) no(`Tu copia y la rama «${rama}» han seguido caminos distintos: hay ${cambios} por traer y ${mios} solo en tu PC. No he tocado nada; hay que unirlos a mano.`);
-
   const une = await git(['-c', 'merge.autoStash=false', 'merge', '--ff-only', '--no-overwrite-ignore', '--quiet', nuevo]);
   if (une.bien) return { rama, cambios };
   if (/would be (overwritten|removed|lost)|not uptodate/i.test(une.err)) {
@@ -66,13 +70,16 @@ function relevo() {
   lanzar();
 }
 
-async function actualizar() {
-  if (trabajando) throw new Aviso('Ya se está actualizando.');
+const viejo = () => codigo.some(([f, t]) => leer(f) !== t);
+async function deUnoEnUno(fn) {
+  if (trabajando) throw new Aviso('Git ya está trabajando. Espera a que termine.');
   trabajando = true;
-  try {
-    const r = await traer(), reinicia = codigo.some(([f, t]) => leer(f) !== t);
-    if (reinicia) { cerrando = true; srv.close(); } // deja de escuchar ya: quien responda después es el nuevo
-    return { ...r, reinicia };
-  } finally { trabajando = false; }
+  try { return await fn(); } finally { trabajando = false; }
 }
-module.exports = { actualizar, vigilar };
+const buscar = () => deUnoEnUno(async () => { const { rama, cambios } = await mirar(); return { rama, cambios, reinicia: viejo() }; });
+const actualizar = () => deUnoEnUno(async () => {
+  const r = await traer(), reinicia = viejo();
+  if (reinicia) { cerrando = true; srv.close(); } // deja de escuchar ya: quien responda después es el nuevo
+  return { ...r, reinicia };
+});
+module.exports = { buscar, actualizar, vigilar };

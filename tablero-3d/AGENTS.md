@@ -34,18 +34,21 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `avatares.js` | Avatares 3D de los bots: pieles, figura, esqueleto y gestos. `index.html` solo llama a `enCaja()`, `posar()`, `tick()` y `fuera()` |
 | `poule.js` | La poule: el estanque donde esperan los bots libres. Tamaño, sitios, piedra, agua y turnos |
 | `server.js` | Servidor en 127.0.0.1. Lee y escribe las notas, y une chats, bots y refs en `/api/state` |
-| `actualizar.js` | Botón «Actualizar», lado servidor: git y relevo del proceso |
-| `boton-actualizar.js` | Botón «Actualizar», lado página: avisos y recarga |
+| `actualizar.js` | Buscar y traer actualizaciones, lado servidor: git y relevo del proceso |
+| `boton-actualizar.js` | Los dos botones de actualizar, lado página: avisos y recarga |
+| `ajustes.js` | Ventana «Ajustes»: actualizaciones, conexión de cada IA y repaso de novedades |
+| `conexiones.js` | Estado de la conexión con cada IA y el texto para conectarla |
+| `novedades.js` | Recorrido por lo nuevo. La lista de entradas está al principio |
 | `config.js` | Carga flags, entorno y `config.json` |
 | `otras-ias.js` | Actividad de Grok Bot y Cursor (solo lectura) |
 | `mensajes.js` | Envía un mensaje a un chat de Claude en marcha |
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
 | `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva` |
 
-Cambios en `index.html`, `avatares.js`, `poule.js` o `boton-actualizar.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/avatares.js`, `/poule.js`, `/boton-actualizar.js` y `/api/*`.
+Cambios en `index.html`, `avatares.js`, `poule.js`, `boton-actualizar.js`, `ajustes.js` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/avatares.js`, `/poule.js`, `/boton-actualizar.js`, `/ajustes.js`, `/novedades.js` y `/api/*`.
 
 ## Datos
-La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) y `vistos` (bots con figura que ya han salido, para la poule).
+La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
 
 | Campo | Significado |
 |---|---|
@@ -57,7 +60,7 @@ La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base 
 | `chat` | Chat principal: `local_…` (Claude), `grok_…`, `cursor_…` |
 | `ia_bot`, `ia_desde` | Firma: bot y hora. Solo las pone `tarea.js`; caduca a las 4 h |
 | `equipo` | Otras IAs, separadas por espacios: id de chat o nombre de la IA, con `@hora` si ha firmado. Máximo 6 |
-| `refs` | PRs y tickets fijados a mano, si hay trackers: `pr:123`, `PROJ-42` |
+| `refs` | PRs y tickets fijados a mano, si hay trackers: `pr:123`, `PROJ-42` o la dirección de una PR de otro repositorio |
 
 También lee, sin escribir, y solo si esas apps están en este PC:
 - Chats de Claude: `%APPDATA%/Claude/claude-code-sessions` y `~/.claude/projects/*.jsonl` (contexto y resúmenes de `wrap_up`).
@@ -66,7 +69,7 @@ También lee, sin escribir, y solo si esas apps están en este PC:
 - PRs abiertas: el archivo `prs.prsFile`, si está configurado.
 - El registro de chats, si `chatRegisterPath` apunta a un archivo.
 
-Son archivos internos de otras apps: si una actualización cambia su formato, esa parte sale vacía. Empieza por ahí si «desaparece» Grok o Cursor.
+Son archivos internos de otras apps: si una actualización cambia su formato, esa parte sale vacía y «Ajustes» dice qué falla. Empieza por ahí si «desaparece» una IA.
 
 ## `tarea.js`
 ```bash
@@ -83,6 +86,9 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - En los selectores del panel, de Grok solo sale el orquestador (el bot llamado «Grok»), que elige bot. Un bot concreto se asigna al arrastrarlo o en «Nueva tarea».
 - Arrastrar un chat a una caja lo suma al equipo. Si no hay chat principal, o Grok está por repartir, queda como principal.
 - Las cajas no cambian de sitio solas. No recolocar al refrescar.
+- Cada ticket usa la plantilla de su propio tracker. Una PR de otro repositorio conserva su dirección. Una plantilla sin `https://` lo recibe; si aun así no es una dirección web, la ref sale sin enlace: nunca un `href` vacío, que abriría el propio tablero.
+- El navegador solo deja abrir una pestaña por clic: «Abrir los N» abre la primera y ofrece las demás una a una.
+- El panel no se repinta con el ratón pulsado: se perdería el clic en un enlace.
 - Sin `trackers` ni `prs` en la config, `refs.js` no detecta nada y el panel no ofrece fijar PRs ni tickets.
 
 ## Avatares
@@ -95,8 +101,32 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Coste: `tick()` dice en cuántos ms quiere el próximo fotograma. Trabajando va a ~15 fps; preguntando saluda ~3 s de cada 7; en la poule nadie se mueve salvo un gesto de 2 s cada 9, de un bot por turno. Con movimiento reducido solo cambia de pose.
 - La carta deja libre la esquina inferior derecha si hay avatar (`av` en `face`), para que se lea el título.
 
+## Novedades
+- **Todo cambio visible lleva su entrada** en `NOVEDADES` (`novedades.js`), al principio de la lista: `id` nuevo, `fecha`, `titulo` y `pasos`. Cada paso es `{en, t}`: qué señala y una frase de 180 caracteres como mucho.
+- `en` es un selector de la página, también de dentro de «Ajustes» (abre la ventana), o un nombre de `SITIOS` en `index.html` para el suelo 3D: una función que devuelve puntos en el espacio. Si no existe en ese tablero, la carta sale centrada. `#prefs` abre antes una tarea con refs.
+- Sale sola una vez por entrada, nunca encima de otra ventana, un arrastre o un texto a medias. Si no pudo salir o se recarga a mitad, queda el aviso «Novedades · N». Quita las entradas viejas cuando la lista moleste.
+
+## Conexión con cada IA
+- `/api/state` trae `conexiones: {Claude, Grok, Cursor}`, cada una con `estado`, `conectada`, `linea` (la frase de «Ajustes»), `ultima` (ms, 0 si no se sabe) y, según el caso, `prompt` y `nota`. Usa `conectada` para decidir si algo está roto; una IA en calma no lo está.
+
+| `estado` | `conectada` | Cuándo |
+|---|---|---|
+| `bien` | sí | Se leen sus chats y hubo actividad en 24 h |
+| `quieta` | sí | Se lee su carpeta, sin actividad reciente o sin chats todavía |
+| `firma` | sí | No se leen sus chats, pero firmó una tarea con `tarea.js` en las últimas 24 h |
+| `sin-app` | no | No existe la carpeta de la app |
+| `sin-sesion` | no | Está la app, pero no ha guardado chats, bots o proyectos |
+| `ilegible` | no | La carpeta o el archivo da error al leerse |
+| `formato` | no | Hay archivos y ninguno se entiende |
+| `sin-historial` | no | Claude: hay chats, pero no `~/.claude/projects` |
+| `solo-terminal` | no | Claude: hay CLI o historial, pero no chats de la app de escritorio |
+
+- `prompt` solo va en los cuatro últimos: si falta la app o la sesión, un texto no lo arregla.
+- Un fallo nuevo no cuenta hasta que dura 8 s: la app puede estar escribiendo su archivo. Es por IA; por bot solo se sabe la última actividad de los de Grok (`bots`).
+
 ## Actualizar
-- El botón trae lo último de la rama en la que está la copia, desde su propio upstream: `fetch` y avance rápido. Nunca cambia de rama ni hace `reset`, `stash` o una fusión. Si algo choca o la rama ha divergido, no toca nada y lo dice.
+- Está en «Ajustes». «Buscar actualizaciones» hace `fetch` y cuenta, sin aplicar nada. «Actualizar» está gris hasta que la búsqueda encuentra algo, o ve que el servidor sigue con un código anterior al del disco. Nada busca solo.
+- «Actualizar» trae lo último de la rama en la que está la copia, desde su propio upstream: `fetch` y avance rápido. Nunca cambia de rama ni hace `reset`, `stash` o una fusión. Si algo choca o la rama ha divergido, no toca nada y lo dice.
 - Git solo corre al pulsar, con argumentos fijos y sin shell; nada del navegador llega al comando. Nunca pide contraseña: sin sesión, falla y avisa.
 - Si cambió algún `.js` que el servidor tiene cargado, se reinicia: el primer proceso se queda en su consola y lanza al nuevo con los mismos flags. Cerrar la consola cierra los dos.
 - No recarga la página con un arrastre, un envío o un texto a medias: `aMedias()` en `index.html`. Un campo de texto nuevo debe contar ahí.

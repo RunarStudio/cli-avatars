@@ -12,7 +12,10 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `index.html` | 3D scene (three.js from jsDelivr), side panel, drag and drop |
 | `avatares.js` | 3D bot avatars: model, skins and gestures, built in code |
 | `poule.js` | The pool where bots with no work wait, built in code |
-| `actualizar.js`, `boton-actualizar.js` | “Actualizar” button: fast-forwards this copy to the latest of its own branch, on click only, and restarts the server if its code changed. Local changes in the way are left untouched |
+| `ajustes.js` | “Ajustes” (settings) window: updates, the connection of each AI, and a replay of what is new |
+| `conexiones.js` | Tells whether Claude, Cursor and Grok are connected, why not, and the prompt that makes that AI sign its work here |
+| `novedades.js` | Short tour of what is new, shown once after an update. Every visible change adds an entry |
+| `actualizar.js`, `boton-actualizar.js` | “Buscar actualizaciones” fetches and counts. “Actualizar” stays grey until there is something, then fast-forwards this copy to the latest of its own branch, on click only, and restarts the server if its code changed. Local changes in the way are left untouched |
 | `config.js` | Loads CLI flags, environment variables, and optional `config.json` |
 | `tarea.js` | CLI for AIs to list, claim, release, or create tasks |
 | `refs.js` | Optional ticket / PR link builder. No-op when trackers are not configured |
@@ -55,6 +58,8 @@ Copy it to `config.json` and fill only what you need. Generic placeholders:
 - `trackers`: ticket prefixes and a URL template such as `https://tracker.example.com/browse/{id}`
 - `prs.urlTemplate`: PR URL template such as `https://git.example.com/org/repo/pull/{n}`
 - `prs.prsFile`: optional local JSON list of open PRs (`PROJ-42`, `#123`)
+
+Each ticket uses the template of its own tracker, and a PR address from another repository keeps its own link. A reference with no web address is shown without a link.
 
 If `trackers` and `prs` are omitted, `refs.js` returns no links and the UI does not offer pin controls.
 

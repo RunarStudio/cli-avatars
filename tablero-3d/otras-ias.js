@@ -53,4 +53,4 @@ function grokAvances(id) {
     av.set(id, { m: f.m, l }); return l;
   } catch { return []; }
 }
-module.exports = { grok, cursor, grokAvances };
+module.exports = { grok, cursor, grokAvances, GROK, CURSOR, b32 };

@@ -28,7 +28,7 @@ h1{font:600 25px/1 var(--disp);margin:0}
 .chip:hover{background:#3a2744}
 .chip small,.ghost small{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:13px;margin-top:4px}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--mute)}.dot.ok{background:var(--ok)}.dot.mid{background:var(--mid)}.dot.full{background:var(--full)}
-.refs{list-style:none;margin:0 0 9px;padding:0}.refs li{display:flex;gap:6px;align-items:center;margin:0 0 6px}.refs a{flex:1;min-width:0;background:var(--slab);border-radius:7px;padding:8px 11px;color:inherit;text-decoration:none;font-size:15px}.refs a:hover,.refs a:focus-visible{background:var(--line)}.refs a b::after{content:' ↗';color:var(--mute);font-weight:400}.refs em{font-style:normal;font-size:13px;color:#54bfae;margin-left:7px}.refs span{display:block;font-size:13.5px;color:var(--mute);overflow-wrap:anywhere}.refs button{padding:6px 9px;font-size:14px;flex:none}.cit{margin-top:9px}.cit summary{cursor:pointer;color:var(--mute);font-size:14.5px;margin-bottom:7px}#prefs .m{color:var(--mute);font-size:14px;margin:0}
+.refs{list-style:none;margin:0 0 9px;padding:0}.refs li{display:flex;gap:6px;align-items:center;margin:0 0 6px}.refs a,.refs .sin{flex:1;min-width:0;background:var(--slab);border-radius:7px;padding:8px 11px;color:inherit;text-decoration:none;font-size:15px}.refs a:hover,.refs a:focus-visible{background:var(--line)}.refs a b::after{content:' ↗';color:var(--mute);font-weight:400}.refs em{font-style:normal;font-size:13px;color:#54bfae;margin-left:7px}.refs span{display:block;font-size:13.5px;color:var(--mute);overflow-wrap:anywhere}.refs .sin{background:none;box-shadow:inset 0 0 0 1px var(--line)}.refs button{padding:6px 9px;font-size:14px;flex:none}.cit{margin-top:9px}.cit summary{cursor:pointer;color:var(--mute);font-size:14.5px;margin-bottom:7px}#prefs .m{color:var(--mute);font-size:14px;margin:0}
 .rp{margin:9px 0 0;resize:vertical}.rp+.row{margin-top:7px}.av{list-style:none;margin:0 0 9px;padding:0}.av li{border-left:3px solid var(--c);padding:0 0 11px 11px}.av small{color:var(--mute);font-size:13px}.av p{margin:2px 0 0;font-size:15px;overflow-wrap:anywhere}#pav .m{color:var(--mute);font-size:14px;margin:0}
 .mate{background:#1d1222;border-radius:10px;padding:10px 12px 12px 16px;margin:0 0 9px}.mate p{margin:0 0 5px}.mate .m{color:var(--mute);font-size:14px}.mate .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mate button{padding:6px 10px;font-size:14px}
 #list details{margin-bottom:7px}#list summary{cursor:pointer;padding:8px 4px;font:600 16px/1.25 var(--disp);border-radius:7px;display:flex;gap:8px;align-items:center;list-style:none;user-select:none}#list summary::-webkit-details-marker{display:none}#list summary::before{content:'';width:7px;height:7px;border:solid var(--mute);border-width:0 2px 2px 0;rotate:-45deg;flex:none;margin:0 3px}#list details[open]>summary::before{rotate:45deg}#list summary:hover{background:var(--slab)}#list summary span{color:var(--mute);font:14px/1.2 'Segoe UI',sans-serif}#list summary .w{color:var(--grok);margin-left:auto}#list details details{margin:0 0 2px 10px}#list details details summary{font-size:15px}
@@ -76,7 +76,7 @@ dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:blo
 @media(prefers-reduced-motion:reduce){#dock{transition:none}}
 </style></head><body>
 <header><h1>Mis tareas</h1><div id="counts"></div>
-<input id="q" type="search" placeholder="Buscar" aria-label="Buscar tarea o chat"><button id="upd" title="Trae lo último de la rama de esta copia">Actualizar</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main">Nueva tarea</button></header>
+<input id="q" type="search" placeholder="Buscar" aria-label="Buscar tarea o chat"><button id="nov" class="main" hidden></button><button id="abrir-ajustes">Ajustes</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main">Nueva tarea</button></header>
 <aside id="tray"><h2>Chats y bots</h2><p>Arrastra uno sobre una caja para sumarlo a esa tarea, o al suelo para crear una tarea nueva con él.</p><div id="list"></div></aside>
 <main id="stage"><div id="legend"><span>Cada piso = 50k de contexto</span><span><i style="background:var(--ok)"></i>bien</span><span><i style="background:var(--mid)"></i>desde 100k</span><span><i style="background:var(--full)"></i>desde 150k, renovar</span><span>Brilla = trabajando ahora</span><span>Mayús + clic amplía la nota, rueda acerca, botón derecho mueve, Mayús + botón derecho gira</span></div>
 <div id="ias"></div><button id="cam">Centrar</button>
@@ -84,14 +84,15 @@ dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:blo
 <div id="toast" role="status" hidden></div><div class="sr" id="keys" aria-label="Tareas"></div></main>
 <aside id="panel" hidden></aside>
 <div id="tip" hidden></div>
-<dialog id="big"></dialog>
+<dialog id="big"></dialog><dialog id="ajustes" aria-labelledby="ajustes-t"></dialog><dialog id="tour" aria-label="Novedades"></dialog>
 <dialog id="dlg"><form method="dialog"><h2>Nueva tarea</h2><label>Título<input id="ntitle" required maxlength="110" autocomplete="off"></label><label>Siguiente paso<input id="nnext" maxlength="600" autocomplete="off"></label><label>IA que la trabaja<select id="nia"><option value="">Ninguna, es mía</option><option>Claude</option><option>Cursor</option><option>Grok</option></select></label><label id="nbotl" hidden>Bot de Grok<select id="nbot"></select></label><p id="nchat" style="font-size:14px"></p><div class="row"><button class="main" value="ok">Crear</button><button value="no" formnovalidate>Cancelar</button></div></form></dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv"}}</script>
 <script type="module">
 import * as T from 'three';
 import {posar,pielDe,enCaja} from './avatares.js';
 import {Poule,medir} from './poule.js';
-import {botonActualizar} from './boton-actualizar.js';
+import {crearAjustes} from './ajustes.js';
+import {crearNovedades} from './novedades.js';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store={get:(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},set:(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}}};
@@ -404,14 +405,14 @@ $('#dlg').onclose=async()=>{if($('#dlg').returnValue!=='ok')return;const q=nt.q,
 const obs=n=>S.vaultName?'obsidian://open?vault='+encodeURIComponent(S.vaultName)+'&file='+encodeURIComponent(n):'';
 // Markdown básico. Todo se escapa primero; solo se crean estas etiquetas y enlaces http(s) u obsidian.
 const fill=(tpl,vars)=>String(tpl||'').replace(/\{(\w+)\}/g,(_,k)=>vars[k]==null?'':String(vars[k]));
-const ticketUrl=id=>{const prefs=(S.refs&&S.refs.prefixes)||[],p=prefs.find(x=>id.toUpperCase().startsWith(String(x).toUpperCase()+'-'));return p&&S.refs.ticketUrl?fill(S.refs.ticketUrl,{id,prefix:p,n:id.split('-').pop()}):''};
-const prUrl=n=>S.refs&&S.refs.prUrl?fill(S.refs.prUrl,{n,id:n}):'';
+const ticketUrl=id=>{const[prefix,n]=id.split('-');return fill(S.refs?.tickets?.[prefix],{id,prefix,n})};
+const prUrl=n=>S.refs?.prUrls?.[n]||fill(S.refs?.prUrl,{n,id:n});
 const ext=(u,l)=>u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(l)+'</a>':esc(l);
 function inline(t){const keep=[],put=h=>'\u0001'+(keep.push(h)-1)+'\u0002';
   t=t.replace(/[\u0001\u0002]/g,'').replace(/`([^`]+)`/g,(_,c)=>put('<code>'+esc(c)+'</code>'))
     .replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,f,l)=>{const u=obs(f);return put(u?'<a href="'+esc(u)+'">'+esc(l||f)+'</a>':esc(l||f))})
     .replace(/\[([^\]]+)\]\((https?:[^\s)]+)\)/g,(_,l,u)=>put('<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(l)+'</a>'))
-    .replace(/https?:\/\/[^\s<>")]+/g,u=>put('<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(u)+'</a>'));
+    .replace(/https?:\/\/[^\s<>")]*[^\s<>")\].,;:!?'*»”]/g,u=>put('<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(u)+'</a>'));
   const prefs=((S.refs&&S.refs.prefixes)||[]).map(p=>String(p).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).filter(Boolean);
   if(prefs.length)t=t.replace(new RegExp('(?<![A-Za-z0-9])(?:'+prefs.join('|')+')-\\d{1,6}(?!\\d)','gi'),k=>put(ext(ticketUrl(k.toUpperCase()),k)));
   if(S.refs&&S.refs.prs)t=t.replace(/(?:#|\bPRs?\s*#?)(\d{1,6})\b/g,(l,n)=>put(ext(prUrl(n),l)));
@@ -454,15 +455,18 @@ async function loadAv(f){if(!f)return;try{const r=await fetch('/api/avances?file
 function paintAv(f){const p=$('#pav');if(p&&sel===f)p.innerHTML=avHtml(f)}
 setInterval(()=>!document.hidden&&loadAv(sel),15000);
 const avRefs={};
-const refRow=(x,extra)=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(x.label)}</b>${x.open?'<em>abierta</em>':''}${x.title?`<span>${esc(x.title)}</span>`:''}</a>${extra}</li>`;
-function refHtml(t){const own=t.refs,cit=(avRefs[t.file]||[]).filter(x=>!own.some(o=>o.id===x.id));
-  return(own.length?'<ul class="refs">'+own.map(x=>refRow(x,x.pin?`<button data-un="${esc(x.id)}" aria-label="Quitar ${esc(x.label)}">✕</button>`:'')).join('')+'</ul>':'<p class="m">La nota no cita ninguno.</p>')
-    +(own.length>1?`<button id="refall">Abrir los ${own.length}</button>`:'')
+const refRow=(x,extra)=>{const h=`<b>${esc(x.label)}</b>${x.open?'<em>abierta</em>':''}${x.title?`<span>${esc(x.title)}</span>`:''}`;return`<li>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${h}</a>`:`<div class="sin">${h}<span>Sin dirección: falta su plantilla en config.json</span></div>`}${extra}</li>`};
+function refHtml(t){const own=t.refs,con=own.filter(x=>x.url),cit=(avRefs[t.file]||[]).filter(x=>!own.some(o=>o.id===x.id));
+  return(own.length?'<ul class="refs">'+own.map(x=>refRow(x,x.pin?`<button data-un="${esc(x.pin)}" aria-label="Quitar ${esc(x.label)}">✕</button>`:'')).join('')+'</ul>':'<p class="m">La nota no cita ninguno.</p>')
+    +(con.length>1?`<button id="refall">Abrir los ${con.length}</button>`:'')
     +(cit.length?`<details class="cit"${folds.citados?' open':''}><summary>Citados en los avances (${cit.length})</summary><ul class="refs">${cit.map(x=>refRow(x,`<button data-pin="${esc(x.id)}">Añadir</button>`)).join('')}</ul></details>`:'')}
-function paintRefs(){const p=$('#prefs'),t=S.tasks.find(t=>t.file===sel);if(p&&t)p.innerHTML=refHtml(t)}
-const toRef=v=>{v=v.trim();if(!(S.refs&&S.refs.enabled))return'';const u=/\/(?:pull|pulls|pull-requests|merge_requests)\/(\d{1,6})\b/i.exec(v),prefs=((S.refs&&S.refs.prefixes)||[]).map(p=>String(p).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).filter(Boolean),k=prefs.length?new RegExp('(?:'+prefs.join('|')+')-\\d{1,6}(?!\\d)','i').exec(v):null,n=/^(?:pr\s*)?#?(\d{1,6})$/i.exec(v);return u&&S.refs.prs?'pr:'+u[1]:k?k[0].toUpperCase():n&&S.refs.prs?'pr:'+n[1]:''};
+// Repintar con el ratón pulsado se come el clic: el enlace desaparece antes de soltarlo
+function paintRefs(){const p=$('#prefs'),t=S.tasks.find(t=>t.file===sel);if(p?.matches(':active')){psig=last='';return}if(p&&t)p.innerHTML=refHtml(t)}
+const pelada=u=>u.toLowerCase().replace(/^https?:\/\/(www\.)?/,''),refDeUrl=(v,n)=>{const u=/https?:\/\/[^\s)"'<>|,]+\/(?:pull|pulls|pull-requests|merge_requests)\/\d+/i.exec(v);return!u||pelada(prUrl(n))===pelada(u[0])?'pr:'+n:u[0]};
+const toRef=v=>{v=v.trim();if(!(S.refs&&S.refs.enabled))return'';const u=/\/(?:pull|pulls|pull-requests|merge_requests)\/(\d{1,6})\b/i.exec(v),prefs=((S.refs&&S.refs.prefixes)||[]).map(p=>String(p).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).filter(Boolean),k=prefs.length?new RegExp('(?:'+prefs.join('|')+')-\\d{1,6}(?!\\d)','i').exec(v):null,n=/^(?:pr\s*)?#?(\d{1,6})$/i.exec(v);return u&&S.refs.prs?refDeUrl(v,u[1]):k?k[0].toUpperCase():n&&S.refs.prs?'pr:'+n[1]:''};
 const pin=(t,id)=>write(t,{refs:[...new Set([...t.pins.split(/\s+/).filter(Boolean),id])].join(' ')});
-function openAll(t){let bad=0;for(const x of t.refs){const w=window.open(x.url,'_blank');if(w)w.opener=null;else bad++}if(bad)say(`El navegador bloqueó ${bad} de ${t.refs.length}. Permite las ventanas emergentes para localhost:${location.port}, o ábrelos uno a uno.`,[],16000)}
+function openAll(l){while(l.length){const w=window.open(l[0].url,'_blank');if(!w)break;w.opener=null;l=l.slice(1)}
+  if(l.length)say(`El navegador solo deja abrir uno por clic. ${l.length>1?'Quedan '+l.length:'Queda 1'}. Para abrirlos todos de una vez, permite las ventanas emergentes de localhost:${location.port}.`,[['Abrir '+l[0].label,()=>openAll(l),1]],6e4)}
 function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.hidden=true;sel=null;return}
   const w=iaOf(t),c0=t.chat,c=c0&&(c0.ia===w)?c0:null,l=c&&!c.archived?lvl(c.ctx):'',top=el.scrollTop;el.hidden=false;
   el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>
@@ -484,7 +488,7 @@ ${t.ia_desde?`<p style="margin:0 0 10px;font-size:14px;color:var(--mute)">${esc(
   on('pia','onchange',(x,v)=>v==='Grok'&&orq()?linkChat(x,orq()):write(x,{ia:v}));on('pzone','onchange',(x,v)=>moveTo(x,v));on('pprio','onchange',(x,v)=>write(x,{priority:v}));
   on('pmate','onchange',(x,v)=>{const c=IA[v]?{id:v,ia:v,title:v,nochat:true}:[...S.chats,...S.bots,...S.tasks.flatMap(open)].find(c=>c.id===v);if(c)addMate(x,c)});
   el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const x=cur(),m=x?.team.find(m=>m.id===t.team[b.dataset.i].id);if(!m)return;const a=b.dataset.m;b.blur();if(a==='open')openOne(m);if(a==='pass')passTo(x,m);if(a==='main')makeMain(x,m);if(a==='out')write(x,{equipo:x.team.filter(y=>y.id!==m.id).map(tok).join(' ')}).then(ok=>ok&&say('«'+m.title+'» ya no está en esta tarea.',[],5000))});
-  $('#prefs').onclick=e=>{const b=e.target.closest('button'),x=cur();if(!b||!x)return;if(b.id==='refall')return openAll(x);b.blur();if(b.dataset.pin)pin(x,b.dataset.pin);if(b.dataset.un)write(x,{refs:x.pins.split(/\s+/).filter(i=>i&&i!==b.dataset.un).join(' ')})};
+  $('#prefs').onclick=e=>{const b=e.target.closest('button'),x=cur();if(!b||!x)return;if(b.id==='refall')return openAll(x.refs.filter(r=>r.url));b.blur();if(b.dataset.pin)pin(x,b.dataset.pin);if(b.dataset.un)write(x,{refs:x.pins.split(/\s+/).filter(i=>i&&i!==b.dataset.un).join(' ')})};
   $('#prefs').addEventListener('toggle',e=>{if(e.target.matches('.cit')&&e.target.isConnected){folds.citados=e.target.open;store.set('grupos',folds)}},true);
   const pref=$('#pref');if(pref)pref.onkeydown=async e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();const id=toRef(e.target.value),x=cur();if(!id)return say('No lo reconozco. Escribe un número de PR, un ticket como PROJ-42 o pega el enlace.');if(!x)return;if(x.refs.some(o=>o.id===id&&!o.de)){e.target.value='';return say('Ya está en la lista.',[],4000)}e.target.blur();if(await pin(x,id))say('Añadido a la tarea.',[],3000)};
   $('#pav').onclick=e=>{if(e.target.id==='pavm'){avAll=avAll===t.file?'':t.file;paintAv(t.file)}};
@@ -510,7 +514,8 @@ function refresh(){
   if(html!==trayHtml){trayHtml=html;$('#list').innerHTML=html}}
   const ks=S.tasks.map(t=>t.file).join('|');if($('#keys').dataset.k!==ks){$('#keys').dataset.k=ks;$('#keys').innerHTML=S.tasks.map(t=>`<button data-k="${esc(t.file)}">${esc(t.title)}</button>`).join('')}
   syncBoxes();if(!drag){plan();place()}
-  const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus()}
+  ajustes.pinta();
+  const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus()}
 }
 $('#ias').onclick=$('#counts').onclick=e=>{const b=e.target.closest('button');if(b){filter=filter===b.dataset.f?'':b.dataset.f;refresh()}};
 $('#keys').onclick=e=>{if(e.target.dataset.k){select(e.target.dataset.k);$('#panel button,#panel textarea')?.focus()}};
@@ -518,8 +523,19 @@ $('#q').oninput=()=>wake();
 let last='';
 async function load(){if(busy||drag)return;try{const r=await fetch('/api/state');if(!r.ok)throw 0;const txt=await r.text();if(busy||drag)return;if(txt===last&&!load.off){syncBoxes();return}last=txt;S=JSON.parse(txt);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;if(load.off){load.off=0;$('#toast').hidden=true}document.title=(S.test?'PRUEBA · ':'')+'Tablero 3D';refresh();watchRelay()}
   catch{if(!load.off){load.off=1;say('El servidor local no responde. Vuelve a abrir «Abrir Tablero.cmd».',[],6e8)}}}
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on)endDrag();else if(sel&&!$('#dlg').open&&!$('#big').open)select(null)}if($('#big').open)return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on)endDrag();else if(sel&&!document.querySelector('dialog[open]'))select(null)}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
 // Lo que se perdería al recargar la página
 const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||document.activeElement?.id==='pnext'&&$('#pnext').value!==byFile(sel)?.next?'guarda o borra el texto que tienes a medias':'';
-await document.fonts.ready;resize();await load();botonActualizar({say,post,aMedias,parar:()=>{busy++;return()=>busy--}});setInterval(load,4000);addEventListener('focus',load);
+const ajustes=crearAjustes({say,post,aMedias,esc,conexiones:()=>S.conexiones,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
+/* ---------- recorrido de novedades ---------- */
+// Sitios del suelo 3D que puede señalar un paso: puntos en el espacio que encierran la cosa
+const cubo=(a,b)=>[0,1,2,3,4,5,6,7].map(i=>new T.Vector3(i&1?a.x:b.x,i&2?a.y:b.y,i&4?a.z:b.z));
+const SITIOS={libres:()=>{const{x,z}=poule.obra.position;return poule.clave&&cubo({x:x-.4,y:0,z:z-1.9},{x:x+poule.w+.4,y:.9,z:z+poule.d+.4})},
+  duende:()=>{const b=[...boxes.values()].find(b=>b.av)||[...poule.plazas.values()][0];if(!b)return;const q=new T.Box3().setFromObject(b.av.raiz);return cubo(q.min,q.max)}};
+const novedades=crearNovedades({store,aMedias,ajustes,
+  prepara(en){const p=en==='#prefs';if(p){const t=byFile(sel)||S.tasks.find(t=>t.refs.length&&t.status!=='done')||S.tasks[0];if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(SITIOS[en])$('#cam').click()},
+  recuerda(){const s=sel,v={...V};return()=>{if(sel!==s)select(s);Object.assign(V,v);wake()}},
+  sitio(en){const f=SITIOS[en];if(!f)return $(en)?.getBoundingClientRect();const l=f();if(!l)return;const r=cv.getBoundingClientRect(),p=l.map(q=>q.project(cam)),X=p.map(q=>r.left+(q.x+1)/2*r.width),Y=p.map(q=>r.top+(1-q.y)/2*r.height);
+    const x=Math.max(r.left,Math.min(...X)),y=Math.max(r.top,Math.min(...Y));return new DOMRect(x,y,Math.min(r.right,Math.max(...X))-x,Math.min(r.bottom,Math.max(...Y))-y)}});
+await document.fonts.ready;resize();await load();ajustes.avisa();novedades.alAbrir();setInterval(load,4000);addEventListener('focus',load);
 </script></body></html>

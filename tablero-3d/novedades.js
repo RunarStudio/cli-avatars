@@ -1,0 +1,52 @@
+// Recorrido por lo nuevo. Cada cambio visible añade aquí su entrada; sale una vez y se puede repetir desde ajustes.
+// en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
+const NOVEDADES=[
+  {id:'ajustes',fecha:'2026-12-23',titulo:'Ajustes',pasos:[
+    {en:'#abrir-ajustes',t:'Aquí están ahora las actualizaciones y la conexión con cada IA.'},
+    {en:'#actualizaciones',t:'«Buscar» solo mira si hay algo nuevo. «Actualizar» sigue gris hasta que lo encuentra; entonces lo trae y recarga el tablero.'},
+    {en:'#conexiones',t:'Cada IA dice si está conectada. Si falla, te explica por qué y, si sirve, te da un texto para que firme aquí su trabajo.'}]},
+  {id:'enlaces',fecha:'2026-12-23',titulo:'Tickets y PRs',pasos:[
+    {en:'#prefs',t:'Cada ticket y cada PR abre su propia página en otra pestaña. Si no se conoce su dirección, lo dice en vez de parecer un enlace.'}]},
+  {id:'libres',fecha:'2026-12-23',titulo:'El estanque de los libres',pasos:[
+    {en:'libres',t:'Aquí esperan los bots sin trabajo. Un clic en uno dice su nombre; cuando empieza una tarea, salta a su caja.'}]},
+  {id:'duende',fecha:'2026-12-23',titulo:'PR Simulator, en 3D',pasos:[
+    {en:'duende',t:'Si trabaja, lleva las gafas puestas y su matraz burbujea. Si te pregunta algo, levanta el brazo.'}]},
+];
+const $=s=>document.querySelector(s),lim=(x,a,b)=>Math.max(a,Math.min(b,x));
+document.head.insertAdjacentHTML('beforeend',`<style>
+#tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border-radius:0;background:none;overflow:hidden}#tour::backdrop{background:none}
+#tour .foco{position:absolute;border-radius:12px;box-shadow:0 0 0 2px var(--rose),0 0 0 200vmax #120a16c7;pointer-events:none}
+#tour .carta{position:absolute;width:min(340px,calc(100% - 24px));background:var(--slab);border-radius:12px;padding:15px 17px;box-shadow:0 12px 32px #0009}
+#tour h2{font-size:19px;margin:0 0 6px}#tour p{margin:0 0 13px}#tour .row{align-items:center}#tour small{flex:1;color:var(--mute);font-size:13px}
+</style>`);
+
+// prepara(en) deja el sitio a la vista; sitio(en) da su rectángulo en pantalla; recuerda() devuelve cómo volver a como estaba
+export function crearNovedades({store,aMedias,ajustes,prepara,sitio,recuerda}){
+  const d=$('#tour'),boton=$('#nov'),nuevas=()=>{const v=store.get('novedades',[]);return NOVEDADES.filter(n=>!v.includes(n.id))};
+  let pasos=[],i=0,reloj=0,volver;
+  const cuenta=()=>{const n=nuevas().length;boton.hidden=!n;boton.textContent=`Novedades · ${n}`};
+  function coloca(){
+    const r=sitio(pasos[i].en),f=d.querySelector('.foco'),c=d.querySelector('.carta'),W=innerWidth,H=innerHeight,w=c.offsetWidth,h=c.offsetHeight,m=7;let x=(W-w)/2,y=(H-h)/2;
+    if(r?.width>0){const a=lim(r.left-m,3,W-3),b=lim(r.top-m,3,H-3),z=lim(r.right+m,3,W-3),q=lim(r.bottom+m,3,H-3);Object.assign(f.style,{left:a+'px',top:b+'px',width:z-a+'px',height:q-b+'px'});
+      x=(a+z-w)/2;if(q+14+h<H)y=q+14;else if(b-14-h>0)y=b-14-h;else{y=(b+q-h)/2;x=z+14+w<W?z+14:a-14-w>0?a-14-w:x;if(x===(a+z-w)/2)y=H-h-12}
+    }else Object.assign(f.style,{left:W/2+'px',top:'-99px',width:0,height:0});
+    c.style.left=lim(x,12,W-w-12)+'px';c.style.top=lim(y,12,H-h-12)+'px';
+  }
+  function ir(n){
+    i=n;const p=pasos[i],fin=i===pasos.length-1,dentro=ajustes.tiene(p.en);d.close();
+    if(dentro)ajustes.abrir();else ajustes.cerrar();prepara(p.en);if(p.en[0]==='#')$(p.en)?.scrollIntoView({block:'nearest'});
+    d.innerHTML=`<div class="foco"></div><div class="carta" role="status"><h2></h2><p></p><div class="row"><small>${i+1} de ${pasos.length}</small>${fin?'':'<button data-a="fin">Saltar</button>'}${i?'<button data-a="-1" aria-label="Anterior">←</button>':''}<button class="main" data-a="1">${fin?'Listo':'Siguiente →'}</button></div></div>`;
+    d.querySelector('h2').textContent=p.titulo;d.querySelector('p').textContent=p.t;d.showModal();d.querySelector('.main').focus();coloca();
+  }
+  const mueve=n=>{const a=i+n;if(a>=pasos.length)fin();else if(a>=0)ir(a)};
+  function fin(){clearInterval(reloj);d.close();ajustes.cerrar();store.set('novedades',NOVEDADES.map(n=>n.id));cuenta();volver()}
+  function ver(todas){const l=todas?NOVEDADES:nuevas();if(!l.length)return;pasos=l.flatMap(n=>n.pasos.map(p=>({...p,titulo:n.titulo})));volver=recuerda();ir(0);clearInterval(reloj);reloj=setInterval(coloca,120)} // la cámara y las cajas se mueven
+  d.onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a)a==='fin'?fin():mueve(+a)};
+  d.oncancel=e=>{e.preventDefault();fin()};
+  d.onkeydown=e=>{const n={ArrowRight:1,ArrowLeft:-1}[e.key];if(n){e.preventDefault();if(n<0||i<pasos.length-1)mueve(n)}};
+  boton.onclick=()=>ver();
+  // Sale solo una vez por novedad, y nunca encima de otra ventana, un arrastre o un texto a medias
+  function alAbrir(){cuenta();const l=nuevas().map(n=>n.id),ya=store.get('novedades-ofrecidas',[]);if(l.every(x=>ya.includes(x)))return;
+    setTimeout(()=>{if(aMedias()||document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;store.set('novedades-ofrecidas',NOVEDADES.map(n=>n.id));ver()},1200)}
+  return{ver,alAbrir};
+}

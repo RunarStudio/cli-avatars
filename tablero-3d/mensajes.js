@@ -46,4 +46,4 @@ function enviar(to, message) {
     p.stdin.on('error', () => {}); p.stdin.end(JSON.stringify({ to, message }));
   }).finally(() => busy.delete(to));
 }
-module.exports = { enviar, claudeBin };
+module.exports = { enviar, claudeBin, onPath };

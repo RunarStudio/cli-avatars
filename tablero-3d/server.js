@@ -1,7 +1,7 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { actualizar, vigilar } = require('./actualizar.js');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js');
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const PORT = cfg.port;
@@ -104,7 +104,7 @@ function listNotes() {
 function state() {
   const all = chats(), live = [], used = new Set(), tasks = [];
   let reg = []; if (REGISTER) try { reg = fs.readFileSync(REGISTER, 'utf8').split(/\r?\n/).filter(l => l.startsWith('|')); } catch {}
-  const extra = [...otras.grok(), ...otras.cursor(Date.now(), 60)];
+  const deGrok = otras.grok(), deCursor = otras.cursor(Date.now(), 60), extra = [...deGrok, ...deCursor], firmadas = [];
   const pub = c => c.ia ? c : ({ ia: 'Claude', id: c.sessionId, title: c.title, archived: c.archived, created: c.created, last: c.last, recap: c.recap, asks: c.asks, ...(x => ({ ctx: x ? x.v : null, working: !!x && !c.archived && Date.now() - x.m < 180e3 }))(ctxTokens(c)) });
   for (const name of listNotes()) {
     if (!name.endsWith('.md')) continue;
@@ -122,6 +122,7 @@ function state() {
       const c = t && all.filter(c => norm(c.title) === t).sort((a, b) => b.last - a.last)[0];
       if (c) { found = [c]; origin = 'Chat Register'; }
     }
+    for (const f of [{ ia: p.o.ia, t: p.o.ia_desde }, ...equipo(p.o.equipo).map(m => ({ ia: m.ia, t: m.firma }))]) if (IAS.includes(f.ia) && f.t) firmadas.push({ ia: f.ia, t: +new Date(f.t), title });
     const c = found.find(c => !c.archived) || found[found.length - 1];
     if (c) used.add(c.sessionId || c.id);
     const team = equipo(p.o.equipo).filter(m => !c || m.id !== (c.sessionId || c.id)).map(m => {
@@ -140,7 +141,7 @@ function state() {
   const bots = extra.filter(c => c.ia === 'Grok').sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
   live.push(...extra.filter(c => c.ia === 'Cursor' && !used.has(c.id) && Date.now() - c.last < 14 * 864e5));
   live.sort((a, b) => b.working - a.working || b.last - a.last);
-  return { tasks, bots, chats: live, root: ROOT, test: path.resolve(TASKS) !== path.resolve(cfg.defaultTasksDir), owner: OWNER, vaultName: cfg.vaultName, refs: refs.publico() };
+  return { tasks, bots, chats: live, root: ROOT, test: path.resolve(TASKS) !== path.resolve(cfg.defaultTasksDir), owner: OWNER, vaultName: cfg.vaultName, refs: refs.publico(), conexiones: conexiones({ Claude: all, Grok: deGrok, Cursor: deCursor }, firmadas, { SESS, PROJ }, OWNER) };
 }
 
 /* ---------- avances ---------- */
@@ -188,6 +189,7 @@ function clean(set) {
     if (ALLOWED[k] && !ALLOWED[k].includes(v)) throw new Bad(400, 'Valor no válido para ' + k);
     if (k === 'chat' && v && !/^(local|grok|cursor)_[0-9a-f-]{8,36}$/.test(v)) throw new Bad(400, 'Chat no válido');
     if (k === 'equipo' && v && (v.split(/\s+/).length > 6 || v.split(/\s+/).some(x => !TOKEN.test(x)))) throw new Bad(400, 'Equipo no válido (máximo 6)');
+    if (k === 'refs' && String(set[k] ?? '').length > 600) throw new Bad(400, 'Demasiados PRs y tickets fijados');
     if (k === 'refs' && v && (v.split(/\s+/).length > 30 || v.split(/\s+/).some(x => !refs.VALID.test(x)))) throw new Bad(400, 'PR o ticket no válido');
     if (k === 'due' && v && !/^\d{4}-\d\d-\d\d$/.test(v)) throw new Bad(400, 'Fecha no válida');
     if (k === 'ia_desde' && v && !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v)) throw new Bad(400, 'Hora no válida');
@@ -250,6 +252,8 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/avatares.js') return send(200, fs.readFileSync(path.join(__dirname, 'avatares.js')), 'text/javascript');
     if (q.url === '/poule.js') return send(200, fs.readFileSync(path.join(__dirname, 'poule.js')), 'text/javascript');
     if (q.url === '/boton-actualizar.js') return send(200, fs.readFileSync(path.join(__dirname, 'boton-actualizar.js')), 'text/javascript');
+    if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
+    if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
     if (q.url === '/api/state') return run(state);
     if (q.url.startsWith('/api/avances?')) return run(() => avances(new URL(q.url, 'http://x').searchParams.get('file')));
     return send(404, { error: 'no existe' });
@@ -257,5 +261,5 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
   // Escribir solo desde esta misma página
   if (q.method !== 'POST' || !HOSTS.some(h => q.headers.origin === 'http://' + h) || q.headers['content-type'] !== 'application/json') return send(403, { error: 'origen' });
   let b = ''; q.on('data', d => { b += d; if (b.length > 1e6) q.destroy(); });
-  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
+  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
 })).listen(PORT, '127.0.0.1', () => console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})`));
