@@ -1,6 +1,9 @@
-// La columna de una tarea: en qué zona está, quién la trabaja y la nota sin lo que ya sale en «Avances».
+// La columna: su lado y, con una tarea abierta, en qué zona está, quién la trabaja y la nota sin lo que ya sale en «Avances».
 import {SKIN} from './skins.js';
 const $=s=>document.querySelector(s);
+// El lado de la columna. index.html lo pone antes de pintar; el resto es CSS
+export const LADOS={izq:'Izquierda',der:'Derecha'};
+export const lado={get es(){return document.documentElement.dataset.lado},pon(l){document.documentElement.dataset.lado=l;try{localStorage.lado=l}catch{}}};
 const FECHADA=/^\s*[-*] \d\d\/\d\d \d\d:\d\d: (.+(?:\n  .+)*)/gm; // la misma línea que lee avances() en server.js
 const llano=s=>String(s).replace(/\s+/g,' ').trim().slice(0,120);
 

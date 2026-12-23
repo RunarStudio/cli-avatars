@@ -1,4 +1,6 @@
-/* La columna de una tarea. Los colores salen de las variables de skins.css. */
+/* La columna: su lado y lo de una tarea abierta. Los colores salen de las variables de skins.css. */
+@media(min-width:861px){[data-lado=der] body{grid-template-columns:minmax(0,1fr) 300px}[data-lado=der] :is(#tray,#panel){grid-column:2}[data-lado=der] #stage{grid-column:1}
+ [data-lado=der] #tray{padding:4px 18px 14px 10px}[data-lado=der]:not([data-skin=pradera]) #tray{border-right:0;border-left:1px solid var(--line)}}
 .sitio{display:grid;grid-template-columns:minmax(0,1fr) 61px 89px;gap:4px}
 #panel .sitio :is(select,input){appearance:none;padding:6px;font-size:13px}
 .sitio select{padding-right:14px!important;text-overflow:ellipsis;background:linear-gradient(45deg,#0000 50%,var(--mute) 0) right 8px top 17px/4px 4px no-repeat,linear-gradient(-45deg,#0000 50%,var(--mute) 0) right 4px top 17px/4px 4px no-repeat,var(--campo)}
@@ -11,3 +13,7 @@
 .mate .row{gap:6px;margin-top:8px}.mate button{padding:6px 10px;font-size:14px;min-height:34px}
 #panel .mas{margin:0}#pmasb:not(:empty){margin-top:7px}#pmasb button{max-width:100%;overflow-wrap:anywhere;text-align:left}
 #padd{resize:vertical}#padd+.row{margin-top:7px}#pver{margin-top:11px}#pver summary{cursor:pointer;color:var(--mute);font-size:14.5px;margin-bottom:7px}
+.lados{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lados label{display:flex;gap:11px;align-items:center;margin:0;padding:10px 12px;border-radius:12px;background:var(--bg);color:var(--ink);font-size:15px;cursor:pointer}
+.lados i{flex:none;width:54px;height:34px;margin:0;border-radius:5px;background:linear-gradient(var(--rose) 0 0) left/15px 100% no-repeat var(--line)}.lados .der i{background-position:right}
+.lados input{appearance:none;order:1;margin:0 0 0 auto;width:22px;height:22px;min-height:0;padding:0;border:2px solid var(--mute);border-radius:50%;background:none;cursor:pointer;outline:none}.lados input:checked{border:7px solid var(--rose)}.lados label:has(:checked){box-shadow:0 0 0 2px var(--rose)}.lados label:has(:focus-visible){outline:2px solid var(--ink);outline-offset:3px}
+#lado p{display:none;margin:10px 0 0;color:var(--mute);font-size:14px}@media(max-width:860px){#lado p{display:block}}@media(max-width:480px){.lados{grid-template-columns:1fr}}

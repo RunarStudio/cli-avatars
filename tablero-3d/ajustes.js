@@ -1,8 +1,9 @@
-// Ventana de ajustes: actualizaciones, conexión de cada IA, skins, avatares, animaciones y repaso de novedades.
+// Ventana de ajustes: actualizaciones, conexión de cada IA, skins, lado de la columna, avatares, animaciones y repaso de novedades.
 import {botonActualizar} from './boton-actualizar.js';
 import {ELENCO,elenco} from './elenco.js';
 import {cambia} from './avatares.js';
 import {SKINS,SKIN} from './skins.js';
+import {LADOS,lado} from './columna.js';
 const $=s=>document.querySelector(s),COLOR={Claude:'var(--claude)',Cursor:'var(--cursor)',Grok:'var(--grok)'};
 document.head.insertAdjacentHTML('beforeend',`<style>
 #ajustes{width:min(560px,calc(100% - 24px));max-height:min(760px,calc(100% - 24px));padding:20px 22px;overflow-y:auto}
@@ -30,6 +31,7 @@ export function crearAjustes({say,post,aMedias,esc,conexiones,animaciones,viste,
 <section id="actualizaciones"><h3>Actualizaciones</h3><div class="row"><button id="buscar" class="main">Buscar actualizaciones</button><button id="upd" disabled>Actualizar</button></div><p id="updt" role="status">Aún no has buscado desde que abriste el tablero.</p></section>
 <section id="conexiones"><h3>Conexión con tus IAs</h3><ul class="cx"></ul></section>
 <section id="skins"><h3 id="skins-t">Skins</h3><div class="skins" role="radiogroup" aria-labelledby="skins-t">${Object.values(SKINS).map((s,i)=>`<label style="--n:${i}"><i></i><input type="radio" name="skin" value="${s.id}"${s===SKIN?' checked':''}><b>${s.nombre}</b><small>${s.que}</small></label>`).join('')}</div></section>
+<section id="lado"><h3 id="lado-t">Columna de tareas y chats</h3><div class="lados" role="radiogroup" aria-labelledby="lado-t">${Object.entries(LADOS).map(([l,n])=>`<label class="${l}"><i></i><input type="radio" name="lado" value="${l}"${l===lado.es?' checked':''}>${n}</label>`).join('')}</div><p>En una pantalla estrecha como esta no cambia: los chats van arriba y la tarea, abajo.</p></section>
 <section id="avatares"><h3>Avatares</h3><p role="status"></p><div class="elenco">${Object.entries(ELENCO).map(([c,E],i,l)=>`<label style="--n:${i/(l.length-1)}"><input type="checkbox" value="${c}"><i></i>${E.nombre}<small>${E.que}</small></label>`).join('')}</div></section>
 <section id="animaciones"><h3>Animaciones</h3><label><input type="checkbox" role="switch">Que los avatares y las cajas se muevan</label><p role="status"></p></section>
 <section><button id="repasar">Ver las novedades otra vez</button></section>`;
@@ -41,6 +43,7 @@ export function crearAjustes({say,post,aMedias,esc,conexiones,animaciones,viste,
   function pinta(){mueve();const c=conexiones()||{},h=Object.entries(c).map(([ia,x])=>`<li data-ia="${esc(ia)}" class="${x.conectada?'':'no'}" style="--c:${COLOR[ia]}"><i></i><div><b>${esc(ia)}</b><p>${esc(x.linea)}</p>${x.nota?`<p>${esc(x.nota)}</p>`:''}${x.prompt?`<p>Pega este texto en ${esc(ia)} para que firme aquí su trabajo:</p><textarea readonly rows="4" aria-label="Texto para ${esc(ia)}">${esc(x.prompt)}</textarea><button data-copia>Copiar texto</button>`:''}</div></li>`).join('');
     if(h!==visto){visto=h;d.querySelector('.cx').innerHTML=h}}
   d.querySelector('.skins').onchange=e=>viste(e.target.value);
+  d.querySelector('.lados').onchange=e=>lado.pon(e.target.value);
   d.querySelector('.elenco').onchange=e=>saca(cambia(e.target.value,e.target.checked)?'':'Tiene que quedar al menos uno. Marca otro antes de quitar este.');
   d.querySelector('[role=switch]').onchange=e=>{animaciones.pon(e.target.checked);mueve()};
   $('#abrir-ajustes').onclick=()=>abrir();d.querySelector('.x').onclick=cerrar;$('#repasar').onclick=()=>{cerrar();repasar()};

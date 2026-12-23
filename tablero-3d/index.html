@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Tablero 3D</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script>document.documentElement.dataset.skin='pradera';try{document.documentElement.dataset.skin=localStorage.skin||'pradera'}catch{}</script>
+<script>{const d=document.documentElement.dataset;d.skin='pradera';d.lado='izq';try{d.skin=localStorage.skin||'pradera';d.lado=localStorage.lado||'izq'}catch{}}</script>
 <style>
 :root{color-scheme:dark;--claude:#ff8a1f;--cursor:#3d9bff;--grok:#b768ff;--disp:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
 *{box-sizing:border-box;min-width:0}
@@ -349,7 +349,7 @@ $('#cam').onclick=()=>{Object.assign(V,{az:0,el:.98,zoom:1,cx:0,cz:0});wake()};
 // Qué hace en la poule: descansa, o trabaja en algo que el tablero no puede saber
 const deLibre=x=>x.lava?'todas tus IAs conectan. Si una falla, sus bots caen aquí.':x.falla?(x.nombre===x.ia?'':x.ia+' no conecta. ')+x.falla+(x.mas?` Hay ${x.mas} más de ${x.ia} igual.`:''):!x.color?'está libre.':'está trabajando, pero ninguna tarea abierta lo nombra. '+([...S.chats,...S.bots].some(c=>c.id===x.chat.id)?'Arrástralo desde la lista hasta su caja.':'Súmalo a su tarea en «Quién la trabaja».');
 function tip(e,b){const el=$('#tip');el.hidden=!b;if(!b)return;const t=b.t,c=t?.chat;el.innerHTML=!t?`<b>${esc(b.nombre)}</b>${esc(deLibre(b).replace(/^./,l=>l.toUpperCase()))}`:`<b>${esc(t.title)}</b>${esc(t.next||'Sin siguiente paso')}<br><span style="color:var(--mute)">${c?esc(c.title)+' · '+(c.archived?'archivado':k(c.ctx)):'Sin chat vinculado'}${t.team.length?'<br>También: '+t.team.map(m=>esc(m.ia+(m.nochat?'':' · '+m.title))).join(', '):''}</span>`;
-  el.style.left=Math.min(e.clientX+16,innerWidth-el.offsetWidth-8)+'px';el.style.top=(e.clientY+20+el.offsetHeight>innerHeight?e.clientY-el.offsetHeight-12:e.clientY+20)+'px'}
+  el.style.left=Math.min(e.clientX+16,cv.getBoundingClientRect().right-el.offsetWidth-8)+'px';el.style.top=(e.clientY+20+el.offsetHeight>innerHeight?e.clientY-el.offsetHeight-12:e.clientY+20)+'px'}
 /* chats de la bandeja: arrastrables sobre cajas o suelo */
 let ghost=null;
 $('#list').addEventListener('pointerdown',e=>{const el=e.target.closest('.chip');if(!el||e.button)return;const c=[...S.chats,...S.bots].find(c=>c.id===el.dataset.id),x=e.clientX,y=e.clientY;if(!c)return;el.setPointerCapture(e.pointerId);

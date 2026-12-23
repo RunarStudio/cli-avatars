@@ -32,7 +32,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 |---|---|
 | `index.html` | Toda la página: escena 3D, panel, arrastre, cámara, enlaces |
 | `skins.js`, `skins.css` | Las skins del tablero: `skins.js`, la escena 3D (colores, piezas, suelo y paisaje); `skins.css`, los paneles |
-| `columna.js`, `columna.css` | La columna de una tarea: la fila de la zona, «Quién la trabaja» y la nota sin lo que ya sale en «Avances» |
+| `columna.js`, `columna.css` | La columna: su lado (izquierda o derecha) y, con una tarea abierta, la fila de la zona, «Quién la trabaja» y la nota sin lo que ya sale en «Avances» |
 | `skins.webp` | Las fotos de «Ajustes»: un cuadro por skin, en el orden de `SKINS` |
 | `avatares.js` | Avatares 3D de los bots y las IAs: pieles, figura, esqueleto y gestos. `index.html` solo llama a `quien()`, `posar()`, `sinSitio()`, `tick()` y `fuera()` |
 | `elenco.js` | El elenco: nombre, pose, gesto y objeto de cada cuerpo, cuáles pueden salir y quién lleva cada uno |
@@ -45,7 +45,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `server.js` | Servidor en 127.0.0.1. Lee y escribe las notas, y une chats, bots y refs en `/api/state` |
 | `actualizar.js` | Buscar y traer actualizaciones, lado servidor: git y relevo del proceso |
 | `boton-actualizar.js` | Los dos botones de actualizar, lado página: avisos y recarga |
-| `ajustes.js` | Ventana «Ajustes»: actualizaciones, conexión de cada IA, skins, avatares, animaciones y repaso de novedades |
+| `ajustes.js` | Ventana «Ajustes»: actualizaciones, conexión de cada IA, skins, lado de la columna, avatares, animaciones y repaso de novedades |
 | `conexiones.js` | Estado de la conexión con cada IA y el texto para conectarla |
 | `novedades.js` | Recorrido por lo nuevo. La lista de entradas está al principio |
 | `config.js` | Carga flags, entorno y `config.json` |
@@ -57,7 +57,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 Cambios en `index.html`, `columna.js`, `columna.css`, `skins.js`, `skins.css`, `avatares.js`, `elenco.js`, `cuerpos1.js`, `cuerpos2.js`, `escultor.js`, `taller.js`, `poule.js`, `lava.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/columna.js`, `/columna.css`, `/skins.js`, `/skins.css`, `/skins.webp`, `/avatares.js`, `/elenco.js`, `/cuerpos1.js`, `/cuerpos2.js`, `/escultor.js`, `/taller.js`, `/elenco.webp`, `/poule.js`, `/lava.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/novedades.js` y `/api/*`.
 
 ## Datos
-La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `gente` (los últimos de cada IA, para saber quién cae en la fosa), `skin` (la elegida), `animaciones` (solo si se tocó el interruptor), `elenco` (los avatares desmarcados y el cuerpo de cada chat), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
+La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `gente` (los últimos de cada IA, para saber quién cae en la fosa), `skin` (la elegida), `lado` (`izq` o `der`, el de la columna), `animaciones` (solo si se tocó el interruptor), `elenco` (los avatares desmarcados y el cuerpo de cada chat), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
 
 | Campo | Significado |
 |---|---|
@@ -93,6 +93,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - **Brilla = trabajando ahora**, no «asignada», y siempre con su avatar encima: los dos salen de `curran()`. No los separes. Claude y Cursor: actividad en 3 min. Grok: 10 min. O una firma de menos de 4 h.
 - Color: naranja Claude, azul Cursor, morado Grok. Cada piso de una caja = 50k de contexto; ámbar desde 100k, rojo desde 150k.
 - **La columna de una tarea dice cada cosa una vez**, en este orden: zona, prioridad y fecha; siguiente paso; quién la trabaja; PRs y tickets; avances; nota plegada. Antes de añadir algo, mira si ya está.
+- **El lado** es `data-lado` en `html`, puesto antes de pintar como la skin; mueve `#tray` y `#panel` juntos y solo por encima de 860 px. No des por hecho que el tablero empieza a 300 px: mide el lienzo.
 - «Zona» escribe `status` y `toca`. Con varias IAs en la tarea ofrece «IAs · Claude», «IAs · Cursor»…, una por cada una. En «Otros / espera», «Aparcado» y «Hecho» sale además el campo «Le toca a», que admite cualquier nombre.
 - «Añadir o cambiar» es el único sitio para meter una IA o un chat: primero se elige y luego se suma o se pone en lugar del principal. El último resumen del chat sale en «Avances», no en su tarjeta.
 - En los selectores del panel, de Grok solo sale el orquestador (el bot llamado «Grok»), que elige bot. Un bot concreto se asigna al arrastrarlo o en «Nueva tarea».

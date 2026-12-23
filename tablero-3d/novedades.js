@@ -1,6 +1,8 @@
 // Recorrido por lo nuevo. Cada cambio visible añade aquí su entrada; sale una vez y se puede repetir desde ajustes.
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 const NOVEDADES=[
+  {id:'lado',fecha:'2026-12-23',titulo:'La columna, al lado que quieras',pasos:[
+    {en:'#lado',t:'Elige si la columna de tareas y chats va a la izquierda o a la derecha. Cambia al momento y este navegador lo recuerda.'}]},
   {id:'columna',fecha:'2026-12-23',titulo:'La tarea, ordenada',pasos:[
     {en:'#psitio',t:'Al abrir una tarea, arriba está dónde va: zona, prioridad y fecha. La zona ya dice a quién le toca; si es otra persona, escribes su nombre justo debajo.'},
     {en:'#pquien',t:'Todos los que la trabajan, en una sola lista y con el principal primero. Al final, «Añadir o cambiar» suma otra IA o pone una en lugar de la principal.'},
