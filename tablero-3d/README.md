@@ -1,0 +1,78 @@
+# Tablero 3D
+
+Local task board with a 3D floor of notes and the AI chats working on each one. It is a zero-dependency Node app: `node server.js` is enough.
+
+The board starts with **zero tasks**. Notes live in a configurable folder (`./tasks` by default). That folder is created on demand; `*.md` files there are gitignored.
+
+## Architecture
+
+| Piece | Role |
+|---|---|
+| `server.js` | HTTP server on `127.0.0.1`. Reads task notes, optional chat metadata, serves `/api/state` |
+| `index.html` | 3D scene (three.js from jsDelivr), side panel, drag and drop |
+| `config.js` | Loads CLI flags, environment variables, and optional `config.json` |
+| `tarea.js` | CLI for AIs to list, claim, release, or create tasks |
+| `refs.js` | Optional ticket / PR link builder. No-op when trackers are not configured |
+| `mensajes.js` | Sends a message to a running Claude chat via the Claude CLI |
+| `otras-ias.js` | Read-only activity from Grok Bot and Cursor, if those apps are present |
+
+There is no database. Each task is a Markdown file with YAML frontmatter (`type: task`).
+
+## Quick start
+
+```bash
+cd tablero-3d
+node server.js --tasks ./tasks
+```
+
+Open http://127.0.0.1:8770. On Windows you can also double-click `Abrir Tablero.cmd`.
+
+Optional local settings:
+
+```bash
+cp config.example.json config.json
+node server.js --config ./config.json --port 8770 --tasks ./tasks
+```
+
+Flags override environment variables, which override `config.json`:
+
+| Flag | Environment | Default |
+|---|---|---|
+| `--tasks` | `TABLERO_TASKS_DIR` | `./tasks` |
+| `--port` | `TABLERO_PORT` | `8770` |
+| `--config` | `TABLERO_CONFIG` | `./config.json` if the file exists |
+| | `CLAUDE_BIN` | `claude` on `PATH` |
+
+## `config.example.json`
+
+Copy it to `config.json` and fill only what you need. Generic placeholders:
+
+- `owner`: display name for “my turn” (default `Me`)
+- `vaultName`, `chatRegisterPath`, `defaultArea`: optional note integrations
+- `trackers`: ticket prefixes and a URL template such as `https://tracker.example.com/browse/{id}`
+- `prs.urlTemplate`: PR URL template such as `https://git.example.com/org/repo/pull/{n}`
+- `prs.prsFile`: optional local JSON list of open PRs (`PROJ-42`, `#123`)
+
+If `trackers` and `prs` are omitted, `refs.js` returns no links and the UI does not offer pin controls.
+
+## `tarea.js`
+
+```bash
+node tarea.js lista --tasks ./tasks
+node tarea.js nueva Claude "Write the README" --next "Draft the security section"
+node tarea.js empezar Claude "Write the README"
+node tarea.js soltar Claude "Write the README" --status done
+```
+
+`lista` with an empty folder exits 0.
+
+## Local security model
+
+- The server binds only to `127.0.0.1`.
+- Requests must send a matching `Host` (`localhost` or `127.0.0.1` plus the port). Writes also require a matching `Origin` and `Content-Type: application/json`.
+- Responses set `X-Frame-Options: DENY` and `X-Content-Type-Options: nosniff`.
+- Note writes are atomic and use optimistic locking (`expect`). A stale write gets HTTP 409.
+- Note and chat text is escaped before it is rendered.
+- The process never stores passwords or tokens. Chat folders of other apps are read only.
+
+This folder is meant as a public, generic base. Keep personal `config.json`, task notes, and `prs.json` out of git.

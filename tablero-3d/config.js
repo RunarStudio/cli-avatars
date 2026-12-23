@@ -1,0 +1,45 @@
+// Optional local settings. CLI flags override env vars, which override config.json.
+const fs = require('fs'), path = require('path');
+const DIR = __dirname;
+
+function argv(name) {
+  const i = process.argv.indexOf('--' + name);
+  if (i < 0) return undefined;
+  const v = process.argv[i + 1];
+  return v && !String(v).startsWith('--') ? v : undefined;
+}
+
+function readJson(file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
+}
+
+function resolveFrom(base, p) {
+  if (!p) return '';
+  return path.isAbsolute(p) ? p : path.resolve(base, p);
+}
+
+function load() {
+  const configPath = path.resolve(argv('config') || process.env.TABLERO_CONFIG || path.join(DIR, 'config.json'));
+  const file = fs.existsSync(configPath) ? (readJson(configPath) || {}) : {};
+  const tasksRaw = argv('tasks') || process.env.TABLERO_TASKS_DIR || file.tasksDir || './tasks';
+  const tasksDir = resolveFrom(DIR, tasksRaw);
+  const port = +(argv('port') || process.env.TABLERO_PORT || file.port || 8770);
+  const owner = String(file.owner || 'Me').replace(/[\r\n]+/g, ' ').trim().slice(0, 40) || 'Me';
+  const vaultName = String(file.vaultName || '').trim();
+  const chatRegisterPath = file.chatRegisterPath ? resolveFrom(DIR, String(file.chatRegisterPath)) : '';
+  const defaultArea = String(file.defaultArea || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 120);
+  const claudeBin = String(process.env.CLAUDE_BIN || file.claudeBin || '').trim();
+  const trackers = Array.isArray(file.trackers) ? file.trackers.filter(t => t && Array.isArray(t.prefixes) && t.urlTemplate) : [];
+  const prs = file.prs && typeof file.prs === 'object' ? {
+    urlTemplate: String(file.prs.urlTemplate || '').trim(),
+    prsFile: file.prs.prsFile ? resolveFrom(DIR, String(file.prs.prsFile)) : '',
+  } : { urlTemplate: '', prsFile: '' };
+  return {
+    dir: DIR, configPath, tasksDir, defaultTasksDir: path.resolve(DIR, './tasks'),
+    port: Number.isFinite(port) && port > 0 ? port : 8770,
+    owner, vaultName, chatRegisterPath, defaultArea, claudeBin, trackers, prs,
+  };
+}
+
+const cfg = load();
+module.exports = cfg;
