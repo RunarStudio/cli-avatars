@@ -1,0 +1,13 @@
+/* La columna de una tarea. Los colores salen de las variables de skins.css. */
+.sitio{display:grid;grid-template-columns:minmax(0,1fr) 61px 89px;gap:4px}
+#panel .sitio :is(select,input){appearance:none;padding:6px;font-size:13px}
+.sitio select{padding-right:14px!important;text-overflow:ellipsis;background:linear-gradient(45deg,#0000 50%,var(--mute) 0) right 8px top 17px/4px 4px no-repeat,linear-gradient(-45deg,#0000 50%,var(--mute) 0) right 4px top 17px/4px 4px no-repeat,var(--campo)}
+.sitio [type=date]{position:relative}.sitio .sin:not(:focus){color:var(--mute)!important}
+.sitio ::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;opacity:0;cursor:pointer}
+#panel .toca{display:flex;gap:9px;align-items:center;white-space:nowrap}#panel .toca input{margin:0}
+#panel h3{margin:18px 0 7px}#panel .sitio label{margin:0}#panel .toca{margin-top:9px}#panel textarea{display:block}
+.mate{background:var(--hondo);border-radius:10px;padding:10px 12px 12px 16px;margin:0 0 8px;box-shadow:inset 4px 0 0 var(--c)}
+.mate p{margin:0 0 6px;overflow-wrap:anywhere}.mate p:empty{display:none}.mate .m,#pnota .m{color:var(--mute);font-size:13.5px}.mate .ask{color:var(--rose)}.mate a{color:var(--rose)}.mate .antes{margin:10px 0 0}
+.mate .row{gap:6px;margin-top:8px}.mate button{padding:6px 10px;font-size:14px;min-height:34px}
+#panel .mas{margin:0}#pmasb:not(:empty){margin-top:7px}#pmasb button{max-width:100%;overflow-wrap:anywhere;text-align:left}
+#padd{resize:vertical}#padd+.row{margin-top:7px}#pver{margin-top:11px}#pver summary{cursor:pointer;color:var(--mute);font-size:14.5px;margin-bottom:7px}

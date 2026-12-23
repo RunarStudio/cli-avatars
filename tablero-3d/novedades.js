@@ -1,6 +1,10 @@
 // Recorrido por lo nuevo. Cada cambio visible añade aquí su entrada; sale una vez y se puede repetir desde ajustes.
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 const NOVEDADES=[
+  {id:'columna',fecha:'2026-12-23',titulo:'La tarea, ordenada',pasos:[
+    {en:'#psitio',t:'Al abrir una tarea, arriba está dónde va: zona, prioridad y fecha. La zona ya dice a quién le toca; si es otra persona, escribes su nombre justo debajo.'},
+    {en:'#pquien',t:'Todos los que la trabajan, en una sola lista y con el principal primero. Al final, «Añadir o cambiar» suma otra IA o pone una en lugar de la principal.'},
+    {en:'#pnotas',t:'La nota está plegada: ábrela aquí o pulsa «Ampliar». Sus líneas con fecha salen solo en «Avances».'}]},
   {id:'ias',fecha:'2026-12-23',titulo:'La columna de las IAs',pasos:[
     {en:'ias',t:'La columna del centro es ahora de todas tus IAs: aquí está lo que le toca a Claude, a Cursor o a Grok. Si arrastras aquí una tarea, sigue con la IA que ya tenía.'}]},
   {id:'skins',fecha:'2026-12-23',titulo:'Elige el mundo de tu tablero',pasos:[

@@ -11,6 +11,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `server.js` | HTTP server on `127.0.0.1`. Reads task notes, optional chat metadata, serves `/api/state` |
 | `index.html` | 3D scene (three.js from jsDelivr), side panel, drag and drop |
 | `skins.js`, `skins.css` | The board's two looks, Pradera (meadow, default) and Synthwave: 3D scene and page colours |
+| `columna.js`, `columna.css` | The open task's column: zone, priority and date in one row, one list of who works on it, and the folded note |
 | `avatares.js` | 3D avatars for the bots and for each AI at work: model, skins and gestures, built in code |
 | `elenco.js`, `cuerpos1.js`, `cuerpos2.js`, `escultor.js`, `taller.js`, `elenco.webp` | The cast: ten more bodies sculpted in a worker, their gestures, and which ones may appear (picked in “Ajustes”) |
 | `poule.js` | The pool where bots and chats with no work wait, built in code |

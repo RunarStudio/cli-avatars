@@ -30,7 +30,6 @@ h1{font:600 25px/1 var(--disp);margin:0}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--mute)}.dot.ok{background:var(--ok)}.dot.mid{background:var(--mid)}.dot.full{background:var(--full)}
 .refs{list-style:none;margin:0 0 9px;padding:0}.refs li{display:flex;gap:6px;align-items:center;margin:0 0 6px}.refs a,.refs .sin{flex:1;min-width:0;background:var(--slab);border-radius:7px;padding:8px 11px;color:inherit;text-decoration:none;font-size:15px}.refs a:hover,.refs a:focus-visible{background:var(--line)}.refs a b::after{content:' ↗';color:var(--mute);font-weight:400}.refs em{font-style:normal;font-size:13px;color:var(--ok);margin-left:7px}.refs span{display:block;font-size:13.5px;color:var(--mute);overflow-wrap:anywhere}.refs .sin{background:none;box-shadow:inset 0 0 0 1px var(--line)}.refs button{padding:6px 9px;font-size:14px;flex:none}.cit{margin-top:9px}.cit summary{cursor:pointer;color:var(--mute);font-size:14.5px;margin-bottom:7px}#prefs .m{color:var(--mute);font-size:14px;margin:0}
 .rp{margin:9px 0 0;resize:vertical}.rp+.row{margin-top:7px}.av{list-style:none;margin:0 0 9px;padding:0}.av li{border-left:3px solid var(--c);padding:0 0 11px 11px}.av small{color:var(--mute);font-size:13px}.av p{margin:2px 0 0;font-size:15px;overflow-wrap:anywhere}#pav .m{color:var(--mute);font-size:14px;margin:0}
-.mate{background:var(--hondo);border-radius:10px;padding:10px 12px 12px 16px;margin:0 0 9px}.mate p{margin:0 0 5px}.mate .m{color:var(--mute);font-size:14px}.mate .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mate button{padding:6px 10px;font-size:14px}
 #list details{margin-bottom:7px}#list summary{cursor:pointer;padding:8px 4px;font:600 16px/1.25 var(--disp);border-radius:7px;display:flex;gap:8px;align-items:center;list-style:none;user-select:none}#list summary::-webkit-details-marker{display:none}#list summary::before{content:'';width:7px;height:7px;border:solid var(--mute);border-width:0 2px 2px 0;rotate:-45deg;flex:none;margin:0 3px}#list details[open]>summary::before{rotate:45deg}#list summary:hover{background:var(--slab)}#list summary span{color:var(--mute);font:14px/1.2 'Segoe UI',sans-serif}#list summary .w{color:var(--grok);margin-left:auto}#list details details{margin:0 0 2px 10px}#list details details summary{font-size:15px}
 #stage{position:relative;overflow:hidden}
 #stage canvas{display:block;touch-action:none;position:absolute;inset:0}
@@ -54,10 +53,7 @@ h1{font:600 25px/1 var(--disp);margin:0}
 #panel h2{font:600 22px/1.15 var(--disp);margin:14px 0 12px;overflow-wrap:anywhere;padding-right:40px}
 #panel h3{font:600 15px/1.2 var(--disp);margin:20px 0 7px}
 #panel label{display:block;font-size:13px;color:var(--mute);margin-bottom:9px}#panel label>*{margin-top:3px;color:var(--ink);font-size:15px}
-#panel .two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 #panel .x{float:right;margin-top:10px;background:none;font-size:18px}
-#chat{background:var(--hondo);border-radius:10px;padding:12px}
-#chat p{margin:0 0 9px}#chat .m{color:var(--mute);font-size:13.5px}#chat .ask{color:var(--rose)}
 .gauge{height:10px;border-radius:5px;background:var(--line);position:relative;margin:4px 0 6px;overflow:hidden}.gauge i{position:absolute;inset:0 auto 0 0;border-radius:5px}
 .gauge::after{content:"";position:absolute;left:75%;top:0;bottom:0;width:2px;background:var(--ink)}
 #big{width:min(860px,calc(100% - 32px));max-height:88vh;padding:22px 26px}#big textarea{height:60vh;font:15px/1.55 Consolas,monospace;resize:vertical}#berr{color:var(--rose);margin:8px 0 0}
@@ -74,7 +70,7 @@ dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:blo
  #panel{position:fixed;inset:auto 0 0 0;width:auto;max-height:62%;border-radius:16px 16px 0 0;z-index:6;box-shadow:0 -10px 40px #000a}
  header{padding:10px 14px}#legend{display:none}}
 html.quieto #dock{transition:none}
-</style><link rel="stylesheet" href="skins.css"></head><body>
+</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"></head><body>
 <header><h1>Mis tareas</h1><div id="counts"></div>
 <input id="q" type="search" placeholder="Buscar" aria-label="Buscar tarea o chat"><button id="nov" class="main" hidden></button><button id="abrir-ajustes">Ajustes</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main">Nueva tarea</button></header>
 <aside id="tray"><h2>Chats y bots</h2><p>Arrastra uno sobre una caja para sumarlo a esa tarea, o al suelo para crear una tarea nueva con él.</p><div id="list"></div></aside>
@@ -97,6 +93,7 @@ import {Lava,HUECO,PASO,FOSA} from './lava.js';
 import {camino,trazar} from './paseo.js';
 import {crearAjustes} from './ajustes.js';
 import {crearNovedades} from './novedades.js';
+import {crearColumna} from './columna.js';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get:(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},set:(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}}};
 // Sin movimiento: lo que diga el sistema, en vivo, hasta que se elija en «Ajustes»
@@ -350,7 +347,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.activ
   if(d){const c=Math.cos(V.az),n=Math.sin(V.az),q=lay.w*.09/V.zoom;V.cx+=(d[0]*c+d[1]*n)*q;V.cz+=(d[1]*c-d[0]*n)*q;bound();wake()}else if(e.key==='+'||e.key==='-')zoomBy(e.key==='+'?1.25:.8);else if(e.key==='0')$('#cam').click();else return;e.preventDefault()});
 $('#cam').onclick=()=>{Object.assign(V,{az:0,el:.98,zoom:1,cx:0,cz:0});wake()};
 // Qué hace en la poule: descansa, o trabaja en algo que el tablero no puede saber
-const deLibre=x=>x.lava?'todas tus IAs conectan. Si una falla, sus bots caen aquí.':x.falla?(x.nombre===x.ia?'':x.ia+' no conecta. ')+x.falla+(x.mas?` Hay ${x.mas} más de ${x.ia} igual.`:''):!x.color?'está libre.':'está trabajando, pero ninguna tarea abierta lo nombra. '+([...S.chats,...S.bots].some(c=>c.id===x.chat.id)?'Arrástralo desde la lista hasta su caja.':'Súmalo a su tarea en «Más IAs».');
+const deLibre=x=>x.lava?'todas tus IAs conectan. Si una falla, sus bots caen aquí.':x.falla?(x.nombre===x.ia?'':x.ia+' no conecta. ')+x.falla+(x.mas?` Hay ${x.mas} más de ${x.ia} igual.`:''):!x.color?'está libre.':'está trabajando, pero ninguna tarea abierta lo nombra. '+([...S.chats,...S.bots].some(c=>c.id===x.chat.id)?'Arrástralo desde la lista hasta su caja.':'Súmalo a su tarea en «Quién la trabaja».');
 function tip(e,b){const el=$('#tip');el.hidden=!b;if(!b)return;const t=b.t,c=t?.chat;el.innerHTML=!t?`<b>${esc(b.nombre)}</b>${esc(deLibre(b).replace(/^./,l=>l.toUpperCase()))}`:`<b>${esc(t.title)}</b>${esc(t.next||'Sin siguiente paso')}<br><span style="color:var(--mute)">${c?esc(c.title)+' · '+(c.archived?'archivado':k(c.ctx)):'Sin chat vinculado'}${t.team.length?'<br>También: '+t.team.map(m=>esc(m.ia+(m.nochat?'':' · '+m.title))).join(', '):''}</span>`;
   el.style.left=Math.min(e.clientX+16,innerWidth-el.offsetWidth-8)+'px';el.style.top=(e.clientY+20+el.offsetHeight>innerHeight?e.clientY-el.offsetHeight-12:e.clientY+20)+'px'}
 /* chats de la bandeja: arrastrables sobre cajas o suelo */
@@ -374,13 +371,13 @@ async function write(t,set,noUndo,was=slots[t.file]){ // se mueve ya; si la nota
   try{const r=await post('/api/task',{file,set,expect});if(!noUndo){undo.push({file,set:r.prev,was});$('#undo').disabled=false}return true}
   catch(e){const n=S.tasks.find(x=>x.file===file);if(n)Object.assign(n,old);const b=boxes.get(file);if(b)b.shake=.6;say('No se guardó: '+e.message+'.');return false}
   finally{busy--;await load()}}
-async function moveTo(t,z,p,slot){
+async function moveTo(t,z,p,slot,ia){ // ia: a cuál de las suyas le toca, si se elige
   const was=slots[t.file];if(slot)slots[t.file]=slot;
-  const from=zoneOf(t),want={...ZONES[z].set};if(p)want.priority=p;if(from===z)delete want.status,delete want.toca;else if(z==='claude')want.toca=iaOf(t);
+  const from=zoneOf(t),want={...ZONES[z].set};if(p)want.priority=p;if(from===z)delete want.status,delete want.toca;if(z==='claude'&&(ia||from!==z))want.toca=ia||iaOf(t);
   const set=Object.fromEntries(Object.entries(want).filter(([x,v])=>t[F[x]]!==v));if(!Object.keys(set).length){plan();place();return}
-  const file=t.file;if(!await write(t,set,0,was)){slots[file]=was;plan();place();return}t=S.tasks.find(x=>x.file===file);if(!t)return;const w=iaOf(t),c=z==='claude'?open(t).find(m=>m.ia===w):t.chat&&!t.chat.archived?t.chat:null,full=c&&lvl(c.ctx)==='full';
-  const chatActs=t.team.length&&open(t).length?openActs(t):w!=='Claude'?[['Abrir '+w,()=>openChat(t),1]]:full?[['Chat nuevo con relevo',()=>relay(t),1],['Abrir el actual',()=>openChat(t)]]:c?[['Abrir su chat',()=>openChat(t),1]]:[['Abrir chat nuevo',()=>relay(t),1]];
-  if(from===z)return say('Prioridad '+PT[t.priority].toLowerCase()+'.');
+  const file=t.file;if(!await write(t,set,0,was)){slots[file]=was;plan();place();return}t=S.tasks.find(x=>x.file===file);if(!t)return;const w=ia||iaOf(t),otra=w!==iaOf(t)&&t.team.find(m=>m.ia===w),c=z==='claude'?open(t).find(m=>m.ia===w):t.chat&&!t.chat.archived?t.chat:null,full=c&&lvl(c.ctx)==='full';
+  const chatActs=otra?[c?['Abrir '+c.title,()=>openOne(c),1]:['Pasar encargo',()=>passTo(t,otra),1]]:t.team.length&&open(t).length?openActs(t):w!=='Claude'?[['Abrir '+w,()=>openChat(t),1]]:full?[['Chat nuevo con relevo',()=>relay(t),1],['Abrir el actual',()=>openChat(t)]]:c?[['Abrir su chat',()=>openChat(t),1]]:[['Abrir chat nuevo',()=>relay(t),1]];
+  if(from===z&&!ia)return say('Prioridad '+PT[t.priority].toLowerCase()+'.');
   if(z==='mine')say(t.next?'Te toca: '+t.next:'Te toca. No tiene siguiente paso escrito.',t.next?chatActs:[['Escribir el paso',()=>{select(file);$('#pnext')?.focus()},1]]);
   if(z==='claude')say(full?`Le toca a ${w}, pero su chat ya va por ${k(c.ctx)}. Mejor uno nuevo.`:c?`Le toca a ${w}. Su chat no lo sabe hasta que se lo digas.`:`Le toca a ${w} y no tiene chat abierto.`,chatActs);
   if(z==='wait')say('En espera. ¿De quién depende?',[...new Set([...S.tasks.map(x=>x.toca).filter(x=>x&&x!==OWNER&&!IA[x]),OWNER])].slice(0,6).map(n=>[n,()=>{const x=S.tasks.find(x=>x.file===file);if(x&&x.toca!==n)write(x,{toca:n})}]).concat([['Otra persona',()=>{select(file);$('#ptoca')?.focus();$('#ptoca')?.select()}]]),16000);
@@ -424,7 +421,7 @@ async function deliver(c,text){
 function paintSend(){document.querySelectorAll('[data-send]').forEach(b=>{const on=sending.has(b.dataset.send);b.disabled=on;b.textContent=on?'Enviando…':b.dataset.l})}
 // El enlace de Grok admite 1000 caracteres: si no cabe, se quita el siguiente paso, que ya está en la nota
 const fit=(c,t,f)=>{const q=f(t);return c.ia==='Grok'&&[...q].length>1000?f({...t,next:''}):q};
-const reply=(c,open)=>c.ia==='Cursor'?'':`<textarea class="rp" data-id="${esc(c.id)}" rows="2" aria-label="Mensaje para ${esc(c.title)}" placeholder="Escribe a ${esc(c.title)}">${esc(drafts['m:'+c.id]||'')}</textarea><div class="row"><button class="main" data-send="${esc(c.id)}" data-l="${c.ia==='Claude'?'Enviar':'Escribir en Grok'}"${sending.has(c.id)?' disabled':''}>${sending.has(c.id)?'Enviando…':c.ia==='Claude'?'Enviar':'Escribir en Grok'}</button>${open}</div>`;
+const reply=(c,open,filas=2)=>c.ia==='Cursor'?'':`<textarea class="rp" data-id="${esc(c.id)}" rows="${filas}" aria-label="Mensaje para ${esc(c.title)}" placeholder="Escribe a ${esc(c.title)}">${esc(drafts['m:'+c.id]||'')}</textarea><div class="row"><button class="main" data-send="${esc(c.id)}" data-l="${c.ia==='Claude'?'Enviar':'Escribir en Grok'}"${sending.has(c.id)?' disabled':''}>${sending.has(c.id)?'Enviando…':c.ia==='Claude'?'Enviar':'Escribir en Grok'}</button>${open}</div>`;
 async function passTo(t,m){if(!m.nochat)return deliver(m,fit(m,t,x=>joinText(x,m)));const q=joinText(t,m);let ok=false;try{await navigator.clipboard.writeText(q);ok=true}catch{}
   if(m.nochat){pending={file:t.file,at:Date.now(),ia:m.ia,join:1};store.set('relevo',pending);go(newUrl(m.ia,q));return say(`Chat nuevo de ${m.ia} preparado con el encargo. Pulsa Intro allí y aquí te propongo vincularlo.`,[],16000)}
 }
@@ -489,17 +486,16 @@ function bigNote(t,edit){const d=$('#big'),file=t.file,base=t.body,top=d.open&&!
   else{$('#bedit').onclick=()=>bigNote(byFile(file)||t,true);d.querySelector('.md').onclick=async e=>{const b=e.target.closest('.ck');if(b){await tick(file,+b.dataset.l);const n=byFile(file);if(n&&d.open)bigNote(n)}}}
   if(!d.open)d.showModal();if(ta){ta.focus();ta.setSelectionRange(0,0)}d.scrollTop=top}
 /* ---------- panel ---------- */
+const columna=crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn,open,tok,orq,link,reply,opt:(o,v)=>opt(o,v),md,write,addMate,linkChat,estado:()=>S});
 const drafts={};
-function select(f){if(f!==sel)avAll='';sel=f;panel();loadAv(f);wake()}
+function select(f){if(f!==sel){avAll='';columna.olvida()}sel=f;panel();loadAv(f);wake()}
 const opt=(o,v)=>Object.entries(o).map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('');
-const mateOpts=t=>{const no=new Set([t.chat?.id,...t.team.map(m=>m.id)]),all=[...new Map([...S.chats,...S.tasks.flatMap(open)].filter(c=>!no.has(c.id)).map(c=>[c.id,c])).values()],o=(v,l)=>`<option value="${esc(v)}">${esc(l)}</option>`,b=orq();
-  return(b&&!no.has(b.id)?o(b.id,'Grok (él elige el bot)'):'')+['Claude','Cursor'].map(w=>`<optgroup label="${w}">${(no.has(w)?'':o(w,w+', chat nuevo'))+all.filter(c=>c.ia===w).map(c=>o(c.id,c.title+(c.ctx==null?'':' ('+k(c.ctx)+')'))).join('')}</optgroup>`).join('')};
 const avs={};let avAll='';
 const when=t=>{const d=new Date(t),h=d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}),n=Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return(n<=0?'Hoy':n===1?'Ayer':d.toLocaleDateString('es',{day:'numeric',month:'short'}))+' '+h};
-function avHtml(f){const l=avs[f];if(!l)return'<p class="m">Cargando…</p>';if(!l.length)return'<p class="m">Aún no hay avances. Salen de los resúmenes de sus chats y de las líneas con fecha de la nota.</p>';
+function avHtml(f){const t=byFile(f),l=avs[f]&&columna.avances(t,avs[f]);if(!l)return'<p class="m">Cargando…</p>';if(!l.length)return'<p class="m">Aún no hay avances. Salen de los resúmenes de sus chats y de las líneas con fecha de la nota.</p>';
   const a=avAll===f?l:l.slice(0,5);return'<ol class="av">'+a.map(e=>`<li style="--c:${IA[e.ia]||'#b9a5c0'}"><small>${when(e.t)} · ${esc(e.who)}</small><p>${inline(e.text)}</p></li>`).join('')+'</ol>'+(l.length>5?`<button id="pavm">${avAll===f?'Ver menos':'Ver los '+l.length}</button>`:'')}
 async function loadAv(f){if(!f)return;try{const r=await fetch('/api/avances?file='+encodeURIComponent(f));if(!r.ok)throw 0;const j=await r.json(),l=j.l;if(JSON.stringify(j.refs)!==JSON.stringify(avRefs[f])){avRefs[f]=j.refs;if(sel===f)paintRefs()}if(JSON.stringify(l)===JSON.stringify(avs[f]))return;avs[f]=l}catch{return}paintAv(f)}
-function paintAv(f){const p=$('#pav');if(p&&sel===f)p.innerHTML=avHtml(f)}
+function paintAv(f){const p=$('#pav');if(p&&sel===f){p.innerHTML=avHtml(f);if(!$('#panel').matches(':active'))$('#pnota').innerHTML=columna.nota(byFile(f),avs[f])}}
 setInterval(()=>!document.hidden&&loadAv(sel),15000);
 const avRefs={};
 const refRow=(x,extra)=>{const h=`<b>${esc(x.label)}</b>${x.open?'<em>abierta</em>':''}${x.title?`<span>${esc(x.title)}</span>`:''}`;return`<li>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${h}</a>`:`<div class="sin">${h}<span>Sin dirección: falta su plantilla en config.json</span></div>`}${extra}</li>`};
@@ -515,25 +511,19 @@ const pin=(t,id)=>write(t,{refs:[...new Set([...t.pins.split(/\s+/).filter(Boole
 function openAll(l){while(l.length){const w=window.open(l[0].url,'_blank');if(!w)break;w.opener=null;l=l.slice(1)}
   if(l.length)say(`El navegador solo deja abrir uno por clic. ${l.length>1?'Quedan '+l.length:'Queda 1'}. Para abrirlos todos de una vez, permite las ventanas emergentes de localhost:${location.port}.`,[['Abrir '+l[0].label,()=>openAll(l),1]],6e4)}
 function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.hidden=true;sel=null;return}
-  const w=iaOf(t),c0=t.chat,c=c0&&(c0.ia===w)?c0:null,l=c&&!c.archived?lvl(c.ctx):'',top=el.scrollTop;el.hidden=false;
-  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>
-<div id="chat" style="box-shadow:inset 4px 0 0 ${IA[w]}"><p class="m">${w}${ias(t).includes(w)?', trabajando ahora':''}</p>${c?`<p><b>${esc(c.title)}</b>${c.orq?', orquestador. '+(t.ia_bot?'Bot elegido: '+esc(t.ia_bot):'Aún sin bot elegido.'):''}</p>${c.archived?'<p class="m">Archivado. Para seguir, abre uno nuevo con relevo.</p>':`${w==='Claude'?`<div class="gauge"><i style="width:${Math.min(100,(c.ctx||0)/2e3)}%;background:${LV[l]||'#b9a5c0'}"></i></div>`:''}<p class="m">${w!=='Claude'?'':c.ctx==null?'Contexto sin medir. ':k(c.ctx)+' de contexto'+(l==='full'?'. Conviene renovar. ':'. ')}Última actividad ${new Date(c.last).toLocaleDateString('es',{day:'numeric',month:'short'})}, ${new Date(c.last).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}</p>`}${c.asks&&!c.archived?`<p class="ask">${esc(c.asks)}</p>`:''}${c.recap?`<p>${esc(c.recap)}</p>`:''}`:`<p>${t.missing&&w==='Claude'?'La nota nombra un chat que ya no está en esta app.':w==='Grok'?'Grok decidirá qué bot la lleva.':'Sin chat de '+w+' vinculado.'}</p>`}
-<div class="row">${c?`<button id="popen"${l==='full'||c.archived?'':' class="main"'}>${w==='Claude'?'Abrir chat':'Abrir '+w}</button>`:''}<button id="prelay"${!c||l==='full'||c.archived?' class="main"':''}>${w==='Grok'?'Pasar encargo':w==='Cursor'?'Chat nuevo en Cursor':c?'Chat nuevo con relevo':'Abrir chat nuevo'}</button></div>${c&&!c.archived?reply(c,''):''}${c0&&!c?`<p class="m" style="margin:10px 0 0">Antes la llevó ${esc(c0.ia)}: <a href="${esc(link(c0.id))}" style="color:var(--rose)">${esc(c0.title)}</a></p>`:''}
-<label style="margin:11px 0 0">Cambiar de chat<select id="pchat"><option value="">Elegir…</option>${orq()?`<option value="${esc(orq().id)}">Grok (él elige el bot)</option>`:''}${w==='Grok'?'':S.chats.filter(x=>x.ia===w).map(x=>`<option value="${esc(x.id)}">${esc(x.title)}${x.ctx==null?'':' ('+k(x.ctx)+')'}</option>`).join('')}</select></label></div>
-<h3>${t.team.length?'También trabajan aquí':'Más IAs'}</h3>${t.team.map((m,i)=>`<div class="mate" style="box-shadow:inset 4px 0 0 ${IA[m.ia]}"><p><b>${esc(m.nochat?m.ia:m.title)}</b></p><p class="m">${m.ia}${mateOn(m)?', trabajando ahora':''}${m.nochat?', sin chat vinculado':m.missing?'':m.archived?', archivado':m.orq?', elegirá el bot':m.ctx?', '+k(m.ctx)+' de contexto':''}</p>${m.asks&&!m.archived?`<p class="ask">${esc(m.asks)}</p>`:''}${m.nochat||m.missing||m.archived?'':reply(m,'')}<div class="row">${m.nochat||m.missing?'':`<button data-m="open" data-i="${i}">Abrir</button>`}${m.missing||m.archived?'':`<button data-m="pass" data-i="${i}">${m.nochat?'Abrir chat nuevo':'Pasar encargo'}</button>`}${m.nochat||m.missing||m.archived?'':`<button data-m="main" data-i="${i}">Hacer principal</button>`}<button data-m="out" data-i="${i}">Quitar</button></div></div>`).join('')}
-<label>Añadir otra IA<select id="pmate"><option value="">Elegir…</option>${mateOpts(t)}</select></label>
+  const top=el.scrollTop;el.hidden=false;
+  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${columna.situacion(t)}
+<h3>Siguiente paso</h3><textarea id="pnext" rows="3" aria-label="Siguiente paso">${esc(t.next)}</textarea>
+<h3>Quién la trabaja</h3><div id="pquien">${columna.quien(t)}</div>
 <h3>PRs y tickets</h3><div id="prefs">${refHtml(t)}</div>${S.refs&&S.refs.enabled?`<label style="margin-top:9px">Añadir PR o ticket (Intro)<input id="pref" placeholder="${esc(S.refs.placeholder||'PROJ-42, #123 o un enlace')}"></label>`:''}
 <h3>Avances</h3><div id="pav">${avHtml(t.file)}</div>
-<h3>Tarea</h3><label>Siguiente paso<textarea id="pnext" rows="4">${esc(t.next)}</textarea></label>
-<div class="two"><label>Zona<select id="pzone">${opt(Object.fromEntries(Object.entries(ZONES).map(([a,b])=>[a,b.t])),zoneOf(t))}</select></label><label>Prioridad<select id="pprio">${opt(PT,t.priority)}</select></label>
-<label>Le toca a<input id="ptoca" value="${esc(t.toca)}"></label><label>IA asignada<select id="pia">${opt({'':'Automática',Claude:'Claude',Cursor:'Cursor',Grok:'Grok'},t.ia)}</select></label><label>Fecha<input id="pdue" type="date" value="${esc(t.due)}"></label></div>
-${t.ia_desde?`<p style="margin:0 0 10px;font-size:14px;color:var(--mute)">${esc(t.ia+(t.ia_bot?' · '+t.ia_bot:''))} firmó el ${esc(t.ia_desde.replace('T',' a las '))}${iaOld(t)?'. Más de 4 h sin señal':''}.</p>`:''}<h3>Nota</h3><label>Añadir una línea (Intro la guarda)<textarea id="padd" rows="2" placeholder="Escribe un dato, enlace o decisión">${esc(drafts[t.file]||'')}</textarea></label><div class="row" style="margin-bottom:12px"><button id="pbig">Ampliar</button><button id="pedit">Editar</button>${S.vaultName?'<button id="pnote">Abrir en Obsidian</button>':''}</div><div class="md">${md(t.body||'',t.title)}</div>`;el.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;
+<section id="pnotas"><h3>Nota</h3><textarea id="padd" rows="2" aria-label="Añadir una línea a la nota" placeholder="Añade una línea (Intro la guarda)">${esc(drafts[t.file]||'')}</textarea><div class="row"><button id="pbig">Ampliar</button><button id="pedit">Editar</button>${S.vaultName?'<button id="pnote">Abrir en Obsidian</button>':''}</div>
+<details id="pver"${folds.nota?' open':''}><summary>Leerla aquí</summary><div class="md" id="pnota">${columna.nota(t,avs[t.file])}</div></details></section>`;el.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;
   const cur=()=>S.tasks.find(x=>x.file===t.file),on=(id,ev,fn)=>{const e=$('#'+id);if(e)e[ev]=()=>{const x=cur();if(x)fn(x,e.value.trim())}};
   $('#pclose').onclick=()=>select(null);on('popen','onclick',openChat);on('prelay','onclick',relay);
-  on('pchat','onchange',(x,v)=>{const c=[...S.chats,...S.bots].find(c=>c.id===v);if(c)linkChat(x,c)});
+  columna.enlaza(cur);$('#pver').ontoggle=e=>{if(e.target.isConnected){folds.nota=e.target.open;store.set('grupos',folds)}};
   on('pnext','onchange',(x,v)=>v!==x.next&&write(x,{next:v}));on('ptoca','onchange',(x,v)=>v&&v!==x.toca&&write(x,{toca:v}));on('pdue','onchange',(x,v)=>v!==x.due&&write(x,{due:v}));
-  on('pia','onchange',(x,v)=>v==='Grok'&&orq()?linkChat(x,orq()):write(x,{ia:v}));on('pzone','onchange',(x,v)=>moveTo(x,v));on('pprio','onchange',(x,v)=>write(x,{priority:v}));
-  on('pmate','onchange',(x,v)=>{const c=IA[v]?{id:v,ia:v,title:v,nochat:true}:[...S.chats,...S.bots,...S.tasks.flatMap(open)].find(c=>c.id===v);if(c)addMate(x,c)});
+  on('pzone','onchange',(x,v)=>{const[z,ia]=v.split(':');moveTo(x,z,0,0,ia)});on('pprio','onchange',(x,v)=>write(x,{priority:v}));
   el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const x=cur(),m=x?.team.find(m=>m.id===t.team[b.dataset.i].id);if(!m)return;const a=b.dataset.m;b.blur();if(a==='open')openOne(m);if(a==='pass')passTo(x,m);if(a==='main')makeMain(x,m);if(a==='out')write(x,{equipo:x.team.filter(y=>y.id!==m.id).map(tok).join(' ')}).then(ok=>ok&&say('«'+m.title+'» ya no está en esta tarea.',[],5000))});
   $('#prefs').onclick=e=>{const b=e.target.closest('button'),x=cur();if(!b||!x)return;if(b.id==='refall')return openAll(x.refs.filter(r=>r.url));b.blur();if(b.dataset.pin)pin(x,b.dataset.pin);if(b.dataset.un)write(x,{refs:x.pins.split(/\s+/).filter(i=>i&&i!==b.dataset.un).join(' ')})};
   $('#prefs').addEventListener('toggle',e=>{if(e.target.matches('.cit')&&e.target.isConnected){folds.citados=e.target.open;store.set('grupos',folds)}},true);
@@ -562,7 +552,7 @@ function refresh(){
   const ks=S.tasks.map(t=>t.file).join('|');if($('#keys').dataset.k!==ks){$('#keys').dataset.k=ks;$('#keys').innerHTML=S.tasks.map(t=>`<button data-k="${esc(t.file)}">${esc(t.title)}</button>`).join('')}
   syncBoxes();if(!drag){plan();place()}
   ajustes.pinta();
-  const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus()}
+  const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus({preventScroll:true})}
 }
 $('#ias').onclick=$('#counts').onclick=e=>{const b=e.target.closest('button');if(b){filter=filter===b.dataset.f?'':b.dataset.f;refresh()}};
 $('#keys').onclick=e=>{if(e.target.dataset.k){select(e.target.dataset.k);$('#panel button,#panel textarea')?.focus()}};
@@ -583,7 +573,7 @@ const SITIOS={libres:()=>{const{x,z}=poule.obra.position;return poule.clave&&cub
   trabaja:()=>{const l=[...boxes.values()].filter(b=>curran(b.t).length),b=l.find(b=>b.avs.some(a=>a.bot.piel===a.bot.ia))||l[0];return b&&cubo({x:b.p.x-BW/2,y:0,z:b.p.z-BD/2},{x:b.p.x+BW/2+.2,y:b.v.h+1.2,z:b.p.z+BD/2})},
   duende:()=>{const a=[...[...boxes.values()].flatMap(b=>b.avs),...[...poule.plazas.values()].map(s=>s.av)].find(a=>a.bot.piel!==a.bot.ia);if(!a)return;const q=new T.Box3().setFromObject(a.raiz);return cubo(q.min,q.max)}};
 const novedades=crearNovedades({store,aMedias,ajustes,
-  prepara(en){const p=en==='#prefs';if(p){const t=byFile(sel)||S.tasks.find(t=>t.refs.length&&t.status!=='done')||S.tasks[0];if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(SITIOS[en])$('#cam').click()},
+  prepara(en){if(/^#p/.test(en)){const t=byFile(sel)||S.tasks.find(t=>t.refs.length&&t.status!=='done')||S.tasks[0];if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(SITIOS[en])$('#cam').click()},
   recuerda(){const s=sel,v={...V};return()=>{if(sel!==s)select(s);Object.assign(V,v);wake()}},
   sitio(en){const f=SITIOS[en];if(!f)return $(en)?.getBoundingClientRect();const l=f();if(!l)return;const r=cv.getBoundingClientRect(),p=l.map(q=>q.project(cam)),X=p.map(q=>r.left+(q.x+1)/2*r.width),Y=p.map(q=>r.top+(1-q.y)/2*r.height);
     const x=Math.max(r.left,Math.min(...X)),y=Math.max(r.top,Math.min(...Y));return new DOMRect(x,y,Math.min(r.right,Math.max(...X))-x,Math.min(r.bottom,Math.max(...Y))-y)}});
