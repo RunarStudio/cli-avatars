@@ -1,0 +1,6 @@
+config.json
+prs.json
+tasks/*.md
+*.tmp-tablero
+*.log
+node_modules/

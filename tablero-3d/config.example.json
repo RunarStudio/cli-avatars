@@ -1,0 +1,19 @@
+{
+  "owner": "Me",
+  "port": 8770,
+  "tasksDir": "./tasks",
+  "vaultName": "",
+  "chatRegisterPath": "",
+  "defaultArea": "",
+  "claudeBin": "",
+  "trackers": [
+    {
+      "prefixes": ["PROJ"],
+      "urlTemplate": "https://tracker.example.com/browse/{id}"
+    }
+  ],
+  "prs": {
+    "urlTemplate": "https://git.example.com/org/repo/pull/{n}",
+    "prsFile": "./prs.json"
+  }
+}
