@@ -1,14 +1,17 @@
 // Recorrido por lo nuevo. Cada cambio visible añade aquí su entrada; sale una vez y se puede repetir desde ajustes.
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 const NOVEDADES=[
+  {id:'elenco',fecha:'2026-12-23',titulo:'Diez avatares nuevos',pasos:[
+    {en:'trabaja',t:'Cada chat sale ahora con un cuerpo propio y lo conserva: caballero, samurái, polilla… El color sigue diciendo qué IA es.'},
+    {en:'#avatares',t:'Aquí eliges cuáles pueden salir. Si quitas uno, quien lo llevaba cambia a otro. Siempre queda al menos uno.'}]},
   {id:'lava',fecha:'2026-12-23',titulo:'La fosa de mantenimiento',pasos:[
-    {en:'lava',t:'Si el tablero no puede leer una IA, sus duendes caen en esta lava y arriba sale su nombre. Un clic te dice qué falla y te lleva a Ajustes. Con todo conectado, está fría.'}]},
-  {id:'a-pie',fecha:'2026-12-23',titulo:'Los duendes van a su tarea',pasos:[
-    {en:'libres',t:'Cuando una IA empieza una tarea, su duende sale de aquí y va a pie hasta la caja. Al terminar, vuelve.'},
+    {en:'lava',t:'Si el tablero no puede leer una IA, sus avatares caen en esta lava y arriba sale su nombre. Un clic te dice qué falla y te lleva a Ajustes. Con todo conectado, está fría.'}]},
+  {id:'a-pie',fecha:'2026-12-23',titulo:'Los avatares van a su tarea',pasos:[
+    {en:'libres',t:'Cuando una IA empieza una tarea, su avatar sale de aquí y va a pie hasta la caja. Al terminar, vuelve.'},
     {en:'libres',t:'Si uno trabaja y ninguna tarea lo nombra, está de pie en el borde, con su luz. Señálalo y te dice cómo sumarlo a su tarea.'},
     {en:'#animaciones',t:'Aquí enciendes o apagas las animaciones. Si no lo tocas, siguen lo que diga tu sistema.'}]},
-  {id:'ayudantes',fecha:'2026-12-23',titulo:'Cada IA, con su duende',pasos:[
-    {en:'trabaja',t:'Si una IA trabaja en una tarea, la caja brilla de su color y allí está su duende: naranja Claude, azul Cursor, morado Grok. Si te pregunta, levanta el brazo.'},
+  {id:'ayudantes',fecha:'2026-12-23',titulo:'Cada IA, con su avatar',pasos:[
+    {en:'trabaja',t:'Si una IA trabaja en una tarea, la caja brilla de su color y allí está su avatar: naranja Claude, azul Cursor, morado Grok. Si te pregunta, levanta el brazo.'},
     {en:'libres',t:'Cuando para, espera aquí mientras su tarea siga abierta. Si pasa una semana sin moverse, se va.'}]},
   {id:'ajustes',fecha:'2026-12-23',titulo:'Ajustes',pasos:[
     {en:'#abrir-ajustes',t:'Aquí están ahora las actualizaciones y la conexión con cada IA.'},

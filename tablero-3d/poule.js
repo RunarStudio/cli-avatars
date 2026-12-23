@@ -116,7 +116,7 @@ export class Poule {
     const n = this.plazas.size, periodo = max(4.4, GESTO * n / (1.5 + n / 8)); let pide = Infinity; this.t += dt;
     for (const s of this.plazas.values()) {
       const fase = (now / 1e3 + s.i * .618 * periodo) % periodo, toca = !calma && !s.color && fase < GESTO; s.av.vivo = toca ? suave(0, .4, fase) * suave(GESTO, GESTO - .5, fase) : 0; if (!calma && !s.color) pide = min(pide, toca ? 66 : (periodo - fase) * 1e3);
-      s.v.g.matrixWorldAutoUpdate = toca || !s.duerme || s.tenue !== tenue; if (!s.v.g.matrixWorldAutoUpdate) continue;
+      s.v.g.matrixWorldAutoUpdate = toca || !s.duerme || s.av.recien || s.tenue !== tenue; if (!s.v.g.matrixWorldAutoUpdate) continue;
       const n = s.av.tick(now, s, tenue, calma); if (s.luz) s.luz.visible = !!s.color && !s.av.viaje; s.tenue = tenue; s.duerme = n === Infinity; pide = min(pide, n); if (toca && s.aro.visible) s.aro.scale.setScalar(s.talla * (1 + .22 * s.av.vivo * (1 + sin(now / 210))));
     }
     for (const [id, s] of this.visitas) { if (s.fin) { s.fin -= dt; s.v.g.position.y -= dt * .9; } if (s.fin < 0 || calma) { this.echa(id, s, true); continue; } pide = 0; s.av.tick(now, s, tenue, calma); }

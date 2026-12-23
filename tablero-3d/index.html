@@ -89,7 +89,8 @@ html.quieto #dock{transition:none}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv"}}</script>
 <script type="module">
 import * as T from 'three';
-import {posar,pielDe,quien,sinSitio} from './avatares.js';
+import {posar,pielDe,quien,sinSitio,alLlegar} from './avatares.js';
+import {elenco} from './elenco.js';
 import {Poule,medir} from './poule.js';
 import {Lava,HUECO,PASO} from './lava.js';
 import {camino,trazar} from './paseo.js';
@@ -152,8 +153,8 @@ function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.heig
 function cut(g,s,w){if(g.measureText(s).width<=w)return s;while(s&&g.measureText(s+'…').width>w)s=s.slice(0,-1);return s.trimEnd()+'…'}
 function wrap(g,s,w,max,menos=[]){const out=[],W=i=>w-(menos[Math.min(i,max-1)]||0);let l='';for(const x of s.split(' ')){const n=l?l+' '+x:x;if(g.measureText(n).width>W(out.length)&&l){out.push(l);l=x}else l=n}out.push(l);if(out.length>max){out[max-1]=out.slice(max-1).join(' ');out.length=max}return out.map((l,i)=>cut(g,l,W(i)))}
 const face=t=>tex(1024,640,(g,w,h)=>{
-  const cuantos=enCaja(t).length,av=cuantos===1?1:0,varios=cuantos>1,duda=open(t).some(c=>c.asks),hueco=!cuantos?[]:varios?[0,duda?340:0]:duda?[250,500,330]:[120,360,290],c=t.chat,old=c&&c.archived;g.fillStyle=t.status==='done'?'#cfc0ca':t.status==='parked'?'#dccfd6':'#fbf1ec';g.fillRect(0,0,w,h);
-  g.fillStyle='#24122b';let z=varios?90:duda?108:126,L;do{g.font=`600 ${z}px ${FD}`;L=wrap(g,t.title,w-90,varios?2:3,hueco);z-=8}while(z>(cuantos?70:94)&&L[L.length-1].endsWith('…'));
+  const cuantos=enCaja(t).length,av=cuantos===1?1:0,varios=cuantos>1,duda=open(t).some(c=>c.asks),hueco=!cuantos?[]:varios?[0,duda?340:0]:duda?[250,500,330]:[200,420,420],c=t.chat,old=c&&c.archived;g.fillStyle=t.status==='done'?'#cfc0ca':t.status==='parked'?'#dccfd6':'#fbf1ec';g.fillRect(0,0,w,h);
+  g.fillStyle='#24122b';let z=varios?90:duda?108:126,L;do{g.font=`600 ${z}px ${FD}`;L=wrap(g,t.title,w-90,varios?2:3,hueco);z-=8}while(z>(cuantos?70:94)&&L.some(l=>l.endsWith('…')));
   L.forEach((l,i)=>g.fillText(l,45,(varios?96:118)+i*(z+14)));
   if(t.team.length&&t.status!=='done'){const L=[{ia:iaOf(t),title:c?.orq?t.ia_bot||'Grok':c&&!old?c.title:iaOf(t)},...t.team],n=Math.min(L.length,3),sw=w/n;
     for(let i=0;i<n;i++){const m=L[i],more=i===2&&L.length>3;g.fillStyle=more?'#8d7996':IA[m.ia];g.fillRect(i*sw,h-160,sw-(i<n-1?10:0),160);g.fillStyle=more?'#fff':'#1a0c20';g.font=`600 76px ${FD}`;g.fillText(more?'+'+(L.length-2):cut(g,m.title.replace(/^(Pipeline|Release|Bug|Other) · /,''),sw-60-(i===n-1?av*150:0)),i*sw+30,h-54)}
@@ -186,7 +187,7 @@ function enCaja(t){if(t.status==='done')return[];const l=curran(t),m=new Map();
   return[...m.values()].slice(0,3)}
 // Esperan en la poule los bots con piel propia ("vistos" los recuerda sin tareas) y los chats con actividad de tareas abiertas (7 días) o recién hechas (1 día)
 const vistos=new Map(store.get('vistos',[])),DIA=864e5;
-camino.suelo=scene;const poule=new Poule(scene,{slab,letra:FD,salpica:(p,n)=>burst(p.x,.2,p.z,n,[mBits[1]],3.2,.7)});
+elenco.abre(store);alLlegar(()=>wake());camino.suelo=scene;const poule=new Poule(scene,{slab,letra:FD,salpica:(p,n)=>burst(p.x,.2,p.z,n,[mBits[1]],3.2,.7)});
 // A su derecha, la fosa: allí están los de una IA que no conecta, y en ningún otro sitio
 const mLava=new T.MeshBasicMaterial({color:'#ff3d8b'}),lava=new Lava(scene,{slab,store,letra:FD,salpica:(p,n)=>burst(p.x,.2,p.z,n,[mLava],3.4,.8)});
 // Una firma sin chat no dice cuál es: va un libre cualquiera de esa IA, si lo hay, y mientras tanto falta de la poule
