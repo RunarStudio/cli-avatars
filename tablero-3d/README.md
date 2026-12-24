@@ -71,6 +71,7 @@ Copy it to `config.json` and fill only what you need. Generic placeholders:
 - `owner`: display name for “my turn” (default `Me`)
 - `origin`: the one https address, besides this PC, that may open the board. See “From your phone”
 - `vaultName`, `chatRegisterPath`, `defaultArea`: optional note integrations
+- `coordinator`: name of the Grok bot that hands out tasks, if it is not called `Grok Bot` or `Grok`
 - `trackers`: ticket prefixes and a URL template such as `https://tracker.example.com/browse/{id}`
 - `prs.urlTemplate`: PR URL template such as `https://git.example.com/org/repo/pull/{n}`
 - `prs.prsFile`: optional local JSON list of open PRs (`PROJ-42`, `#123`)

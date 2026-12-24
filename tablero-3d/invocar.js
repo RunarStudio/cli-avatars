@@ -17,7 +17,7 @@ export function crearInvocar({esc,IA,store,iaOf,open,orq,toOrq,mateOn,without,wr
 
   const sigue=t=>[`Sigue con la tarea «${t.title}».`,`1. Lee la nota: ${t.path.replace(/\\/g,'/')}`,t.next&&`2. Siguiente paso anotado: ${t.next.slice(0,350)}`].filter(Boolean).join('\n');
   async function invoca(t,w){if(yendo)return;const f=t.file,b=w==='Grok'&&orq();
-    if(w==='Grok'&&!b)return say('No encuentro al orquestador «Grok» en Grok Bot. Abre la aplicación y vuelve a intentarlo.');
+    if(w==='Grok'&&!b)return say('No encuentro al coordinador en Grok Bot. Abre la aplicación y vuelve a intentarlo. Si no se llama «Grok Bot» ni «Grok», pon su nombre en `coordinator`, en config.json.');
     yendo=true;try{
       if(!(asignada(t)&&iaOf(t)===w)&&!t.team.some(m=>m.ia===w)){ // no está en la tarea: entra, y luego se la llama
         const id=b?b.id:w;if(!await write(t,asignada(t)?{equipo:[...without(t,{id,ia:w}),id].join(' ')}:b?toOrq():{ia:w}))return;t=tarea(f);if(!t)return}

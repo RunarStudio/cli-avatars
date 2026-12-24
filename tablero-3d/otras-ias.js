@@ -1,6 +1,6 @@
 // Actividad local de Grok Bot y Cursor. Solo lectura.
 // Son archivos internos de cada app: si cambian de formato, esto devuelve [] y el tablero sigue funcionando.
-const fs = require('fs'), path = require('path'), os = require('os'), { buscar } = require('./refs.js');
+const fs = require('fs'), path = require('path'), os = require('os'), { buscar } = require('./refs.js'), cfg = require('./config.js');
 const GROK = path.join(process.env.APPDATA || '', 'Grok Bot', 'sand-client-persistence');
 const CURSOR = path.join(os.homedir(), '.cursor', 'projects');
 const MIN = 60e3, DAY = 864e5;
@@ -10,6 +10,7 @@ function b32(s) { // los nombres de archivo de Grok Bot van en base32
   for (const c of s) { const i = A.indexOf(c); if (i < 0) return ''; v = v << 5 | i; n += 5; if (n >= 8) { n -= 8; o.push(v >> n & 255); v &= (1 << n) - 1; } }
   return Buffer.from(o).toString();
 }
+const JEFES = [cfg.coordinator, 'Grok Bot', 'Grok'].filter(Boolean).map(s => s.toLowerCase()); // el primero que exista coordina
 let gc = {};
 function grok(now = Date.now()) {
   try {
@@ -19,7 +20,8 @@ function grok(now = Date.now()) {
     if (gc.f !== f.f || gc.m !== f.m) gc = { ...f, rows: JSON.parse(fs.readFileSync(path.join(GROK, f.f), 'utf8')).value.rows };
     // Grupos de la barra lateral de Grok, de la misma cuenta
     let pos = {}; try { const g = all.find(x => x.n === f.n.slice(0, -R.length) + 'sidebar.last-sections'); let i = 0; for (const s of JSON.parse(fs.readFileSync(path.join(GROK, g.f), 'utf8')).value.sections) for (const id of s.agentIds) pos[id] = { group: s.id === '__agents__' ? '' : one(s.name, 40), order: i++ }; } catch {}
-    return gc.rows.filter(r => r.id && r.name && !r.isRemovedFromSidebar).map(r => ({ id: 'grok_' + r.id, ia: 'Grok', orq: one(r.name, 60) === 'Grok', group: '', order: 999, ...pos[r.id], title: one(r.name, 60), archived: false, created: r.createdAt, last: r.lastActivityAt || 0,
+    const rows = gc.rows.filter(r => r.id && r.name && !r.isRemovedFromSidebar), es = n => r => one(r.name, 60).toLowerCase() === n, jefe = JEFES.map(n => rows.find(es(n))).find(Boolean);
+    return rows.map(r => ({ id: 'grok_' + r.id, ia: 'Grok', orq: r === jefe, group: '', order: 999, ...pos[r.id], title: one(r.name, 60), archived: false, created: r.createdAt, last: r.lastActivityAt || 0,
       recap: r.lastEntry && r.lastEntry.kind === 'text' ? one(r.lastEntry.text, 320) : '', asks: '', ctx: null, working: now - r.lastActivityAt < 10 * MIN }));
   } catch { return []; }
 }

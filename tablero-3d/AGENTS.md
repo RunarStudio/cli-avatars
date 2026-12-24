@@ -19,6 +19,7 @@ Copia `config.example.json` a `config.json` (este último no se versiona) y ajus
 | `vaultName` | Nombre opcional de un vault de Obsidian, solo para el botón de abrir la nota |
 | `chatRegisterPath` | Markdown opcional con una tabla de chats antiguos |
 | `defaultArea` | Texto opcional que se escribe en `area:` al crear una nota |
+| `coordinator` | Nombre del bot de Grok que reparte las tareas. Si falta, es «Grok Bot» o, si no existe, «Grok» |
 | `claudeBin` | Ruta opcional al CLI de Claude. Si falta, se usa `CLAUDE_BIN` o `claude` en el `PATH` |
 | `trackers` | Prefijos de ticket y plantilla de URL (`{id}`, `{prefix}`, `{n}`) |
 | `prs.urlTemplate` | Plantilla de URL de PR (`{n}`) |
@@ -67,6 +68,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `acceso.test.js` | `node --test`: lo que entra y lo que recibe 403. Pásalo si tocas `acceso.js` o la parte http de `server.js` |
 | `config.js` | Carga flags, entorno y `config.json` |
 | `otras-ias.js` | Actividad de Grok Bot y Cursor (solo lectura) |
+| `otras-ias.test.js` | `node --test`: qué bot de Grok es el coordinador. Pásalo si tocas `otras-ias.js` |
 | `mensajes.js` | Envía un mensaje a un chat de Claude en marcha |
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
 | `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva`, `preguntar` |
@@ -120,7 +122,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - **El lado** es `data-lado` en `html`, puesto antes de pintar como la skin; mueve `#tray` y `#panel` juntos y solo por encima de 860 px. No des por hecho que el tablero empieza a 300 px: mide el lienzo.
 - «Zona» escribe `status` y `toca`. Con varias IAs en la tarea ofrece «IAs · Claude», «IAs · Cursor»…, una por cada una. En «Otros / espera», «Aparcado» y «Hecho» sale además el campo «Le toca a», que admite cualquier nombre.
 - «Añadir o cambiar» es el único sitio para meter una IA o un chat: primero se elige y luego se suma o se pone en lugar del principal. El último resumen del chat sale en «Avances», no en su tarjeta.
-- En los selectores del panel, de Grok solo sale el orquestador (el bot llamado «Grok»), que elige bot. Un bot concreto se asigna al arrastrarlo o en «Nueva tarea».
+- En los selectores del panel, de Grok solo sale el orquestador (el bot llamado «Grok Bot» o «Grok», o el de `coordinator`), que elige bot. Un bot concreto se asigna al arrastrarlo o en «Nueva tarea».
 - Arrastrar un chat a una caja lo suma al equipo. Si no hay chat principal, o Grok está por repartir, queda como principal.
 - La columna del centro, «IAs», es de las tres: ahí va toda tarea `active` cuyo `toca` es una IA. En la nota se escribe el nombre de la IA, nunca «IAs». Al soltar una tarea ahí sigue con la que tenía (`iaOf`); sin ninguna, Claude. `waiting` va siempre a «Otros / espera».
 - Las cajas no cambian de sitio solas. No recolocar al refrescar.

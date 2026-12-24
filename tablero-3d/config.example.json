@@ -6,6 +6,7 @@
   "vaultName": "",
   "chatRegisterPath": "",
   "defaultArea": "",
+  "coordinator": "",
   "claudeBin": "",
   "trackers": [
     {
