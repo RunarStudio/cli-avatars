@@ -179,11 +179,12 @@ export function figura(id) {
 
 /* ---------- material: color por vértice, brillo propio y un filo de luz crema ---------- */
 function material(extra) {
-  const m = new T.MeshStandardMaterial({ vertexColors: true, ...extra }), u = m.userData = { brillo: { value: 1 }, tono: { value: 1 } };
+  const m = new T.MeshStandardMaterial({ vertexColors: true, ...extra }), u = m.userData = { brillo: { value: 1 }, tono: { value: 1 }, ritmo: { value: -1 } };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fx;varying vec2 vFx;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx=fx;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFx;uniform float brillo,tono;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vFx.x;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vFx.y*brillo;diffuseColor.rgb*=1.-.75*vFx.y*brillo;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFx;uniform float brillo,tono,ritmo;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vFx.x;')
+      .replace('#include <emissivemap_fragment>', `float luz=vFx.y;if(luz>=2.){float n=floor(luz)-2.,ola=ritmo<0.?.15:.5+.5*sin(ritmo*(4.+mod(n*3.7,6.))+n*2.3)*(.65+.35*sin(ritmo*2.3+n));luz=smoothstep(-.06,.06,ola-fract(luz));diffuseColor.rgb*=.16+.84*luz;}
+        totalEmissiveRadiance+=diffuseColor.rgb*luz*brillo;diffuseColor.rgb*=1.-.75*luz*brillo;`)
       .replace('#include <opaque_fragment>', 'float filo=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);outgoingLight+=vec3(1.,.93,.8)*filo*' + (extra?.transparent ? '.9;diffuseColor.a=mix(diffuseColor.a,1.,filo)' : '.22') + ';outgoingLight*=tono;\n#include <opaque_fragment>'); };
   return m;
 }
@@ -196,7 +197,7 @@ const hechos = {}, esperan = new Map(), avisos = { llega: nada }; let taller, ci
 async function abreTaller() {
   const mapa = JSON.parse(document.querySelector('script[type=importmap]').textContent), three = mapa.imports.three, url = {};
   const trae = async (n, dir, o) => { const t = await (await fetch(dir, o)).text(); url[n] = URL.createObjectURL(new Blob([n === 'three' ? t : t.replace(/^(import .* from) '(.+)';/gm, (x, i, de) => `${i} '${url[de]}';`)], { type: 'text/javascript' })); };
-  await trae('three', three, { integrity: mapa.integrity?.[three] ?? '' }); for (const n of ['paseo', 'elenco', 'avatares', 'escultor', 'cuerpos1', 'cuerpos2', 'taller']) await trae(`./${n}.js`, `/${n}.js`);
+  await trae('three', three, { integrity: mapa.integrity?.[three] ?? '' }); for (const n of ['paseo', 'elenco-neon', 'elenco', 'avatares', 'escultor', 'cuerpos1', 'cuerpos2', 'neon', 'neon1', 'neon2', 'taller']) await trae(`./${n}.js`, `/${n}.js`);
   const w = new Worker(url['./taller.js'], { type: 'module' }); w.onerror = e => console.error('El taller de avatares ha fallado:', e.message);
   w.onmessage = ({ data: { clave, partes } }) => {
     esperan.get(clave)(partes.map(p => { if (!p) return; const g = new T.BufferGeometry(); g.setIndex(new T.BufferAttribute(p.index, 1)); for (const [n, a, k] of p.attrs) g.setAttribute(n, new T.BufferAttribute(a, k)); return g; }));
@@ -230,7 +231,7 @@ const ACC = {
 
 /* ---------- carteles: la pregunta, el sueño y la falta de conexión ---------- */
 // Lo que lleva uno del elenco: comparte geometría con los que llevan su cuerpo, y material con su dueño
-const deElenco = (geo, mat) => { const g = new T.Group(), m = geo && new T.Mesh(geo, mat); if (m) { m.castShadow = true; g.add(m); } return { g, mats: [], comun: true, tick: nada }; };
+const deElenco = (geos, mat, veces) => { const g = new T.Group(); geos.forEach((geo, i) => { for (let n = geo ? veces?.[i] ?? 1 : 0; n--;) { const m = new T.Mesh(geo, mat); m.castShadow = !i; g.add(m); } }); return { g, mats: [], comun: true, tick: nada }; };
 const letreros = {};
 function letrero(k) {
   return letreros[k] ??= (() => {
@@ -301,8 +302,8 @@ class Avatar {
   // Se pone el cuerpo que le toca. Mientras se hace sigue con el que tenía; si es el primero, aún no se le ve
   async viste() {
     const { piel, ia } = this.bot; this.rol ??= this.alias ?? this.id; const cuerpo = this.toca = PIELES[piel].bots.length ? 'goblin' : elenco.cuerpo(this.rol, [...vivos].map(a => a.toca)), clave = cuerpo === 'goblin' ? piel : cuerpo + '-' + ia;
-    if (clave === this.clave) return; this.clave = clave; const [g, objeto] = await pide(clave, cuerpo, piel); if (this.clave !== clave || !vivos.has(this)) return;
-    this.sueltaAcc(); this.E = ELENCO[cuerpo]; this.piel.geometry = g; this.piel.boundingBox = null; this.piel.visible = true; this.acc = this.E.pose ? deElenco(objeto, this.mat) : ACC[PIELES[piel].accesorio](PIELES[piel]); this.g.add(this.acc.g); this.acc.g.traverse(o => o.raycast = nada);
+    if (clave === this.clave) return; this.clave = clave; const [g, ...objeto] = await pide(clave, cuerpo, piel); if (this.clave !== clave || !vivos.has(this)) return;
+    this.sueltaAcc(); this.E = ELENCO[cuerpo]; this.piel.geometry = g; this.piel.boundingBox = null; this.piel.visible = true; this.acc = this.E.pose ? deElenco(objeto, this.mat, this.E.veces) : ACC[PIELES[piel].accesorio](PIELES[piel]); this.g.add(this.acc.g); this.acc.g.traverse(o => o.raycast = nada);
     this.llego = performance.now(); this.recien = true; avisos.llega();
   }
   sueltaAcc() { this.acc?.g.removeFromParent(); if (this.acc && !this.acc.comun) this.acc.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
@@ -337,14 +338,16 @@ class Avatar {
     const dt = lim((now - (this.ult ?? now)) / 1e3, 0, .1), va = this.viaje && this.anda(now, dt), t = now / 1e3 + this.t0, edad = now - this.desde, aire = !calma && !va && caja.p.y > .4, fiesta = !calma && this.e === 'hecho' && this.antes && edad < 1900, s = calma || this.viene ? 1 : lim((now - this.llego) / 450); this.ult = now;
     const ronda = edad % 7e3, descansa = this.e === 'pregunta' && ronda > 2600, gesto = va ? va[0] : aire ? 'vuela' : fiesta ? 'celebra' : this.e, tt = va ? va[1] : calma ? ({ trabaja: 2.9, pregunta: .17 }[this.e] ?? 1) : fiesta ? edad / 1e3 : descansa ? .17 : t;
     // Mezcla hacia la pose del gesto
-    const suyo = gesto === 'trabaja' && E.trabaja, o = { ...BASE, ...(suyo ? E.trabaja(calma ? E.foto : t) : GESTOS[gesto](tt, va ? va[2] : this.vivo)) }, c = this.c, k = calma || !this.listo ? 1 : 1 - exp(-dt * (gesto === 'vuela' || va ? 20 : 13)); this.listo = true;
+    const si = gesto === 'trabaja', suyo = si ? E.trabaja : gesto === 'camina' && E.camina, o = { ...BASE, ...(suyo ? si ? E.trabaja(calma ? E.foto : t) : E.camina(tt, va[2]) : GESTOS[gesto](tt, va ? va[2] : this.vivo)) }, c = this.c, k = calma || !this.listo ? 1 : 1 - exp(-dt * (gesto === 'vuela' || va ? 20 : 13)); this.listo = true;
     if (E.pose && !suyo) adapta(E, o, t, calma ? 0 : va || ['pregunta', 'lava', 'vuela', 'celebra'].includes(gesto) ? 1 : this.vivo, !!va || gesto === 'vuela');
+    c.giro -= 2 * PI * Math.round((c.giro - o.giro) / 2 / PI);
     for (const n in o) if (typeof o[n] === 'number') c[n] += (o[n] - c[n]) * k; else for (let i = 0; i < o[n].length; i++) c[n][i] += (o[n][i] - c[n][i]) * k;
     // Muelle: la figura se aplasta al caer y las orejas llegan tarde
     const m = this.muelle, dv = va ? 0 : lim(caja.v3.y - this.vy, -8, 8); this.vy = caja.v3.y; if (!calma) for (let n = 0; n < 3; n++) { const q = dt / 3; m[1] += (-260 * m[0] - 17 * m[1]) * q; m[0] = lim(m[0] + m[1] * q, -.3, .3); } if (dv > 1.5) m[1] -= dv * .32;
     this.pose(c, m[0], va ? 0 : lim(caja.v3.x * .03, -.3, .3));
+    if (E.solo) this.acc.g.visible = si; if (E.mueve) E.mueve({ h: this.h, m: this.acc.g.children, t: calma ? E.foto : t, si, va: !!va });
     if (s === 1 && !this.viene && !this.cayo) { this.cayo = true; this.cae?.(); } this.g.scale.set(1, 1 + m[0], 1).multiplyScalar(max(.01, 1 - (1 - s) ** 3) * (E.esc ?? 1));
-    this.acc.tick(gesto === 'celebra' ? 'trabaja' : this.e, tt, c.pompas * (calma ? .8 : 1)); if (E.pose) this.mat.userData.brillo.value = c.parp > .5 ? .55 : calma ? .9 : .88 + .12 * sin(now / 140) * sin(now / 233); const tono = tenue ? .45 : 1; for (const q of [this.mat, ...this.acc.mats]) q.userData.tono.value = tono; this.aviso.material.color.setScalar(tono);
+    this.acc.tick(gesto === 'celebra' ? 'trabaja' : this.e, tt, c.pompas * (calma ? .8 : 1)); if (E.pose) { this.mat.userData.ritmo.value = c.parp > .5 ? -1 : calma ? E.foto : t; this.mat.userData.brillo.value = c.parp > .5 ? .55 : calma ? .9 : .88 + .12 * sin(now / 140) * sin(now / 233); } const tono = tenue ? .45 : 1; for (const q of [this.mat, ...this.acc.mats]) q.userData.tono.value = tono; this.aviso.material.color.setScalar(tono);
     this.aviso.visible = !va && !!this.aviso.material.map; if (this.aviso.visible) { const p = this.e !== 'aparcado', a = calma ? 1 : suave(0, 260, edad) * (p ? 1 + .12 * sin(min(edad, 700) / 700 * PI) : 1); this.aviso.position.set(...{ lava: [0, 1.94, .1], aparcado: [.5, 1.12, .1] }[this.e] ?? [.6, E.mano === 'R' ? 1.84 : 1.62, .1]); this.aviso.scale.setScalar(({ pregunta: .8, lava: .56 }[this.e] ?? .66) * max(a, .01)); }
     if (calma) return Infinity;
     if (va || aire || fiesta || this.adios || s < 1 || edad < 900 || now - this.llego < 900 || abs(m[1]) > .05) return 0;
@@ -360,7 +363,7 @@ class Avatar {
     h.alaL.rotation.set(0, E.eje ? 0 : c.ala[0], E.eje ? c.ala[0] : 0); h.alaR.rotation.set(0, E.eje ? 0 : -c.ala[1], E.eje ? -c.ala[1] : 0);
     if (E.flota) for (const l of 'LR') { h['muslo' + l].rotation.set(c.cola[0], 0, c.cola[1]); h['tibia' + l].rotation.set(0, 0, l === 'L' ? 1.4 * c.cola[0] + .7 * c.cola[1] : 0); h['pie' + l].quaternion.identity(); }
     // Accesorio: en su mano, o de pie en la caja
-    h.pecho.updateMatrix(); const mano = P.set(...c[R ? 'mR' : 'mL']).add(V(0, .13, 0)); mano.applyMatrix4(h.pecho.matrix).applyMatrix4(h.cadera.matrix); if (E.pos) mano.add(S.set(...E.pos).multiplyScalar(1 - suave(.25, .5, c.mL[1]))); mano.add(S.set(...c.tira)); const [alto, giros] = E.deja ?? [this.acc.suelo ?? 0, BASE.obj], gira = i => mez(giros[i], c.obj[i], c.coge);
+    h.pecho.updateMatrix(); const mano = E.ancla ? P.set(...E.ancla) : P.set(...c[R ? 'mR' : 'mL']).add(V(0, .13, 0)); mano.applyMatrix4(h.pecho.matrix).applyMatrix4(h.cadera.matrix); if (E.pos) mano.add(S.set(...E.pos).multiplyScalar(1 - suave(.25, .5, c.mL[1]))); mano.add(S.set(...c.tira)); const [alto, giros] = E.deja ?? [this.acc.suelo ?? 0, BASE.obj], gira = i => mez(giros[i], c.obj[i], c.coge);
     this.acc.g.position.set(c.acc[0], alto + c.acc[1], c.acc[2]).lerp(mano, c.coge); this.acc.g.rotation.set(gira(0) + c.incl[0], gira(1), gira(2) + c.incl[1]);
   }
 }

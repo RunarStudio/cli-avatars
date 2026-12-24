@@ -1,4 +1,5 @@
-// El elenco: quién puede salir en el tablero, qué lleva cada uno y cómo se mueve. Los cuerpos están en cuerpos1.js y cuerpos2.js.
+// El elenco: quién puede salir en el tablero, qué lleva cada uno y cómo se mueve. Los cuerpos están en cuerpos1.js y cuerpos2.js; los diez neón, en elenco-neon.js.
+import { neon } from './elenco-neon.js';
 const { sin, cos, abs, sqrt, min, max, PI } = Math, mez = (a, b, u) => a + (b - a) * u, suave = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const en = (c, a, b) => suave(a, a + .3, c) * suave(b, b - .3, c);
 // Un gesto por posturas clave: [segundo, lo que cambia de la pose]. Pasa suave de una a otra y al final vuelve a la primera
@@ -107,6 +108,7 @@ export const ELENCO = {
     vida: (o, t, v, anda) => { const a = (o.cad[0] < -1 ? .9 : .3 - .3 * v) + .42 * v * sin(t * (anda ? 13 : 5)); o.ala = [a, a]; },
   },
   goblin: { nombre: 'Duende', que: 'alquimista', mano: 'L' },
+  ...neon(posturas),
 };
 for (const E of Object.values(ELENCO)) if (E.trabaja) E.trabaja = E.trabaja(E.pose);
 

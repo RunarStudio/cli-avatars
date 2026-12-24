@@ -1,6 +1,8 @@
 // Recorrido por lo nuevo. Cada cambio visible añade aquí su entrada; sale una vez y se puede repetir desde ajustes.
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 const NOVEDADES=[
+  {id:'neon',fecha:'2026-12-24',titulo:'Diez avatares de neón',pasos:[
+    {en:'#neon',t:'Diez cuerpos nuevos con luces del color de su IA. Los chats que ya tienen avatar lo conservan; para verlos ya, desmarca los que quieras cambiar.'}]},
   {id:'un-clic',fecha:'2026-12-24',titulo:'Contesta con un solo clic',pasos:[
     {en:'#ppreg',t:'Si una IA te pregunta algo, sale aquí. Pulsa una respuesta y se envía al momento, sin Intro. En verde, la que recomienda la IA. Si prefieres otra, escríbela debajo.'}]},
   {id:'visor',fecha:'2026-12-24',titulo:'Lee sin salir del tablero',pasos:[
