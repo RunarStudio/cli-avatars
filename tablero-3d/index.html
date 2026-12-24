@@ -459,9 +459,12 @@ async function deliver(c,text,si=[]){ // si: qué ofrecer en el móvil cuando no
   if(c.ia==='Claude'){if(sending.has(c.id)){say('Ya hay un mensaje en camino a ese chat.');return false}sending.add(c.id);paintSend();say(`Enviando a «${c.title}»…`,[],95000);
     try{const r=await post('/api/enviar',{id:c.id,text});say(`Entregado en «${c.title}».`+(r.exacto?'':' El texto pudo cambiar un poco: revísalo.'),enPC([['Abrir chat',()=>openOne(c)]]));return true}
     catch(e){if(e instanceof TypeError){say(`Se cortó la conexión y no sé si llegó a «${c.title}». Míralo antes de repetirlo.`,[],20000);return false}let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch{}say(`No se entregó: ${e.message}.`+(ok?' He copiado el texto.':''),MOVIL?si:[['Abrir chat',()=>openOne(c),1]],20000);return false}finally{sending.delete(c.id);paintSend()}}
-  if(c.ia==='Grok'&&[...text].length<=1000){go('grokbot://app/v1/prompt?'+new URLSearchParams({id:c.id.slice(5),text}).toString().replace(/\+/g,'%20'));say(`El texto queda escrito en el chat de «${c.title}». Pulsa Intro allí para enviarlo.`,[],14000);return true}
-  if(c.ia==='Cursor'||c.nochat){go(newUrl(c.ia,text));say('El texto queda escrito en un chat nuevo de '+c.ia+'. Pulsa Intro allí para enviarlo.',[],14000);return true}
-  let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch{}go(link(c.id));ok?say(`Es largo para el enlace de ${c.ia}: está copiado, pégalo en «${c.title}».`,[],14000):prompt('Copia el texto y pégalo en su chat:',text.replace(/\n/g,' '));return ok}
+  // Copiado siempre, y antes de abrir: el enlace puede no rellenar el chat
+  let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch{}
+  const luego=ok?'Si no ves el texto escrito, pégalo con Ctrl+V: está copiado. Luego pulsa Intro.':'El texto debería estar ya escrito: pulsa Intro allí para enviarlo.';
+  if(c.ia==='Grok'&&[...text].length<=1000){go('grokbot://app/v1/prompt?'+new URLSearchParams({id:c.id.slice(5),text}).toString().replace(/\+/g,'%20'));say(`Abro el chat de «${c.title}». ${luego}`,[],14000);return true}
+  if(c.ia==='Cursor'||c.nochat){go(newUrl(c.ia,text));say(`Abro un chat nuevo de ${c.ia}. ${luego}`,[],14000);return true}
+  go(link(c.id));ok?say(`Es largo para el enlace de ${c.ia}: está copiado, pégalo en «${c.title}».`,[],14000):prompt('Copia el texto y pégalo en su chat:',text.replace(/\n/g,' '));return ok}
 function paintSend(){pregunta.boton()}
 // El enlace de Grok admite 1000 caracteres: si no cabe, se quita el siguiente paso, que ya está en la nota
 const fit=(c,t,f)=>{const q=f(t);return c.ia==='Grok'&&[...q].length>1000?f({...t,next:''}):q};

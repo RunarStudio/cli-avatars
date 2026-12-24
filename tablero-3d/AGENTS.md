@@ -234,7 +234,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 ## Mensajes
 - Claude en marcha: `mensajes.js` lanza un ayudante Haiku con la única herramienta `SendMessage`. Tarda 10-30 s y tiene un coste pequeño por envío. Un chat parado no lo recibe.
 - Llega como mensaje de otra sesión, no del dueño: no sirve para aprobar permisos. No lo disfraces.
-- Grok (hasta 1000 caracteres), Cursor y chats nuevos: el enlace solo deja el texto escrito; hay que pulsar Intro en esa app.
+- Grok (hasta 1000 caracteres), Cursor y chats nuevos: el enlace solo deja el texto escrito; hay que pulsar Intro en esa app. El texto se copia siempre antes de abrirlo, porque en Windows el de Grok puede dejar el chat vacío.
 - El binario de Claude se resuelve con `CLAUDE_BIN`, luego `claudeBin` de la config, luego `claude` en el `PATH`, y en Windows el fallback global de npm si existe.
 
 ## Desde el móvil
