@@ -573,7 +573,7 @@ async function load(){if(busy||drag)return;try{const r=await fetch('/api/state')
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on)endDrag();else if(!document.querySelector('dialog[open]')&&!visor.escape()&&sel)select(null)}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
 // Lo que se perdería al recargar la página
 const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||document.activeElement?.id==='pnext'&&$('#pnext').value!==byFile(sel)?.next?'guarda o borra el texto que tienes a medias':'';
-const ajustes=crearAjustes({say,post,aMedias,esc,conexiones:()=>S.conexiones,animaciones,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
+const ajustes=crearAjustes({say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,animaciones,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
 /* ---------- recorrido de novedades ---------- */
 // Sitios del suelo 3D que puede señalar un paso: puntos en el espacio que encierran la cosa
 const cubo=(a,b)=>[0,1,2,3,4,5,6,7].map(i=>new T.Vector3(i&1?a.x:b.x,i&2?a.y:b.y,i&4?a.z:b.z));

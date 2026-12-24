@@ -25,6 +25,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `conexiones.js` | Tells whether Claude, Cursor and Grok are connected, why not, and the prompt that makes that AI sign its work here |
 | `novedades.js` | Short tour of what is new, shown once after an update. Every visible change adds an entry |
 | `actualizar.js`, `boton-actualizar.js` | “Buscar actualizaciones” fetches and counts. “Actualizar” stays grey until there is something, then fast-forwards this copy to the latest of its own branch, on click only, and restarts the server if its code changed. Local changes in the way are left untouched |
+| `acceso.js`, `acceso.test.js` | Which addresses may talk to the server: this PC, plus one private https origin if you set it |
 | `config.js` | Loads CLI flags, environment variables, and optional `config.json` |
 | `tarea.js` | CLI for AIs to list, claim, release, or create tasks, and to leave a question with answers |
 | `refs.js` | Optional ticket / PR link builder. No-op when trackers are not configured |
@@ -56,6 +57,7 @@ Flags override environment variables, which override `config.json`:
 | `--tasks` | `TABLERO_TASKS_DIR` | `./tasks` |
 | `--port` | `TABLERO_PORT` | `8770` |
 | `--config` | `TABLERO_CONFIG` | `./config.json` if the file exists |
+| `--origin` | `TABLERO_ORIGIN` | none: only this PC |
 | | `CLAUDE_BIN` | `claude` on `PATH` |
 
 ## `config.example.json`
@@ -63,6 +65,7 @@ Flags override environment variables, which override `config.json`:
 Copy it to `config.json` and fill only what you need. Generic placeholders:
 
 - `owner`: display name for “my turn” (default `Me`)
+- `origin`: the one https address, besides this PC, that may open the board. See “From your phone”
 - `vaultName`, `chatRegisterPath`, `defaultArea`: optional note integrations
 - `trackers`: ticket prefixes and a URL template such as `https://tracker.example.com/browse/{id}`
 - `prs.urlTemplate`: PR URL template such as `https://git.example.com/org/repo/pull/{n}`
@@ -71,6 +74,20 @@ Copy it to `config.json` and fill only what you need. Generic placeholders:
 Each ticket uses the template of its own tracker, and a PR address from another repository keeps its own link. A reference with no web address is shown without a link.
 
 If `trackers` and `prs` are omitted, `refs.js` returns no links and only files can be pinned.
+
+## From your phone (Tailscale, private)
+
+The server keeps listening on `127.0.0.1`. [`tailscale serve`](https://tailscale.com/kb/1242/tailscale-serve) runs on the same PC and brings the board to your own tailnet, over https.
+
+1. Install Tailscale on the PC and on the phone, with the same account. In the admin console, on the DNS page, turn on **MagicDNS** and **HTTPS Certificates** ([docs](https://tailscale.com/kb/1153/enabling-https)). The certificate writes the name of your machine and of your tailnet in a public log that anyone can read: rename the machine first if its name says too much.
+2. On the PC (on Windows, in an Administrator console; on Linux, with `sudo`): `tailscale serve --bg 8770`. It prints the address, and `tailscale serve status` shows it again.
+3. Put that address in `config.json`, as it is, and restart the board: `"origin": "https://<host>.ts.net"`. Only that exact address is let in; `http`, wildcards and paths are refused at start.
+4. Open the address on the phone, with Tailscale connected. The PC has to be on and the board running.
+
+To switch it off: `tailscale serve --https=443 off`, and empty `origin`. `--bg` survives a restart of the PC until you do.
+
+- **Whoever can reach this PC in your tailnet can open the board, read its notes and files, and write to your AIs.** There is no login: share the machine with nobody, or limit it with Tailscale's access rules.
+- **Never use `tailscale funnel`**: it puts the board on the open internet. The server refuses requests that come through it.
 
 ## `tarea.js`
 
@@ -87,7 +104,7 @@ node tarea.js preguntar Claude "Write the README" "Which license?" --recomendada
 ## Local security model
 
 - The server binds only to `127.0.0.1`.
-- Requests must send a matching `Host` (`localhost` or `127.0.0.1` plus the port). Writes also require a matching `Origin` and `Content-Type: application/json`.
+- Requests must send a matching `Host`: `localhost` or `127.0.0.1` plus the port, or the host of `origin` if it is set. Anything else, and anything from Tailscale Funnel, gets HTTP 403. Writes also require the `Origin` that goes with that host, and `Content-Type: application/json`.
 - Responses set `X-Frame-Options: DENY` and `X-Content-Type-Options: nosniff`.
 - Note writes are atomic and use optimistic locking (`expect`). A stale write gets HTTP 409.
 - Files are read by task and item, never by a path from the browser: text and images only, with a size cap, inside the tasks folder or the folders of the task's Claude chats (links resolved), never hidden files, keys or credentials. They are shown as text, never run.

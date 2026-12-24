@@ -14,6 +14,7 @@ Copia `config.example.json` a `config.json` (este último no se versiona) y ajus
 |---|---|
 | `owner` | Nombre del dueño del tablero. Por defecto `Me`. Las tareas nuevas nacen con `toca` igual a este valor |
 | `port` | Puerto local. Por defecto `8770` |
+| `origin` | La única dirección https, además de este PC, desde la que se puede abrir el tablero: la que da `tailscale serve`. Vacío por defecto. Ver «Desde el móvil» |
 | `tasksDir` | Carpeta de notas `.md`. Por defecto `./tasks` |
 | `vaultName` | Nombre opcional de un vault de Obsidian, solo para el botón de abrir la nota |
 | `chatRegisterPath` | Markdown opcional con una tabla de chats antiguos |
@@ -23,7 +24,7 @@ Copia `config.example.json` a `config.json` (este último no se versiona) y ajus
 | `prs.urlTemplate` | Plantilla de URL de PR (`{n}`) |
 | `prs.prsFile` | JSON local opcional con PRs abiertas. El tablero no llama a ningún tracker |
 
-Prioridad: flags `--tasks`, `--port`, `--config` → variables `TABLERO_TASKS_DIR`, `TABLERO_PORT`, `TABLERO_CONFIG`, `CLAUDE_BIN` → `config.json` → valores por defecto.
+Prioridad: flags `--tasks`, `--port`, `--origin`, `--config` → variables `TABLERO_TASKS_DIR`, `TABLERO_PORT`, `TABLERO_ORIGIN`, `TABLERO_CONFIG`, `CLAUDE_BIN` → `config.json` → valores por defecto.
 
 Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (se crea si no existe) y sin enlaces de tickets ni PRs.
 
@@ -53,9 +54,11 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `server.js` | Servidor en 127.0.0.1. Lee y escribe las notas, y une chats, bots y refs en `/api/state` |
 | `actualizar.js` | Buscar y traer actualizaciones, lado servidor: git y relevo del proceso |
 | `boton-actualizar.js` | Los dos botones de actualizar, lado página: avisos y recarga |
-| `ajustes.js` | Ventana «Ajustes»: actualizaciones, conexión de cada IA, skins, lado de la columna, avatares, animaciones y repaso de novedades |
+| `ajustes.js` | Ventana «Ajustes»: actualizaciones, conexión de cada IA, si se puede entrar desde el móvil, skins, lado de la columna, avatares, animaciones y repaso de novedades |
 | `conexiones.js` | Estado de la conexión con cada IA y el texto para conectarla |
 | `novedades.js` | Recorrido por lo nuevo. La lista de entradas está al principio |
+| `acceso.js` | Desde qué direcciones se puede pedir algo: este PC y, si está puesto, `origin` |
+| `acceso.test.js` | `node --test`: lo que entra y lo que recibe 403. Pásalo si tocas `acceso.js` o la parte http de `server.js` |
 | `config.js` | Carga flags, entorno y `config.json` |
 | `otras-ias.js` | Actividad de Grok Bot y Cursor (solo lectura) |
 | `mensajes.js` | Envía un mensaje a un chat de Claude en marcha |
@@ -209,8 +212,13 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Grok (hasta 1000 caracteres), Cursor y chats nuevos: el enlace solo deja el texto escrito; hay que pulsar Intro en esa app.
 - El binario de Claude se resuelve con `CLAUDE_BIN`, luego `claudeBin` de la config, luego `claude` en el `PATH`, y en Windows el fallback global de npm si existe.
 
+## Desde el móvil
+- El dueño lo enciende en su PC con `tailscale serve --bg 8770` y pone en `origin` la dirección que le da. Los pasos están en el README. No lo enciendas por tu cuenta: quien entra en su tailnet puede leer las notas y escribir a las IAs.
+- **Nunca `tailscale funnel`** ni escuchar en otra dirección que 127.0.0.1. Lo que llega por Funnel trae su propia cabecera y recibe 403.
+- `origin` es una sola dirección, exacta: con `http`, comodines o ruta, el servidor no arranca y dice por qué. Con ese Host solo vale ese Origin. No escribas la de nadie en el repositorio.
+
 ## Seguridad: no quitar
-- Escucha solo en 127.0.0.1, comprueba Host y Origin, y solo escribe en la carpeta de tareas.
+- Escucha solo en 127.0.0.1, comprueba Host y Origin (`acceso.js`), y solo escribe en la carpeta de tareas.
 - Cabeceras `X-Frame-Options: DENY` y `X-Content-Type-Options: nosniff`.
 - **Leer archivos** (`archivos.js`), y nada más que esto:
   - La página pide un archivo por tarea y elemento (`/api/archivo?file=…&id=…`), nunca por su ruta. El servidor rehace la lista y busca ahí el `id`. No añadas una forma de pedir una ruta.

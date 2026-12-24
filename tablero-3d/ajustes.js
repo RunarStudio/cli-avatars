@@ -1,4 +1,4 @@
-// Ventana de ajustes: actualizaciones, conexión de cada IA, skins, lado de la columna, avatares, animaciones y repaso de novedades.
+// Ventana de ajustes: actualizaciones, conexión de cada IA, entrada desde el móvil, skins, lado de la columna, avatares, animaciones y repaso de novedades.
 import {botonActualizar} from './boton-actualizar.js';
 import {ELENCO,elenco} from './elenco.js';
 import {cambia} from './avatares.js';
@@ -9,7 +9,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #ajustes{width:min(560px,calc(100% - 24px));max-height:min(760px,calc(100% - 24px));padding:20px 22px;overflow-y:auto}
 #ajustes .x{float:right;background:none;font-size:18px;margin:-7px -8px 0 0}#ajustes h3{font:600 16px/1.2 var(--disp);margin:0 0 10px}
 #ajustes section{padding:16px 0;border-top:1px solid var(--line)}#ajustes section:last-of-type{padding-bottom:0}
-#updt{margin:10px 0 0;color:var(--mute);font-size:14px}
+#updt,#movil p{margin:10px 0 0;color:var(--mute);font-size:14px}
 .cx{list-style:none;margin:0;padding:0}.cx li{display:grid;grid-template-columns:12px 1fr;gap:0 11px;padding:9px 0}.cx i{width:12px;height:12px;border-radius:50%;margin-top:5px;background:var(--c)}
 .cx .no i{background:none;box-shadow:inset 0 0 0 2px var(--full)}.cx p{margin:1px 0 0;font-size:14px;color:var(--mute)}.cx .no p:first-of-type{color:var(--ink)}
 .cx li{border-radius:3px;transition:box-shadow .5s}.cx .mira{box-shadow:0 0 0 4px var(--slab),0 0 0 6px var(--rose)}
@@ -25,11 +25,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #animaciones input:checked{background:var(--ok);border-color:var(--ok)}#animaciones input:checked::before{left:19px}
 </style>`);
 
-export function crearAjustes({say,post,aMedias,esc,conexiones,animaciones,viste,parar,repasar}){
+export function crearAjustes({say,post,aMedias,esc,conexiones,origen,animaciones,viste,parar,repasar}){
   const d=$('#ajustes');let visto='';
   d.innerHTML=`<button class="x" aria-label="Cerrar">✕</button><h2 id="ajustes-t">Ajustes</h2>
 <section id="actualizaciones"><h3>Actualizaciones</h3><div class="row"><button id="buscar" class="main">Buscar actualizaciones</button><button id="upd" disabled>Actualizar</button></div><p id="updt" role="status">Aún no has buscado desde que abriste el tablero.</p></section>
 <section id="conexiones"><h3>Conexión con tus IAs</h3><ul class="cx"></ul></section>
+<section id="movil"><h3>Desde el móvil</h3><p></p></section>
 <section id="skins"><h3 id="skins-t">Skins</h3><div class="skins" role="radiogroup" aria-labelledby="skins-t">${Object.values(SKINS).map((s,i)=>`<label style="--n:${i}"><i></i><input type="radio" name="skin" value="${s.id}"${s===SKIN?' checked':''}><b>${s.nombre}</b><small>${s.que}</small></label>`).join('')}</div></section>
 <section id="lado"><h3 id="lado-t">Columna de tareas y chats</h3><div class="lados" role="radiogroup" aria-labelledby="lado-t">${Object.entries(LADOS).map(([l,n])=>`<label class="${l}"><i></i><input type="radio" name="lado" value="${l}"${l===lado.es?' checked':''}>${n}</label>`).join('')}</div><p>En una pantalla estrecha como esta no cambia: los chats van arriba y la tarea, abajo.</p></section>
 <section id="avatares"><h3>Avatares</h3><p role="status"></p><div class="elenco">${Object.entries(ELENCO).map(([c,E],i,l)=>`${c==='vektor'?'<div class="elenco" id="neon"><h4>Neón</h4>':''}<label style="--n:${i/(l.length-1)}"><input type="checkbox" value="${c}"><i></i>${E.nombre}<small>${E.que}</small></label>`).join('')}</div></div></section>
@@ -40,7 +41,8 @@ export function crearAjustes({say,post,aMedias,esc,conexiones,animaciones,viste,
   function mueve(){const a=animaciones,on=a.si;d.querySelector('[role=switch]').checked=on;
     d.querySelector('#animaciones p').textContent=!a.sistema?'Tu sistema tiene apagadas las animaciones.'+(on?' Aquí manda lo que has elegido.':a.elegida?'':' Por eso el tablero está quieto; aquí puedes encenderlas.'):a.elegida?'Elegido por ti, solo para este tablero.':'Ahora siguen lo que diga tu sistema.'}
   const saca=(no='')=>{for(const x of d.querySelectorAll('.elenco input'))x.checked=elenco.sale(x.value);d.querySelector('#avatares p').textContent=no||'Los marcados pueden salir en el tablero. Cada chat lleva siempre el mismo, y el color dice qué IA es. PR Simulator conserva su duende.'};saca();
-  function pinta(){mueve();const c=conexiones()||{},h=Object.entries(c).map(([ia,x])=>`<li data-ia="${esc(ia)}" class="${x.conectada?'':'no'}" style="--c:${COLOR[ia]}"><i></i><div><b>${esc(ia)}</b><p>${esc(x.linea)}</p>${x.nota?`<p>${esc(x.nota)}</p>`:''}${x.prompt?`<p>Pega este texto en ${esc(ia)} para que firme aquí su trabajo:</p><textarea readonly rows="4" aria-label="Texto para ${esc(ia)}">${esc(x.prompt)}</textarea><button data-copia>Copiar texto</button>`:''}</div></li>`).join('');
+  function pinta(){mueve();const o=origen();d.querySelector('#movil p').textContent=o?`Encendido: abre ${o} en un móvil que esté en tu red de Tailscale. Quien entre en esa red puede abrir el tablero y escribir a tus IAs.`:'Apagado: el tablero solo se abre en este PC. El README explica cómo verlo desde tu iPhone por tu red privada de Tailscale, sin abrirlo a internet.';
+    const c=conexiones()||{},h=Object.entries(c).map(([ia,x])=>`<li data-ia="${esc(ia)}" class="${x.conectada?'':'no'}" style="--c:${COLOR[ia]}"><i></i><div><b>${esc(ia)}</b><p>${esc(x.linea)}</p>${x.nota?`<p>${esc(x.nota)}</p>`:''}${x.prompt?`<p>Pega este texto en ${esc(ia)} para que firme aquí su trabajo:</p><textarea readonly rows="4" aria-label="Texto para ${esc(ia)}">${esc(x.prompt)}</textarea><button data-copia>Copiar texto</button>`:''}</div></li>`).join('');
     if(h!==visto){visto=h;d.querySelector('.cx').innerHTML=h}}
   d.querySelector('.skins').onchange=e=>viste(e.target.value);
   d.querySelector('.lados').onchange=e=>lado.pon(e.target.value);

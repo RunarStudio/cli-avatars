@@ -1,7 +1,7 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js');
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const PORT = cfg.port;
@@ -146,7 +146,7 @@ function state(conRuta) {
   const bots = extra.filter(c => c.ia === 'Grok').sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
   live.push(...extra.filter(c => c.ia === 'Cursor' && !used.has(c.id) && Date.now() - c.last < 14 * 864e5));
   live.sort((a, b) => b.working - a.working || b.last - a.last);
-  return { tasks, bots, chats: live, root: ROOT, test: path.resolve(TASKS) !== path.resolve(cfg.defaultTasksDir), owner: OWNER, vaultName: cfg.vaultName, refs: refs.publico(), conexiones: conexiones({ Claude: all, Grok: deGrok, Cursor: deCursor }, firmadas, { SESS, PROJ }, OWNER) };
+  return { tasks, bots, chats: live, root: ROOT, test: path.resolve(TASKS) !== path.resolve(cfg.defaultTasksDir), owner: OWNER, origen: entra?.fuera || '', vaultName: cfg.vaultName, refs: refs.publico(), conexiones: conexiones({ Claude: all, Grok: deGrok, Cursor: deCursor }, firmadas, { SESS, PROJ }, OWNER) };
 }
 
 /* ---------- avances ---------- */
@@ -278,12 +278,12 @@ function create({ title, set }) {
 }
 
 /* ---------- http ---------- */
-const HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
+let entra; if (require.main === module) try { entra = acceso(PORT, cfg.origin); } catch (e) { console.error(e.message); process.exit(1); }
 module.exports = { equipo, stamp, TASKS, IAS, parse, update, create, OWNER };
 if (require.main === module) vigilar(http.createServer((q, r) => {
   const send = (c, b, t = 'application/json') => { r.writeHead(c, { 'Content-Type': t + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }); r.end(t === 'application/json' ? JSON.stringify(b) : b); };
   const run = async fn => { try { send(200, await fn()); } catch (e) { if (!e.code || typeof e.code !== 'number') console.error(e); send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); } };
-  if (!HOSTS.includes(q.headers.host)) return send(403, { error: 'host' });
+  if (!entra.host(q)) return send(403, { error: 'host' });
   if (q.method === 'GET') {
     if (q.url === '/') return send(200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html');
     if (q.url === '/avatares.js') return send(200, fs.readFileSync(path.join(__dirname, 'avatares.js')), 'text/javascript');
@@ -309,7 +309,7 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     return send(404, { error: 'no existe' });
   }
   // Escribir solo desde esta misma página
-  if (q.method !== 'POST' || !HOSTS.some(h => q.headers.origin === 'http://' + h) || q.headers['content-type'] !== 'application/json') return send(403, { error: 'origen' });
+  if (q.method !== 'POST' || !entra.origen(q) || q.headers['content-type'] !== 'application/json') return send(403, { error: 'origen' });
   let b = ''; q.on('data', d => { b += d; if (b.length > 1e6) q.destroy(); });
   q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
-})).listen(PORT, '127.0.0.1', () => console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})`));
+})).listen(PORT, '127.0.0.1', () => console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})${entra.fuera ? `\nTambién en ${entra.fuera}, a través de tailscale serve` : ''}`));

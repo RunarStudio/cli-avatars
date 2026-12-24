@@ -28,6 +28,7 @@ function load() {
   const vaultName = String(file.vaultName || '').trim();
   const chatRegisterPath = file.chatRegisterPath ? resolveFrom(DIR, String(file.chatRegisterPath)) : '';
   const defaultArea = String(file.defaultArea || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 120);
+  const origin = argv('origin') || process.env.TABLERO_ORIGIN || file.origin || '';
   const claudeBin = String(process.env.CLAUDE_BIN || file.claudeBin || '').trim();
   const trackers = Array.isArray(file.trackers) ? file.trackers.filter(t => t && Array.isArray(t.prefixes) && t.urlTemplate) : [];
   const prs = file.prs && typeof file.prs === 'object' ? {
@@ -37,7 +38,7 @@ function load() {
   return {
     dir: DIR, configPath, tasksDir, defaultTasksDir: path.resolve(DIR, './tasks'),
     port: Number.isFinite(port) && port > 0 ? port : 8770,
-    owner, vaultName, chatRegisterPath, defaultArea, claudeBin, trackers, prs,
+    owner, vaultName, chatRegisterPath, defaultArea, origin, claudeBin, trackers, prs,
   };
 }
 

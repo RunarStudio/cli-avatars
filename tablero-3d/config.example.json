@@ -1,6 +1,7 @@
 {
   "owner": "Me",
   "port": 8770,
+  "origin": "",
   "tasksDir": "./tasks",
   "vaultName": "",
   "chatRegisterPath": "",
