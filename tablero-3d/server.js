@@ -1,7 +1,7 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js');
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const PORT = cfg.port;
@@ -281,7 +281,7 @@ function create({ title, set }) {
 let entra; if (require.main === module) try { entra = acceso(PORT, cfg.origin); } catch (e) { console.error(e.message); process.exit(1); }
 module.exports = { equipo, stamp, TASKS, IAS, parse, update, create, OWNER };
 if (require.main === module) vigilar(http.createServer((q, r) => {
-  const send = (c, b, t = 'application/json') => { r.writeHead(c, { 'Content-Type': t + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }); r.end(t === 'application/json' ? JSON.stringify(b) : b); };
+  const send = (c, b, t = 'application/json') => { const h = { 'Content-Type': t + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }; if (t === 'application/json') b = JSON.stringify(b); if (entra.deFuera(q)) [c, b] = ligero(q, c, h, b); r.writeHead(c, h); r.end(b); };
   const run = async fn => { try { send(200, await fn()); } catch (e) { if (!e.code || typeof e.code !== 'number') console.error(e); send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); } };
   if (!entra.host(q)) return send(403, { error: 'host' });
   if (q.method === 'GET') {
@@ -293,8 +293,8 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/boton-actualizar.js') return send(200, fs.readFileSync(path.join(__dirname, 'boton-actualizar.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(elenco|elenco-neon|neon|neon1|neon2|escultor|cuerpos1|cuerpos2|taller|skins|columna|pregunta|invocar|franja|visor)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
-    if (/^\/(skins|columna|pregunta|visor)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
+    if (/^\/(elenco|elenco-neon|neon|neon1|neon2|escultor|cuerpos1|cuerpos2|taller|skins|columna|pregunta|invocar|franja|visor|movil)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(skins|columna|pregunta|visor|movil)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (/^\/(elenco|skins)\.webp$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/webp');
     if (q.url === '/api/state') return run(state);
     if (q.url.startsWith('/api/avances?')) return run(() => avances(new URL(q.url, 'http://x').searchParams.get('file')));

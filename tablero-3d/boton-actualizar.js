@@ -1,4 +1,5 @@
 // Botones «Buscar actualizaciones» y «Actualizar» de la ventana de ajustes. Actualizar trae lo nuevo y recarga la página, sin perder nada a medio escribir.
+import {MOVIL,CAIDO} from './movil.js';
 const CLAVE='actualizado',$=s=>document.querySelector(s),espera=ms=>new Promise(r=>setTimeout(r,ms)),cambios=n=>`${n} ${n>1?'cambios nuevos':'cambio nuevo'}`;
 
 // say y post son los de la página; aMedias() dice qué se perdería al recargar; parar() deja de pedir datos mientras el servidor se reinicia
@@ -7,7 +8,7 @@ export function botonActualizar({say,post,aMedias,parar}){
   // Con la ventana cerrada, el aviso sale en el tablero
   const di=(m,acts=[],ms=3e4)=>{txt.textContent=m;if(!$('#ajustes').open||acts.length){$('#ajustes').close();say(m,acts,ms)}};
   const pinta=ocupado=>{mira.disabled=ocupado;upd.disabled=ocupado||!hay;upd.classList.toggle('main',hay);mira.classList.toggle('main',!hay)};
-  const fallo=e=>di(e instanceof TypeError?'El servidor local no responde. Vuelve a abrir «Abrir Tablero.cmd».':e.message);
+  const fallo=e=>di(e instanceof TypeError?CAIDO:e.message);
   const recargar=msg=>{try{sessionStorage[CLAVE]=msg}catch{}location.reload()};
   mira.onclick=async()=>{
     pinta(true);txt.textContent='Buscando…';
@@ -25,7 +26,7 @@ export function botonActualizar({say,post,aMedias,parar}){
       if(r.reinicia){
         di('Lo nuevo ya está aquí. Reiniciando el tablero…',[],6e8);const seguir=parar();
         for(let i=0;;i++){await espera(500);try{if((await fetch('/api/state')).ok)break}catch{}
-          if(i===40)di('Lo nuevo ya está descargado, pero el tablero no ha vuelto a arrancar. Cierra su ventana y ábrelo otra vez con «Abrir Tablero.cmd».',[],6e8)}
+          if(i===40)di('Lo nuevo ya está descargado, pero el tablero no ha vuelto a arrancar. '+(MOVIL?'En tu PC, cierra':'Cierra')+' su ventana y ábrelo otra vez con «Abrir Tablero.cmd».',[],6e8)}
         seguir();
       }
       const q=aMedias();if(q)di(`${msg} Para verlo, ${q} y recarga.`,[['Recargar',()=>recargar(msg),1]],6e8);else recargar(msg);

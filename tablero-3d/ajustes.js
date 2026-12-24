@@ -4,12 +4,13 @@ import {ELENCO,elenco} from './elenco.js';
 import {cambia} from './avatares.js';
 import {SKINS,SKIN} from './skins.js';
 import {LADOS,lado} from './columna.js';
+import {MOVIL} from './movil.js';
 const $=s=>document.querySelector(s),COLOR={Claude:'var(--claude)',Cursor:'var(--cursor)',Grok:'var(--grok)'};
 document.head.insertAdjacentHTML('beforeend',`<style>
 #ajustes{width:min(560px,calc(100% - 24px));max-height:min(760px,calc(100% - 24px));padding:20px 22px;overflow-y:auto}
 #ajustes .x{float:right;background:none;font-size:18px;margin:-7px -8px 0 0}#ajustes h3{font:600 16px/1.2 var(--disp);margin:0 0 10px}
 #ajustes section{padding:16px 0;border-top:1px solid var(--line)}#ajustes section:last-of-type{padding-bottom:0}
-#updt,#movil p{margin:10px 0 0;color:var(--mute);font-size:14px}
+#updt,.pc,#movil p{margin:10px 0 0;color:var(--mute);font-size:14px}
 .cx{list-style:none;margin:0;padding:0}.cx li{display:grid;grid-template-columns:12px 1fr;gap:0 11px;padding:9px 0}.cx i{width:12px;height:12px;border-radius:50%;margin-top:5px;background:var(--c)}
 .cx .no i{background:none;box-shadow:inset 0 0 0 2px var(--full)}.cx p{margin:1px 0 0;font-size:14px;color:var(--mute)}.cx .no p:first-of-type{color:var(--ink)}
 .cx li{border-radius:3px;transition:box-shadow .5s}.cx .mira{box-shadow:0 0 0 4px var(--slab),0 0 0 6px var(--rose)}
@@ -28,7 +29,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 export function crearAjustes({say,post,aMedias,esc,conexiones,origen,animaciones,viste,parar,repasar}){
   const d=$('#ajustes');let visto='';
   d.innerHTML=`<button class="x" aria-label="Cerrar">✕</button><h2 id="ajustes-t">Ajustes</h2>
-<section id="actualizaciones"><h3>Actualizaciones</h3><div class="row"><button id="buscar" class="main">Buscar actualizaciones</button><button id="upd" disabled>Actualizar</button></div><p id="updt" role="status">Aún no has buscado desde que abriste el tablero.</p></section>
+<section id="actualizaciones"><h3>Actualizaciones</h3><div class="row"><button id="buscar" class="main">Buscar actualizaciones</button><button id="upd" disabled>Actualizar</button></div><p id="updt" role="status">Aún no has buscado desde que abriste el tablero.</p>${MOVIL?'<p class="pc">Se actualiza el tablero de tu PC. Si no volviera a arrancar, tendrías que abrirlo allí.</p>':''}</section>
 <section id="conexiones"><h3>Conexión con tus IAs</h3><ul class="cx"></ul></section>
 <section id="movil"><h3>Desde el móvil</h3><p></p></section>
 <section id="skins"><h3 id="skins-t">Skins</h3><div class="skins" role="radiogroup" aria-labelledby="skins-t">${Object.values(SKINS).map((s,i)=>`<label style="--n:${i}"><i></i><input type="radio" name="skin" value="${s.id}"${s===SKIN?' checked':''}><b>${s.nombre}</b><small>${s.que}</small></label>`).join('')}</div></section>

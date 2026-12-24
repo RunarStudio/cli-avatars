@@ -1,6 +1,10 @@
 // Recorrido por lo nuevo. Cada cambio visible añade aquí su entrada; sale una vez y se puede repetir desde ajustes.
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
+import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'dedos',fecha:'2026-12-24',titulo:'El tablero, con los dedos',pasos:[
+    {en:'dedos',t:'Un toque abre la tarea. Para moverla, mantenla pulsada hasta que se levante y llévala a otra zona. Un dedo mueve el tablero y dos lo acercan.'},
+    {en:'#ppreg',t:'Contesta aquí a tus IAs. A un chat de Claude le llega en segundos; lo que solo se puede hacer en tu PC, te lo dice.'}]},
   {id:'movil',fecha:'2026-12-24',titulo:'Tu tablero, también en el móvil',pasos:[
     {en:'#movil',t:'Puedes abrir el tablero en tu iPhone por tu red privada de Tailscale, sin pasar por internet. Aquí ves si está encendido; el README explica cómo encenderlo.'}]},
   {id:'neon',fecha:'2026-12-24',titulo:'Diez avatares de neón',pasos:[
@@ -59,6 +63,8 @@ export function crearNovedades({store,aMedias,ajustes,hay,prepara,sitio,recuerda
   const d=$('#tour'),boton=$('#nov'),suma=(k,l)=>store.set(k,[...new Set([...store.get(k,[]),...l])]);
   // Una entrada sale entera o espera: sin una tarea, por ejemplo, no hay dónde enseñar su columna
   const entera=n=>n.pasos.every(p=>hay(p.en)),nuevas=()=>{const v=store.get('novedades',[]);return NOVEDADES.filter(n=>!v.includes(n.id)&&entera(n))};
+  // La primera vez en un móvil sale solo lo suyo, no todo lo que el tablero ha estrenado antes
+  if(MOVIL&&!store.get('novedades',null))store.set('novedades',NOVEDADES.filter(n=>n.id!=='dedos').map(n=>n.id));
   let pasos=[],vistas=[],i=0,reloj=0,volver;
   const cuenta=()=>{const n=nuevas().length;boton.hidden=!n;boton.textContent=`Novedades · ${n}`};
   function coloca(){

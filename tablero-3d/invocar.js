@@ -1,4 +1,5 @@
 // Llamar a una IA a propósito. Asignar solo escribe en la nota; esto es lo que la despierta.
+import {MOVIL,llega} from './movil.js';
 export const COORDINADOR='Grok (Coordinador)';
 export function crearInvocar({esc,IA,store,iaOf,open,orq,toOrq,mateOn,without,write,tarea,say,deliver,openOne,relay,passTo,joinText,relayText,fit,repinta}){
   const asignada=t=>!!(t.ia||t.chat||t.missing||IA[t.toca]);
@@ -6,7 +7,9 @@ export function crearInvocar({esc,IA,store,iaOf,open,orq,toOrq,mateOn,without,wr
   // Cuándo se abrió aquí el encargo para el coordinador: la nota no lo sabe
   const invocada=t=>store.get('invocadas',{})[t.file]||0,anota=t=>{store.set('invocadas',{...store.get('invocadas',{}),[t.file]:Date.now()});repinta()};
 
-  const barra=()=>`<div class="invoca" id="pinvoca"><span>+ Invocar IA</span>${['Claude','Cursor','Grok'].map(w=>`<button data-inv="${w}" style="--c:${IA[w]}">${w==='Grok'?COORDINADOR:w}</button>`).join('')}</div>`;
+  // En el móvil, solo la que recibe el mensaje sin abrir su app; de las demás se dice dónde
+  const barra=t=>{const l=['Claude','Cursor','Grok'],si=MOVIL?l.filter(w=>open(t).some(c=>c.ia===w&&llega(c)&&!mateOn(c))):l,no=l.filter(w=>!si.includes(w)).map(w=>w==='Claude'&&open(t).some(c=>c.ia===w)?'':w).filter(Boolean);
+    return`<div class="invoca" id="pinvoca">${si.length?'<span>+ Invocar IA</span>':''}${si.map(w=>`<button data-inv="${w}" style="--c:${IA[w]}">${w==='Grok'?COORDINADOR:w}</button>`).join('')}${no.length?`<span>${no.join(no.length>2?', ':' y ').replace(/, (\w+)$/,' y $1')} se ${no.length>1?'invocan':'invoca'} desde tu PC.</span>`:''}</div>`};
   // Asignado, invocado y bot elegido: solo lo que dicen la nota o este tablero
   function camino(t,c){const m=invocada(t),bot=c.orq||!c.id?c.principal&&t.ia_bot:c.principal&&m&&t.ia_bot;if(!(c.orq||!c.id||bot))return'';
     const h=m&&new Date(m).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),p=(si,l)=>`<li class="${si?'si':''}">${l}</li>`;

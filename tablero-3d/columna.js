@@ -1,5 +1,6 @@
 // La columna: su lado y, con una tarea abierta, en qué zona está, quién la trabaja y la nota sin lo que ya sale en «Avances».
 import {SKIN} from './skins.js';
+import {MOVIL,llega} from './movil.js';
 const $=s=>document.querySelector(s);
 // El lado de la columna. index.html lo pone antes de pintar; el resto es CSS
 export const LADOS={izq:'Izquierda',der:'Derecha'};
@@ -21,15 +22,15 @@ export function crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn
   const abiertas=new Set();
   function fila(t,c,papel,on,abre,dentro,extra=''){const id=t.file+'|'+(c.id||c.ia),l=c.archived?'':lvl(c.ctx),e=c.missing?'no está':c.archived?'archivado':on?'trabajando':!c.id||c.nochat?'sin despertar':c.asks?'te pregunta':c.orq?'':'en reposo';
     return`<details class="mate" data-k="${esc(id)}" style="--c:${IA[c.ia]}"${abiertas.has(id)?' open':''}><summary><b class="ia">${c.ia}</b><span class="que"${c.id&&!c.nochat?` title="${esc(c.title)}"`:''}><b>${papel}</b>${c.orq?' → elige el bot':''}${c.ctx!=null&&l?` · <i class="${l}">${k(c.ctx)}</i>`:''}${c.id&&!c.nochat&&!c.orq?` · «${esc(c.title)}»`:''}</span>${e?`<span class="est${on?' on':''}">${e}</span>`:''}${abre}</summary><div class="dentro">${dentro}</div></details>${extra}`}
-  const ir=(atr,c)=>`<button class="ir" ${atr} aria-label="Abrir «${esc(c.title)}»" title="Abrir su chat">↗</button>`;
+  const ir=(atr,c)=>MOVIL?'':`<button class="ir" ${atr} aria-label="Abrir «${esc(c.title)}»" title="Abrir su chat">↗</button>`;
 
   function principal(t){const w=iaOf(t),c=chatDe(t),antes=t.chat&&!c?t.chat:null,vivo=c&&!c.archived,l=vivo?lvl(c.ctx):'',nuevo=!vivo||l==='full';
     return fila(t,c||{ia:w},c?.orq?'Coordinador':'Principal',ias(t).includes(w),c?ir('id="popen"',c):'',`${!c?`<p>${t.missing&&w==='Claude'?'La nota nombra un chat que ya no está en esta app.':w==='Grok'?'Grok decidirá qué bot la lleva.':'Sin chat de '+w+' vinculado.'}</p>`:c.archived?'<p class="m">Para seguir, abre uno nuevo con relevo.</p>':`${w==='Claude'?`<div class="gauge"><i style="width:${Math.min(100,(c.ctx||0)/2e3)}%;background:${SKIN.LV[l]||'#b9a5c0'}"></i></div>`:''}<p class="m">${w!=='Claude'?'':c.ctx==null?'Contexto sin medir. ':l==='full'?'Contexto casi lleno: conviene renovar. ':''}Última actividad: ${cuando(c.last)}</p>`}
 ${t.ia_desde?`<p class="m">${esc(t.ia+(t.ia_bot?' · '+t.ia_bot:''))} firmó el ${esc(t.ia_desde.replace('T',' a las '))}${iaOld(t)?'. Más de 4 h sin señal':''}.</p>`:''}
-<div class="row"><button id="prelay"${nuevo?' class="main"':''}>${w==='Grok'?'Pasar encargo':w==='Cursor'?'Chat nuevo en Cursor':c?'Chat nuevo con relevo':'Abrir chat nuevo'}</button></div>${antes?`<p class="m antes">Antes la llevó ${esc(antes.ia)}: <a href="${esc(link(antes.id))}">${esc(antes.title)}</a></p>`:''}`,w==='Grok'?camino(t,{...c,principal:1}):'')}
+${MOVIL?`<p class="m">${w==='Grok'?'El encargo se le pasa':'Un chat nuevo se abre'} desde tu PC.</p>`:`<div class="row"><button id="prelay"${nuevo?' class="main"':''}>${w==='Grok'?'Pasar encargo':w==='Cursor'?'Chat nuevo en Cursor':c?'Chat nuevo con relevo':'Abrir chat nuevo'}</button></div>`}${antes?`<p class="m antes">Antes la llevó ${esc(antes.ia)}: ${MOVIL?esc(antes.title):`<a href="${esc(link(antes.id))}">${esc(antes.title)}</a>`}</p>`:''}`,w==='Grok'?camino(t,{...c,principal:1}):'')}
 
   function otro(t,m,i){const roto=m.nochat||m.missing,b=(a,l)=>`<button data-m="${a}" data-i="${i}">${l}</button>`;
-    return fila(t,m,m.orq?'Coordinador':'Equipo',mateOn(m),roto?'':ir(`data-m="open" data-i="${i}"`,m),`${roto||m.archived?'':`<p class="m">Última actividad: ${cuando(m.last)}</p>`}<div class="row">${(m.missing||m.archived?'':b('pass',m.nochat?'Abrir chat nuevo':'Pasar encargo'))+(roto||m.archived?'':b('main','Hacer principal'))+b('out','Quitar')}</div>`,m.orq?camino(t,m):'')}
+    return fila(t,m,m.orq?'Coordinador':'Equipo',mateOn(m),roto?'':ir(`data-m="open" data-i="${i}"`,m),`${roto||m.archived?'':`<p class="m">Última actividad: ${cuando(m.last)}</p>`}<div class="row">${(m.missing||m.archived||!llega(m)?'':b('pass',m.nochat?'Abrir chat nuevo':'Pasar encargo'))+(roto||m.archived?'':b('main','Hacer principal'))+b('out','Quitar')}</div>`,m.orq?camino(t,m):'')}
 
   // Todo lo que puede entrar: chats sueltos o de otras tareas, una IA a secas, o Grok para que reparta
   const chats=()=>[...new Map([...estado().chats,...estado().bots,...estado().tasks.flatMap(open)].map(c=>[c.id,c])).values()];

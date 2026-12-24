@@ -1,6 +1,7 @@
 // El visor: los archivos, PRs y tickets de una tarea en pestañas, sobre el tablero y al lado de la columna. Solo lee.
 import {elementos,deRef,icono} from './franja.js';
-const $=s=>document.querySelector(s),estrecho=matchMedia('(max-width:860px)');
+import {MOVIL} from './movil.js';
+const $=s=>document.querySelector(s),estrecho=matchMedia('(max-width:860px),(max-height:500px) and (pointer:coarse)');
 const peso=n=>n<1024?n+' bytes':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1).replace('.',',')+' MB';
 
 export function crearVisor({esc,estado,sel,md,inline,when,citados,vaultName,marcaFranja,despierta}){
@@ -16,7 +17,7 @@ export function crearVisor({esc,estado,sel,md,inline,when,citados,vaultName,marc
   const sinRutas=s=>s.replace(/(```[\s\S]*?```|`[^`\n]*`)|!?\[([^\]\n]*)\]\((?!https?:)[^)\n]*\)/g,(m,c,l)=>c||l); // un enlace a otro archivo no lleva a ninguna parte desde aquí
   const senala=(t,x)=>x.archivo?[x.estado,x.m,x.bytes,x.ido].join():[t.body,t.next,x.url,x.ido].join('|');
   async function lee(t,x){const k=t.file+'|'+x.id,s=senala(t,x),h=hojas.get(k);if(h?.s===s)return;hojas.set(k,{...h,s});let j;
-    try{const r=await fetch(dir(t,x.id));j=await r.json()}catch{j={error:'El servidor local no responde',caido:1}}
+    try{const r=await fetch(dir(t,x.id));j=await r.json()}catch{j={error:MOVIL?'No hay conexión con tu PC':'El servidor local no responde',caido:1}}
     if(hojas.get(k)?.s!==s)return;hojas.set(k,{s:j.caido?'':s,j});if(sel()===t.file&&mio()?.a===x.id)hoja()}
   const tarjeta=(c,a,b)=>`<div class="vt" style="--c:var(--${c})"><small>${a}</small>${b}</div>`;
   const cita=c=>`<blockquote><b>${esc(c.en)}${c.t?' · '+when(c.t):''}:</b> ${inline(c.texto)}</blockquote>`;
@@ -37,7 +38,7 @@ export function crearVisor({esc,estado,sel,md,inline,when,citados,vaultName,marc
     if(!j||j.error)return'';
     const abs=j.abs.replace(/\\/g,'/'),uri=encodeURI(abs).replace(/[?#]/g,encodeURIComponent);
     return`<h3>Datos del archivo</h3>${tarjeta('acento','Última edición',when(j.m))}${tarjeta('ok','Tamaño',peso(j.bytes)+(x.tipo==='imagen'?'<span id="vpx"></span>':j.texto?` · ${j.texto.replace(/\n$/,'').split('\n').length} líneas`:''))}${tarjeta('mute','Dónde está',esc(j.en))}${tarjeta('duda','Citado en',esc([...new Set([...j.citas.map(c=>c.en),j.pin&&'Fijado a mano'].filter(Boolean))].join(' · '))||'Otro archivo fijado')}
-<h3>Abrir fuera</h3>${fuera(dir(t,x.id,'/crudo'),x.tipo==='imagen'?'Imagen completa':'Texto tal cual',1)}${x.tipo!=='imagen'&&!['sin-app',undefined].includes(estado().conexiones?.Cursor?.estado)?fuera('cursor://file'+(uri[0]==='/'?'':'/')+uri,'Cursor'):''}${x.tipo==='md'&&vaultName()&&j.en==='Carpeta de tareas'?fuera('obsidian://open?path='+encodeURIComponent(j.abs),'Obsidian'):''}`}
+<h3>Abrir fuera</h3>${fuera(dir(t,x.id,'/crudo'),x.tipo==='imagen'?'Imagen completa':'Texto tal cual',1)}${MOVIL?'<p class="m">Para editarlo, en tu PC.</p>':''}${!MOVIL&&x.tipo!=='imagen'&&!['sin-app',undefined].includes(estado().conexiones?.Cursor?.estado)?fuera('cursor://file'+(uri[0]==='/'?'':'/')+uri,'Cursor'):''}${!MOVIL&&x.tipo==='md'&&vaultName()&&j.en==='Carpeta de tareas'?fuera('obsidian://open?path='+encodeURIComponent(j.abs),'Obsidian'):''}`}
 
   let puesta='';
   function hoja(){const t=tarea(),v=mio(),x=dato(t,v.a);lee(t,x);const h=hojas.get(t.file+'|'+x.id),j=h?.j,s=t.file+'|'+x.id,todo=pagina(t,x,j),p=$('#vpag');

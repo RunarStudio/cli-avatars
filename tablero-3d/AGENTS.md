@@ -57,6 +57,8 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `ajustes.js` | Ventana «Ajustes»: actualizaciones, conexión de cada IA, si se puede entrar desde el móvil, skins, lado de la columna, avatares, animaciones y repaso de novedades |
 | `conexiones.js` | Estado de la conexión con cada IA y el texto para conectarla |
 | `novedades.js` | Recorrido por lo nuevo. La lista de entradas está al principio |
+| `movil.js`, `movil.css` | El tablero en un móvil o una tableta: qué aparato es, los dedos sobre el suelo 3D, el teclado y el aspecto. Lo que cambia, en «Desde el móvil» |
+| `ligero.js` | Lo que sale hacia el móvil, comprimido y solo si ha cambiado |
 | `acceso.js` | Desde qué direcciones se puede pedir algo: este PC y, si está puesto, `origin` |
 | `acceso.test.js` | `node --test`: lo que entra y lo que recibe 403. Pásalo si tocas `acceso.js` o la parte http de `server.js` |
 | `config.js` | Carga flags, entorno y `config.json` |
@@ -65,7 +67,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
 | `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva`, `preguntar` |
 
-Cambios en `index.html`, `columna.js`, `columna.css`, `pregunta.js`, `pregunta.css`, `invocar.js`, `franja.js`, `visor.js`, `visor.css`, `skins.js`, `skins.css`, `avatares.js`, `elenco.js`, `elenco-neon.js`, `cuerpos1.js`, `cuerpos2.js`, `neon.js`, `neon1.js`, `neon2.js`, `escultor.js`, `taller.js`, `poule.js`, `lava.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/columna.js`, `/columna.css`, `/pregunta.js`, `/pregunta.css`, `/invocar.js`, `/franja.js`, `/visor.js`, `/visor.css`, `/skins.js`, `/skins.css`, `/skins.webp`, `/avatares.js`, `/elenco.js`, `/elenco-neon.js`, `/cuerpos1.js`, `/cuerpos2.js`, `/neon.js`, `/neon1.js`, `/neon2.js`, `/escultor.js`, `/taller.js`, `/elenco.webp`, `/poule.js`, `/lava.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/novedades.js` y `/api/*`.
+Cambios en `index.html`, `columna.js`, `columna.css`, `pregunta.js`, `pregunta.css`, `invocar.js`, `franja.js`, `visor.js`, `visor.css`, `skins.js`, `skins.css`, `avatares.js`, `elenco.js`, `elenco-neon.js`, `cuerpos1.js`, `cuerpos2.js`, `neon.js`, `neon1.js`, `neon2.js`, `escultor.js`, `taller.js`, `poule.js`, `lava.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js`, `movil.js`, `movil.css` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/columna.js`, `/columna.css`, `/pregunta.js`, `/pregunta.css`, `/invocar.js`, `/franja.js`, `/visor.js`, `/visor.css`, `/skins.js`, `/skins.css`, `/skins.webp`, `/avatares.js`, `/elenco.js`, `/elenco-neon.js`, `/cuerpos1.js`, `/cuerpos2.js`, `/neon.js`, `/neon1.js`, `/neon2.js`, `/escultor.js`, `/taller.js`, `/elenco.webp`, `/poule.js`, `/lava.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/movil.js`, `/movil.css`, `/novedades.js` y `/api/*`.
 
 ## Datos
 La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `gente` (los últimos de cada IA, para saber quién cae en la fosa), `skin` (la elegida), `lado` (`izq` o `der`, el de la columna), `invocadas` (cuándo se pasó cada tarea al coordinador), `animaciones` (solo si se tocó el interruptor), `elenco` (los avatares desmarcados y el cuerpo de cada chat), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
@@ -216,6 +218,12 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - El dueño lo enciende en su PC con `tailscale serve --bg 8770` y pone en `origin` la dirección que le da. Los pasos están en el README. No lo enciendas por tu cuenta: quien entra en su tailnet puede leer las notas y escribir a las IAs.
 - **Nunca `tailscale funnel`** ni escuchar en otra dirección que 127.0.0.1. Lo que llega por Funnel trae su propia cabecera y recibe 403.
 - `origin` es una sola dirección, exacta: con `http`, comodines o ruta, el servidor no arranca y dice por qué. Con ese Host solo vale ese Origin. No escribas la de nadie en el repositorio.
+- **Móvil es el aparato, no el ancho**: lo dice la clase `movil` de `html`, puesta antes de pintar (`MOVIL` en `movil.js`). Una ventana estrecha en el PC sigue abriendo Cursor y Obsidian. Lo de pantalla estrecha va en las medidas de cada archivo; lo de dedos, bajo `.movil`.
+- **Dedos**: un toque abre; uno desliza el tablero; dos lo acercan; una caja o un chat se levantan si se mantienen pulsados (`PULSAR`). Lo que se lleva va 44 px por encima del dedo, y el borde de la pantalla mueve el tablero.
+- **Ningún botón muerto**: lo que abre una aplicación del PC va dentro de `enPC()` y en el móvil no sale. `go()` es la última red. Si a una IA no se le puede hacer llegar el texto (`llega()`: solo a un chat de Claude), la respuesta se apunta en la nota, lo dice, y la pregunta sigue abierta.
+- Si la conexión se corta a mitad de un envío no se sabe si llegó: se dice así, y no se repite solo.
+- El tablero abre de cerca, con los títulos legibles; `#cam` alterna «Ver todo» y «Acercar». «Chats y bots» enseña la bandeja.
+- Para escribir, letra de 16 px o más: con menos, Safari acerca la página. Respeta `--st`, `--sr`, `--sb`, `--sl` (muesca y barra) y `--kb` (teclado).
 
 ## Seguridad: no quitar
 - Escucha solo en 127.0.0.1, comprueba Host y Origin (`acceso.js`), y solo escribe en la carpeta de tareas.
