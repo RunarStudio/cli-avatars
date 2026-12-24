@@ -26,7 +26,7 @@ test('citas', () => { const c = s => a.buscar(s).map(x => x.s);
 test('por la red: solo por tarea y elemento', async t => {
   pon(path.join(K, 'Una.md'), '---\ntype: task\nstatus: active\ntoca: Me\nchat: local_00000001-aaaa\n---\n# Una\nVer docs/plan.md, dibujo.svg, ../fuera.md y foto.png\n'); pon(path.join(K, 'Otra.md'), '---\ntype: task\n---\n# Otra\n');
   pon(path.join(A, 'Claude/claude-code-sessions/a/b/local_00000001-aaaa.json'), JSON.stringify({ sessionId: 'local_00000001-aaaa', cliSessionId: 's1', cwd: W, title: 'Web' }));
-  const port = 20000 + process.pid % 20000, s = spawn(process.execPath, [path.join(__dirname, 'server.js'), '--port', port, '--tasks', K, '--config', path.join(D, 'no.json')], { env: { ...process.env, HOME: H, USERPROFILE: H, APPDATA: A }, stdio: 'pipe' }); t.after(() => s.kill());
+  const port = 20000 + process.pid % 20000, s = spawn(process.execPath, [path.join(__dirname, 'server.js'), '--port', port, '--tasks', K, '--config', path.join(D, 'no.json')], { env: { ...process.env, HOME: H, USERPROFILE: H, APPDATA: A, LOCALAPPDATA: A }, stdio: 'pipe' }); t.after(() => s.kill());
   await new Promise((si, no) => { s.stdout.once('data', si); s.once('exit', no); });
   const pide = (u, host = 'localhost:' + port) => new Promise((si, no) => http.get({ port, host: '127.0.0.1', path: u, headers: { host } }, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => si({ c: r.statusCode, h: r.headers, b })); }).on('error', no)), U = 'file=' + encodeURIComponent('Una.md');
   const st = await pide('/api/state'), una = JSON.parse(st.b).tasks.find(t => t.file === 'Una.md'), id = n => una.archivos.find(x => x.nombre === n).id;

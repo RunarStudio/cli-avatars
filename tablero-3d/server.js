@@ -1,13 +1,12 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js');
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const PORT = cfg.port;
 const REGISTER = cfg.chatRegisterPath;
 const OWNER = cfg.owner;
-const SESS = path.join(process.env.APPDATA || '', 'Claude', 'claude-code-sessions');
 const PROJ = path.join(os.homedir(), '.claude', 'projects');
 const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos'];
 const IAS = ['Claude', 'Cursor', 'Grok'];
@@ -76,8 +75,8 @@ function sessionFiles(d, depth = 0) {
   return r;
 }
 function chats() {
-  const out = [];
-  for (const f of sessionFiles(SESS)) {
+  const out = new Map();
+  for (const f of carpetasSesiones().flatMap(d => sessionFiles(d))) {
     try {
       const m = fs.statSync(f).mtimeMs; let c = cache.get(f);
       if (!c || c.m !== m) {
@@ -88,10 +87,10 @@ function chats() {
           asks: (j.turnWrapUp && j.turnWrapUp.asksUser && j.turnWrapUp.needsUser) || '' } };
         cache.set(f, c);
       }
-      if (c.j.sessionId) out.push(c.j);
+      if (c.j.sessionId && !(out.get(c.j.sessionId)?.last >= c.j.last)) out.set(c.j.sessionId, c.j);
     } catch {}
   }
-  return out;
+  return [...out.values()];
 }
 // equipo: las otras IAs de la tarea, separadas por espacios. Cada una es un chat (local_…, grok_…, cursor_…) o solo el nombre de la IA, con @hora si ha firmado y >Claude si lo dirige.
 const TOKEN = /^((?:local|grok|cursor)_[0-9a-f-]{8,36}|Claude|Cursor|Grok)(?:@(\d{4}-\d\d-\d\dT\d\d:\d\d)(?:>(Claude))?)?$/;
@@ -146,7 +145,7 @@ function state(conRuta) {
   const bots = extra.filter(c => c.ia === 'Grok').sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
   live.push(...extra.filter(c => c.ia === 'Cursor' && !used.has(c.id) && Date.now() - c.last < 14 * 864e5));
   live.sort((a, b) => b.working - a.working || b.last - a.last);
-  return { tasks, bots, chats: live, root: ROOT, test: path.resolve(TASKS) !== path.resolve(cfg.defaultTasksDir), owner: OWNER, origen: entra?.fuera || '', vaultName: cfg.vaultName, refs: refs.publico(), conexiones: conexiones({ Claude: all, Grok: deGrok, Cursor: deCursor }, firmadas, { SESS, PROJ }, OWNER) };
+  return { tasks, bots, chats: live, root: ROOT, test: path.resolve(TASKS) !== path.resolve(cfg.defaultTasksDir), owner: OWNER, origen: entra?.fuera || '', vaultName: cfg.vaultName, refs: refs.publico(), conexiones: conexiones({ Claude: all, Grok: deGrok, Cursor: deCursor }, firmadas, { SESS: carpetasSesiones().at(-1), PROJ }, OWNER) };
 }
 
 /* ---------- avances ---------- */

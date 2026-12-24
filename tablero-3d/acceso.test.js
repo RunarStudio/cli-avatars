@@ -3,7 +3,7 @@ const test = require('node:test'), ok = require('node:assert/strict'), fs = requ
 const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-'))), T = path.join(D, 'tareas'), DE = 'https://demo.example.ts.net', H = DE.slice(8);
 test.after(() => fs.rmSync(D, { recursive: true, force: true }));
 let port = 42000 + process.pid % 20000;
-const env = { ...process.env, HOME: D, USERPROFILE: D, APPDATA: D }; delete env.TABLERO_ORIGIN;
+const env = { ...process.env, HOME: D, USERPROFILE: D, APPDATA: D, LOCALAPPDATA: D }; delete env.TABLERO_ORIGIN;
 const lanza = (...mas) => spawn(process.execPath, [path.join(__dirname, 'server.js'), '--port', port, '--tasks', T, '--config', path.join(D, 'config.json'), ...mas], { env, stdio: 'pipe' });
 async function abre(t, ...mas) { port++; const s = lanza(...mas); t.after(() => s.kill()); await new Promise((si, no) => { s.stdout.once('data', si); s.once('exit', no); }); }
 const pide = (method, host, origin, body = '{}', mas = {}) => new Promise((si, no) => { const q = http.request({ port, host: '127.0.0.1', method, path: method === 'GET' ? '/api/state' : '/api/new', headers: { host, ...mas, ...(origin && { origin }), ...(method === 'POST' && { 'content-type': 'application/json' }) } }, r => { r.resume(); r.on('end', () => si(r.statusCode)); }).on('error', no); q.end(method === 'POST' ? body : undefined); });

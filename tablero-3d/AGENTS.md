@@ -68,6 +68,8 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `acceso.test.js` | `node --test`: lo que entra y lo que recibe 403. Pásalo si tocas `acceso.js` o la parte http de `server.js` |
 | `config.js` | Carga flags, entorno y `config.json` |
 | `otras-ias.js` | Actividad de Grok Bot y Cursor (solo lectura) |
+| `sesiones.js` | Las carpetas donde la app de Claude guarda sus chats |
+| `sesiones.test.js` | `node --test`: los chats de Claude salen desde cada carpeta, sin repetirse. Pásalo si tocas `sesiones.js` |
 | `otras-ias.test.js` | `node --test`: qué bot de Grok es el coordinador. Pásalo si tocas `otras-ias.js` |
 | `mensajes.js` | Envía un mensaje a un chat de Claude en marcha |
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
@@ -94,7 +96,7 @@ La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base 
 | `archivos` | Archivos fijados a mano, separados por ` | `: `docs/plan.md` |
 
 También lee, sin escribir, y solo si esas apps están en este PC:
-- Chats de Claude: `%APPDATA%/Claude/claude-code-sessions` y `~/.claude/projects/*.jsonl` (contexto y resúmenes de `wrap_up`).
+- Chats de Claude: `claude-code-sessions` en `%APPDATA%/Claude` y en `%LOCALAPPDATA%/Claude-Data/<paquete>` (según cómo se instaló la app en Windows), y `~/.claude/projects/*.jsonl` (contexto y resúmenes de `wrap_up`).
 - Grok Bot: `%APPDATA%/Grok Bot/sand-client-persistence` (bots, grupos, mensajes recientes).
 - Cursor: `~/.cursor/projects/*/agent-transcripts`.
 - PRs abiertas: el archivo `prs.prsFile`, si está configurado.
