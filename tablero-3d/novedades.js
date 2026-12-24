@@ -1,6 +1,10 @@
 // Recorrido por lo nuevo. Cada cambio visible añade aquí su entrada; sale una vez y se puede repetir desde ajustes.
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 const NOVEDADES=[
+  {id:'visor',fecha:'2026-12-24',titulo:'Lee sin salir del tablero',pasos:[
+    {en:'#pfranja+#prefs',t:'Aquí están los archivos, PRs y tickets que cita la nota. Pulsa uno para leerlo aquí mismo, o añade otro escribiendo su ruta debajo.'},
+    {en:'#visor',t:'Cada cosa se abre en su pestaña, y con «+» sumas otra. La columna sigue a la vista: contesta mientras lees.'},
+    {en:'#vmin',t:'Minimizar guarda las pestañas y te devuelve al tablero; Escape hace lo mismo. «Cerrar» las olvida.'}]},
   {id:'pregunta',fecha:'2026-12-24',titulo:'Contesta en un clic',pasos:[
     {en:'#ppreg',t:'Si una IA te pregunta algo, sale aquí. Pulsa una respuesta y luego Intro o «Enviar». En verde, la que recomienda la IA; si no hay botones, escribe la tuya.'},
     {en:'#ppreg .para',t:'Aquí eliges a quién escribes. El botón de enviar cambia según lo que pasará: enviar el mensaje, abrir Grok con el texto escrito o abrir un chat nuevo.'},
@@ -32,8 +36,6 @@ const NOVEDADES=[
     {en:'#abrir-ajustes',t:'Aquí están ahora las actualizaciones y la conexión con cada IA.'},
     {en:'#actualizaciones',t:'«Buscar» solo mira si hay algo nuevo. «Actualizar» sigue gris hasta que lo encuentra; entonces lo trae y recarga el tablero.'},
     {en:'#conexiones',t:'Cada IA dice si está conectada. Si falla, te explica por qué y, si sirve, te da un texto para que firme aquí su trabajo.'}]},
-  {id:'enlaces',fecha:'2026-12-23',titulo:'Tickets y PRs',pasos:[
-    {en:'#prefs',t:'Cada ticket y cada PR abre su propia página en otra pestaña. Si no se conoce su dirección, lo dice en vez de parecer un enlace.'}]},
   {id:'libres',fecha:'2026-12-23',titulo:'El estanque de los libres',pasos:[
     {en:'libres',t:'Aquí esperan los bots sin trabajo. Un clic en uno dice su nombre; cuando empieza una tarea, va a su caja.'}]},
   {id:'duende',fecha:'2026-12-23',titulo:'PR Simulator, en 3D',pasos:[

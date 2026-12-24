@@ -1,12 +1,13 @@
 /* La columna: su lado y lo de una tarea abierta. Los colores salen de las variables de skins.css. */
 @media(min-width:861px){[data-lado=der] body{grid-template-columns:minmax(0,1fr) var(--col)}[data-lado=der] :is(#tray,#panel){grid-column:2}[data-lado=der] #stage{grid-column:1}
  [data-lado=der] #tray{padding:4px 18px 14px 10px}[data-lado=der]:not([data-skin=pradera]) #tray{border-right:0;border-left:1px solid var(--line)}}
-.sitio{display:grid;grid-template-columns:minmax(0,1fr) minmax(66px,84px) minmax(94px,108px);gap:6px}#panel .x{margin-top:7px;min-height:32px;padding:4px 10px}
+.sitio{display:grid;grid-template-columns:minmax(0,1fr) minmax(66px,76px) minmax(94px,100px);gap:6px}#panel .x{margin-top:7px;min-height:32px;padding:4px 10px}
 #panel .sitio label{margin:0;padding:6px 9px 5px;border:1px solid var(--line);border-radius:9px;background:var(--campo);font-size:12px;line-height:1.2}#panel .sitio label:focus-within{outline:2px solid var(--rose)}
 #panel .sitio :is(select,input){appearance:none;margin:1px 0 0;padding:0;min-height:22px;border:0;background:none;outline:none;font-size:14px;font-weight:600}.sitio option{background:var(--campo)}
 .sitio select{padding-right:14px!important;text-overflow:ellipsis;background:linear-gradient(45deg,#0000 50%,var(--mute) 0) right 4px center/5px 5px no-repeat,linear-gradient(-45deg,#0000 50%,var(--mute) 0) right 0 center/5px 5px no-repeat!important}
 .sitio [type=date]{position:relative}.sitio .sin:not(:focus){color:var(--mute)!important;font-weight:400!important;font-size:13px!important}
 .sitio ::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;opacity:0;cursor:pointer}
+@media(max-width:1500px) and (min-width:861px){.sitio{grid-template-columns:minmax(0,1fr) 70px 89px;gap:4px}#panel .sitio label{padding:6px 7px 5px}#panel .sitio :is(select,input){font-size:13px}}
 #panel .toca{display:flex;gap:9px;align-items:center;white-space:nowrap}#panel .toca input{margin:0}
 #panel h3{margin:18px 0 7px;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}#panel .cab{display:flex;gap:4px 10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;margin:18px 0 7px}#panel .cab h3{margin:0}.cab .m{color:var(--mute);font-size:12.5px}#panel .toca{margin-top:9px}#panel textarea{display:block}
 .mate{background:var(--hondo);border-radius:9px;margin:0 0 5px;box-shadow:inset 4px 0 0 var(--c)}

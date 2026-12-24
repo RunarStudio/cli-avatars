@@ -14,6 +14,8 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `columna.js`, `columna.css` | The side column: left or right (“Ajustes”), and for an open task its zone, priority and date in one row, one list of who works on it, and the folded note |
 | `pregunta.js`, `pregunta.css`, `abiertas.js` | “Última pregunta”: the open question of an AI on top of the task, up to five answers, one box to reply and who gets it |
 | `invocar.js` | “+ Invocar IA”: the only place that wakes an AI. Assigning one only writes the note |
+| `franja.js`, `visor.js`, `visor.css` | “Archivos y datos relacionados”: chips for the files, PRs and tickets a note cites, and a viewer with tabs over the board to read them while you reply |
+| `archivos.js`, `archivos.test.js` | Finds and reads those files, read-only and only inside the tasks folder and the folders of the task's Claude chats. Rules in `AGENTS.md`; `node --test` checks them |
 | `avatares.js` | 3D avatars for the bots and for each AI at work: model, skins and gestures, built in code |
 | `elenco.js`, `cuerpos1.js`, `cuerpos2.js`, `escultor.js`, `taller.js`, `elenco.webp` | The cast: ten more bodies sculpted in a worker, their gestures, and which ones may appear (picked in “Ajustes”) |
 | `poule.js` | The pool where bots and chats with no work wait, built in code |
@@ -68,7 +70,7 @@ Copy it to `config.json` and fill only what you need. Generic placeholders:
 
 Each ticket uses the template of its own tracker, and a PR address from another repository keeps its own link. A reference with no web address is shown without a link.
 
-If `trackers` and `prs` are omitted, `refs.js` returns no links and the UI does not offer pin controls.
+If `trackers` and `prs` are omitted, `refs.js` returns no links and only files can be pinned.
 
 ## `tarea.js`
 
@@ -88,7 +90,8 @@ node tarea.js preguntar Claude "Write the README" "Which license?" --recomendada
 - Requests must send a matching `Host` (`localhost` or `127.0.0.1` plus the port). Writes also require a matching `Origin` and `Content-Type: application/json`.
 - Responses set `X-Frame-Options: DENY` and `X-Content-Type-Options: nosniff`.
 - Note writes are atomic and use optimistic locking (`expect`). A stale write gets HTTP 409.
-- Note and chat text is escaped before it is rendered.
+- Files are read by task and item, never by a path from the browser: text and images only, with a size cap, inside the tasks folder or the folders of the task's Claude chats (links resolved), never hidden files, keys or credentials. They are shown as text, never run.
+- Note, file and chat text is escaped before it is rendered.
 - The process never stores passwords or tokens. Chat folders of other apps are read only.
 
 This folder is meant as a public, generic base. Keep personal `config.json`, task notes, and `prs.json` out of git.

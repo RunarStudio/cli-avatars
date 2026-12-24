@@ -35,6 +35,10 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `columna.js`, `columna.css` | La columna: su lado (izquierda o derecha) y, con una tarea abierta, la fila de la zona, «Quién la trabaja» y la nota sin lo que ya sale en «Avances» |
 | `pregunta.js`, `pregunta.css` | «Última pregunta»: respuestas, caja para escribir y «Responder a» |
 | `invocar.js` | «+ Invocar IA» y el camino del coordinador de Grok |
+| `franja.js` | «Archivos y datos relacionados»: las pastillas de archivos, PRs y tickets, y sus iconos |
+| `visor.js`, `visor.css` | El visor con pestañas sobre el tablero: páginas, datos del lateral y «Abrir fuera» |
+| `archivos.js` | Qué archivos cita una tarea y su lectura, lado servidor. Sus límites, en «Seguridad» |
+| `archivos.test.js` | `node --test`: lo que se puede leer y lo que no. Pásalo si tocas `archivos.js` o sus rutas en `server.js` |
 | `abiertas.js` | Preguntas sin contestar, lado servidor: las respuestas de la nota y la ventana de opciones de un chat de Claude |
 | `skins.webp` | Las fotos de «Ajustes»: un cuadro por skin, en el orden de `SKINS` |
 | `avatares.js` | Avatares 3D de los bots y las IAs: pieles, figura, esqueleto y gestos. `index.html` solo llama a `quien()`, `posar()`, `sinSitio()`, `tick()` y `fuera()` |
@@ -57,7 +61,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
 | `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva`, `preguntar` |
 
-Cambios en `index.html`, `columna.js`, `columna.css`, `pregunta.js`, `pregunta.css`, `invocar.js`, `skins.js`, `skins.css`, `avatares.js`, `elenco.js`, `cuerpos1.js`, `cuerpos2.js`, `escultor.js`, `taller.js`, `poule.js`, `lava.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/columna.js`, `/columna.css`, `/pregunta.js`, `/pregunta.css`, `/invocar.js`, `/skins.js`, `/skins.css`, `/skins.webp`, `/avatares.js`, `/elenco.js`, `/cuerpos1.js`, `/cuerpos2.js`, `/escultor.js`, `/taller.js`, `/elenco.webp`, `/poule.js`, `/lava.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/novedades.js` y `/api/*`.
+Cambios en `index.html`, `columna.js`, `columna.css`, `pregunta.js`, `pregunta.css`, `invocar.js`, `franja.js`, `visor.js`, `visor.css`, `skins.js`, `skins.css`, `avatares.js`, `elenco.js`, `cuerpos1.js`, `cuerpos2.js`, `escultor.js`, `taller.js`, `poule.js`, `lava.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/columna.js`, `/columna.css`, `/pregunta.js`, `/pregunta.css`, `/invocar.js`, `/franja.js`, `/visor.js`, `/visor.css`, `/skins.js`, `/skins.css`, `/skins.webp`, `/avatares.js`, `/elenco.js`, `/cuerpos1.js`, `/cuerpos2.js`, `/escultor.js`, `/taller.js`, `/elenco.webp`, `/poule.js`, `/lava.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/novedades.js` y `/api/*`.
 
 ## Datos
 La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `gente` (los últimos de cada IA, para saber quién cae en la fosa), `skin` (la elegida), `lado` (`izq` o `der`, el de la columna), `invocadas` (cuándo se pasó cada tarea al coordinador), `animaciones` (solo si se tocó el interruptor), `elenco` (los avatares desmarcados y el cuerpo de cada chat), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
@@ -74,6 +78,7 @@ La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base 
 | `equipo` | Otras IAs, separadas por espacios: id de chat o nombre de la IA, con `@hora` si ha firmado. Máximo 6 |
 | `pregunta`, `respuestas`, `pregunta_de` | Pregunta abierta para el dueño, hasta 5 respuestas separadas por ` | ` (la recomendada acaba en «(recomendada)») y quién la hizo, con `@hora`. Las pone `tarea.js preguntar` |
 | `refs` | PRs y tickets fijados a mano, si hay trackers: `pr:123`, `PROJ-42` o la dirección de una PR de otro repositorio |
+| `archivos` | Archivos fijados a mano, separados por ` | `: `docs/plan.md` |
 
 También lee, sin escribir, y solo si esas apps están en este PC:
 - Chats de Claude: `%APPDATA%/Claude/claude-code-sessions` y `~/.claude/projects/*.jsonl` (contexto y resúmenes de `wrap_up`).
@@ -98,7 +103,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 ## Reglas de funcionamiento
 - **Brilla = trabajando ahora**, no «asignada», y siempre con su avatar encima: los dos salen de `curran()`. No los separes. Claude y Cursor: actividad en 3 min. Grok: 10 min. O una firma de menos de 4 h.
 - Color: naranja Claude, azul Cursor, morado Grok. Cada piso de una caja = 50k de contexto; ámbar desde 100k, rojo desde 150k.
-- **La columna de una tarea dice cada cosa una vez**, en este orden: zona, prioridad y fecha; última pregunta y caja para escribir; quién la trabaja e invocar; siguiente paso; PRs y tickets; avances; nota plegada. Antes de añadir algo, mira si ya está.
+- **La columna de una tarea dice cada cosa una vez**, en este orden: zona, prioridad y fecha; última pregunta y caja para escribir; quién la trabaja e invocar; siguiente paso; archivos, PRs y tickets; avances; nota plegada. Antes de añadir algo, mira si ya está.
 - **El lado** es `data-lado` en `html`, puesto antes de pintar como la skin; mueve `#tray` y `#panel` juntos y solo por encima de 860 px. No des por hecho que el tablero empieza a 300 px: mide el lienzo.
 - «Zona» escribe `status` y `toca`. Con varias IAs en la tarea ofrece «IAs · Claude», «IAs · Cursor»…, una por cada una. En «Otros / espera», «Aparcado» y «Hecho» sale además el campo «Le toca a», que admite cualquier nombre.
 - «Añadir o cambiar» es el único sitio para meter una IA o un chat: primero se elige y luego se suma o se pone en lugar del principal. El último resumen del chat sale en «Avances», no en su tarjeta.
@@ -109,7 +114,16 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Cada ticket usa la plantilla de su propio tracker. Una PR de otro repositorio conserva su dirección. Una plantilla sin `https://` lo recibe; si aun así no es una dirección web, la ref sale sin enlace: nunca un `href` vacío, que abriría el propio tablero.
 - El navegador solo deja abrir una pestaña por clic: «Abrir los N» abre la primera y ofrece las demás una a una.
 - El panel no se repinta con el ratón pulsado: se perdería el clic en un enlace.
-- Sin `trackers` ni `prs` en la config, `refs.js` no detecta nada y el panel no ofrece fijar PRs ni tickets.
+- Sin `trackers` ni `prs` en la config, `refs.js` no detecta nada y la franja solo lleva archivos.
+
+## Archivos y visor
+- La franja sale de lo que cita la nota (título, siguiente paso y texto): rutas sueltas, entre comillas de código, enlaces de Markdown y `[[enlaces]]`. Una ruta relativa se busca primero en la carpeta de tareas y luego en las de los chats de Claude de la tarea (`carpetas()` en `server.js`). Grok y Cursor no dicen en qué carpeta trabajan.
+- Un archivo citado que no existe sale como «no está». Solo se callan los dudosos: un nombre suelto acabado en `.js` («Node.js») y un `[[enlace]]` sin extensión.
+- «+142 / -18» en un PR sale solo si lo dice la nota, detrás del número, o `prs.json` (`additions`, `deletions`).
+- **La página de un PR o un ticket no se enseña**: esos sitios no se dejan ver dentro de otra página y el tablero no los consulta. Su pestaña dice lo que se sabe aquí. No pongas datos que no se conozcan.
+- Las pestañas son de cada tarea y viven en memoria: minimizar, Escape o cambiar de tarea las guardan; cerrar o recargar las olvidan.
+- El visor está fuera de `#panel`, así que repintar la columna no lo toca. Si el archivo cambia en el disco, su hoja se rehace sin mover la lectura.
+- Con el visor abierto, el tablero no anima: un fotograma por cambio (`visor.tapa`). A 860 px o menos ocupa la pantalla, y «Volver a la tarea y responder» lo minimiza.
 
 ## Preguntas e invocar
 - **Nunca se inventa una respuesta ni una recomendación.** Salen de `tarea.js preguntar` o de una ventana de opciones (`AskUserQuestion`) abierta en un chat de Claude. La pregunta suelta del último resumen (`asks`) no trae opciones: solo la caja.
@@ -158,7 +172,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 
 ## Novedades
 - **Todo cambio visible lleva su entrada** en `NOVEDADES` (`novedades.js`), al principio de la lista: `id` nuevo, `fecha`, `titulo` y `pasos`. Cada paso es `{en, t}`: qué señala y una frase de 180 caracteres como mucho.
-- `en` es un selector de la página, también de dentro de «Ajustes» (abre la ventana), o un nombre de `SITIOS` en `index.html` para el suelo 3D: una función que devuelve puntos en el espacio. Si no existe en ese tablero, la carta sale centrada. Un `en` que empieza por `#p` está en la columna de una tarea, y abre antes una con refs.
+- `en` es un selector de la página, también de dentro de «Ajustes» (abre la ventana), o un nombre de `SITIOS` en `index.html` para el suelo 3D: una función que devuelve puntos en el espacio. Si no existe en ese tablero, la carta sale centrada. Uno que empieza por `#v` está en el visor, y abre antes un archivo. Un `en` que empieza por `#p` está en la columna de una tarea, y abre antes una con refs.
 - Sale sola una vez por entrada, nunca encima de otra ventana, un arrastre o un texto a medias. Si no pudo salir o se recarga a mitad, queda el aviso «Novedades · N». Quita las entradas viejas cuando la lista moleste.
 
 ## Conexión con cada IA
@@ -196,6 +210,13 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 ## Seguridad: no quitar
 - Escucha solo en 127.0.0.1, comprueba Host y Origin, y solo escribe en la carpeta de tareas.
 - Cabeceras `X-Frame-Options: DENY` y `X-Content-Type-Options: nosniff`.
+- **Leer archivos** (`archivos.js`), y nada más que esto:
+  - La página pide un archivo por tarea y elemento (`/api/archivo?file=…&id=…`), nunca por su ruta. El servidor rehace la lista y busca ahí el `id`. No añadas una forma de pedir una ruta.
+  - Solo dentro de la carpeta de tareas y de las carpetas de los chats de Claude de esa tarea, comparando la ruta real, con los enlaces ya resueltos. No valen la raíz del disco, la carpeta personal ni una carpeta oculta (salvo `.claude/worktrees/…`).
+  - Solo los tipos de `TIPOS`: texto hasta 1 MB e imágenes hasta 12 MB. Nunca ocultos, ni nombres de claves o credenciales (`SECRETO`), ni texto con una clave privada dentro.
+  - Solo lectura, y con la misma comprobación de Host que lo demás.
+  - El contenido se escapa; el Markdown pasa por `md`; un SVG o un HTML se enseña como código. `/api/archivo/crudo`, el de «Abrir fuera», responde imagen o `text/plain`, con `sandbox`: nunca `text/html` ni `image/svg+xml`.
+  - «Abrir fuera» son enlaces del navegador. No lances programas desde el servidor.
 - Escritura atómica (`*.tmp-tablero` + rename).
 - `expect` en cada escritura: si otro chat cambió la nota, responde 409 y no pisa nada.
 - Todo texto de notas y chats se escapa antes de pintarse (`esc`, `inline`).

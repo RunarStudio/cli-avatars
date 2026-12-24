@@ -29,7 +29,7 @@ function abiertas() {
     const map = new Map();
     for (const p of list) {
       const n = p.number || (/\/(?:pull|pulls|pull-requests|merge_requests)\/(\d+)/.exec(p.link || p.url || '') || [])[1] || (/(\d+)$/.exec(p.key || '') || [])[1];
-      if (n) map.set('pr:' + n, { title: String(p.title || '').slice(0, 160), open: fresh, url: web(p.link || p.html_url || p.url) });
+      if (n) map.set('pr:' + n, { title: String(p.title || '').slice(0, 160), open: fresh, url: web(p.link || p.html_url || p.url), ...(p.additions >= 0 && p.deletions >= 0 && { mas: +p.additions, menos: +p.deletions }) });
     }
     cache = { m, map }; return map;
   } catch { return cache.map || new Map(); }
@@ -64,7 +64,7 @@ function ficha(id) {
   if (pr) {
     const n = pr[1], p = abiertas().get('pr:' + n);
     const url = (p && p.url) || fill(web(cfg.prs.urlTemplate), { n, id: n });
-    return { id: 'pr:' + n, label: 'PR ' + n, url, title: p ? p.title : '', open: !!(p && p.open) };
+    return { id: 'pr:' + n, label: 'PR ' + n, url, title: p ? p.title : '', open: !!(p && p.open), ...(p && p.mas >= 0 && { mas: p.mas, menos: p.menos }) };
   }
   const otra = new RegExp('^' + PRURL + '$', 'i').exec(id);
   if (otra) {
@@ -80,10 +80,13 @@ function ficha(id) {
   return { id, label: id, url: '', title: '', open: false };
 }
 
+// "PR #118 (+142 / -18)" in the note
+function cambios(texto, id) { const m = id.startsWith('pr:') && new RegExp('(?:#|\\bPRs?\\s*#?|/)' + id.slice(3) + '\\)?`?\\s*[(·,:]?\\s*\\+(\\d{1,6})\\s*[/,·]?\\s*[-−–](\\d{1,6})\\b', 'i').exec(texto); return m ? { mas: +m[1], menos: +m[2] } : {}; }
+
 function deTarea(texto, fijos) {
   if (!enabled) return [];
   const pin = new Map(String(fijos || '').split(/\s+/).filter(x => VALID.test(x)).map(x => [ficha(x).id, x])); // id → as written in the note
-  const ids = [...new Set([...pin.keys(), ...buscar(texto)])], out = new Map(ids.map(i => [i, { ...ficha(i), pin: pin.get(i) || '' }]));
+  const ids = [...new Set([...pin.keys(), ...buscar(texto)])], out = new Map(ids.map(i => [i, { ...cambios(texto, i), ...ficha(i), pin: pin.get(i) || '' }]));
   for (const i of ids) {
     if (i.startsWith('pr:')) {
       const p = abiertas().get(i);
@@ -100,7 +103,7 @@ function publico() {
     tickets: Object.fromEntries(prefixes.map(p => [p.toUpperCase(), web(trackerFor(p + '-').urlTemplate)])),
     prUrl: web(cfg.prs.urlTemplate),
     prUrls: Object.fromEntries([...abiertas()].filter(([, p]) => p.url).map(([i, p]) => [i.slice(3), p.url])),
-    placeholder: trackersOn || prsOn ? [trackersOn ? prefixes[0] + '-42' : '', prsOn ? '#123' : '', 'or a link'].filter(Boolean).join(', ') : '',
+    placeholder: trackersOn || prsOn ? [trackersOn ? prefixes[0] + '-42' : '', prsOn ? '#123' : '', 'o un enlace'].filter(Boolean).join(', ') : '',
   };
 }
 
