@@ -50,10 +50,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #tour h2{font-size:19px;margin:0 0 6px}#tour p{margin:0 0 13px}#tour .row{align-items:center}#tour small{flex:1;color:var(--mute);font-size:13px}
 </style>`);
 
-// prepara(en) deja el sitio a la vista; sitio(en) da su rectángulo en pantalla; recuerda() devuelve cómo volver a como estaba
-export function crearNovedades({store,aMedias,ajustes,prepara,sitio,recuerda}){
-  const d=$('#tour'),boton=$('#nov'),nuevas=()=>{const v=store.get('novedades',[]);return NOVEDADES.filter(n=>!v.includes(n.id))};
-  let pasos=[],i=0,reloj=0,volver;
+// hay(en) dice si ese sitio existe ahora; prepara(en) lo deja a la vista; sitio(en) da su rectángulo en pantalla; recuerda() devuelve cómo volver a como estaba
+export function crearNovedades({store,aMedias,ajustes,hay,prepara,sitio,recuerda}){
+  const d=$('#tour'),boton=$('#nov'),suma=(k,l)=>store.set(k,[...new Set([...store.get(k,[]),...l])]);
+  // Una entrada sale entera o espera: sin una tarea, por ejemplo, no hay dónde enseñar su columna
+  const entera=n=>n.pasos.every(p=>hay(p.en)),nuevas=()=>{const v=store.get('novedades',[]);return NOVEDADES.filter(n=>!v.includes(n.id)&&entera(n))};
+  let pasos=[],vistas=[],i=0,reloj=0,volver;
   const cuenta=()=>{const n=nuevas().length;boton.hidden=!n;boton.textContent=`Novedades · ${n}`};
   function coloca(){
     const r=sitio(pasos[i].en),f=d.querySelector('.foco'),c=d.querySelector('.carta'),W=innerWidth,H=innerHeight,w=c.offsetWidth,h=c.offsetHeight,m=7;let x=(W-w)/2,y=(H-h)/2;
@@ -69,14 +71,14 @@ export function crearNovedades({store,aMedias,ajustes,prepara,sitio,recuerda}){
     d.querySelector('h2').textContent=p.titulo;d.querySelector('p').textContent=p.t;d.showModal();d.querySelector('.main').focus();coloca();
   }
   const mueve=n=>{const a=i+n;if(a>=pasos.length)fin();else if(a>=0)ir(a)};
-  function fin(){clearInterval(reloj);d.close();ajustes.cerrar();store.set('novedades',NOVEDADES.map(n=>n.id));cuenta();volver()}
-  function ver(todas){const l=todas?NOVEDADES:nuevas();if(!l.length)return;pasos=l.flatMap(n=>n.pasos.map(p=>({...p,titulo:n.titulo})));volver=recuerda();ir(0);clearInterval(reloj);reloj=setInterval(coloca,120)} // la cámara y las cajas se mueven
+  function fin(){clearInterval(reloj);d.close();ajustes.cerrar();suma('novedades',vistas);cuenta();volver()}
+  function ver(todas){const l=todas?NOVEDADES:nuevas();if(!l.length)return;vistas=l.filter(entera).map(n=>n.id);pasos=l.flatMap(n=>n.pasos.filter(p=>hay(p.en)).map(p=>({...p,titulo:n.titulo})));volver=recuerda();ir(0);clearInterval(reloj);reloj=setInterval(coloca,120)} // la cámara y las cajas se mueven
   d.onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a)a==='fin'?fin():mueve(+a)};
   d.oncancel=e=>{e.preventDefault();fin()};
   d.onkeydown=e=>{const n={ArrowRight:1,ArrowLeft:-1}[e.key];if(n){e.preventDefault();if(n<0||i<pasos.length-1)mueve(n)}};
   boton.onclick=()=>ver();
   // Sale solo una vez por novedad, y nunca encima de otra ventana, un arrastre o un texto a medias
   function alAbrir(){cuenta();const l=nuevas().map(n=>n.id),ya=store.get('novedades-ofrecidas',[]);if(l.every(x=>ya.includes(x)))return;
-    setTimeout(()=>{if(aMedias()||document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;store.set('novedades-ofrecidas',NOVEDADES.map(n=>n.id));ver()},1200)}
-  return{ver,alAbrir};
+    setTimeout(()=>{if(aMedias()||document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;suma('novedades-ofrecidas',nuevas().map(n=>n.id));ver()},1200)}
+  return{ver,alAbrir,cuenta};
 }

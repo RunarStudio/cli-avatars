@@ -172,7 +172,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 
 ## Novedades
 - **Todo cambio visible lleva su entrada** en `NOVEDADES` (`novedades.js`), al principio de la lista: `id` nuevo, `fecha`, `titulo` y `pasos`. Cada paso es `{en, t}`: qué señala y una frase de 180 caracteres como mucho.
-- `en` es un selector de la página, también de dentro de «Ajustes» (abre la ventana), o un nombre de `SITIOS` en `index.html` para el suelo 3D: una función que devuelve puntos en el espacio. Si no existe en ese tablero, la carta sale centrada. Uno que empieza por `#v` está en el visor, y abre antes un archivo. Un `en` que empieza por `#p` está en la columna de una tarea, y abre antes una con refs.
+- `en` es un selector de la página, también de dentro de «Ajustes» (abre la ventana), o un nombre de `SITIOS` en `index.html` para el suelo 3D: una función que devuelve puntos en el espacio. **Lo que no se puede enseñar no sale**: `hay(en)` lo mira, y una entrada con algún paso así sigue nueva hasta que se pueda (sin tareas, las de la columna y el visor). «Novedades · N» cuenta solo las que saldrían. Uno que empieza por `#v` está en el visor, y abre antes un archivo. Un `en` que empieza por `#p` está en la columna de una tarea, y abre antes una con archivos o refs. Las dos las elige `tareaPara(en)`.
 - Sale sola una vez por entrada, nunca encima de otra ventana, un arrastre o un texto a medias. Si no pudo salir o se recarga a mitad, queda el aviso «Novedades · N». Quita las entradas viejas cuando la lista moleste.
 
 ## Conexión con cada IA

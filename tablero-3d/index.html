@@ -213,7 +213,7 @@ function syncBoxes(){
     if(b.sig!==s){if(b.v)drop3d(b);b.v=build(t);b.v.g.traverse(o=>o.userData.f=t.file);scene.add(b.v.g);b.sig=s}b.t=t;b.avs=posar(b.avs,b,t.file,enCaja(t),t.status==='done')});reparte();
 }
 /* ---------- disposición del suelo ---------- */
-let lay={zones:[],w:1,d:1,cols:2,lm:1.35,x1:.5,z0:-.5,top:50,pts:[[0,0]]};
+let lay={zones:[],w:1,d:1,cols:2,lm:1.35,x1:.5,z0:-.5,top:50,bot:52,pts:[[0,0]]};
 const cellTasks=(z,p,skip)=>S.tasks.filter(t=>t!==skip&&zoneOf(t)===z&&(z==='parked'||z==='done'||t.priority===p));
 // Cada caja recuerda su hueco: las demás no se recolocan cuando una entra o sale.
 let slots=store.get('huecos',{});const cellKey=(z,p)=>z==='parked'||z==='done'?z:z+'|'+p,slotOf=t=>slots[t.file]?.i??0;
@@ -227,7 +227,7 @@ const vacia=g=>{for(const m of g.children){m.geometry.dispose();for(const k of[m
 const HD=2.3,PG=1.35,PH=2.4,grown={};let cols=0;
 // Filas mínimas fijas: el suelo solo crece si una zona se llena, y no encoge.
 const rowsFor=(id,n,c)=>{const g=id+c;return grown[g]=Math.max(2,grown[g]||0,n)};
-function pickCols(){const W=stage.clientWidth,H=stage.clientHeight;let m=0;for(const c of[1,2,3]){const n=(z,p)=>Math.ceil(cellTasks(z,p).length/c),rs=PR.reduce((a,p)=>a+Math.max(2,...['mine','claude','wait'].map(z=>n(z,p))),Math.max(2,n('parked')/2,n('done'))),tw=3*(c*3.28+.32)+.7,pm=poule.n?medir(poule.n,c>1?0:tw-PASO):0,w=tw+(c>1?1.35+(pm&&pm.w+PG+PASO):0),k=Math.min(W/w/1.08,H/((HD+rs*2.18+4*.48+1.05+(c>1||!pm?0:pm.d+PH))*.83+.6));if(k>m){m=k;cols=c}}}
+function pickCols(){const W=stage.clientWidth,H=stage.clientHeight;let m=0;for(const c of[1,2,3]){const n=(z,p)=>Math.ceil(cellTasks(z,p).length/c),rs=PR.reduce((a,p)=>a+Math.max(2,...['mine','claude','wait'].map(z=>n(z,p))),Math.max(2,n('parked')/2,n('done'))),tw=3*(c*3.28+.32)+.7,pm=poule.n?medir(poule.n,c>1?0:tw-PASO):0,w=tw+(c>1?1.35+(pm&&pm.w+PG+PASO):0),k=Math.min(W/w/1.08,H/((HD+rs*2.18+4*.48+1.05+(c>1||!pm?0:pm.d+PH))*.83+.6));if(k>=m){m=k;cols=c}}}
 function plan(){
   assign();if(!cols)pickCols();const P=.3,ZW=cols*(BW+GAP)-GAP+P*2,ZG=.35,RD=BD+GAP,LM=1.35;
   const top=['mine','claude','wait'],rows=PR.map(p=>rowsFor(p,Math.max(...top.map(z=>need(z,p,cols))),cols));
@@ -251,7 +251,7 @@ function plan(){
     flat(pw,.9,x0+pw/2,z2-.5-D/2,'Aparcado  '+cnt('parked'),70,1);flat(ZW,.9,x0+2*(ZW+ZG)+ZW/2,z2-.5-D/2,'Hecho  '+cnt('done'),cols>1?70:54,1);
     if(cols>1)PR.forEach((p,i)=>flat(LM,.8,x0-LM/2-.15,zs[i*3].z+zs[i*3].d/2-D/2,PT[p],50,1,'right'));
   }
-  lay.top=cols>1?50:Math.max(50,$('#ias').offsetTop+$('#ias').offsetHeight+10);
+  lay.top=cols>1?50:Math.max(50,$('#ias').offsetTop+$('#ias').offsetHeight+10);lay.bot=Math.max(52,$('#legend').offsetHeight+16);
 }
 // Los pasillos del paseo: bajo los títulos, entre zonas y por el borde del tablero hasta la poule
 function pasillos(px,pz,pm){const{zones:zs,w:W,d:D,cols}=lay,x0=-W/2,A=HD-.58-D/2,B=D/2+.4,R=W/2+(cols>1?.39:.35),S=cols>1?A:.1-D/2,g=i=>zs[i].x-.175,fin=i=>zs[i*3].z+zs[i*3].d-D/2,h=(c,coste,m,b=R,a=x0+.3)=>({h:true,c,a,b,coste,m}),v=(c,a,b,coste,m)=>({h:false,c,a,b,coste,m});
@@ -266,18 +266,18 @@ const mark=new T.Mesh(slab(BW,BD,.06,.13,.02),new T.MeshBasicMaterial({transpare
 const V={az:0,el:.98,zoom:1,cx:0,cz:0},view={az:0,el:.98,dist:40,x:0,z:0};
 function goal(){
   const dir=new T.Vector3(Math.sin(V.az)*Math.cos(V.el),Math.sin(V.el),Math.cos(V.az)*Math.cos(V.el)),f=dir.clone().negate(),r=new T.Vector3().crossVectors(f,new T.Vector3(0,1,0)).normalize(),u=new T.Vector3().crossVectors(r,f);
-  const ty=Math.tan(cam.fov*Math.PI/360),tx=ty*cam.aspect,H=stage.clientHeight||1,bot=52/H*2,top=lay.top/H*2,c=new T.Vector3(-lay.lm/2,0,0),pts=lay.pts.map(([x,z])=>new T.Vector3(x,.5,z));let best=30;
+  const ty=Math.tan(cam.fov*Math.PI/360),tx=ty*cam.aspect,H=stage.clientHeight||1,bot=lay.bot/H*2,top=lay.top/H*2,c=new T.Vector3(-lay.lm/2,0,0),pts=lay.pts.map(([x,z])=>new T.Vector3(x,.5,z));let best=30;
   // centra el suelo y acerca la cámara hasta que quepa, dejando sitio a la leyenda
   for(let n=0;n<14;n++){let a=9,b=-9,l=9,m=-9;for(const q of pts){const p=q.clone().sub(c),w=best+p.dot(f),X=p.dot(r)/w/tx,Y=p.dot(u)/w/ty;l=Math.min(l,X);m=Math.max(m,X);a=Math.min(a,Y);b=Math.max(b,Y)}
     const k=Math.max((m-l)/1.95,(b-a)/(2-bot-top));best*=1+(k-1)*.8;c.x+=(l+m)/2*best*tx*.8;c.z-=((a+b)/2-(bot-top)/2)*best*ty/Math.sin(V.el)*.8}
   return{dist:best/V.zoom,x:c.x+V.cx,z:c.z+V.cz}}
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();if(S.tasks.length&&!drag&&innerWidth!==winW){winW=innerWidth;pickCols();plan();place()}wake()}let winW=0;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();if(lay.key&&!drag&&innerWidth!==winW){winW=innerWidth;pickCols();plan();place()}wake()}let winW=0;
 new ResizeObserver(resize).observe(stage);
 /* ---------- bucle: solo corre mientras algo se mueve ---------- */
 let slow=0,awake=0,raf=0,prev=0,first=1;
 function wake(ms=1500){const n=performance.now();awake=n+ms;if(!raf||n-prev>1e3){cancelAnimationFrame(raf);prev=n;raf=requestAnimationFrame(frame)}}
 function frame(now){
-  const dt=Math.min(.033,(now-prev)/1e3||.016);prev=now;let moving=false,glowing=false,nap=1/0;const siesta=n=>{if(n)nap=Math.min(nap,n);else moving=true};if(!S.tasks.length){R.render(scene,cam);raf=0;return}const g=goal(),e=first||calm?1:1-Math.exp(-dt*9);first=0;
+  const dt=Math.min(.033,(now-prev)/1e3||.016);prev=now;let moving=false,glowing=false,nap=1/0;const siesta=n=>{if(n)nap=Math.min(nap,n);else moving=true};if(!lay.key){R.render(scene,cam);raf=0;return}const g=goal(),e=first||calm?1:1-Math.exp(-dt*9);first=0;
   for(const key of['az','el'])view[key]+=(V[key]-view[key])*e;for(const key of['dist','x','z'])view[key]+=(g[key]-view[key])*e;
   if(Math.abs(g.dist-view.dist)>.01||Math.abs(V.az-view.az)>.001)moving=true;
   cam.position.set(view.x+Math.sin(view.az)*Math.cos(view.el)*view.dist,Math.sin(view.el)*view.dist,view.z+Math.cos(view.az)*Math.cos(view.el)*view.dist);cam.lookAt(view.x,0,view.z);
@@ -557,7 +557,7 @@ function refresh(){
   if(!ghost){const nt={};for(const t of S.tasks)if(t.status!=='done')for(const c of open(t))nt[c.id]=(nt[c.id]||0)+1;
   const chip=c=>`<div class="chip${c.working?' on':''}" style="--c:${IA[c.ia]}" data-id="${esc(c.id)}">${esc(c.title)}<small><i class="dot" style="background:${IA[c.ia]}"></i>${c.ia}${c.ctx==null?'':` <i class="dot ${lvl(c.ctx)}"></i>${k(c.ctx)}`}${c.working?' · trabajando':c.asks?' · te pregunta':''}${nt[c.id]?` · ${nt[c.id]} tarea${nt[c.id]>1?'s':''}`:''}</small></div>`;
   const fold=(id,name,list,body,def)=>{const n=list.filter(c=>c.working).length;return`<details data-g="${esc(id)}"${(folds[id]??def)?' open':''}><summary>${esc(name)} <span>${list.length}</span>${n?`<span class="w">${n} trabajando</span>`:''}</summary>${body}</details>`};
-  const html=fold('chats','Chats sin tarea',S.chats,S.chats.map(chip).join('')||'<p>Todos los chats abiertos tienen tarea.</p>',true)+(S.bots.length?fold('grok','Bots de Grok',S.bots,groups().map(([g,l])=>fold('g:'+g,g||'Sin grupo',l,l.map(chip).join(''),false)).join(''),true):'');
+  const html=fold('chats','Chats sin tarea',S.chats,S.chats.map(chip).join('')||`<p>${S.tasks.some(t=>open(t).length)?'Todos los chats abiertos tienen tarea.':'Aún no hay chats abiertos.'}</p>`,true)+(S.bots.length?fold('grok','Bots de Grok',S.bots,groups().map(([g,l])=>fold('g:'+g,g||'Sin grupo',l,l.map(chip).join(''),false)).join(''),true):'');
   if(html!==trayHtml){trayHtml=html;$('#list').innerHTML=html}}
   const ks=S.tasks.map(t=>t.file).join('|');if($('#keys').dataset.k!==ks){$('#keys').dataset.k=ks;$('#keys').innerHTML=S.tasks.map(t=>`<button data-k="${esc(t.file)}">${esc(t.title)}</button>`).join('')}
   syncBoxes();if(!drag){plan();place()}
@@ -568,7 +568,7 @@ $('#ias').onclick=$('#counts').onclick=e=>{const b=e.target.closest('button');if
 $('#keys').onclick=e=>{if(e.target.dataset.k){select(e.target.dataset.k);$('#panel button,#panel textarea')?.focus()}};
 $('#q').oninput=()=>wake();
 let last='';
-async function load(){if(busy||drag)return;try{const r=await fetch('/api/state');if(!r.ok)throw 0;const txt=await r.text();if(busy||drag)return;if(txt===last&&!load.off){syncBoxes();return}last=txt;S=JSON.parse(txt);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;if(load.off){load.off=0;$('#toast').hidden=true}document.title=(S.test?'PRUEBA · ':'')+'Tablero 3D';refresh();watchRelay()}
+async function load(){if(busy||drag)return;try{const r=await fetch('/api/state');if(!r.ok)throw 0;const txt=await r.text();if(busy||drag)return;if(txt===last&&!load.off){syncBoxes();return}last=txt;S=JSON.parse(txt);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;if(load.off){load.off=0;$('#toast').hidden=true}document.title=(S.test?'PRUEBA · ':'')+'Tablero 3D';refresh();novedades.cuenta();watchRelay()}
   catch{if(!load.off){load.off=1;say('El servidor local no responde. Vuelve a abrir «Abrir Tablero.cmd».',[],6e8)}}}
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on)endDrag();else if(!document.querySelector('dialog[open]')&&!visor.escape()&&sel)select(null)}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
 // Lo que se perdería al recargar la página
@@ -582,8 +582,12 @@ const SITIOS={libres:()=>{const{x,z}=poule.obra.position;return poule.clave&&cub
   lava:()=>{const{x,z}=lava.obra.position;return lava.obra.visible&&cubo({x:x-2.1,y:0,z:z-4},{x:x+2.2,y:1,z:z+2.5})},
   trabaja:()=>{const l=[...boxes.values()].filter(b=>curran(b.t).length),b=l.find(b=>b.avs.some(a=>a.bot.piel===a.bot.ia))||l[0];return b&&cubo({x:b.p.x-BW/2,y:0,z:b.p.z-BD/2},{x:b.p.x+BW/2+.2,y:b.v.h+1.2,z:b.p.z+BD/2})},
   duende:()=>{const a=[...[...boxes.values()].flatMap(b=>b.avs),...[...poule.plazas.values()].map(s=>s.av)].find(a=>a.bot.piel!==a.bot.ia);if(!a)return;const q=new T.Box3().setFromObject(a.raiz);return cubo(q.min,q.max)}};
+// La tarea que enseña un paso de la columna (#p…) o del visor (#v…)
+const tareaPara=en=>{const l=[byFile(sel),...(en==='#ppreg'?[...S.tasks.filter(t=>t.status!=='done'&&t.duda?.ops.length),...S.tasks.filter(FIL.ask[1])]:[]),...S.tasks.filter(t=>t.archivos.length&&t.status!=='done'),...S.tasks.filter(t=>t.refs.length&&t.status!=='done'),...S.tasks].filter(Boolean);
+  return l.find(t=>/^#v/.test(en)?t.archivos.some(x=>x.estado==='ok'):!/^#ppreg/.test(en)||t.status!=='done'||open(t).length)};
 const novedades=crearNovedades({store,aMedias,ajustes,
-  prepara(en){if(/^#v/.test(en)){const t=[byFile(sel),...S.tasks].find(t=>t?.archivos.some(x=>x.estado==='ok'));if(t){if(t.file!==sel)select(t.file);visor.abre(t.archivos.find(x=>x.estado==='ok').id,0)}return}visor.minimiza();if(/^#p/.test(en)){const t=byFile(sel)||en==='#ppreg'&&S.tasks.find(FIL.ask[1])||S.tasks.find(t=>t.archivos.length&&t.status!=='done')||S.tasks.find(t=>t.refs.length&&t.status!=='done')||S.tasks[0];if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(SITIOS[en])$('#cam').click()},
+  hay:en=>SITIOS[en]?!!SITIOS[en]():!/^#[pv]/.test(en)||!!tareaPara(en),
+  prepara(en){if(/^#v/.test(en)){const t=tareaPara(en);if(t){if(t.file!==sel)select(t.file);visor.abre(t.archivos.find(x=>x.estado==='ok').id,0)}return}visor.minimiza();if(/^#p/.test(en)){const t=tareaPara(en);if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(SITIOS[en])$('#cam').click()},
   recuerda(){const s=sel,v={...V},w=visor.guarda();return()=>{if(sel!==s)select(s);w();Object.assign(V,v);wake()}},
   sitio(en){const f=SITIOS[en];if(!f)return $(en)?.getBoundingClientRect();const l=f();if(!l)return;const r=cv.getBoundingClientRect(),p=l.map(q=>q.project(cam)),X=p.map(q=>r.left+(q.x+1)/2*r.width),Y=p.map(q=>r.top+(1-q.y)/2*r.height);
     const x=Math.max(r.left,Math.min(...X)),y=Math.max(r.top,Math.min(...Y));return new DOMRect(x,y,Math.min(r.right,Math.max(...X))-x,Math.min(r.bottom,Math.max(...Y))-y)}});
