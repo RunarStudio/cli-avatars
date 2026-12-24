@@ -1,4 +1,4 @@
-// Avatares 3D de los bots: figura, esqueleto y gestos, hechos en código. index.html usa quien(), posar(), sinSitio(), alLlegar() y tick(); ajustes.js, cambia(); poule.js, suelta() y las herramientas de escultura.
+// Avatares 3D de los bots: figura, esqueleto y gestos, hechos en código. index.html usa quien(), posar(), sinSitio(), alLlegar() y tick(); ajustes.js, cambia(); vestidor.js, muda(), baraja() y lleva(); poule.js, suelta() y las herramientas de escultura.
 import * as T from 'three';
 import { camino, ruta } from './paseo.js';
 import { ELENCO, elenco, adapta } from './elenco.js';
@@ -179,33 +179,47 @@ export function figura(id) {
 
 /* ---------- material: color por vértice, brillo propio y un filo de luz crema ---------- */
 function material(extra) {
-  const m = new T.MeshStandardMaterial({ vertexColors: true, ...extra }), u = m.userData = { brillo: { value: 1 }, tono: { value: 1 }, ritmo: { value: -1 } };
+  const m = new T.MeshStandardMaterial({ vertexColors: true, ...extra }), u = m.userData = { brillo: { value: 1 }, tono: { value: 1 }, ritmo: { value: -1 }, forja: { value: 0 }, pie: { value: new T.Vector2(0, 1) }, aura: { value: new T.Color() } };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fx;varying vec2 vFx;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx=fx;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFx;uniform float brillo,tono,ritmo;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vFx.x;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fx;varying vec2 vFx;varying float vAlto;uniform vec2 pie;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx=fx;').replace('#include <project_vertex>', '#include <project_vertex>\nvAlto=((modelMatrix*vec4(transformed,1.)).y-pie.x)*pie.y;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFx;varying float vAlto;uniform float brillo,tono,ritmo,forja;uniform vec3 aura;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vFx.x;')
       .replace('#include <emissivemap_fragment>', `float luz=vFx.y;if(luz>=2.){float n=floor(luz)-2.,ola=ritmo<0.?.15:.5+.5*sin(ritmo*(4.+mod(n*3.7,6.))+n*2.3)*(.65+.35*sin(ritmo*2.3+n));luz=smoothstep(-.06,.06,ola-fract(luz));diffuseColor.rgb*=.16+.84*luz;}
         totalEmissiveRadiance+=diffuseColor.rgb*luz*brillo;diffuseColor.rgb*=1.-.75*luz*brillo;`)
-      .replace('#include <opaque_fragment>', 'float filo=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);outgoingLight+=vec3(1.,.93,.8)*filo*' + (extra?.transparent ? '.9;diffuseColor.a=mix(diffuseColor.a,1.,filo)' : '.22') + ';outgoingLight*=tono;\n#include <opaque_fragment>'); };
+      .replace('#include <opaque_fragment>', 'float filo=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);outgoingLight+=vec3(1.,.93,.8)*filo*' + (extra?.transparent ? '.9;diffuseColor.a=mix(diffuseColor.a,1.,filo)' : '.22') + `;outgoingLight*=tono;
+        if(forja>0.){float corte=forja*2.7-.3,luz=smoothstep(.05,-.05,vAlto-corte),raya=.5+.5*sin(vAlto*46.-corte*30.),canto=pow(1.-saturate(dot(normal,normalize(vViewPosition))),1.5);
+          outgoingLight=mix(outgoingLight,aura*(.72+.22*raya)+canto*.6,luz)+(aura*.6+.5)*exp(-abs(vAlto-corte)*13.);${extra?.transparent ? 'diffuseColor.a=max(diffuseColor.a,luz);' : ''}}
+        #include <opaque_fragment>`); };
   return m;
 }
 const nada = () => {};
 export { medir, Taller, material, rampa, une, elip, cono, lim, H, HUESOS, PIELES, col, suave, mez, hypot, uni };
 
-/* ---------- el taller: los cuerpos se hacen en un worker y se piden de uno en uno ---------- */
-const hechos = {}, esperan = new Map(), avisos = { llega: nada }; let taller, cierre;
+/* ---------- el taller: los cuerpos se hacen en unos pocos workers y se piden de uno en uno ---------- */
+const hechos = {}, encargos = [], obreros = [], CUANTOS = min(4, max(1, (globalThis.navigator?.hardwareConcurrency ?? 2) >> 1)), avisos = { llega: nada, estalla: nada }; let fuentes, cargan, cierre;
 // Un worker no conoce el import map: recibe los módulos con sus direcciones ya puestas, y three, comprobado con su hash
-async function abreTaller() {
+async function traeFuentes() {
   const mapa = JSON.parse(document.querySelector('script[type=importmap]').textContent), three = mapa.imports.three, url = {};
   const trae = async (n, dir, o) => { const t = await (await fetch(dir, o)).text(); url[n] = URL.createObjectURL(new Blob([n === 'three' ? t : t.replace(/^(import .* from) '(.+)';/gm, (x, i, de) => `${i} '${url[de]}';`)], { type: 'text/javascript' })); };
   await trae('three', three, { integrity: mapa.integrity?.[three] ?? '' }); for (const n of ['paseo', 'elenco-neon', 'elenco-clasicos', 'elenco', 'avatares', 'escultor', 'cuerpos1', 'cuerpos2', 'neon', 'neon1', 'neon2', 'clasicos', 'clasicos1', 'clasicos2', 'taller']) await trae(`./${n}.js`, `/${n}.js`);
-  const w = new Worker(url['./taller.js'], { type: 'module' }); w.onerror = e => console.error('El taller de avatares ha fallado:', e.message);
-  w.onmessage = ({ data: { clave, partes } }) => {
-    esperan.get(clave)(partes.map(p => { if (!p) return; const g = new T.BufferGeometry(); g.setIndex(new T.BufferAttribute(p.index, 1)); for (const [n, a, k] of p.attrs) g.setAttribute(n, new T.BufferAttribute(a, k)); return g; }));
-    esperan.delete(clave); if (!esperan.size) cierre = setTimeout(() => { w.terminate(); taller = null; Object.values(url).forEach(URL.revokeObjectURL); }, 2e4);
-  };
-  return w;
+  return url;
 }
-const pide = (clave, cuerpo, piel) => hechos[clave] ??= new Promise(r => { clearTimeout(cierre); esperan.set(clave, r); (taller ??= abreTaller()).then(w => w.postMessage({ clave, cuerpo, piel })); });
+function contrata() {
+  const w = new Worker(fuentes['./taller.js'], { type: 'module' }), o = { w, sabe: new Set() }; obreros.push(o); w.onerror = e => console.error('El taller de avatares ha fallado:', e.message);
+  w.onmessage = ({ data: { partes } }) => {
+    o.hace.r(partes.map(p => { if (!p) return; const g = new T.BufferGeometry(); g.setIndex(new T.BufferAttribute(p.index, 1)); for (const [n, a, k] of p.attrs) g.setAttribute(n, new T.BufferAttribute(a, k)); return g; }));
+    o.hace = null; manda(); if (!obreros.some(o => o.hace)) cierre = setTimeout(() => { for (const o of obreros.splice(0)) o.w.terminate(); }, 2e4);
+  };
+}
+// Al que está parado, un cuerpo que ya esculpió (solo es repintar) o el primero que nadie sepa hacer
+function manda() {
+  while (encargos.length && obreros.length < CUANTOS && obreros.every(o => o.hace)) { contrata(); const o = obreros.at(-1); if (!da(o)) break; }
+  for (const o of obreros) if (!o.hace) da(o);
+}
+function da(o) {
+  let i = encargos.findIndex(e => o.sabe.has(e.cuerpo)); if (i < 0) i = encargos.findIndex(e => !obreros.some(o => o.sabe.has(e.cuerpo))); if (i < 0) return false;
+  const [e] = encargos.splice(i, 1), { clave, cuerpo, piel } = e; o.hace = e; o.sabe.add(cuerpo); o.w.postMessage({ clave, cuerpo, piel }); return true;
+}
+const pide = (clave, cuerpo, piel) => hechos[clave] ??= new Promise(async r => { clearTimeout(cierre); encargos.push({ clave, cuerpo, piel, r }); fuentes = await (cargan ??= traeFuentes()); manda(); });
 
 /* ---------- accesorios: cada uno da su objeto y cómo se mueve ---------- */
 const lat = (pts, n = 24) => new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), n);
@@ -243,6 +257,23 @@ function letrero(k) {
     } else { g.strokeStyle = '#24122b'; g.fillStyle = '#e9dcf0'; for (const [x, y, s] of [[30, 118, 58], [84, 66, 92]]) { g.font = `800 ${s}px system-ui,sans-serif`; g.lineWidth = s / 3.5; g.strokeText('z', x, y); g.fillText('z', x, y); } }
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
   })();
+}
+
+/* ---------- el cambio de avatar: la luz que lo tapa mientras se hace el cuerpo nuevo ---------- */
+let runas;
+function circulo(color) {
+  runas ??= (() => {
+    const pinta = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
+    const suelo = pinta(512, 512, g => {
+      g.translate(256, 256); g.strokeStyle = g.fillStyle = '#fff'; const aro = (r, l) => { g.lineWidth = l; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); }; const q = g.createRadialGradient(0, 0, 20, 0, 0, 236); q.addColorStop(0, 'rgba(255,255,255,.75)'); q.addColorStop(1, 'rgba(255,255,255,.12)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 236, 0, 7); g.fill(); g.fillStyle = '#fff'; aro(238, 12); aro(176, 6);
+      for (let i = 0; i < 48; i++) { g.save(); g.rotate(i * PI / 24); g.fillRect(-2, -(i % 4 ? 226 : 236), 4, i % 4 ? 14 : 34); g.restore(); }
+      for (let i = 0; i < 12; i++) { g.save(); g.rotate(i * PI / 6 + .13); g.translate(0, -193); g.lineWidth = 5; g.beginPath(); g.moveTo(-8, 9); g.lineTo(i % 3 - 1, -10); g.lineTo(9, i % 2 ? 9 : 0); if (i % 4) { g.moveTo(-9, -4); g.lineTo(9, i % 5 - 2); } g.stroke(); g.restore(); }
+      g.lineWidth = 6; for (const a of [0, PI / 4]) { g.save(); g.rotate(a); g.strokeRect(-124, -124, 248, 248); g.restore(); }
+    });
+    const haz = pinta(4, 128, g => { const q = g.createLinearGradient(0, 0, 0, 128); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(1, 'rgba(255,255,255,.8)'); g.fillStyle = q; g.fillRect(0, 0, 4, 128); });
+    return { suelo, haz, gSuelo: new T.PlaneGeometry(1.7, 1.7).rotateX(-PI / 2), gHaz: new T.CylinderGeometry(.8, .72, 1.9, 40, 1, true).translate(0, .95, 0) };
+  })();
+  const g = new T.Group(), m = map => new T.MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, side: T.DoubleSide }); g.add(new T.Mesh(runas.gSuelo, m(runas.suelo)), new T.Mesh(runas.gHaz, m(runas.haz))); g.traverse(o => o.raycast = nada); return g;
 }
 
 /* ---------- gestos: cada estado dice dónde van manos, pies y cabeza ---------- */
@@ -284,7 +315,7 @@ function alcanza(m, hombro, codo, destino, polo, estira = 1) {
 }
 
 /* ---------- un bot en su sitio, o de camino a él ---------- */
-const ESC = .86, ZANCADA = 1.03, VACIA = new T.BufferGeometry(), vivos = new Set(), idos = [], llano = (a, b) => hypot(b.x - a.x, b.z - a.z);
+const ARRIBA = V(0, 1, 0), ESC = .86, ZANCADA = 1.03, VACIA = new T.BufferGeometry(), vivos = new Set(), idos = [], llano = (a, b) => hypot(b.x - a.x, b.z - a.z);
 let inversas, fase = 0, salida = 0;
 class Avatar {
   constructor(bot) {
@@ -297,19 +328,35 @@ class Avatar {
     this.aviso = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false })); this.aviso.raycast = nada; this.aviso.visible = false; this.aviso.renderOrder = 5; this.g.add(this.aviso);
     const tramo = (a, b, r) => { const p = H[a].p, q = H[b].p, u = resta(q, p), v = resta(r, q); return { A: this.h[a], B: this.h[b], S: V(...p), la: u.length(), lb: v.length(), ra: u.normalize(), rb: v.normalize() }; };
     this.br = [tramo('brazoL', 'anteL', MANO), tramo('brazoR', 'anteR', esp(MANO, -1))]; this.pi = [tramo('musloL', 'tibiaL', H.pieL.p), tramo('musloR', 'tibiaR', H.pieR.p)];
-    this.c = structuredClone(BASE); this.muelle = [0, 0]; this.ore = [0, 0]; this.vy = 0; this.desde = -1e9; fase = (fase + .382) % 1; this.t0 = fase * CICLO; this.nuevo = true; this.vivo = 0; vivos.add(this);
+    this.c = structuredClone(BASE); this.muelle = [0, 0]; this.ore = [0, 0]; this.vy = 0; this.desde = -1e9; fase = (fase + .382) % 1; this.t0 = fase * CICLO; this.forja = this.vuelta = 0; this.nuevo = true; this.vivo = 0; vivos.add(this);
   }
   // Se pone el cuerpo que le toca. Mientras se hace sigue con el que tenía; si es el primero, aún no se le ve
-  async viste() {
-    const { piel, ia } = this.bot; this.rol ??= this.alias ?? this.id; const cuerpo = this.toca = PIELES[piel].bots.length ? 'goblin' : elenco.cuerpo(this.rol, [...vivos].map(a => a.toca)), clave = cuerpo === 'goblin' ? piel : cuerpo + '-' + ia;
-    if (clave === this.clave) return; this.clave = clave; const [g, ...objeto] = await pide(clave, cuerpo, piel); if (this.clave !== clave || !vivos.has(this)) return;
-    this.sueltaAcc(); HUESOS.forEach(([n, padre, ...p]) => { const q = H[padre]?.p ?? [0, 0, 0]; this.h[n].position.set(...p.map((v, i) => v - q[i])); this.h[n].scale.setScalar(1); }); this.E = ELENCO[cuerpo]; this.piel.geometry = g; this.piel.boundingBox = null; this.piel.visible = true; this.acc = this.E.pose ? deElenco(objeto, this.mat, this.E.veces) : ACC[PIELES[piel].accesorio](PIELES[piel]); this.g.add(this.acc.g); this.acc.g.traverse(o => o.raycast = nada);
-    this.llego = performance.now(); this.recien = true; avisos.llega();
+  // Con "turno" (0 a 1, su puesto en la ola) el cambio se ve: se vuelve luz, y se queda así hasta que llegue
+  async viste(turno) {
+    const { piel, ia } = this.bot, cuerpo = this.toca = lleva(rolDe(this), piel), suya = cuerpo === 'goblin', clave = suya ? piel : cuerpo + '-' + ia;
+    if (clave === this.clave) return; this.clave = clave; if (turno !== undefined && this.acc) { const t = performance.now() + turno * 700; this.hechizo = { t, pronto: t + 650 }; }
+    const partes = await pide(clave, cuerpo, suya ? piel : ia); if (this.clave !== clave || !vivos.has(this)) return;
+    if (this.hechizo) this.hechizo.trae = () => this.pon(cuerpo, partes); else this.pon(cuerpo, partes);
   }
+  pon(cuerpo, [g, ...objeto]) {
+    const { piel } = this.bot; this.sueltaAcc(); HUESOS.forEach(([n, padre, ...p]) => { const q = H[padre]?.p ?? [0, 0, 0]; this.h[n].position.set(...p.map((v, i) => v - q[i])); this.h[n].scale.setScalar(1); }); this.E = ELENCO[cuerpo]; this.piel.geometry = g; this.piel.boundingBox = null; this.piel.visible = true; this.acc = this.E.pose ? deElenco(objeto, this.mat, this.E.veces) : ACC[PIELES[piel].accesorio](PIELES[piel]); this.g.add(this.acc.g); this.acc.g.traverse(o => o.raycast = nada);
+    if (!this.hechizo) this.llego = performance.now(); this.recien = true; avisos.llega();
+  }
+  // La luz sube de los pies a la cabeza, gira hasta que llega el cuerpo nuevo y baja dejándolo a la vista
+  muda(now, dt, calma) {
+    let H = this.hechizo; if (calma) { this.hechizo = null; H?.trae?.(); this.forja = this.vuelta = 0; H = null; }
+    const va = H && now >= H.t; if (va || this.forja) this.forja = lim(this.forja + (va ? dt / .32 : -dt / .75));
+    if (va) this.vuelta += dt * 15 * this.forja; else if (this.vuelta) { this.vuelta *= exp(-dt * 4); if (abs(this.vuelta) < .01) this.vuelta = 0; }
+    if (H?.trae && this.forja === 1 && now >= H.pronto) { H.trae(); this.hechizo = null; this.vuelta = this.vuelta % (2 * PI) - 2 * PI; this.muelle[1] -= 4.5; this.alegre = now + 750; avisos.estalla(this.raiz.getWorldPosition(V()), this.bot.ia); }
+    const f = this.forja; for (const m of [this.mat, ...this.acc.mats]) m.userData.forja.value = f; if (!f) { this.quitaAro(); return; }
+    const { x, y } = this.raiz.scale, pie = this.raiz.getWorldPosition(_a).y, color = PIELES[this.bot.ia].liquido; for (const m of [this.mat, ...this.acc.mats]) { m.userData.pie.value.set(pie, 1 / y); m.userData.aura.value.set(color); }
+    if (!this.aro) this.raiz.add(this.aro = circulo(color)); const [s, h] = this.aro.children, fin = this.hechizo ? 0 : 1 - f; this.aro.position.y = max(.03, (.19 - pie) / x); this.aro.rotation.y = -now / 700; s.scale.setScalar(fin ? 1 + .55 * fin : .3 + .7 * suave(0, 1, f)); s.material.opacity = f; h.scale.set(1 - .35 * fin, .25 + .75 * f, 1 - .35 * fin); h.material.opacity = .5 * f;
+  }
+  quitaAro() { this.aro?.removeFromParent(); this.aro?.children.forEach(m => m.material.dispose()); this.aro = null; }
   sueltaAcc() { this.acc?.g.removeFromParent(); if (this.acc && !this.acc.comun) this.acc.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
   estado(e, now) { if (e === this.e) return; this.antes = this.e; this.e = e; this.desde = now; const m = { pregunta: '?', aparcado: 'z', lava: 'sin' }[e]; this.aviso.material.map = m ? letrero(m) : null; this.aviso.material.needsUpdate = true; }
   // Deja dicho dónde estaba: quien aparezca luego con su id, o con su alias, sale de ahí
-  fuera(mudo) { const t = performance.now(); while (idos[0] && t - idos[0].t > 5e3) idos.shift(); if (!mudo) idos.push({ id: this.alias ?? this.id, bot: this.bot, p: this.raiz.getWorldPosition(V()), k: this.raiz.scale.x, t }); vivos.delete(this); this.raiz.removeFromParent(); this.piel.skeleton.dispose(); this.mat.dispose(); this.aviso.material.dispose(); this.sueltaAcc(); }
+  fuera(mudo) { const t = performance.now(); while (idos[0] && t - idos[0].t > 5e3) idos.shift(); if (!mudo) idos.push({ id: this.alias ?? this.id, bot: this.bot, p: this.raiz.getWorldPosition(V()), k: this.raiz.scale.x, t }); vivos.delete(this); this.raiz.removeFromParent(); this.piel.skeleton.dispose(); this.mat.dispose(); this.aviso.material.dispose(); this.quitaAro(); this.sueltaAcc(); }
   // Su sitio: grupo, punto y escala. De camino va suelto por el suelo y se queda en él al llegar
   vive(g, p, k) { this.casa = { g, p, k }; if (!this.viaje) this.posa(); }
   posa() { const { g, p, k } = this.casa; this.viaje = null; if (this.raiz.parent !== g) g.add(this.raiz); this.raiz.position.copy(p); this.raiz.rotation.y = 0; this.raiz.scale.setScalar(k); }
@@ -332,10 +379,10 @@ class Avatar {
   }
   // Devuelve en cuántos ms quiere el próximo fotograma: 0 = ya, Infinity = duerme
   tick(now, caja, tenue, calma) {
-    if (!this.clave) this.viste(); if (!this.acc) return Infinity; this.recien = false; const E = this.E;
+    if (!this.clave) this.viste(); if (!this.acc) return Infinity; this.recien = false; const dt = lim((now - (this.ult ?? now)) / 1e3, 0, .1); if (this.hechizo || this.forja || this.vuelta) this.muda(now, dt, calma); const E = this.E;
     if (this.nuevo) { this.nuevo = false; this.llego = now; const i = idos.findLastIndex(o => o.id === (this.alias ?? this.id) && now - o.t < 5e3), o = i < 0 ? this.origen : idos.splice(i, 1)[0]; if (o && !calma) { this.parte(o, now); this.viene = true; } }
     if (this.viaje && calma) this.posa();
-    const dt = lim((now - (this.ult ?? now)) / 1e3, 0, .1), va = this.viaje && this.anda(now, dt), t = now / 1e3 + this.t0, edad = now - this.desde, aire = !calma && !va && caja.p.y > .4, fiesta = !calma && this.e === 'hecho' && this.antes && edad < 1900, s = calma || this.viene ? 1 : lim((now - this.llego) / 450); this.ult = now;
+    const va = this.viaje && this.anda(now, dt), t = now / 1e3 + this.t0, edad = now - this.desde, aire = !calma && !va && caja.p.y > .4, fiesta = !calma && (this.e === 'hecho' && this.antes && edad < 1900 || now < this.alegre && !va), s = calma || this.viene ? 1 : lim((now - this.llego) / 450); this.ult = now;
     const ronda = edad % 7e3, descansa = this.e === 'pregunta' && ronda > 2600, gesto = va ? va[0] : aire ? 'vuela' : fiesta ? 'celebra' : this.e, tt = va ? va[1] : calma ? ({ trabaja: 2.9, pregunta: .17 }[this.e] ?? 1) : fiesta ? edad / 1e3 : descansa ? .17 : t;
     // Mezcla hacia la pose del gesto
     const si = gesto === 'trabaja', suyo = si ? E.trabaja : gesto === 'camina' && E.camina, o = { ...BASE, ...(suyo ? si ? E.trabaja(calma ? E.foto : t) : E.camina(tt, va[2]) : GESTOS[gesto](tt, va ? va[2] : this.vivo)) }, c = this.c, k = calma || !this.listo ? 1 : 1 - exp(-dt * (gesto === 'vuela' || va ? 20 : 13)); this.listo = true;
@@ -346,11 +393,11 @@ class Avatar {
     const m = this.muelle, dv = va ? 0 : lim(caja.v3.y - this.vy, -8, 8); this.vy = caja.v3.y; if (!calma) for (let n = 0; n < 3; n++) { const q = dt / 3; m[1] += (-260 * m[0] - 17 * m[1]) * q; m[0] = lim(m[0] + m[1] * q, -.3, .3); } if (dv > 1.5) m[1] -= dv * .32;
     this.pose(c, m[0], va ? 0 : lim(caja.v3.x * .03, -.3, .3));
     if (E.solo) this.acc.g.visible = si; if (E.mueve) E.mueve({ h: this.h, m: this.acc.g.children, t: calma ? E.foto : t, si, va: !!va, c });
-    if (s === 1 && !this.viene && !this.cayo) { this.cayo = true; this.cae?.(); } this.g.scale.set(1, 1 + m[0], 1).multiplyScalar(max(.01, 1 - (1 - s) ** 3) * (E.esc ?? 1));
+    if (s === 1 && !this.viene && !this.cayo) { this.cayo = true; this.cae?.(); } const f = this.hechizo ? this.forja : 0; this.g.scale.set(1 - .1 * f, 1 + m[0] + .1 * f, 1 - .1 * f).multiplyScalar(max(.01, 1 - (1 - s) ** 3) * (E.esc ?? 1)); this.g.position.y = .16 * suave(0, 1, this.forja); this.g.rotation.y += this.vuelta;
     this.acc.tick(gesto === 'celebra' ? 'trabaja' : this.e, tt, c.pompas * (calma ? .8 : 1)); if (E.pose) { this.mat.userData.ritmo.value = c.parp > .5 ? -1 : calma ? E.foto : t; this.mat.userData.brillo.value = c.parp > .5 ? .55 : calma ? .9 : .88 + .12 * sin(now / 140) * sin(now / 233); } const tono = tenue ? .45 : 1; for (const q of [this.mat, ...this.acc.mats]) q.userData.tono.value = tono; this.aviso.material.color.setScalar(tono);
-    this.aviso.visible = !va && !!this.aviso.material.map; if (this.aviso.visible) { const p = this.e !== 'aparcado', a = calma ? 1 : suave(0, 260, edad) * (p ? 1 + .12 * sin(min(edad, 700) / 700 * PI) : 1); this.aviso.position.set(...{ lava: [0, 1.94, .1], aparcado: [.5, 1.12, .1] }[this.e] ?? [.6, E.mano === 'R' ? 1.84 : 1.62, .1]); this.aviso.scale.setScalar(({ pregunta: .8, lava: .56 }[this.e] ?? .66) * max(a, .01)); }
+    this.aviso.visible = !va && !!this.aviso.material.map; if (this.aviso.visible) { const p = this.e !== 'aparcado', a = calma ? 1 : suave(0, 260, edad) * (p ? 1 + .12 * sin(min(edad, 700) / 700 * PI) : 1); this.aviso.position.set(...{ lava: [0, 1.94, .1], aparcado: [.5, 1.12, .1] }[this.e] ?? [.6, E.mano === 'R' ? 1.84 : 1.62, .1]); this.aviso.scale.setScalar(({ pregunta: .8, lava: .56 }[this.e] ?? .66) * max(a, .01)); if (this.vuelta) this.aviso.position.applyAxisAngle(ARRIBA, -this.vuelta); }
     if (calma) return Infinity;
-    if (va || aire || fiesta || this.adios || s < 1 || edad < 900 || now - this.llego < 900 || abs(m[1]) > .05) return 0;
+    if (va || aire || fiesta || this.hechizo || this.forja || this.vuelta || this.adios || s < 1 || edad < 900 || now - this.llego < 900 || abs(m[1]) > .05) return 0;
     return this.e === 'trabaja' ? 50 : this.e === 'pregunta' ? ronda > 3200 ? 7e3 - ronda : 50 : Infinity;
   }
   pose(c, aplasta, vaiven) {
@@ -389,9 +436,23 @@ export const suelta = (bot, sitio) => { const av = new Avatar(bot); av.vive(siti
 export const sinSitio = aqui => idos.filter(o => !o.va && !aqui.has(o.id) && (o.va = true));
 // Quien quiera saber cuándo llega un cuerpo nuevo, para despertar el bucle
 export const alLlegar = f => { avisos.llega = f; };
+// Y quien quiera adornar un cambio de avatar: recibe dónde y de qué IA
+export const alEstallar = f => { avisos.estalla = f; };
+// A nombre de quién se guarda el cuerpo de un avatar: el suyo o el de quien se lo presta
+const rolDe = a => a.rol ??= a.alias ?? a.id;
+export const rol = id => { const a = [...vivos].find(a => a.id === id); return a ? rolDe(a) : id; };
+// El cuerpo que lleva, o llevará. Quien tiene piel propia es un duende mientras no se le elija otro
+export const lleva = (rol, piel) => PIELES[piel].bots.length ? elenco.tiene(rol) ?? 'goblin' : elenco.cuerpo(rol, [...vivos].map(a => a.toca));
+export const donde = rol => [...vivos].find(a => a.rol === rol && a.acc)?.raiz.getWorldPosition(V());
+// Cambia cuerpos ([id, cuerpo, a mano]) en ola, de izquierda a derecha. Devuelve cómo estaban
+export function muda(l, calma) {
+  const antes = elenco.pone(l), x = a => a.raiz.getWorldPosition(_a).x, A = [...vivos].filter(a => l.some(q => q[0] === rolDe(a))).map(a => [x(a), a]).sort((a, b) => a[0] - b[0]);
+  A.forEach(([, a], i) => a.viste(calma ? undefined : i / A.length)); return antes;
+}
+export const baraja = calma => muda(elenco.baraja([...new Map([...vivos].map(a => [rolDe(a), a.toca]))]), calma);
 // Marca o quita un cuerpo. Quien lo llevaba pasa a otro; si vuelve y nadie lo lleva, se lo pone uno de los repetidos
 export function cambia(c, si) {
-  if (!elenco.pon(c, si)) return false; const l = [...vivos].filter(a => a.rol && !PIELES[a.bot.piel].bots.length), veces = x => l.filter(a => a.toca === x).length;
-  if (si && !veces(c)) { const a = l.sort((a, b) => veces(b.toca) - veces(a.toca))[0]; if (a && veces(a.toca) > 1) elenco.da(a.rol, c); }
-  for (const a of l) a.toca = elenco.sale(a.toca) ? a.toca : null; for (const a of l) a.viste(); return true;
+  if (!elenco.pon(c, si)) return false; const l = [...vivos].filter(a => a.rol), veces = x => l.filter(a => a.toca === x).length;
+  if (si && !veces(c)) { const a = l.filter(a => !PIELES[a.bot.piel].bots.length && !elenco.fijo(a.rol)).sort((a, b) => veces(b.toca) - veces(a.toca))[0]; if (a && veces(a.toca) > 1) elenco.pone([[a.rol, c]]); }
+  for (const a of l) a.toca = elenco.tiene(a.rol); for (const a of l) a.viste(); return true;
 }

@@ -20,7 +20,7 @@ export function vektor(A) {
     menos(caja([0, .66, .2], [.004, .2, .1], .002));
   }, { c: .85 });
   // Casco: gota tumbada, con cresta que sigue hacia atrás
-  const casco = (x, y, z) => { let d = une(elip([0, .985, .05], [.232, .205, .235])(x, y, z), curva([[0, 1.03, -.05], [0, 1.03, -.26], [0, .98, -.42], [0, .9, -.56]], [.2, .14, .075, .004], 12)(x, y, z), .07); return une(d, elip([0, .87, .11], [.15, .1, .15])(x, y, z), .05); };
+  const cresta = curva([[0, 1.03, -.05], [0, 1.03, -.26], [0, .98, -.42], [0, .9, -.56]], [.2, .14, .075, .004], 12), casco = (x, y, z) => { let d = une(elip([0, .985, .05], [.232, .205, .235])(x, y, z), cresta(x, y, z), .07); return une(d, elip([0, .87, .11], [.15, .1, .15])(x, y, z), .05); };
   t.capa(M.loza, [.2, 0], (pon) => { pon('cabeza', .02, casco); for (const s of [1, -1]) pon('cabeza', .02, curva([[.17 * s, .99, .0], [.26 * s, 1.09, -.12], [.33 * s, 1.24, -.27]], [.095, .06, .004], 10)); }, { c: .85 });
   t.placa([[.16, 1.15], [.02, 1.2], [-.3, 1.25], [-.27, 1.12], [-.3, 1.0], [0, 1.1]].reverse(), .035, 'cabeza', M.grafito, en(0, 0, 0, [0, -PI / 2, 0]), [.3, 0], .012); t.led([[0, 1.17, .15], [0, 1.225, .02], [0, 1.275, -.31]], 'cabeza', .021, { k: .7 });
   // Pantalla negra que rodea la cara y la uve encendida

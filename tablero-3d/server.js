@@ -292,6 +292,7 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/picar.js') return send(200, fs.readFileSync(path.join(__dirname, 'picar.js')), 'text/javascript');
     if (q.url === '/paseo.js') return send(200, fs.readFileSync(path.join(__dirname, 'paseo.js')), 'text/javascript');
     if (q.url === '/boton-actualizar.js') return send(200, fs.readFileSync(path.join(__dirname, 'boton-actualizar.js')), 'text/javascript');
+    if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
     if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|escultor|cuerpos1|cuerpos2|taller|skins|columna|pregunta|invocar|franja|visor|movil)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');

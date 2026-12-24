@@ -126,17 +126,28 @@ export function adapta(E, o, t, v, anda) {
 
 /* ---------- quién sale y quién lleva cada cuerpo; se guarda en este navegador ---------- */
 const TODOS = Object.keys(ELENCO), CABEN = 400;
-let store, no = new Set(), de = new Map();
-const guarda = () => store?.set('elenco', { no: [...no], de: [...de].slice(-CABEN) });
+let store, no = new Set(), de = new Map(), mano = new Set(); // mano: los id a los que se les eligió a mano
+const guarda = () => store?.set('elenco', { no: [...no], de: [...de].slice(-CABEN), mano: [...mano].filter(id => de.has(id)) });
+const mezcla = l => { l = [...l]; for (let i = l.length; i > 1;) { const j = Math.floor(Math.random() * i--); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 export const elenco = {
-  abre(s) { store = s; const g = s.get('elenco', {}); no = new Set(g.no); de = new Map(g.de); if (TODOS.every(c => no.has(c))) no.clear(); },
+  abre(s) { store = s; const g = s.get('elenco', {}); no = new Set(g.no); de = new Map(g.de); mano = new Set(g.mano); if (TODOS.every(c => no.has(c))) no.clear(); },
   sale: c => !no.has(c),
+  // El que ya tiene un chat, si aún vale: lo elegido a mano vale aunque esté desmarcado
+  tiene(id) { const c = de.get(id); return ELENCO[c] && (!no.has(c) || mano.has(id)) ? c : undefined; },
   // El cuerpo de un chat: el suyo de siempre o, si no puede salir, uno de los que menos se ven ahora ("puestos")
   cuerpo(id, puestos) {
-    let c = de.get(id); if (ELENCO[c] && !no.has(c)) return c;
-    const n = c => puestos.filter(x => x === c).length, l = TODOS.filter(c => !no.has(c)), m = min(...l.map(n)), k = l.filter(c => n(c) === m); c = k[Math.floor(Math.random() * k.length)]; de.delete(id); de.set(id, c); guarda(); return c;
+    let c = this.tiene(id); if (c) return c;
+    const n = c => puestos.filter(x => x === c).length, l = TODOS.filter(c => !no.has(c)), m = min(...l.map(n)), k = l.filter(c => n(c) === m); c = k[Math.floor(Math.random() * k.length)]; this.pone([[id, c]]); return c;
   },
   // Marca o quita uno. Siempre queda alguno
   pon(c, si) { if (!si && TODOS.every(x => x === c || no.has(x))) return false; no[si ? 'delete' : 'add'](c); guarda(); return true; },
-  da(id, c) { de.set(id, c); guarda(); },
+  fijo: id => mano.has(id),
+  // Da cuerpos: [id, cuerpo, a mano]. Devuelve lo que había, en la misma forma, para deshacerlo
+  pone(l) { const antes = l.map(([id]) => [id, de.get(id), mano.has(id)]); for (const [id, c, m] of l) { de.delete(id); if (c) de.set(id, c); mano[m ? 'add' : 'delete'](id); } guarda(); return antes; },
+  // Reparte de nuevo entre [id, cuerpo]: solo los marcados, con las menos repeticiones posibles y sin que nadie se quede el suyo si hay otro
+  baraja(l) {
+    const T = TODOS.filter(c => !no.has(c)); let mejor, menos = Infinity;
+    for (let n = 0; n < 200 && menos; n++) { const k = []; while (k.length < l.length) k.push(...mezcla(T)); k.length = l.length; const q = mezcla(k), iguales = q.filter((c, i) => c === l[i][1]).length; if (iguales < menos) { menos = iguales; mejor = q; } }
+    return l.map(([id], i) => [id, mejor[i]]);
+  },
 };

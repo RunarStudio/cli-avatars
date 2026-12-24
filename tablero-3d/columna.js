@@ -8,7 +8,7 @@ export const lado={get es(){return document.documentElement.dataset.lado},pon(l)
 const FECHADA=/^\s*[-*] \d\d\/\d\d \d\d:\d\d: (.+(?:\n  .+)*)/gm; // la misma línea que lee avances() en server.js
 const llano=s=>String(s).replace(/\s+/g,' ').trim().slice(0,120);
 
-export function crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn,open,tok,orq,link,opt,md,write,addMate,linkChat,estado,asignada,camino}){
+export function crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn,open,tok,orq,link,opt,md,write,addMate,linkChat,estado,asignada,camino,cara}){
   let elegido=''; // lo marcado en «Añadir o cambiar», hasta que se dice para qué
   const chatDe=t=>t.chat?.ia===iaOf(t)?t.chat:null,enEquipo=(t,v)=>t.team.some(m=>m.id===v);
 
@@ -21,7 +21,7 @@ export function crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn
   // Una fila por IA: quién, papel y estado. Al abrirla, lo demás. c: su chat, o solo { ia }
   const abiertas=new Set();
   function fila(t,c,papel,on,abre,dentro,extra=''){const id=t.file+'|'+(c.id||c.ia),l=c.archived?'':lvl(c.ctx),e=c.missing?'no está':c.archived?'archivado':on?'trabajando':!c.id||c.nochat?'sin despertar':c.asks?'te pregunta':c.orq?'':'en reposo';
-    return`<details class="mate" data-k="${esc(id)}" style="--c:${IA[c.ia]}"${abiertas.has(id)?' open':''}><summary><b class="ia">${c.ia}</b><span class="que"${c.id&&!c.nochat?` title="${esc(c.title)}"`:''}><b>${papel}</b>${c.orq?' → elige el bot':''}${c.ctx!=null&&l?` · <i class="${l}">${k(c.ctx)}</i>`:''}${c.id&&!c.nochat&&!c.orq?` · «${esc(c.title)}»`:''}</span>${e?`<span class="est${on?' on':''}">${e}</span>`:''}${abre}</summary><div class="dentro">${dentro}</div></details>${extra}`}
+    return`<details class="mate" data-k="${esc(id)}" style="--c:${IA[c.ia]}"${abiertas.has(id)?' open':''}><summary>${cara(t,c)}<b class="ia">${c.ia}</b><span class="que"${c.id&&!c.nochat?` title="${esc(c.title)}"`:''}><b>${papel}</b>${c.orq?' → elige el bot':''}${c.ctx!=null&&l?` · <i class="${l}">${k(c.ctx)}</i>`:''}${c.id&&!c.nochat&&!c.orq?` · «${esc(c.title)}»`:''}</span>${e?`<span class="est${on?' on':''}">${e}</span>`:''}${abre}</summary><div class="dentro">${dentro}</div></details>${extra}`}
   const ir=(atr,c)=>MOVIL?'':`<button class="ir" ${atr} aria-label="Abrir «${esc(c.title)}»" title="Abrir su chat">↗</button>`;
 
   function principal(t){const w=iaOf(t),c=chatDe(t),antes=t.chat&&!c?t.chat:null,vivo=c&&!c.archived,l=vivo?lvl(c.ctx):'',nuevo=!vivo||l==='full';

@@ -2,6 +2,9 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'shuffle',fecha:'2026-12-24',titulo:'Cada IA, con el avatar que quieras',pasos:[
+    {en:'#shuffle',t:'Shuffle cambia de golpe el avatar de todas las IAs, al azar y casi sin repetir. ¿Te gustaba más lo de antes? «Deshacer» lo devuelve.'},
+    {en:'#pquien .cara',t:'Pulsa su retrato para elegir el avatar de una sola IA. A las que están en «Libres», púlsalas en el tablero y elige «Cambiar avatar».'}]},
   {id:'cerca',fecha:'2026-12-24',titulo:'En el móvil, a un toque',pasos:[
     {en:'#ir',t:'Un toque te acerca a esa columna, con las tareas grandes. El botón rojo salta a la siguiente que te pregunta. «Ver todo» vuelve al tablero entero.'},
     {en:'dedos',t:'Toca la tarea, su avatar o justo al lado, rápido o despacio, y se abre. Para moverla, mantenla pulsada. Un dedo mueve el tablero y dos lo acercan.'},

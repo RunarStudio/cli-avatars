@@ -22,6 +22,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `lava.js` | The lava pit beside the pool: the bots of an AI that is not connected, and why |
 | `picar.js` | A click on empty ground digs it: the pick, the debris of each look and the hole that closes by itself |
 | `paseo.js` | Where the avatars walk: the lanes round the board and the shortest way between two spots |
+| `vestidor.js` | Pick the avatar of each AI, and the Shuffle button that changes them all at once |
 | `ajustes.js` | “Ajustes” (settings) window: updates, the connection of each AI, and a replay of what is new |
 | `conexiones.js` | Tells whether Claude, Cursor and Grok are connected, why not, and the prompt that makes that AI sign its work here |
 | `novedades.js` | Short tour of what is new, shown once after an update. Every visible change adds an entry |

@@ -1,13 +1,14 @@
 // Ventana de ajustes: actualizaciones, conexión de cada IA, entrada desde el móvil, skins, lado de la columna, avatares, animaciones y repaso de novedades.
 import {botonActualizar} from './boton-actualizar.js';
-import {ELENCO,elenco} from './elenco.js';
+import {elenco} from './elenco.js';
+import {rejilla,retrato} from './vestidor.js';
 import {cambia} from './avatares.js';
 import {SKINS,SKIN} from './skins.js';
 import {LADOS,lado} from './columna.js';
 import {MOVIL} from './movil.js';
 const $=s=>document.querySelector(s),COLOR={Claude:'var(--claude)',Cursor:'var(--cursor)',Grok:'var(--grok)'};
-// Con qué avatar empieza cada grupo del selector: [id, título]
-const GRUPOS={cinder:['fantasia','Fantasía'],vektor:['neon','Neón'],kosmo:['clasicos','Clásicos']};
+// De qué IA es el color de cada retrato aquí, en el orden de ELENCO
+const FILAS='012012012010120120120120100122';
 document.head.insertAdjacentHTML('beforeend',`<style>
 #ajustes{width:min(560px,calc(100% - 24px));max-height:min(760px,calc(100% - 24px));padding:20px 22px;overflow-y:auto}
 #ajustes .x{float:right;background:none;font-size:18px;margin:-7px -8px 0 0}#ajustes h3{font:600 16px/1.2 var(--disp);margin:0 0 10px}
@@ -20,8 +21,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .skins{display:grid;grid-template-columns:1fr 1fr;gap:10px}.skins label{margin:0;padding:0 0 9px;border-radius:12px;overflow:hidden;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.3;cursor:pointer}.skins i{display:block;aspect-ratio:16/10;margin-bottom:7px;background:url(skins.webp) calc(var(--n)*100%)/200% 100%}
 .skins input{appearance:none;float:right;width:22px;height:22px;min-height:0;margin:5px 11px 0 0;padding:0;border:2px solid var(--mute);border-radius:50%;background:none;cursor:pointer;outline:none}.skins input:checked{border:7px solid var(--rose)}.skins label:has(:checked){box-shadow:0 0 0 2px var(--rose)}.skins label:has(:focus-visible){outline:2px solid var(--ink);outline-offset:3px}.skins :is(b,small){display:block;padding-left:12px}.skins small{color:var(--mute);font-size:13px}
 #avatares p{margin:0 0 12px;color:var(--mute);font-size:14px}
-.elenco{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(92px,22%),1fr));gap:8px}.elenco label{position:relative;margin:0;padding:6px 6px 10px;border-radius:12px;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.25;text-align:center;cursor:pointer}.elenco label:hover{background:var(--line)}.elenco label:has(:focus-visible){outline:2px solid var(--rose);outline-offset:2px}
-.elenco i{display:block;aspect-ratio:1;margin-bottom:5px;background:url(elenco.webp) calc(var(--n)*100%)/3000% 100%;transition:opacity .2s,filter .2s}.elenco h4{grid-column:1/-1;margin:0;font:600 15px/1.3 var(--disp)}.elenco+.elenco{margin-top:20px}.elenco small{display:block;color:var(--mute);font-size:13px}.elenco label:has(input:not(:checked)) i{opacity:.35;filter:grayscale(1)}
+.elenco label:has(input:not(:checked)) i{opacity:.35;filter:grayscale(1)}
 .elenco input{appearance:none;position:absolute;right:7px;top:7px;z-index:1;width:22px;height:22px;min-height:0;margin:0;padding:0;border:2px solid var(--mute);border-radius:50%;background:var(--bg);cursor:pointer;outline:none}.elenco input:checked{border-color:var(--ok);background:var(--ok)}.elenco input:checked::before{content:'';position:absolute;left:6px;top:2px;width:4px;height:9px;border:solid var(--bg);border-width:0 2.5px 2.5px 0;rotate:42deg}
 #animaciones label{display:flex;gap:11px;align-items:center;margin:0;color:var(--ink);font-size:15px;cursor:pointer}#animaciones p{margin:7px 0 0;color:var(--mute);font-size:14px}
 #animaciones input{appearance:none;flex:none;width:42px;height:24px;min-height:0;margin:0;padding:0;border-radius:12px;background:var(--line);position:relative;cursor:pointer}#animaciones input::before{content:'';position:absolute;left:3px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--ink)}
@@ -36,14 +36,14 @@ export function crearAjustes({say,post,aMedias,esc,conexiones,origen,animaciones
 <section id="movil"><h3>Desde el móvil</h3><p></p></section>
 <section id="skins"><h3 id="skins-t">Skins</h3><div class="skins" role="radiogroup" aria-labelledby="skins-t">${Object.values(SKINS).map((s,i)=>`<label style="--n:${i}"><i></i><input type="radio" name="skin" value="${s.id}"${s===SKIN?' checked':''}><b>${s.nombre}</b><small>${s.que}</small></label>`).join('')}</div></section>
 <section id="lado"><h3 id="lado-t">Columna de tareas y chats</h3><div class="lados" role="radiogroup" aria-labelledby="lado-t">${Object.entries(LADOS).map(([l,n])=>`<label class="${l}"><i></i><input type="radio" name="lado" value="${l}"${l===lado.es?' checked':''}>${n}</label>`).join('')}</div><p>En una pantalla estrecha como esta no cambia: los chats van arriba y la tarea, abajo.</p></section>
-<section id="avatares"><h3>Avatares</h3><p role="status"></p>${Object.entries(ELENCO).map(([c,E],i,l)=>`${GRUPOS[c]?`${i?'</div>':''}<div class="elenco" id="${GRUPOS[c][0]}"><h4>${GRUPOS[c][1]}</h4>`:''}<label style="--n:${i/(l.length-1)}"><input type="checkbox" value="${c}"><i></i>${E.nombre}<small>${E.que}</small></label>`).join('')}</div></section>
+<section id="avatares"><h3>Avatares</h3><p role="status"></p>${rejilla((c,E,i)=>`<label style="${retrato(c,FILAS[i])}"><input type="checkbox" value="${c}"><i></i>${E.nombre}<small>${E.que}</small></label>`,1)}</section>
 <section id="animaciones"><h3>Animaciones</h3><label><input type="checkbox" role="switch">Que los avatares y las cajas se muevan</label><p role="status"></p></section>
 <section><button id="repasar">Ver las novedades otra vez</button></section>`;
   const avisa=botonActualizar({say,post,aMedias,parar}),cerrar=()=>d.close(),abrir=ia=>{pinta();if(!d.open)d.showModal();if(!ia)return;const l=d.querySelector(`[data-ia=${ia}]`);l.scrollIntoView({block:'center'});l.classList.add('mira');setTimeout(()=>l.classList.remove('mira'),2600)};
   // Solo repinta si algo cambió, para no perder una selección a medias
   function mueve(){const a=animaciones,on=a.si;d.querySelector('[role=switch]').checked=on;
     d.querySelector('#animaciones p').textContent=!a.sistema?'Tu sistema tiene apagadas las animaciones.'+(on?' Aquí manda lo que has elegido.':a.elegida?'':' Por eso el tablero está quieto; aquí puedes encenderlas.'):a.elegida?'Elegido por ti, solo para este tablero.':'Ahora siguen lo que diga tu sistema.'}
-  const saca=(no='')=>{for(const x of d.querySelectorAll('.elenco input'))x.checked=elenco.sale(x.value);d.querySelector('#avatares p').textContent=no||'Los marcados pueden salir en el tablero. Cada chat lleva siempre el mismo, y el color dice qué IA es. PR Simulator conserva su duende.'};saca();
+  const saca=(no='')=>{for(const x of d.querySelectorAll('.elenco input'))x.checked=elenco.sale(x.value);d.querySelector('#avatares p').textContent=no||'Los marcados salen solos y en Shuffle. El que elijas a mano para una IA, desde su retrato en la tarea o tocándola en «Libres», se queda aunque lo desmarques. El color dice qué IA es.'};saca();
   function pinta(){mueve();const o=origen();d.querySelector('#movil p').textContent=o?`Encendido: abre ${o} en un móvil que esté en tu red de Tailscale. Quien entre en esa red puede abrir el tablero y escribir a tus IAs.`:'Apagado: el tablero solo se abre en este PC. El README explica cómo verlo desde tu iPhone por tu red privada de Tailscale, sin abrirlo a internet.';
     const c=conexiones()||{},h=Object.entries(c).map(([ia,x])=>`<li data-ia="${esc(ia)}" class="${x.conectada?'':'no'}" style="--c:${COLOR[ia]}"><i></i><div><b>${esc(ia)}</b><p>${esc(x.linea)}</p>${x.nota?`<p>${esc(x.nota)}</p>`:''}${x.prompt?`<p>Pega este texto en ${esc(ia)} para que firme aquí su trabajo:</p><textarea readonly rows="4" aria-label="Texto para ${esc(ia)}">${esc(x.prompt)}</textarea><button data-copia>Copiar texto</button>`:''}</div></li>`).join('');
     if(h!==visto){visto=h;d.querySelector('.cx').innerHTML=h}}
