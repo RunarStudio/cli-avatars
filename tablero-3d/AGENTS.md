@@ -59,7 +59,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `ajustes.js` | Ventana «Ajustes»: actualizaciones, conexión de cada IA, si se puede entrar desde el móvil, skins, lado de la columna, avatares, animaciones y repaso de novedades |
 | `conexiones.js` | Estado de la conexión con cada IA y el texto para conectarla |
 | `novedades.js` | Recorrido por lo nuevo. La lista de entradas está al principio |
-| `movil.js`, `movil.css` | El tablero en un móvil o una tableta: qué aparato es, los dedos sobre el suelo 3D, el teclado y el aspecto. Lo que cambia, en «Desde el móvil» |
+| `movil.js`, `movil.css` | El tablero en un móvil o una tableta: qué aparato es, los dedos sobre el suelo 3D, a qué tarea apunta un toque, la barra de atajos, el teclado y el aspecto. Lo que cambia, en «Desde el móvil» |
 | `ligero.js` | Lo que sale hacia el móvil, comprimido y solo si ha cambiado |
 | `acceso.js` | Desde qué direcciones se puede pedir algo: este PC y, si está puesto, `origin` |
 | `acceso.test.js` | `node --test`: lo que entra y lo que recibe 403. Pásalo si tocas `acceso.js` o la parte http de `server.js` |
@@ -154,7 +154,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - **La hierba** es una sola malla repetida, con las matas del borde primero. `aligera()` mide una vez por skin lo que tarda un fotograma y quita matas del campo si no cabe en 28 ms; las del borde se quedan siempre.
 
 ## Picar el suelo
-- Un clic o un toque donde no hay caja, avatar ni fosa da un golpe de pico (`picar.js`). Mover, girar, pellizcar o arrastrar no pica. Es solo un juego: no guarda nada, no toca ninguna tarea y no suena.
+- Un clic o un toque donde no hay caja, avatar ni fosa (con el dedo, tampoco cerca de una tarea) da un golpe de pico (`picar.js`). Mover, girar, pellizcar o arrastrar no pica. Es solo un juego: no guarda nada, no toca ninguna tarea y no suena.
 - `sitio()` dice qué hay debajo, y salta eso: hierba y tierra del campo, la tierra de esa zona, tiza de un rótulo, ceniza junto a la fosa, piedra o agua; en Synthwave, píxeles del color de la zona. Un color que ya significa algo no sale donde no toca.
 - El hoyo no pasa de una zona a otra (`borde()`). Otro golpe en el mismo sitio lo ahonda, hasta tres. Caben ocho; el noveno cierra el más viejo.
 - El suelo de cada skin lee los golpes en `golpes` (`skins.js`): en Pradera la hierba se aparta, falta en el hoyo y vuelve a crecer; en Synthwave la onda enciende los cables del valle. Una skin nueva necesita su entrada en `EQUIPO` y su `camino`.
@@ -230,10 +230,12 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - **Nunca `tailscale funnel`** ni escuchar en otra dirección que 127.0.0.1. Lo que llega por Funnel trae su propia cabecera y recibe 403.
 - `origin` es una sola dirección, exacta: con `http`, comodines o ruta, el servidor no arranca y dice por qué. Con ese Host solo vale ese Origin. No escribas la de nadie en el repositorio.
 - **Móvil es el aparato, no el ancho**: lo dice la clase `movil` de `html`, puesta antes de pintar (`MOVIL` en `movil.js`). Una ventana estrecha en el PC sigue abriendo Cursor y Obsidian. Lo de pantalla estrecha va en las medidas de cada archivo; lo de dedos, bajo `.movil`.
-- **Dedos**: un toque abre; uno desliza el tablero; dos lo acercan; una caja o un chat se levantan si se mantienen pulsados (`PULSAR`). Lo que se lleva va 44 px por encima del dedo, y el borde de la pantalla mueve el tablero.
+- **Dedos**: un toque abre; uno desliza el tablero, que sigue un poco al soltarlo; dos lo acercan; una caja o un chat se levantan si se mantienen pulsados (`PULSAR`). Lo que se lleva va 44 px por encima del dedo, y el borde de la pantalla mueve el tablero.
+- **Un toque abre siempre su tarea** (`crearPunteria`): vale la caja, su avatar, su «?» o hasta `CERCA` píxeles fuera. También si es lento (levantarla y soltarla sin moverla la abre) o si el dedo rueda menos de 20 px. Solo se pica el suelo si no hay ninguna tarea cerca. La columna se abre desde arriba, con la pregunta a la vista. El toque no debe llegar a la columna que abre: por eso `touchend` se cancela en el suelo 3D.
+- Al pellizcar, la cámara va pegada a los dedos, sin el retraso del ratón (`pellizca()`), y alejar no devuelve al centro.
 - **Ningún botón muerto**: lo que abre una aplicación del PC va dentro de `enPC()` y en el móvil no sale. `go()` es la última red. Si a una IA no se le puede hacer llegar el texto (`llega()`: solo a un chat de Claude), la respuesta se apunta en la nota, lo dice, y la pregunta sigue abierta.
 - Si la conexión se corta a mitad de un envío no se sabe si llegó: se dice así, y no se repite solo.
-- El tablero abre de cerca, con los títulos legibles; `#cam` alterna «Ver todo» y «Acercar». «Chats y bots» enseña la bandeja.
+- El tablero abre de cerca, con los títulos legibles. La barra `#ir` (abajo; tumbado, a la derecha) lleva de un toque a una columna con las cajas a unos 200 px (`vuela()`), y su botón rojo, a la siguiente tarea que pregunta. `#cam` alterna «Ver todo» y «Acercar»; «Chats» enseña la bandeja. En una pantalla ancha solo está «Centrar».
 - Para escribir, letra de 16 px o más: con menos, Safari acerca la página. Respeta `--st`, `--sr`, `--sb`, `--sl` (muesca y barra) y `--kb` (teclado).
 
 ## Seguridad: no quitar

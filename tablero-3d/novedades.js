@@ -2,13 +2,14 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'cerca',fecha:'2026-12-24',titulo:'En el móvil, a un toque',pasos:[
+    {en:'#ir',t:'Un toque te acerca a esa columna, con las tareas grandes. El botón rojo salta a la siguiente que te pregunta. «Ver todo» vuelve al tablero entero.'},
+    {en:'dedos',t:'Toca la tarea, su avatar o justo al lado, rápido o despacio, y se abre. Para moverla, mantenla pulsada. Un dedo mueve el tablero y dos lo acercan.'},
+    {en:'#ppreg',t:'Su pregunta sale arriba. A un chat de Claude le llega tu respuesta en segundos; lo que solo se puede hacer en tu PC, te lo dice.'}]},
   {id:'picar',fecha:'2026-12-24',titulo:'Pica el suelo',pasos:[
     {en:'suelo',t:'Haz clic, o toca, en cualquier hueco: saltan tierra y hierba, o píxeles en Synthwave. Otro golpe en el mismo sitio cava más hondo. El suelo se cierra solo.'}]},
   {id:'clasicos',fecha:'2026-12-24',titulo:'Vuelven los nueve clásicos',pasos:[
     {en:'#clasicos',t:'Kosmo, Glup, Rombo y los otros seis dibujos de antes, ahora en 3D y con su propio gesto. Tus chats conservan su avatar; para verlos ya, desmarca los que quieras cambiar.'}]},
-  {id:'dedos',fecha:'2026-12-24',titulo:'El tablero, con los dedos',pasos:[
-    {en:'dedos',t:'Un toque abre la tarea. Para moverla, mantenla pulsada hasta que se levante y llévala a otra zona. Un dedo mueve el tablero y dos lo acercan.'},
-    {en:'#ppreg',t:'Contesta aquí a tus IAs. A un chat de Claude le llega en segundos; lo que solo se puede hacer en tu PC, te lo dice.'}]},
   {id:'movil',fecha:'2026-12-24',titulo:'Tu tablero, también en el móvil',pasos:[
     {en:'#movil',t:'Puedes abrir el tablero en tu iPhone por tu red privada de Tailscale, sin pasar por internet. Aquí ves si está encendido; el README explica cómo encenderlo.'}]},
   {id:'neon',fecha:'2026-12-24',titulo:'Diez avatares de neón',pasos:[
@@ -68,7 +69,7 @@ export function crearNovedades({store,aMedias,ajustes,hay,prepara,sitio,recuerda
   // Una entrada sale entera o espera: sin una tarea, por ejemplo, no hay dónde enseñar su columna
   const entera=n=>n.pasos.every(p=>hay(p.en)),nuevas=()=>{const v=store.get('novedades',[]);return NOVEDADES.filter(n=>!v.includes(n.id)&&entera(n))};
   // La primera vez en un móvil sale solo lo suyo, no todo lo que el tablero ha estrenado antes
-  if(MOVIL&&!store.get('novedades',null))store.set('novedades',NOVEDADES.filter(n=>n.id!=='dedos').map(n=>n.id));
+  if(MOVIL&&!store.get('novedades',null))store.set('novedades',NOVEDADES.filter(n=>n.id!=='cerca').map(n=>n.id));
   let pasos=[],vistas=[],i=0,reloj=0,volver;
   const cuenta=()=>{const n=nuevas().length;boton.hidden=!n;boton.textContent=`Novedades · ${n}`};
   function coloca(){

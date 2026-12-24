@@ -67,7 +67,7 @@ export function crearVisor({esc,estado,sel,md,inline,when,citados,vaultName,marc
   function cierra(){const v=mio();if(!v)return;const f=$('#visor').contains(document.activeElement);delete de[sel()];for(const k of[...hojas.keys()])if(k.startsWith(sel()+'|'))hojas.delete(k);puesta='';pinta();marcaFranja();if(f)aFranja(v.a)}
   function quita(id){const v=mio(),i=v.l.indexOf(id);if(v.l.length<2)return cierra();v.l.splice(i,1);delete v.y[id];if(v.a===id)v.a=v.l[Math.min(i,v.l.length-1)];pinta();document.querySelector('.pes.on [role=tab]').focus()}
   function menu(si){const m=$('#vmenu');if(si){const t=tarea(),v=mio(),l=elementos(t).filter(x=>!v.l.includes(x.id));m.innerHTML=l.length?l.map(x=>`<button data-n="${esc(x.id)}">${icono(x.icono)}<span>${esc(x.l)}</span></button>`).join(''):'<p>Ya está abierto todo lo de esta tarea. Para sumar algo, añádelo en la columna.</p>'}
-    m.hidden=!si;$('#vmas').setAttribute('aria-expanded',!!si);if(si)m.querySelector('button')?.focus()}
+    m.hidden=!si;m.style.translate='';if(si)m.style.translate=Math.max(0,$('#visor').getBoundingClientRect().left+8-m.getBoundingClientRect().left)+'px';$('#vmas').setAttribute('aria-expanded',!!si);if(si)m.querySelector('button')?.focus()}
 
   $('.vpes').onclick=e=>{const b=e.target.closest('button')?.dataset;if(b?.x)quita(b.x);else if(b?.p){mio().a=b.p;pinta()}};
   $('.vpes').onkeydown=e=>{const v=mio(),p=e.target.dataset.p,i=v.l.indexOf(p),n={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:v.l.length-1}[e.key];if(!p)return;if(e.key==='Delete'){e.preventDefault();quita(p)}else if(n!=null){e.preventDefault();v.a=v.l[(n+v.l.length)%v.l.length];pinta()}};
