@@ -6,6 +6,8 @@ import {SKINS,SKIN} from './skins.js';
 import {LADOS,lado} from './columna.js';
 import {MOVIL} from './movil.js';
 const $=s=>document.querySelector(s),COLOR={Claude:'var(--claude)',Cursor:'var(--cursor)',Grok:'var(--grok)'};
+// Con qué avatar empieza cada grupo del selector: [id, título]
+const GRUPOS={cinder:['fantasia','Fantasía'],vektor:['neon','Neón'],kosmo:['clasicos','Clásicos']};
 document.head.insertAdjacentHTML('beforeend',`<style>
 #ajustes{width:min(560px,calc(100% - 24px));max-height:min(760px,calc(100% - 24px));padding:20px 22px;overflow-y:auto}
 #ajustes .x{float:right;background:none;font-size:18px;margin:-7px -8px 0 0}#ajustes h3{font:600 16px/1.2 var(--disp);margin:0 0 10px}
@@ -19,7 +21,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .skins input{appearance:none;float:right;width:22px;height:22px;min-height:0;margin:5px 11px 0 0;padding:0;border:2px solid var(--mute);border-radius:50%;background:none;cursor:pointer;outline:none}.skins input:checked{border:7px solid var(--rose)}.skins label:has(:checked){box-shadow:0 0 0 2px var(--rose)}.skins label:has(:focus-visible){outline:2px solid var(--ink);outline-offset:3px}.skins :is(b,small){display:block;padding-left:12px}.skins small{color:var(--mute);font-size:13px}
 #avatares p{margin:0 0 12px;color:var(--mute);font-size:14px}
 .elenco{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(92px,22%),1fr));gap:8px}.elenco label{position:relative;margin:0;padding:6px 6px 10px;border-radius:12px;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.25;text-align:center;cursor:pointer}.elenco label:hover{background:var(--line)}.elenco label:has(:focus-visible){outline:2px solid var(--rose);outline-offset:2px}
-.elenco i{display:block;aspect-ratio:1;margin-bottom:5px;background:url(elenco.webp) calc(var(--n)*100%)/2100% 100%;transition:opacity .2s,filter .2s}#neon,#neon h4{grid-column:1/-1}#neon h4{margin:8px 0 0;font:600 15px/1.3 var(--disp)}.elenco small{display:block;color:var(--mute);font-size:13px}.elenco label:has(input:not(:checked)) i{opacity:.35;filter:grayscale(1)}
+.elenco i{display:block;aspect-ratio:1;margin-bottom:5px;background:url(elenco.webp) calc(var(--n)*100%)/3000% 100%;transition:opacity .2s,filter .2s}.elenco h4{grid-column:1/-1;margin:0;font:600 15px/1.3 var(--disp)}.elenco+.elenco{margin-top:20px}.elenco small{display:block;color:var(--mute);font-size:13px}.elenco label:has(input:not(:checked)) i{opacity:.35;filter:grayscale(1)}
 .elenco input{appearance:none;position:absolute;right:7px;top:7px;z-index:1;width:22px;height:22px;min-height:0;margin:0;padding:0;border:2px solid var(--mute);border-radius:50%;background:var(--bg);cursor:pointer;outline:none}.elenco input:checked{border-color:var(--ok);background:var(--ok)}.elenco input:checked::before{content:'';position:absolute;left:6px;top:2px;width:4px;height:9px;border:solid var(--bg);border-width:0 2.5px 2.5px 0;rotate:42deg}
 #animaciones label{display:flex;gap:11px;align-items:center;margin:0;color:var(--ink);font-size:15px;cursor:pointer}#animaciones p{margin:7px 0 0;color:var(--mute);font-size:14px}
 #animaciones input{appearance:none;flex:none;width:42px;height:24px;min-height:0;margin:0;padding:0;border-radius:12px;background:var(--line);position:relative;cursor:pointer}#animaciones input::before{content:'';position:absolute;left:3px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--ink)}
@@ -34,7 +36,7 @@ export function crearAjustes({say,post,aMedias,esc,conexiones,origen,animaciones
 <section id="movil"><h3>Desde el móvil</h3><p></p></section>
 <section id="skins"><h3 id="skins-t">Skins</h3><div class="skins" role="radiogroup" aria-labelledby="skins-t">${Object.values(SKINS).map((s,i)=>`<label style="--n:${i}"><i></i><input type="radio" name="skin" value="${s.id}"${s===SKIN?' checked':''}><b>${s.nombre}</b><small>${s.que}</small></label>`).join('')}</div></section>
 <section id="lado"><h3 id="lado-t">Columna de tareas y chats</h3><div class="lados" role="radiogroup" aria-labelledby="lado-t">${Object.entries(LADOS).map(([l,n])=>`<label class="${l}"><i></i><input type="radio" name="lado" value="${l}"${l===lado.es?' checked':''}>${n}</label>`).join('')}</div><p>En una pantalla estrecha como esta no cambia: los chats van arriba y la tarea, abajo.</p></section>
-<section id="avatares"><h3>Avatares</h3><p role="status"></p><div class="elenco">${Object.entries(ELENCO).map(([c,E],i,l)=>`${c==='vektor'?'<div class="elenco" id="neon"><h4>Neón</h4>':''}<label style="--n:${i/(l.length-1)}"><input type="checkbox" value="${c}"><i></i>${E.nombre}<small>${E.que}</small></label>`).join('')}</div></div></section>
+<section id="avatares"><h3>Avatares</h3><p role="status"></p>${Object.entries(ELENCO).map(([c,E],i,l)=>`${GRUPOS[c]?`${i?'</div>':''}<div class="elenco" id="${GRUPOS[c][0]}"><h4>${GRUPOS[c][1]}</h4>`:''}<label style="--n:${i/(l.length-1)}"><input type="checkbox" value="${c}"><i></i>${E.nombre}<small>${E.que}</small></label>`).join('')}</div></section>
 <section id="animaciones"><h3>Animaciones</h3><label><input type="checkbox" role="switch">Que los avatares y las cajas se muevan</label><p role="status"></p></section>
 <section><button id="repasar">Ver las novedades otra vez</button></section>`;
   const avisa=botonActualizar({say,post,aMedias,parar}),cerrar=()=>d.close(),abrir=ia=>{pinta();if(!d.open)d.showModal();if(!ia)return;const l=d.querySelector(`[data-ia=${ia}]`);l.scrollIntoView({block:'center'});l.classList.add('mira');setTimeout(()=>l.classList.remove('mira'),2600)};
@@ -47,7 +49,7 @@ export function crearAjustes({say,post,aMedias,esc,conexiones,origen,animaciones
     if(h!==visto){visto=h;d.querySelector('.cx').innerHTML=h}}
   d.querySelector('.skins').onchange=e=>viste(e.target.value);
   d.querySelector('.lados').onchange=e=>lado.pon(e.target.value);
-  d.querySelector('.elenco').onchange=e=>saca(cambia(e.target.value,e.target.checked)?'':'Tiene que quedar al menos uno. Marca otro antes de quitar este.');
+  d.querySelector('#avatares').onchange=e=>saca(cambia(e.target.value,e.target.checked)?'':'Tiene que quedar al menos uno. Marca otro antes de quitar este.');
   d.querySelector('[role=switch]').onchange=e=>{animaciones.pon(e.target.checked);mueve()};
   $('#abrir-ajustes').onclick=()=>abrir();d.querySelector('.x').onclick=cerrar;$('#repasar').onclick=()=>{cerrar();repasar()};
   d.onclick=async e=>{if(e.target===d)return cerrar();const b=e.target.closest('[data-copia]');if(!b)return;const t=b.previousElementSibling;

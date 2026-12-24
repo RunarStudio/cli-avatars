@@ -197,7 +197,7 @@ const hechos = {}, esperan = new Map(), avisos = { llega: nada }; let taller, ci
 async function abreTaller() {
   const mapa = JSON.parse(document.querySelector('script[type=importmap]').textContent), three = mapa.imports.three, url = {};
   const trae = async (n, dir, o) => { const t = await (await fetch(dir, o)).text(); url[n] = URL.createObjectURL(new Blob([n === 'three' ? t : t.replace(/^(import .* from) '(.+)';/gm, (x, i, de) => `${i} '${url[de]}';`)], { type: 'text/javascript' })); };
-  await trae('three', three, { integrity: mapa.integrity?.[three] ?? '' }); for (const n of ['paseo', 'elenco-neon', 'elenco', 'avatares', 'escultor', 'cuerpos1', 'cuerpos2', 'neon', 'neon1', 'neon2', 'taller']) await trae(`./${n}.js`, `/${n}.js`);
+  await trae('three', three, { integrity: mapa.integrity?.[three] ?? '' }); for (const n of ['paseo', 'elenco-neon', 'elenco-clasicos', 'elenco', 'avatares', 'escultor', 'cuerpos1', 'cuerpos2', 'neon', 'neon1', 'neon2', 'clasicos', 'clasicos1', 'clasicos2', 'taller']) await trae(`./${n}.js`, `/${n}.js`);
   const w = new Worker(url['./taller.js'], { type: 'module' }); w.onerror = e => console.error('El taller de avatares ha fallado:', e.message);
   w.onmessage = ({ data: { clave, partes } }) => {
     esperan.get(clave)(partes.map(p => { if (!p) return; const g = new T.BufferGeometry(); g.setIndex(new T.BufferAttribute(p.index, 1)); for (const [n, a, k] of p.attrs) g.setAttribute(n, new T.BufferAttribute(a, k)); return g; }));
@@ -303,7 +303,7 @@ class Avatar {
   async viste() {
     const { piel, ia } = this.bot; this.rol ??= this.alias ?? this.id; const cuerpo = this.toca = PIELES[piel].bots.length ? 'goblin' : elenco.cuerpo(this.rol, [...vivos].map(a => a.toca)), clave = cuerpo === 'goblin' ? piel : cuerpo + '-' + ia;
     if (clave === this.clave) return; this.clave = clave; const [g, ...objeto] = await pide(clave, cuerpo, piel); if (this.clave !== clave || !vivos.has(this)) return;
-    this.sueltaAcc(); this.E = ELENCO[cuerpo]; this.piel.geometry = g; this.piel.boundingBox = null; this.piel.visible = true; this.acc = this.E.pose ? deElenco(objeto, this.mat, this.E.veces) : ACC[PIELES[piel].accesorio](PIELES[piel]); this.g.add(this.acc.g); this.acc.g.traverse(o => o.raycast = nada);
+    this.sueltaAcc(); HUESOS.forEach(([n, padre, ...p]) => { const q = H[padre]?.p ?? [0, 0, 0]; this.h[n].position.set(...p.map((v, i) => v - q[i])); this.h[n].scale.setScalar(1); }); this.E = ELENCO[cuerpo]; this.piel.geometry = g; this.piel.boundingBox = null; this.piel.visible = true; this.acc = this.E.pose ? deElenco(objeto, this.mat, this.E.veces) : ACC[PIELES[piel].accesorio](PIELES[piel]); this.g.add(this.acc.g); this.acc.g.traverse(o => o.raycast = nada);
     this.llego = performance.now(); this.recien = true; avisos.llega();
   }
   sueltaAcc() { this.acc?.g.removeFromParent(); if (this.acc && !this.acc.comun) this.acc.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
@@ -345,7 +345,7 @@ class Avatar {
     // Muelle: la figura se aplasta al caer y las orejas llegan tarde
     const m = this.muelle, dv = va ? 0 : lim(caja.v3.y - this.vy, -8, 8); this.vy = caja.v3.y; if (!calma) for (let n = 0; n < 3; n++) { const q = dt / 3; m[1] += (-260 * m[0] - 17 * m[1]) * q; m[0] = lim(m[0] + m[1] * q, -.3, .3); } if (dv > 1.5) m[1] -= dv * .32;
     this.pose(c, m[0], va ? 0 : lim(caja.v3.x * .03, -.3, .3));
-    if (E.solo) this.acc.g.visible = si; if (E.mueve) E.mueve({ h: this.h, m: this.acc.g.children, t: calma ? E.foto : t, si, va: !!va });
+    if (E.solo) this.acc.g.visible = si; if (E.mueve) E.mueve({ h: this.h, m: this.acc.g.children, t: calma ? E.foto : t, si, va: !!va, c });
     if (s === 1 && !this.viene && !this.cayo) { this.cayo = true; this.cae?.(); } this.g.scale.set(1, 1 + m[0], 1).multiplyScalar(max(.01, 1 - (1 - s) ** 3) * (E.esc ?? 1));
     this.acc.tick(gesto === 'celebra' ? 'trabaja' : this.e, tt, c.pompas * (calma ? .8 : 1)); if (E.pose) { this.mat.userData.ritmo.value = c.parp > .5 ? -1 : calma ? E.foto : t; this.mat.userData.brillo.value = c.parp > .5 ? .55 : calma ? .9 : .88 + .12 * sin(now / 140) * sin(now / 233); } const tono = tenue ? .45 : 1; for (const q of [this.mat, ...this.acc.mats]) q.userData.tono.value = tono; this.aviso.material.color.setScalar(tono);
     this.aviso.visible = !va && !!this.aviso.material.map; if (this.aviso.visible) { const p = this.e !== 'aparcado', a = calma ? 1 : suave(0, 260, edad) * (p ? 1 + .12 * sin(min(edad, 700) / 700 * PI) : 1); this.aviso.position.set(...{ lava: [0, 1.94, .1], aparcado: [.5, 1.12, .1] }[this.e] ?? [.6, E.mano === 'R' ? 1.84 : 1.62, .1]); this.aviso.scale.setScalar(({ pregunta: .8, lava: .56 }[this.e] ?? .66) * max(a, .01)); }

@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'clasicos',fecha:'2026-12-24',titulo:'Vuelven los nueve clásicos',pasos:[
+    {en:'#clasicos',t:'Kosmo, Glup, Rombo y los otros seis dibujos de antes, ahora en 3D y con su propio gesto. Tus chats conservan su avatar; para verlos ya, desmarca los que quieras cambiar.'}]},
   {id:'dedos',fecha:'2026-12-24',titulo:'El tablero, con los dedos',pasos:[
     {en:'dedos',t:'Un toque abre la tarea. Para moverla, mantenla pulsada hasta que se levante y llévala a otra zona. Un dedo mueve el tablero y dos lo acercan.'},
     {en:'#ppreg',t:'Contesta aquí a tus IAs. A un chat de Claude le llega en segundos; lo que solo se puede hacer en tu PC, te lo dice.'}]},

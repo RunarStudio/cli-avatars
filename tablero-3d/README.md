@@ -17,7 +17,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `franja.js`, `visor.js`, `visor.css` | “Archivos y datos relacionados”: chips for the files, PRs and tickets a note cites, and a viewer with tabs over the board to read them while you reply |
 | `archivos.js`, `archivos.test.js` | Finds and reads those files, read-only and only inside the tasks folder and the folders of the task's Claude chats. Rules in `AGENTS.md`; `node --test` checks them |
 | `avatares.js` | 3D avatars for the bots and for each AI at work: model, skins and gestures, built in code |
-| `elenco.js`, `elenco-neon.js`, `cuerpos1.js`, `cuerpos2.js`, `neon.js`, `neon1.js`, `neon2.js`, `escultor.js`, `taller.js`, `elenco.webp` | The cast: twenty more bodies (ten of them neon) sculpted in a worker, their gestures, and which ones may appear (picked in “Ajustes”) |
+| `elenco.js`, `elenco-neon.js`, `elenco-clasicos.js`, `cuerpos1.js`, `cuerpos2.js`, `neon.js`, `neon1.js`, `neon2.js`, `clasicos.js`, `clasicos1.js`, `clasicos2.js`, `escultor.js`, `taller.js`, `elenco.webp` | The cast: twenty-nine more bodies (ten of them neon, nine from the old 2D sprites) sculpted in a worker, their gestures, and which ones may appear (picked in “Ajustes”) |
 | `poule.js` | The pool where bots and chats with no work wait, built in code |
 | `lava.js` | The lava pit beside the pool: the bots of an AI that is not connected, and why |
 | `paseo.js` | Where the avatars walk: the lanes round the board and the shortest way between two spots |
