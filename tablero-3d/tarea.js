@@ -3,11 +3,12 @@
 //   node tarea.js empezar <Claude|Cursor|Grok> "<título>" [--bot <nombre>] [--next "<paso>"]
 //   node tarea.js soltar  <Claude|Cursor|Grok> "<título>" [--toca <persona>] [--status active|waiting|parked|done] [--next "<paso>"]
 //   node tarea.js nueva   <Claude|Cursor|Grok> "<título>" [--bot <nombre>] [--next "<paso>"] [--priority high|medium|low]
+//   node tarea.js preguntar <Claude|Cursor|Grok> "<título>" "<pregunta>" [--recomendada "<respuesta>"] [--otras "<respuesta> | <respuesta>"] [--bot <nombre>]
 // Repetir "empezar" renueva la señal: a las 4 h sin renovar, la caja deja de brillar.
 const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER } = require('./server.js'), otras = require('./otras-ias.js');
 const a = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < a.length; i++) a[i].startsWith('--') ? opt[a[i].slice(2)] = a[++i] : pos.push(a[i]);
-const [cmd, who, title] = pos, die = m => { console.error('ERROR: ' + m); process.exit(1); };
+const [cmd, who, title, pregunta] = pos, die = m => { console.error('ERROR: ' + m); process.exit(1); };
 const all = () => { try { return fs.readdirSync(TASKS).filter(f => f.endsWith('.md')).map(f => ({ f, t: f.slice(0, -3), ...(parse(fs.readFileSync(path.join(TASKS, f), 'utf8')) || {}) })).filter(x => x.o && x.o.type === 'task'); } catch { return []; } };
 function find(q) {
   const n = s => s.toLowerCase().normalize('NFC').trim(), l = all(), e = l.filter(x => n(x.t) === n(q)), m = e.length ? e : l.filter(x => n(x.t).includes(n(q)));
@@ -15,12 +16,25 @@ function find(q) {
   return m[0];
 }
 const pick = (...ks) => Object.fromEntries(ks.filter(k => opt[k] !== undefined).map(k => [k, opt[k]]));
+// Deja una pregunta en la nota. Una de otra IA sin contestar no se pisa.
+function preguntar(x, ia) {
+  const una = s => String(s || '').replace(/\s+/g, ' ').trim(), low = s => una(s).toLowerCase(), q = una(pregunta), b = ia === 'Grok' && opt.bot && otras.grok().find(b => low(b.title) === low(opt.bot)), de = b ? b.id : ia;
+  if (!q || q.length > 600) die('escribe la pregunta detrás del título, en 600 caracteres como mucho');
+  if (/\|/.test(opt.recomendada || '')) die('solo una respuesta puede ser la recomendada');
+  const l = [opt.recomendada && una(opt.recomendada) + ' (recomendada)', ...una(opt.otras).split('|').map(una)].filter(Boolean);
+  if (l.length > 5 || l.join(' | ').length > 600) die('como mucho 5 respuestas, y 600 caracteres entre todas');
+  const [antes] = x.o.pregunta ? equipo(x.o.pregunta_de) : [];
+  if (x.o.pregunta && (!antes || antes.id !== de)) die(`ya hay una pregunta sin contestar${antes ? ' de ' + antes.ia : ''}: «${x.o.pregunta}»`);
+  update({ file: x.f, set: { pregunta: q, respuestas: l.join(' | '), pregunta_de: de + '@' + stamp() }, expect: { pregunta: x.o.pregunta || '' } });
+  console.log('pregunta en: ' + x.t);
+}
 function main() {
   if (cmd === 'lista') { for (const { t, o } of all()) if (o.status !== 'done') console.log([t, o.status, 'toca: ' + o.toca, o.priority, o.ia ? `IA: ${o.ia}${o.ia_bot ? ' · ' + o.ia_bot : ''} desde ${o.ia_desde}` : 'sin IA', o.equipo ? 'equipo: ' + equipo(o.equipo).map(m => m.ia).join(', ') : '', o.next || ''].join(' | ')); return; }
-  if (!['empezar', 'soltar', 'nueva'].includes(cmd)) die('usa lista, empezar, soltar o nueva');
+  if (!['empezar', 'soltar', 'nueva', 'preguntar'].includes(cmd)) die('usa lista, empezar, soltar, nueva o preguntar');
   const ia = IAS.find(x => x.toLowerCase() === String(who).toLowerCase()); if (!ia) die('la IA debe ser ' + IAS.join(', ')); if (!title) die('falta el título');
   if (cmd === 'nueva') { const r = create({ title, set: { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', ...pick('next', 'priority') } }); console.log('creada: ' + r.file); return; }
   const x = find(title);
+  if (cmd === 'preguntar') return preguntar(x, ia);
   // Si el dueño añadió esta IA al equipo de la tarea, firma su hueco y no toca a la principal.
   const team = equipo(x.o.equipo), bots = ia === 'Grok' ? otras.grok() : [], low = s => String(s || '').toLowerCase().trim(), bot = opt.bot && bots.find(b => low(b.title) === low(opt.bot)), boss = bots.find(b => b.orq);
   const main = x.o.ia || (/^grok_/.test(x.o.chat) ? 'Grok' : /^cursor_/.test(x.o.chat) ? 'Cursor' : x.o.chat ? 'Claude' : ''), mainBot = main === ia && (ia !== 'Grok' || !opt.bot || low(x.o.ia_bot) === low(opt.bot) || (bot && x.o.chat === bot.id));

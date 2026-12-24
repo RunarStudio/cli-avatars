@@ -1,7 +1,7 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js');
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const PORT = cfg.port;
@@ -9,7 +9,7 @@ const REGISTER = cfg.chatRegisterPath;
 const OWNER = cfg.owner;
 const SESS = path.join(process.env.APPDATA || '', 'Claude', 'claude-code-sessions');
 const PROJ = path.join(os.homedir(), '.claude', 'projects');
-const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'equipo', 'refs'];
+const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de'];
 const IAS = ['Claude', 'Cursor', 'Grok'];
 const ALLOWED = { status: ['active', 'waiting', 'parked', 'done'], priority: ['high', 'medium', 'low'], ia: ['', ...IAS] };
 
@@ -31,7 +31,7 @@ function patch(txt, set) {
   const lines = m[2].split(/\r?\n/);
   for (const k in set) {
     const i = lines.findIndex(l => l.startsWith(k + ':')), line = k + ':' + enc(set[k]);
-    if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|equipo|refs)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
+    if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|equipo|refs|pregunta|respuestas|pregunta_de)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
     else if (set[k] !== '') lines.push(line);
   }
   return m[1] + lines.join(nl) + m[3] + txt.slice(m[0].length);
@@ -96,6 +96,8 @@ function chats() {
 // equipo: las otras IAs de la tarea, separadas por espacios. Cada una es un chat (local_…, grok_…, cursor_…) o solo el nombre de la IA, con @hora si ha firmado.
 const TOKEN = /^((?:local|grok|cursor)_[0-9a-f-]{8,36}|Claude|Cursor|Grok)(?:@(\d{4}-\d\d-\d\dT\d\d:\d\d))?$/;
 const equipo = s => String(s || '').split(/\s+/).map(x => TOKEN.exec(x)).filter(Boolean).map(m => ({ id: m[1], firma: m[2] || '', ia: IAS.includes(m[1]) ? m[1] : m[1].startsWith('grok') ? 'Grok' : m[1].startsWith('cursor') ? 'Cursor' : 'Claude' }));
+// La pregunta que una IA dejó en la nota con tarea.js
+const duda = o => { const [m] = equipo(o.pregunta_de); return o.pregunta ? { texto: o.pregunta, ops: abiertas.respuestas(o.respuestas), de: m ? m.id : '', ia: m ? m.ia : '', t: m && m.firma ? +new Date(m.firma) : 0 } : null; };
 const norm = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
 function listNotes() {
   ensureTasks();
@@ -105,7 +107,7 @@ function state() {
   const all = chats(), live = [], used = new Set(), tasks = [];
   let reg = []; if (REGISTER) try { reg = fs.readFileSync(REGISTER, 'utf8').split(/\r?\n/).filter(l => l.startsWith('|')); } catch {}
   const deGrok = otras.grok(), deCursor = otras.cursor(Date.now(), 60), extra = [...deGrok, ...deCursor], firmadas = [];
-  const pub = c => c.ia ? c : ({ ia: 'Claude', id: c.sessionId, title: c.title, archived: c.archived, created: c.created, last: c.last, recap: c.recap, asks: c.asks, ...(x => ({ ctx: x ? x.v : null, working: !!x && !c.archived && Date.now() - x.m < 180e3 }))(ctxTokens(c)) });
+  const pub = c => c.ia ? c : ({ ia: 'Claude', id: c.sessionId, title: c.title, archived: c.archived, created: c.created, last: c.last, recap: c.recap, ...(x => { const d = x && !c.archived && abiertas.dialogo(x.f, x.m); return { asks: d ? d.texto : c.asks, ...(d && { dialogo: d }), ctx: x ? x.v : null, working: !!x && !c.archived && Date.now() - x.m < 180e3 }; })(ctxTokens(c)) });
   for (const name of listNotes()) {
     if (!name.endsWith('.md')) continue;
     let p; const file = path.join(TASKS, name);
@@ -132,7 +134,7 @@ function state() {
       used.add(m.id); return { ...pub(x), firma: m.firma };
     });
     tasks.push({ file: name, title, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '',
-      ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', created: p.o.created || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', refs: refs.deTarea(title + '\n' + (p.o.next || '') + '\n' + p.body, p.o.refs), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file });
+      ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', created: p.o.created || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', duda: duda(p.o), refs: refs.deTarea(title + '\n' + (p.o.next || '') + '\n' + p.body, p.o.refs), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file });
   }
   const seen = new Set();
   for (const c of all.filter(c => !c.archived && !used.has(c.sessionId)).sort((a, b) => b.last - a.last)) {
@@ -189,6 +191,8 @@ function clean(set) {
     if (ALLOWED[k] && !ALLOWED[k].includes(v)) throw new Bad(400, 'Valor no válido para ' + k);
     if (k === 'chat' && v && !/^(local|grok|cursor)_[0-9a-f-]{8,36}$/.test(v)) throw new Bad(400, 'Chat no válido');
     if (k === 'equipo' && v && (v.split(/\s+/).length > 6 || v.split(/\s+/).some(x => !TOKEN.test(x)))) throw new Bad(400, 'Equipo no válido (máximo 6)');
+    if (k === 'respuestas' && v.split('|').length > abiertas.MAX) throw new Bad(400, 'Máximo 5 respuestas');
+    if (k === 'pregunta_de' && v && equipo(v).length !== 1) throw new Bad(400, 'Autor de la pregunta no válido');
     if (k === 'refs' && String(set[k] ?? '').length > 600) throw new Bad(400, 'Demasiados PRs y tickets fijados');
     if (k === 'refs' && v && (v.split(/\s+/).length > 30 || v.split(/\s+/).some(x => !refs.VALID.test(x)))) throw new Bad(400, 'PR o ticket no válido');
     if (k === 'due' && v && !/^\d{4}-\d\d-\d\d$/.test(v)) throw new Bad(400, 'Fecha no válida');
@@ -209,6 +213,21 @@ function update({ file, set, expect }) {
   const prev = {}; for (const k in set) prev[k] = p.o[k] || '';
   save(f, patch(txt, set)); return { prev };
 }
+const conLinea = (body, s) => {
+  const t = s.trim(); if (!t) throw new Bad(400, 'No hay texto');
+  const [, m, d] = stamp().slice(0, 10).split('-');
+  return body.replace(/\n*$/, '\n') + `- ${d}/${m} ${stamp().slice(11)}: ${t.replace(/\n+/g, '\n  ')}\n`;
+};
+// Pregunta contestada: deja su línea con fecha y la quita, en una sola escritura. Si ya hay otra en la nota, esa se queda.
+function contestada({ file, pregunta, linea }) {
+  if (typeof file !== 'string' || !file.endsWith('.md') || !listNotes().includes(file)) throw new Bad(404, 'La nota ya no existe');
+  const f = path.join(TASKS, file), txt = fs.readFileSync(f, 'utf8'), p = parse(txt);
+  if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
+  const nl = txt.includes('\r\n') ? '\r\n' : '\n', prev = {}, set = {};
+  if (p.o.pregunta === pregunta) for (const k of ['pregunta', 'respuestas', 'pregunta_de']) { prev[k] = p.o[k] || ''; set[k] = ''; }
+  const body = conLinea(p.body.replace(/\r\n?/g, '\n'), String(linea || '').replace(/\r\n?/g, '\n'));
+  save(f, patch(txt.slice(0, txt.length - p.body.length) + body.replace(/\n/g, nl), set)); return { prev };
+}
 // Texto de la nota. "add" añade una línea con fecha al final; "body" sustituye el texto si nadie lo cambió antes (old).
 function text({ file, add, old, body }) {
   if (typeof file !== 'string' || !file.endsWith('.md') || !listNotes().includes(file)) throw new Bad(404, 'La nota ya no existe');
@@ -217,9 +236,7 @@ function text({ file, add, old, body }) {
   const nl = txt.includes('\r\n') ? '\r\n' : '\n', lf = x => String(x).replace(/\r\n?/g, '\n');
   let next;
   if (add !== undefined) {
-    const t = lf(add).trim(); if (!t) throw new Bad(400, 'No hay texto');
-    const [, m, d] = stamp().slice(0, 10).split('-');
-    next = lf(p.body).replace(/\n*$/, '\n') + `- ${d}/${m} ${stamp().slice(11)}: ${t.replace(/\n+/g, '\n  ')}\n`;
+    next = conLinea(lf(p.body), lf(add));
   } else {
     if (typeof body !== 'string' || typeof old !== 'string') throw new Bad(400, 'Falta el texto');
     if (lf(p.body) !== lf(old)) throw new Bad(409, 'Otro chat cambió esta nota mientras la editabas');
@@ -256,8 +273,8 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/boton-actualizar.js') return send(200, fs.readFileSync(path.join(__dirname, 'boton-actualizar.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(elenco|escultor|cuerpos1|cuerpos2|taller|skins|columna)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
-    if (/^\/(skins|columna)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
+    if (/^\/(elenco|escultor|cuerpos1|cuerpos2|taller|skins|columna|pregunta|invocar)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(skins|columna|pregunta)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (/^\/(elenco|skins)\.webp$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/webp');
     if (q.url === '/api/state') return run(state);
     if (q.url.startsWith('/api/avances?')) return run(() => avances(new URL(q.url, 'http://x').searchParams.get('file')));
@@ -266,5 +283,5 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
   // Escribir solo desde esta misma página
   if (q.method !== 'POST' || !HOSTS.some(h => q.headers.origin === 'http://' + h) || q.headers['content-type'] !== 'application/json') return send(403, { error: 'origen' });
   let b = ''; q.on('data', d => { b += d; if (b.length > 1e6) q.destroy(); });
-  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
+  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
 })).listen(PORT, '127.0.0.1', () => console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})`));

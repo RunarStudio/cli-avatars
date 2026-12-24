@@ -7,7 +7,7 @@ export const lado={get es(){return document.documentElement.dataset.lado},pon(l)
 const FECHADA=/^\s*[-*] \d\d\/\d\d \d\d:\d\d: (.+(?:\n  .+)*)/gm; // la misma línea que lee avances() en server.js
 const llano=s=>String(s).replace(/\s+/g,' ').trim().slice(0,120);
 
-export function crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn,open,tok,orq,link,reply,opt,md,write,addMate,linkChat,estado}){
+export function crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn,open,tok,orq,link,opt,md,write,addMate,linkChat,estado,asignada,camino}){
   let elegido=''; // lo marcado en «Añadir o cambiar», hasta que se dice para qué
   const chatDe=t=>t.chat?.ia===iaOf(t)?t.chat:null,enEquipo=(t,v)=>t.team.some(m=>m.id===v);
 
@@ -17,16 +17,19 @@ export function crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn
     return`<div class="sitio" id="psitio"><label>Zona<select id="pzone">${opt(zonas,z==='claude'?'claude:'+t.toca:z)}</select></label><label>Prioridad<select id="pprio">${opt(PT,t.priority)}</select></label><label>Fecha<input id="pdue" type="date" value="${esc(t.due)}"${t.due?'':' class="sin"'}></label></div>${z==='mine'||z==='claude'?'':`<label class="toca">Le toca a<input id="ptoca" value="${esc(t.toca)}"></label>`}`}
 
   const cuando=ms=>{const d=new Date(ms);return d.toLocaleDateString('es',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})};
-  function principal(t){const w=iaOf(t),c=chatDe(t),antes=t.chat&&!c?t.chat:null,vivo=c&&!c.archived,l=vivo?lvl(c.ctx):'',nuevo=!vivo||l==='full';
-    return`<div class="mate" style="--c:${IA[w]}"><p><b>${esc(c?c.title:w)}</b></p>
-<p class="m">${[c&&w,c?.orq&&'orquestador',t.team.length&&'principal',ias(t).includes(w)&&'trabajando ahora'].filter(Boolean).join(', ')}</p>
-${!c?`<p>${t.missing&&w==='Claude'?'La nota nombra un chat que ya no está en esta app.':w==='Grok'?'Grok decidirá qué bot la lleva.':'Sin chat de '+w+' vinculado.'}</p>`:c.archived?'<p class="m">Archivado. Para seguir, abre uno nuevo con relevo.</p>':`${c.orq?`<p>${t.ia_bot?'Bot elegido: '+esc(t.ia_bot):'Aún sin bot elegido.'}</p>`:''}${w==='Claude'?`<div class="gauge"><i style="width:${Math.min(100,(c.ctx||0)/2e3)}%;background:${SKIN.LV[l]||'#b9a5c0'}"></i></div>`:''}<p class="m">${w!=='Claude'?'':c.ctx==null?'Contexto sin medir. ':k(c.ctx)+' de contexto'+(l==='full'?'. Conviene renovar. ':'. ')}Última actividad: ${cuando(c.last)}</p>${c.asks?`<p class="ask">${esc(c.asks)}</p>`:''}`}
-${t.ia_desde?`<p class="m">${esc(t.ia+(t.ia_bot?' · '+t.ia_bot:''))} firmó el ${esc(t.ia_desde.replace('T',' a las '))}${iaOld(t)?'. Más de 4 h sin señal':''}.</p>`:''}
-<div class="row">${c?`<button id="popen"${nuevo?'':' class="main"'}>${w==='Claude'?'Abrir chat':'Abrir '+w}</button>`:''}<button id="prelay"${nuevo?' class="main"':''}>${w==='Grok'?'Pasar encargo':w==='Cursor'?'Chat nuevo en Cursor':c?'Chat nuevo con relevo':'Abrir chat nuevo'}</button></div>${vivo?reply(c,''):''}${antes?`<p class="m antes">Antes la llevó ${esc(antes.ia)}: <a href="${esc(link(antes.id))}">${esc(antes.title)}</a></p>`:''}</div>`}
+  // Una fila por IA: quién, papel y estado. Al abrirla, lo demás. c: su chat, o solo { ia }
+  const abiertas=new Set();
+  function fila(t,c,papel,on,abre,dentro,extra=''){const id=t.file+'|'+(c.id||c.ia),l=c.archived?'':lvl(c.ctx),e=c.missing?'no está':c.archived?'archivado':on?'trabajando':!c.id||c.nochat?'sin despertar':c.asks?'te pregunta':c.orq?'':'en reposo';
+    return`<details class="mate" data-k="${esc(id)}" style="--c:${IA[c.ia]}"${abiertas.has(id)?' open':''}><summary><b class="ia">${c.ia}</b><span class="que"${c.id&&!c.nochat?` title="${esc(c.title)}"`:''}><b>${papel}</b>${c.orq?' → elige el bot':''}${c.ctx!=null&&l?` · <i class="${l}">${k(c.ctx)}</i>`:''}${c.id&&!c.nochat&&!c.orq?` · «${esc(c.title)}»`:''}</span>${e?`<span class="est${on?' on':''}">${e}</span>`:''}${abre}</summary><div class="dentro">${dentro}</div></details>${extra}`}
+  const ir=(atr,c)=>`<button class="ir" ${atr} aria-label="Abrir «${esc(c.title)}»" title="Abrir su chat">↗</button>`;
 
-  function otro(m,i){const roto=m.nochat||m.missing,b=(a,l)=>`<button data-m="${a}" data-i="${i}">${l}</button>`;
-    const botones=(roto?'':b('open','Abrir'))+(m.missing||m.archived?'':b('pass',m.nochat?'Abrir chat nuevo':'Pasar encargo'))+(roto||m.archived?'':b('main','Hacer principal'))+b('out','Quitar');
-    return`<div class="mate" style="--c:${IA[m.ia]}"><p><b>${esc(m.nochat?m.ia:m.title)}</b></p><p class="m">${[!m.nochat&&m.ia,mateOn(m)&&'trabajando ahora',m.nochat?'sin chat vinculado':m.archived?'archivado':m.orq?'elegirá el bot':m.ctx&&k(m.ctx)+' de contexto'].filter(Boolean).join(', ')}</p>${m.asks&&!m.archived?`<p class="ask">${esc(m.asks)}</p>`:''}${!roto&&!m.archived&&reply(m,botones,1)||`<div class="row">${botones}</div>`}</div>`}
+  function principal(t){const w=iaOf(t),c=chatDe(t),antes=t.chat&&!c?t.chat:null,vivo=c&&!c.archived,l=vivo?lvl(c.ctx):'',nuevo=!vivo||l==='full';
+    return fila(t,c||{ia:w},c?.orq?'Coordinador':'Principal',ias(t).includes(w),c?ir('id="popen"',c):'',`${!c?`<p>${t.missing&&w==='Claude'?'La nota nombra un chat que ya no está en esta app.':w==='Grok'?'Grok decidirá qué bot la lleva.':'Sin chat de '+w+' vinculado.'}</p>`:c.archived?'<p class="m">Para seguir, abre uno nuevo con relevo.</p>':`${w==='Claude'?`<div class="gauge"><i style="width:${Math.min(100,(c.ctx||0)/2e3)}%;background:${SKIN.LV[l]||'#b9a5c0'}"></i></div>`:''}<p class="m">${w!=='Claude'?'':c.ctx==null?'Contexto sin medir. ':l==='full'?'Contexto casi lleno: conviene renovar. ':''}Última actividad: ${cuando(c.last)}</p>`}
+${t.ia_desde?`<p class="m">${esc(t.ia+(t.ia_bot?' · '+t.ia_bot:''))} firmó el ${esc(t.ia_desde.replace('T',' a las '))}${iaOld(t)?'. Más de 4 h sin señal':''}.</p>`:''}
+<div class="row"><button id="prelay"${nuevo?' class="main"':''}>${w==='Grok'?'Pasar encargo':w==='Cursor'?'Chat nuevo en Cursor':c?'Chat nuevo con relevo':'Abrir chat nuevo'}</button></div>${antes?`<p class="m antes">Antes la llevó ${esc(antes.ia)}: <a href="${esc(link(antes.id))}">${esc(antes.title)}</a></p>`:''}`,w==='Grok'?camino(t,{...c,principal:1}):'')}
+
+  function otro(t,m,i){const roto=m.nochat||m.missing,b=(a,l)=>`<button data-m="${a}" data-i="${i}">${l}</button>`;
+    return fila(t,m,m.orq?'Coordinador':'Equipo',mateOn(m),roto?'':ir(`data-m="open" data-i="${i}"`,m),`${roto||m.archived?'':`<p class="m">Última actividad: ${cuando(m.last)}</p>`}<div class="row">${(m.missing||m.archived?'':b('pass',m.nochat?'Abrir chat nuevo':'Pasar encargo'))+(roto||m.archived?'':b('main','Hacer principal'))+b('out','Quitar')}</div>`,m.orq?camino(t,m):'')}
 
   // Todo lo que puede entrar: chats sueltos o de otras tareas, una IA a secas, o Grok para que reparta
   const chats=()=>[...new Map([...estado().chats,...estado().bots,...estado().tasks.flatMap(open)].map(c=>[c.id,c])).values()];
@@ -35,9 +38,10 @@ ${t.ia_desde?`<p class="m">${esc(t.ia+(t.ia_bot?' · '+t.ia_bot:''))} firmó el 
   function para(t){const v=elegido,w=iaOf(t),c=chatDe(t);if(!v||!IA[v]&&(enEquipo(t,v)||c?.id===v||!chats().some(c=>c.id===v)))return'';
     const suma=v!=='Grok'&&!enEquipo(t,v),lleva=t.ia!==v;
     return(suma?'<button data-mas="suma" class="main">Sumar a la tarea</button>':'')+(lleva?`<button data-mas="lleva">${v===w?'Fijar '+v+' como su IA':c?'En lugar de «'+esc(c.title)+'»':'Que la lleve'}</button>`:'')}
-  const quien=t=>principal(t)+t.team.map(otro).join('')+`<label class="mas">Añadir o cambiar<select id="pmas">${opciones(t)}</select></label><div class="row" id="pmasb">${para(t)}</div>`;
+  const quien=t=>(asignada(t)?principal(t):'<p class="m">Ninguna IA la lleva todavía.</p>')+t.team.map((m,i)=>otro(t,m,i)).join(''),mas=t=>`<label class="mas">Añadir o cambiar, sin avisar a nadie<select id="pmas">${opciones(t)}</select></label><div class="row" id="pmasb">${para(t)}</div>`;
 
   function enlaza(cur){
+    $('#pquien').addEventListener('toggle',e=>{const d=e.target;if(d.isConnected&&d.dataset.k)abiertas[d.open?'add':'delete'](d.dataset.k)},true);
     $('#pmas').onchange=e=>{elegido=e.target.value;const t=cur();if(!t)return;if(elegido==='auto'){elegido='';write(t,{ia:''});return}$('#pmasb').innerHTML=para(t)};
     $('#pmasb').onclick=e=>{const a=e.target.closest('button')?.dataset.mas,t=cur(),v=elegido;if(!a||!t)return;
       const c=IA[v]?{id:v,ia:v,title:v,nochat:true}:chats().find(c=>c.id===v);elegido='';$('#pmas').value='';$('#pmasb').innerHTML='';if(!c)return;
@@ -49,5 +53,5 @@ ${t.ia_desde?`<p class="m">${esc(t.ia+(t.ia_bot?' · '+t.ia_bot:''))} firmó el 
   // Vacía esas líneas sin quitarlas: las casillas de la nota se marcan por su número de línea
   function nota(t,l=[]){let n=0;const ya=new Set(l.filter(e=>e.who==='Nota').map(e=>e.text)),b=(t.body||'').replace(FECHADA,(s,x)=>ya.has(x)?(n++,s.replace(/[^\r\n]/g,'')):s);
     return(n&&!b.replace(/^#.*$/m,'').trim()?'':md(b,t.title))+(n?'<p class="m">Las líneas con fecha están en «Avances».</p>':'')}
-  return{situacion,quien,enlaza,avances,nota,olvida:()=>elegido=''};
+  return{situacion,quien,mas,enlaza,avances,nota,olvida:()=>elegido=''};
 }

@@ -12,6 +12,8 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `index.html` | 3D scene (three.js from jsDelivr), side panel, drag and drop |
 | `skins.js`, `skins.css` | The board's two looks, Pradera (meadow, default) and Synthwave: 3D scene and page colours |
 | `columna.js`, `columna.css` | The side column: left or right (“Ajustes”), and for an open task its zone, priority and date in one row, one list of who works on it, and the folded note |
+| `pregunta.js`, `pregunta.css`, `abiertas.js` | “Última pregunta”: the open question of an AI on top of the task, up to five answers, one box to reply and who gets it |
+| `invocar.js` | “+ Invocar IA”: the only place that wakes an AI. Assigning one only writes the note |
 | `avatares.js` | 3D avatars for the bots and for each AI at work: model, skins and gestures, built in code |
 | `elenco.js`, `cuerpos1.js`, `cuerpos2.js`, `escultor.js`, `taller.js`, `elenco.webp` | The cast: ten more bodies sculpted in a worker, their gestures, and which ones may appear (picked in “Ajustes”) |
 | `poule.js` | The pool where bots and chats with no work wait, built in code |
@@ -22,7 +24,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `novedades.js` | Short tour of what is new, shown once after an update. Every visible change adds an entry |
 | `actualizar.js`, `boton-actualizar.js` | “Buscar actualizaciones” fetches and counts. “Actualizar” stays grey until there is something, then fast-forwards this copy to the latest of its own branch, on click only, and restarts the server if its code changed. Local changes in the way are left untouched |
 | `config.js` | Loads CLI flags, environment variables, and optional `config.json` |
-| `tarea.js` | CLI for AIs to list, claim, release, or create tasks |
+| `tarea.js` | CLI for AIs to list, claim, release, or create tasks, and to leave a question with answers |
 | `refs.js` | Optional ticket / PR link builder. No-op when trackers are not configured |
 | `mensajes.js` | Sends a message to a running Claude chat via the Claude CLI |
 | `otras-ias.js` | Read-only activity from Grok Bot and Cursor, if those apps are present |
@@ -75,6 +77,7 @@ node tarea.js lista --tasks ./tasks
 node tarea.js nueva Claude "Write the README" --next "Draft the security section"
 node tarea.js empezar Claude "Write the README"
 node tarea.js soltar Claude "Write the README" --status done
+node tarea.js preguntar Claude "Write the README" "Which license?" --recomendada "MIT" --otras "Apache 2.0 | None yet"
 ```
 
 `lista` with an empty folder exits 0.

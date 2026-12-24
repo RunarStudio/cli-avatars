@@ -69,6 +69,7 @@ function encargo(ia, dueño) {
 - Ver las tareas: ${cmd('lista')}
 - Al empezar una: ${cmd(`empezar ${ia} "<título>"${bot}`)}
 - Si no está en la lista: ${cmd(`nueva ${ia} "<título>"${bot} --next "<siguiente paso>"`)}
+- Si necesitas que decida algo: ${cmd(`preguntar ${ia} "<título>" "<pregunta>"${bot} --recomendada "<respuesta>" --otras "<otra> | <otra>"`)}
 - Al terminar o parar: ${cmd(`soltar ${ia} "<título>" --status waiting --toca "${dueño}" --next "<siguiente paso>"`)}
 Si una tarea dura más de 4 horas, repite «empezar» para renovar la firma. No edites las notas a mano para firmar.
 Guarda esto en tus instrucciones fijas${{ Claude: ' (CLAUDE.md)', Cursor: ' (reglas de Cursor)' }[ia] || ''} para hacerlo también en los próximos chats.

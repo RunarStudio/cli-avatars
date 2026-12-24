@@ -33,6 +33,9 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `index.html` | Toda la página: escena 3D, panel, arrastre, cámara, enlaces |
 | `skins.js`, `skins.css` | Las skins del tablero: `skins.js`, la escena 3D (colores, piezas, suelo y paisaje); `skins.css`, los paneles |
 | `columna.js`, `columna.css` | La columna: su lado (izquierda o derecha) y, con una tarea abierta, la fila de la zona, «Quién la trabaja» y la nota sin lo que ya sale en «Avances» |
+| `pregunta.js`, `pregunta.css` | «Última pregunta»: respuestas, caja para escribir y «Responder a» |
+| `invocar.js` | «+ Invocar IA» y el camino del coordinador de Grok |
+| `abiertas.js` | Preguntas sin contestar, lado servidor: las respuestas de la nota y la ventana de opciones de un chat de Claude |
 | `skins.webp` | Las fotos de «Ajustes»: un cuadro por skin, en el orden de `SKINS` |
 | `avatares.js` | Avatares 3D de los bots y las IAs: pieles, figura, esqueleto y gestos. `index.html` solo llama a `quien()`, `posar()`, `sinSitio()`, `tick()` y `fuera()` |
 | `elenco.js` | El elenco: nombre, pose, gesto y objeto de cada cuerpo, cuáles pueden salir y quién lleva cada uno |
@@ -52,12 +55,12 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `otras-ias.js` | Actividad de Grok Bot y Cursor (solo lectura) |
 | `mensajes.js` | Envía un mensaje a un chat de Claude en marcha |
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
-| `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva` |
+| `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva`, `preguntar` |
 
-Cambios en `index.html`, `columna.js`, `columna.css`, `skins.js`, `skins.css`, `avatares.js`, `elenco.js`, `cuerpos1.js`, `cuerpos2.js`, `escultor.js`, `taller.js`, `poule.js`, `lava.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/columna.js`, `/columna.css`, `/skins.js`, `/skins.css`, `/skins.webp`, `/avatares.js`, `/elenco.js`, `/cuerpos1.js`, `/cuerpos2.js`, `/escultor.js`, `/taller.js`, `/elenco.webp`, `/poule.js`, `/lava.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/novedades.js` y `/api/*`.
+Cambios en `index.html`, `columna.js`, `columna.css`, `pregunta.js`, `pregunta.css`, `invocar.js`, `skins.js`, `skins.css`, `avatares.js`, `elenco.js`, `cuerpos1.js`, `cuerpos2.js`, `escultor.js`, `taller.js`, `poule.js`, `lava.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/columna.js`, `/columna.css`, `/pregunta.js`, `/pregunta.css`, `/invocar.js`, `/skins.js`, `/skins.css`, `/skins.webp`, `/avatares.js`, `/elenco.js`, `/cuerpos1.js`, `/cuerpos2.js`, `/escultor.js`, `/taller.js`, `/elenco.webp`, `/poule.js`, `/lava.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/novedades.js` y `/api/*`.
 
 ## Datos
-La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `gente` (los últimos de cada IA, para saber quién cae en la fosa), `skin` (la elegida), `lado` (`izq` o `der`, el de la columna), `animaciones` (solo si se tocó el interruptor), `elenco` (los avatares desmarcados y el cuerpo de cada chat), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
+La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `gente` (los últimos de cada IA, para saber quién cae en la fosa), `skin` (la elegida), `lado` (`izq` o `der`, el de la columna), `invocadas` (cuándo se pasó cada tarea al coordinador), `animaciones` (solo si se tocó el interruptor), `elenco` (los avatares desmarcados y el cuerpo de cada chat), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
 
 | Campo | Significado |
 |---|---|
@@ -69,6 +72,7 @@ La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base 
 | `chat` | Chat principal: `local_…` (Claude), `grok_…`, `cursor_…` |
 | `ia_bot`, `ia_desde` | Firma: bot y hora. Solo las pone `tarea.js`; caduca a las 4 h |
 | `equipo` | Otras IAs, separadas por espacios: id de chat o nombre de la IA, con `@hora` si ha firmado. Máximo 6 |
+| `pregunta`, `respuestas`, `pregunta_de` | Pregunta abierta para el dueño, hasta 5 respuestas separadas por ` | ` (la recomendada acaba en «(recomendada)») y quién la hizo, con `@hora`. Las pone `tarea.js preguntar` |
 | `refs` | PRs y tickets fijados a mano, si hay trackers: `pr:123`, `PROJ-42` o la dirección de una PR de otro repositorio |
 
 También lee, sin escribir, y solo si esas apps están en este PC:
@@ -86,13 +90,15 @@ node tarea.js lista --tasks ./tasks
 node tarea.js nueva Claude "Título" --next "Siguiente paso"
 node tarea.js empezar Claude "Título"
 node tarea.js soltar Claude "Título" --status waiting --toca Me
+node tarea.js preguntar Claude "Título" "¿Pregunta?" --recomendada "Una respuesta" --otras "Otra | Otra más"
 ```
+**Si necesitas que el dueño decida algo, usa `preguntar`**: lo ve arriba de la tarea y contesta con un clic. Hasta 5 respuestas cortas, que se entiendan solas. `--recomendada` solo si de verdad recomiendas una. Un bot de Grok añade `--bot`. Repetirlo cambia tu pregunta; la de otra IA no se pisa.
 Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y no imprime nada.
 
 ## Reglas de funcionamiento
 - **Brilla = trabajando ahora**, no «asignada», y siempre con su avatar encima: los dos salen de `curran()`. No los separes. Claude y Cursor: actividad en 3 min. Grok: 10 min. O una firma de menos de 4 h.
 - Color: naranja Claude, azul Cursor, morado Grok. Cada piso de una caja = 50k de contexto; ámbar desde 100k, rojo desde 150k.
-- **La columna de una tarea dice cada cosa una vez**, en este orden: zona, prioridad y fecha; siguiente paso; quién la trabaja; PRs y tickets; avances; nota plegada. Antes de añadir algo, mira si ya está.
+- **La columna de una tarea dice cada cosa una vez**, en este orden: zona, prioridad y fecha; última pregunta y caja para escribir; quién la trabaja e invocar; siguiente paso; PRs y tickets; avances; nota plegada. Antes de añadir algo, mira si ya está.
 - **El lado** es `data-lado` en `html`, puesto antes de pintar como la skin; mueve `#tray` y `#panel` juntos y solo por encima de 860 px. No des por hecho que el tablero empieza a 300 px: mide el lienzo.
 - «Zona» escribe `status` y `toca`. Con varias IAs en la tarea ofrece «IAs · Claude», «IAs · Cursor»…, una por cada una. En «Otros / espera», «Aparcado» y «Hecho» sale además el campo «Le toca a», que admite cualquier nombre.
 - «Añadir o cambiar» es el único sitio para meter una IA o un chat: primero se elige y luego se suma o se pone en lugar del principal. El último resumen del chat sale en «Avances», no en su tarjeta.
@@ -104,6 +110,17 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - El navegador solo deja abrir una pestaña por clic: «Abrir los N» abre la primera y ofrece las demás una a una.
 - El panel no se repinta con el ratón pulsado: se perdería el clic en un enlace.
 - Sin `trackers` ni `prs` en la config, `refs.js` no detecta nada y el panel no ofrece fijar PRs ni tickets.
+
+## Preguntas e invocar
+- **Nunca se inventa una respuesta ni una recomendación.** Salen de `tarea.js preguntar` o de una ventana de opciones (`AskUserQuestion`) abierta en un chat de Claude. La pregunta suelta del último resumen (`asks`) no trae opciones: solo la caja.
+- La ventana de opciones solo se contesta en su chat: su resultado lo escribe ese chat, y un mensaje no la cierra. Por eso el botón dice «Abrir su chat».
+- Una pastilla rellena la caja y deja el foco; envían Intro o el botón. Con texto a medias, la pregunta y el destino quedan fijos (`fijo`) aunque llegue otra más nueva.
+- El botón dice lo que va a pasar (`rotulo`, `aviso`). Si cambias `deliver()`, cámbialos también.
+- Contestar una pregunta de la nota la quita y deja una línea con fecha (`/api/contestada`). Si el envío falla, no pasa ninguna de las dos cosas. Con Grok, Cursor y chats nuevos «enviado» es que se abrió el enlace: el tablero no sabe si se pulsó Intro. «Deshacer» devuelve la pregunta.
+- **Asignar no despierta a nadie**: `addMate`, `linkChat`, `makeMain`, arrastrar, cambiar de zona y «Nueva tarea» solo escriben en la nota. Envían o abren algo «+ Invocar IA» y los botones que lo dicen.
+- «+ Invocar IA» mete a la IA en la tarea si no estaba. Si tiene chat, va a ese; si ya trabaja, solo lo abre; si no tiene, abre uno nuevo. Grok es siempre el coordinador.
+- «Invocado» sale de `invocadas`, en este navegador; «Bot», de la firma `ia_bot`.
+- El verde de la recomendada (`--si`) y el ámbar del marco (`--duda`) no son colores de estado.
 
 ## Skins
 - Hay dos: `pradera`, la de fábrica (la pone el guion del principio de `index.html`), y `synthwave`. `ponSkin(id)` cambia `SKIN` y `viste()` (`index.html`) rehace la escena sin recargar. Quien dibuja algo del tablero pregunta a `SKIN` en ese momento: no copies un color suyo a una constante.

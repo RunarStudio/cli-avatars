@@ -1,6 +1,11 @@
 // Recorrido por lo nuevo. Cada cambio visible añade aquí su entrada; sale una vez y se puede repetir desde ajustes.
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 const NOVEDADES=[
+  {id:'pregunta',fecha:'2026-12-24',titulo:'Contesta en un clic',pasos:[
+    {en:'#ppreg',t:'Si una IA te pregunta algo, sale aquí. Pulsa una respuesta y luego Intro o «Enviar». En verde, la que recomienda la IA; si no hay botones, escribe la tuya.'},
+    {en:'#ppreg .para',t:'Aquí eliges a quién escribes. El botón de enviar cambia según lo que pasará: enviar el mensaje, abrir Grok con el texto escrito o abrir un chat nuevo.'},
+    {en:'#pquien',t:'Cada IA ocupa una fila: pulsa en ella para ver lo demás, o en ↗ para abrir su chat. Asignar una IA ya no abre ni envía nada.'},
+    {en:'#pinvoca',t:'Esto sí despierta a una IA: le pasa la tarea en su chat o en uno nuevo. «Grok (Coordinador)» la recibe y elige qué bot la lleva.'}]},
   {id:'lado',fecha:'2026-12-23',titulo:'La columna, al lado que quieras',pasos:[
     {en:'#lado',t:'Elige si la columna de tareas y chats va a la izquierda o a la derecha. Cambia al momento y este navegador lo recuerda.'}]},
   {id:'columna',fecha:'2026-12-23',titulo:'La tarea, ordenada',pasos:[

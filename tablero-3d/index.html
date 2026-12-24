@@ -3,10 +3,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>{const d=document.documentElement.dataset;d.skin='pradera';d.lado='izq';try{d.skin=localStorage.skin||'pradera';d.lado=localStorage.lado||'izq'}catch{}}</script>
 <style>
-:root{color-scheme:dark;--claude:#ff8a1f;--cursor:#3d9bff;--grok:#b768ff;--disp:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
+:root{color-scheme:dark;--col:clamp(300px,22vw,380px);--claude:#ff8a1f;--cursor:#3d9bff;--grok:#b768ff;--disp:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/300px minmax(0,1fr);overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/var(--col) minmax(0,1fr);overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:7px;background:var(--line);padding:8px 13px;min-height:38px}
 button:hover{background:var(--alza)}button:disabled{opacity:.4;cursor:default}
@@ -29,7 +29,7 @@ h1{font:600 25px/1 var(--disp);margin:0}
 .chip small,.ghost small{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:13px;margin-top:4px}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--mute)}.dot.ok{background:var(--ok)}.dot.mid{background:var(--mid)}.dot.full{background:var(--full)}
 .refs{list-style:none;margin:0 0 9px;padding:0}.refs li{display:flex;gap:6px;align-items:center;margin:0 0 6px}.refs a,.refs .sin{flex:1;min-width:0;background:var(--slab);border-radius:7px;padding:8px 11px;color:inherit;text-decoration:none;font-size:15px}.refs a:hover,.refs a:focus-visible{background:var(--line)}.refs a b::after{content:' ↗';color:var(--mute);font-weight:400}.refs em{font-style:normal;font-size:13px;color:var(--ok);margin-left:7px}.refs span{display:block;font-size:13.5px;color:var(--mute);overflow-wrap:anywhere}.refs .sin{background:none;box-shadow:inset 0 0 0 1px var(--line)}.refs button{padding:6px 9px;font-size:14px;flex:none}.cit{margin-top:9px}.cit summary{cursor:pointer;color:var(--mute);font-size:14.5px;margin-bottom:7px}#prefs .m{color:var(--mute);font-size:14px;margin:0}
-.rp{margin:9px 0 0;resize:vertical}.rp+.row{margin-top:7px}.av{list-style:none;margin:0 0 9px;padding:0}.av li{border-left:3px solid var(--c);padding:0 0 11px 11px}.av small{color:var(--mute);font-size:13px}.av p{margin:2px 0 0;font-size:15px;overflow-wrap:anywhere}#pav .m{color:var(--mute);font-size:14px;margin:0}
+.av{list-style:none;margin:0 0 9px;padding:0}.av li{border-left:3px solid var(--c);padding:0 0 11px 11px}.av small{color:var(--mute);font-size:13px}.av p{margin:2px 0 0;font-size:15px;overflow-wrap:anywhere}#pav .m{color:var(--mute);font-size:14px;margin:0}
 #list details{margin-bottom:7px}#list summary{cursor:pointer;padding:8px 4px;font:600 16px/1.25 var(--disp);border-radius:7px;display:flex;gap:8px;align-items:center;list-style:none;user-select:none}#list summary::-webkit-details-marker{display:none}#list summary::before{content:'';width:7px;height:7px;border:solid var(--mute);border-width:0 2px 2px 0;rotate:-45deg;flex:none;margin:0 3px}#list details[open]>summary::before{rotate:45deg}#list summary:hover{background:var(--slab)}#list summary span{color:var(--mute);font:14px/1.2 'Segoe UI',sans-serif}#list summary .w{color:var(--grok);margin-left:auto}#list details details{margin:0 0 2px 10px}#list details details summary{font-size:15px}
 #stage{position:relative;overflow:hidden}
 #stage canvas{display:block;touch-action:none;position:absolute;inset:0}
@@ -70,7 +70,7 @@ dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:blo
  #panel{position:fixed;inset:auto 0 0 0;width:auto;max-height:62%;border-radius:16px 16px 0 0;z-index:6;box-shadow:0 -10px 40px #000a}
  header{padding:10px 14px}#legend{display:none}}
 html.quieto #dock{transition:none}
-</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"></head><body>
+</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="pregunta.css"></head><body>
 <header><h1>Mis tareas</h1><div id="counts"></div>
 <input id="q" type="search" placeholder="Buscar" aria-label="Buscar tarea o chat"><button id="nov" class="main" hidden></button><button id="abrir-ajustes">Ajustes</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main">Nueva tarea</button></header>
 <aside id="tray"><h2>Chats y bots</h2><p>Arrastra uno sobre una caja para sumarlo a esa tarea, o al suelo para crear una tarea nueva con él.</p><div id="list"></div></aside>
@@ -94,6 +94,8 @@ import {camino,trazar} from './paseo.js';
 import {crearAjustes} from './ajustes.js';
 import {crearNovedades} from './novedades.js';
 import {crearColumna} from './columna.js';
+import {crearPregunta} from './pregunta.js';
+import {crearInvocar} from './invocar.js';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get:(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},set:(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}}};
 // Sin movimiento: lo que diga el sistema, en vivo, hasta que se elija en «Ajustes»
@@ -122,7 +124,7 @@ const open=t=>[t.chat,...t.team].filter(c=>c&&!c.archived&&!c.nochat&&!c.missing
 const tok=c=>c.id+(c.firma?'@'+c.firma:''),without=(t,c)=>t.team.filter(m=>m.id!==c.id&&!(m.nochat&&m.ia===c.ia)).map(tok);
 // IA asignada: lo que diga la tarea; si no dice nada, la de su chat o a quién le toca. Decide qué app abren los botones.
 const iaOf=t=>t.ia||(t.chat&&!t.chat.archived&&t.chat.ia)||(IA[t.toca]?t.toca:'')||'Claude';
-const FIL={mine:['te tocan',t=>zoneOf(t)==='mine'],full:['con el chat lleno',t=>t.status!=='done'&&open(t).some(c=>lvl(c.ctx)==='full')],none:['activas sin chat abierto',t=>live(t)&&!open(t).length],ask:['chats te preguntan',t=>t.status!=='done'&&open(t).some(c=>c.asks)],late:['vencidas',late]},TOP=Object.keys(FIL);for(const n in IA)FIL[n]=[n,t=>ias(t).includes(n)];
+const FIL={mine:['te tocan',t=>zoneOf(t)==='mine'],full:['con el chat lleno',t=>t.status!=='done'&&open(t).some(c=>lvl(c.ctx)==='full')],none:['activas sin chat abierto',t=>live(t)&&!open(t).length],ask:['te preguntan',t=>t.status!=='done'&&(!!t.duda||open(t).some(c=>c.asks))],late:['vencidas',late]},TOP=Object.keys(FIL);for(const n in IA)FIL[n]=[n,t=>ias(t).includes(n)];
 // Bots de Grok en el orden y los grupos de su barra lateral
 const groups=()=>{const m=new Map();for(const b of S.bots){if(!m.has(b.group))m.set(b.group,[]);m.get(b.group).push(b)}return[...m]};
 // El orquestador de Grok: recibe la tarea y decide qué bot la lleva
@@ -363,7 +365,7 @@ $('#list').addEventListener('pointerdown',e=>{const el=e.target.closest('.chip')
 let tt=0;
 function say(msg,acts=[],ms=11000){const el=$('#toast');clearTimeout(tt);el.hidden=false;el.innerHTML='<p></p><div class="row"></div>';el.firstChild.textContent=msg;for(const[l,fn,main]of acts){const b=document.createElement('button');b.textContent=l;if(main)b.className='main';b.onclick=()=>{el.hidden=true;fn()};el.lastChild.append(b)}if(!acts.length)el.lastChild.remove();tt=setTimeout(()=>el.hidden=true,ms)}
 async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j=await r.json();if(!r.ok)throw Error(j.error);return j}
-const F={status:'status',toca:'toca',priority:'priority',next:'next',due:'due',chat:'chatRef',ia:'ia',ia_bot:'ia_bot',ia_desde:'ia_desde',equipo:'equipo',refs:'pins'};
+const F={status:'status',toca:'toca',priority:'priority',next:'next',due:'due',chat:'chatRef',ia:'ia',ia_bot:'ia_bot',ia_desde:'ia_desde',equipo:'equipo',refs:'pins',pregunta:'pregunta',respuestas:'respuestas',pregunta_de:'pregunta_de'};
 async function write(t,set,noUndo,was=slots[t.file]){ // se mueve ya; si la nota cambió por otro lado, la caja vuelve
   const file=t.file,expect={},old={};if('status'in set||'toca'in set||'priority'in set)for(const x of['status','toca','priority'])expect[x]=t[F[x]]; // compara la posición entera
   for(const x in set){expect[x]=t[F[x]];old[F[x]]=t[F[x]];t[F[x]]=set[x]}
@@ -402,13 +404,15 @@ const others=(t,m)=>[t.chat&&!t.chat.archived?t.chat:{id:'',ia:iaOf(t),nochat:1}
 async function addMate(t,c){const f=t.file;if(t.team.some(m=>m.id===c.id)||t.chat?.id===c.id&&!t.chat.archived)return say(`«${c.title}» ya está en «${t.title}».`);
   if(!await write(t,{equipo:[...without(t,c),c.id].join(' ')}))return;const b=boxes.get(f);if(b){burst(b.p.x,b.v.h+.3,b.p.z,12,[mBits[0]],4,.7);wake()}
   const n=byF(f),m=n?.team.find(m=>m.id===c.id);if(!m)return;
-  if(m.nochat)return passTo(n,m);
+  if(m.nochat)return say(`${m.ia} se suma a «${n.title}». No lo sabe hasta que la invoques.`,[['Invocar a '+m.ia,()=>{const x=byF(f);if(x)invocar.invoca(x,m.ia)},1]],16000);
   say(`«${c.title}» se une a «${n.title}», junto a ${others(n,m)}. Falta decírselo.`,[[m.ia==='Claude'?'Enviar encargo':'Pasar encargo',()=>passTo(byF(f)||n,m),1],...(n.chat&&!n.chat.archived?[['Mejor que sustituya a «'+n.chat.title+'»',()=>{const x=byF(f);if(x)linkChat(x,c)}]]:[])],16000)}
 // Soltar un chat sobre una caja: se suma si ya hay una IA; si no, queda como principal
 function dropChat(t,c){const main=t.chat&&!t.chat.archived?t.chat:null,free=main?main.orq&&c.ia==='Grok':!t.ia||t.ia===c.ia;return free&&main?.id!==c.id?linkChat(t,c):addMate(t,c)}
 function makeMain(t,m){const c=t.chat&&!t.chat.archived?{id:t.chat.id,firma:t.ia_desde}:t.ia&&t.ia!==m.ia?{id:t.ia,firma:t.ia_desde}:null;return write(t,{chat:m.id,ia:m.ia,ia_bot:'',ia_desde:m.firma||'',equipo:[c&&tok(c),...t.team.filter(x=>x.id!==m.id).map(tok)].filter(Boolean).join(' ')})}
+// Cómo dejar una pregunta con respuestas en el tablero
+const DUDAS=(t,ia,bot)=>`Si necesitas que decida algo: node "${ROOTU()}/tarea.js" preguntar ${ia} "${t.title}" "<pregunta>"${bot?` --bot "${bot}"`:''} --recomendada "<respuesta>" --otras "<otra> | <otra>"`;
 function joinText(t,m){if(m.orq)return relayText({...t,ia:'Grok',chat:m,team:[]})+`\nYa trabajan en ella: ${others(t,m)}. Que el bot se coordine con ellos y no repita su parte.`;
-  return[`Te unes a la tarea «${t.title}». También trabajan en ella: ${others(t,m)}.`,m.ia!=='Claude'&&`Antes lee ${ROOTU()}/AGENTS.md.`,`1. Lee la nota: ${t.path.replace(/\\/g,'/')}`,t.next&&`2. Siguiente paso anotado: ${t.next.slice(0,350)}`,m.ia!=='Claude'&&`Firma al empezar: node "${ROOTU()}/tarea.js" empezar ${m.ia} "${t.title}"${m.ia==='Grok'?` --bot "${m.title}"`:''}`,'No repitas lo que ya hace otra IA, y relee la nota justo antes de escribir en ella.','Antes de cambiar nada, dime qué parte harías tú.'].filter(Boolean).join('\n')}
+  return[`Te unes a la tarea «${t.title}». También trabajan en ella: ${others(t,m)}.`,m.ia!=='Claude'&&`Antes lee ${ROOTU()}/AGENTS.md.`,`1. Lee la nota: ${t.path.replace(/\\/g,'/')}`,t.next&&`2. Siguiente paso anotado: ${t.next.slice(0,350)}`,m.ia!=='Claude'&&`Firma al empezar: node "${ROOTU()}/tarea.js" empezar ${m.ia} "${t.title}"${m.ia==='Grok'?` --bot "${m.title}"`:''}`,'No repitas lo que ya hace otra IA, y relee la nota justo antes de escribir en ella.',DUDAS(t,m.ia,m.ia==='Grok'&&m.title),'Antes de cambiar nada, dime qué parte harías tú.'].filter(Boolean).join('\n')}
 const newUrl=(w,q)=>{const enc=o=>new URLSearchParams(o).toString().replace(/\+/g,'%20');return w==='Cursor'?'cursor://anysphere.cursor-deeplink/prompt?'+enc({text:q}):'claude://code/new?'+enc({q,folder:S.root})};
 const sending=new Set();
 async function deliver(c,text){
@@ -416,19 +420,18 @@ async function deliver(c,text){
     try{const r=await post('/api/enviar',{id:c.id,text});say(`Entregado en «${c.title}».`+(r.exacto?'':' El texto pudo cambiar un poco: revísalo.'),[['Abrir chat',()=>openOne(c)]]);return true}
     catch(e){let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch{}say(`No se entregó: ${e.message}.`+(ok?' He copiado el texto.':''),[['Abrir chat',()=>openOne(c),1]],20000);return false}finally{sending.delete(c.id);paintSend()}}
   if(c.ia==='Grok'&&[...text].length<=1000){go('grokbot://app/v1/prompt?'+new URLSearchParams({id:c.id.slice(5),text}).toString().replace(/\+/g,'%20'));say(`El texto queda escrito en el chat de «${c.title}». Pulsa Intro allí para enviarlo.`,[],14000);return true}
-  if(c.ia==='Cursor'){go(newUrl('Cursor',text));say('El texto queda escrito en un chat nuevo de Cursor. Pulsa Intro allí para enviarlo.',[],14000);return true}
+  if(c.ia==='Cursor'||c.nochat){go(newUrl(c.ia,text));say('El texto queda escrito en un chat nuevo de '+c.ia+'. Pulsa Intro allí para enviarlo.',[],14000);return true}
   let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch{}go(link(c.id));ok?say(`Es largo para el enlace de ${c.ia}: está copiado, pégalo en «${c.title}».`,[],14000):prompt('Copia el texto y pégalo en su chat:',text.replace(/\n/g,' '));return ok}
-function paintSend(){document.querySelectorAll('[data-send]').forEach(b=>{const on=sending.has(b.dataset.send);b.disabled=on;b.textContent=on?'Enviando…':b.dataset.l})}
+function paintSend(){pregunta.boton()}
 // El enlace de Grok admite 1000 caracteres: si no cabe, se quita el siguiente paso, que ya está en la nota
 const fit=(c,t,f)=>{const q=f(t);return c.ia==='Grok'&&[...q].length>1000?f({...t,next:''}):q};
-const reply=(c,open,filas=2)=>c.ia==='Cursor'?'':`<textarea class="rp" data-id="${esc(c.id)}" rows="${filas}" aria-label="Mensaje para ${esc(c.title)}" placeholder="Escribe a ${esc(c.title)}">${esc(drafts['m:'+c.id]||'')}</textarea><div class="row"><button class="main" data-send="${esc(c.id)}" data-l="${c.ia==='Claude'?'Enviar':'Escribir en Grok'}"${sending.has(c.id)?' disabled':''}>${sending.has(c.id)?'Enviando…':c.ia==='Claude'?'Enviar':'Escribir en Grok'}</button>${open}</div>`;
-async function passTo(t,m){if(!m.nochat)return deliver(m,fit(m,t,x=>joinText(x,m)));const q=joinText(t,m);let ok=false;try{await navigator.clipboard.writeText(q);ok=true}catch{}
+async function passTo(t,m){if(!m.nochat){const ok=await deliver(m,fit(m,t,x=>joinText(x,m)));if(ok&&m.orq)invocar.anota(t);return}const q=joinText(t,m);let ok=false;try{await navigator.clipboard.writeText(q);ok=true}catch{}
   if(m.nochat){pending={file:t.file,at:Date.now(),ia:m.ia,join:1};store.set('relevo',pending);go(newUrl(m.ia,q));return say(`Chat nuevo de ${m.ia} preparado con el encargo. Pulsa Intro allí y aquí te propongo vincularlo.`,[],16000)}
 }
-function relayText(t){const w=iaOf(t),c=t.chat,cap=(s,n)=>s.length>n?s.slice(0,n)+'…':s,out=w!=='Claude',rep=w==='Grok'&&(!c||c.ia!=='Grok'||c.orq);if(rep)return[`Reparte esta tarea: «${t.title}».`,'1. Elige tú qué bot la lleva. No la hagas tú si hay uno más adecuado.',`2. Pásale este encargo: leer ${ROOTU()}/AGENTS.md, y la nota ${t.path.replace(/\\/g,'/')}`,t.next&&`   Siguiente paso anotado: ${cap(t.next,350)}`,`3. Que ese bot firme la tarea al empezar: node "${ROOTU()}/tarea.js" empezar Grok "${t.title}" --bot "<nombre exacto del bot>"`,'4. Dime qué bot has elegido y por qué, en una línea. Si no puede ejecutar el comando, dímelo también.'].filter(Boolean).join('\n');return[out?`Trabaja en la tarea «${t.title}».`:`Retomamos la tarea «${t.title}» en un chat limpio.`,out&&`Antes lee ${ROOTU()}/AGENTS.md, y firma la tarea como ${w} (sección "Task board").`,`1. Lee la nota: ${t.path.replace(/\\/g,'/')}`,t.next&&`2. Siguiente paso anotado: ${cap(t.next,350)}`,c&&c.ia!=='Grok'&&`Chat anterior, en ${c.ia}: «${c.title}» (${c.id})${c.ctx?', '+k(c.ctx)+' de contexto':''}.`,c?.recap&&c.ia!=='Grok'&&`Lo último que dejó: ${cap(c.recap,280)}`,c?.asks&&`Pregunta que quedó abierta: ${cap(c.asks,180)}`,c&&!out&&'No releas el chat anterior entero; consúltalo solo si falta un dato concreto.',t.team.length&&`También trabajan en ella: ${t.team.map(m=>m.ia+(m.nochat?'':' («'+m.title+'»)')).join(', ')}. No repitas su parte.`,'Antes de cambiar nada, dime en qué punto estamos y qué harías ahora.'].filter(Boolean).join('\n')}
+function relayText(t){const w=iaOf(t),c=t.chat,cap=(s,n)=>s.length>n?s.slice(0,n)+'…':s,out=w!=='Claude',rep=w==='Grok'&&(!c||c.ia!=='Grok'||c.orq);if(rep)return[`Reparte esta tarea: «${t.title}».`,'1. Elige tú qué bot la lleva. No la hagas tú si hay uno más adecuado.',`2. Pásale este encargo: leer ${ROOTU()}/AGENTS.md, y la nota ${t.path.replace(/\\/g,'/')}`,t.next&&`   Siguiente paso anotado: ${cap(t.next,350)}`,`3. Que ese bot firme la tarea al empezar: node "${ROOTU()}/tarea.js" empezar Grok "${t.title}" --bot "<nombre exacto del bot>"`,'4. Dime qué bot has elegido y por qué, en una línea. Si no puede ejecutar el comando, dímelo también.'].filter(Boolean).join('\n');return[out?`Trabaja en la tarea «${t.title}».`:`Retomamos la tarea «${t.title}» en un chat limpio.`,out&&`Antes lee ${ROOTU()}/AGENTS.md, y firma la tarea como ${w} (sección "Task board").`,`1. Lee la nota: ${t.path.replace(/\\/g,'/')}`,t.next&&`2. Siguiente paso anotado: ${cap(t.next,350)}`,c&&c.ia!=='Grok'&&`Chat anterior, en ${c.ia}: «${c.title}» (${c.id})${c.ctx?', '+k(c.ctx)+' de contexto':''}.`,c?.recap&&c.ia!=='Grok'&&`Lo último que dejó: ${cap(c.recap,280)}`,c?.asks&&`Pregunta que quedó abierta: ${cap(c.asks,180)}`,c&&!out&&'No releas el chat anterior entero; consúltalo solo si falta un dato concreto.',t.team.length&&`También trabajan en ella: ${t.team.map(m=>m.ia+(m.nochat?'':' («'+m.title+'»)')).join(', ')}. No repitas su parte.`,DUDAS(t,w,w==='Grok'&&c?.title),'Antes de cambiar nada, dime en qué punto estamos y qué harías ahora.'].filter(Boolean).join('\n')}
 async function relay(t){const w=iaOf(t),bot=t.chat?.ia==='Grok'?t.chat:orq();
   if(w==='Grok'&&!bot)return say('No encuentro al orquestador «Grok» en Grok Bot. Abre la aplicación y vuelve a intentarlo.');
-  if(w==='Grok')return deliver(bot,fit(bot,t,relayText));
+  if(w==='Grok'){if(await deliver(bot,fit(bot,t,relayText))&&bot.orq)invocar.anota(t);return}
   const q=relayText(t);let ok=false;try{await navigator.clipboard.writeText(q);ok=true}catch{}
   pending={file:t.file,at:Date.now(),ia:w};store.set('relevo',pending);
   go(newUrl(w,q));
@@ -486,14 +489,17 @@ function bigNote(t,edit){const d=$('#big'),file=t.file,base=t.body,top=d.open&&!
   else{$('#bedit').onclick=()=>bigNote(byFile(file)||t,true);d.querySelector('.md').onclick=async e=>{const b=e.target.closest('.ck');if(b){await tick(file,+b.dataset.l);const n=byFile(file);if(n&&d.open)bigNote(n)}}}
   if(!d.open)d.showModal();if(ta){ta.focus();ta.setSelectionRange(0,0)}d.scrollTop=top}
 /* ---------- panel ---------- */
-const columna=crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn,open,tok,orq,link,reply,opt:(o,v)=>opt(o,v),md,write,addMate,linkChat,estado:()=>S});
-const drafts={};
-function select(f){if(f!==sel){avAll='';columna.olvida()}sel=f;panel();loadAv(f);wake()}
+const columna=crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn,open,tok,orq,link,opt:(o,v)=>opt(o,v),md,write,addMate,linkChat,estado:()=>S,asignada:t=>invocar.asignada(t),camino:(t,c)=>invocar.camino(t,c)});
+const drafts={},repinta=()=>{const e=$('#panel'),a=document.activeElement,id=e.contains(a)&&a.id;psig='';panel();if(id)$('#'+id)?.focus({preventScroll:true})};
+const invocar=crearInvocar({esc,IA,store,iaOf,open,orq,toOrq,mateOn,without,write,tarea:byF,say,deliver,openOne,relay,passTo,joinText,relayText,fit,repinta});
+const pregunta=crearPregunta({esc,IA,open,iaOf,orq,estado:()=>S,drafts,sending,deliver,post,write,say,load,openOne,tarea:byF,raiz:ROOTU,repinta,
+  espera(t,ia){pending={file:t.file,at:Date.now(),ia,...(invocar.asignada(t)&&iaOf(t)!==ia&&{join:1})};store.set('relevo',pending)},apila(u){undo.push(u);$('#undo').disabled=false}});
+function select(f){if(f!==sel){avAll='';linea='';columna.olvida();pregunta.olvida(sel)}sel=f;panel();loadAv(f);wake()}
 const opt=(o,v)=>Object.entries(o).map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('');
-const avs={};let avAll='';
+const avs={};let avAll='',linea=''; // linea: la tarea donde se pulsó «+ línea»
 const when=t=>{const d=new Date(t),h=d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}),n=Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return(n<=0?'Hoy':n===1?'Ayer':d.toLocaleDateString('es',{day:'numeric',month:'short'}))+' '+h};
 function avHtml(f){const t=byFile(f),l=avs[f]&&columna.avances(t,avs[f]);if(!l)return'<p class="m">Cargando…</p>';if(!l.length)return'<p class="m">Aún no hay avances. Salen de los resúmenes de sus chats y de las líneas con fecha de la nota.</p>';
-  const a=avAll===f?l:l.slice(0,5);return'<ol class="av">'+a.map(e=>`<li style="--c:${IA[e.ia]||'#b9a5c0'}"><small>${when(e.t)} · ${esc(e.who)}</small><p>${inline(e.text)}</p></li>`).join('')+'</ol>'+(l.length>5?`<button id="pavm">${avAll===f?'Ver menos':'Ver los '+l.length}</button>`:'')}
+  const a=avAll===f?l:l.slice(0,5);return'<ol class="av">'+a.map(e=>`<li style="--c:${IA[e.ia]||'#b9a5c0'}"><small>${when(e.t)}</small><p>${inline(e.text)} <span>${esc(e.who)}</span></p></li>`).join('')+'</ol>'+(l.length>5?`<button id="pavm">${avAll===f?'Ver menos':'Ver los '+l.length}</button>`:'')}
 async function loadAv(f){if(!f)return;try{const r=await fetch('/api/avances?file='+encodeURIComponent(f));if(!r.ok)throw 0;const j=await r.json(),l=j.l;if(JSON.stringify(j.refs)!==JSON.stringify(avRefs[f])){avRefs[f]=j.refs;if(sel===f)paintRefs()}if(JSON.stringify(l)===JSON.stringify(avs[f]))return;avs[f]=l}catch{return}paintAv(f)}
 function paintAv(f){const p=$('#pav');if(p&&sel===f){p.innerHTML=avHtml(f);if(!$('#panel').matches(':active'))$('#pnota').innerHTML=columna.nota(byFile(f),avs[f])}}
 setInterval(()=>!document.hidden&&loadAv(sel),15000);
@@ -513,15 +519,17 @@ function openAll(l){while(l.length){const w=window.open(l[0].url,'_blank');if(!w
 function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.hidden=true;sel=null;return}
   const top=el.scrollTop;el.hidden=false;
   el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${columna.situacion(t)}
-<h3>Siguiente paso</h3><textarea id="pnext" rows="3" aria-label="Siguiente paso">${esc(t.next)}</textarea>
-<h3>Quién la trabaja</h3><div id="pquien">${columna.quien(t)}</div>
+${pregunta.html(t)}
+<div class="cab"><h3>Quién la trabaja</h3><span class="m">solo se despierta la IA invocada</span></div><div id="pquien">${columna.quien(t)}</div>${invocar.barra()}${columna.mas(t)}
+<h3>Siguiente paso anotado</h3><textarea id="pnext" rows="2" aria-label="Siguiente paso">${esc(t.next)}</textarea>
 <h3>PRs y tickets</h3><div id="prefs">${refHtml(t)}</div>${S.refs&&S.refs.enabled?`<label style="margin-top:9px">Añadir PR o ticket (Intro)<input id="pref" placeholder="${esc(S.refs.placeholder||'PROJ-42, #123 o un enlace')}"></label>`:''}
 <h3>Avances</h3><div id="pav">${avHtml(t.file)}</div>
-<section id="pnotas"><h3>Nota</h3><textarea id="padd" rows="2" aria-label="Añadir una línea a la nota" placeholder="Añade una línea (Intro la guarda)">${esc(drafts[t.file]||'')}</textarea><div class="row"><button id="pbig">Ampliar</button><button id="pedit">Editar</button>${S.vaultName?'<button id="pnote">Abrir en Obsidian</button>':''}</div>
-<details id="pver"${folds.nota?' open':''}><summary>Leerla aquí</summary><div class="md" id="pnota">${columna.nota(t,avs[t.file])}</div></details></section>`;el.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;
+<section id="pnotas"><div class="pie"><button id="pmasl">+ línea</button><button id="pbig">Ampliar</button>${S.vaultName?'<button id="pnote">Obsidian</button>':''}</div>
+<details id="pver"${folds.nota?' open':''}><summary>Nota</summary><button id="pedit">Editar</button><div class="md" id="pnota">${columna.nota(t,avs[t.file])}</div></details>
+<textarea id="padd" rows="2" aria-label="Añadir una línea a la nota" placeholder="Añade una línea (Intro la guarda)"${linea===t.file||drafts[t.file]?'':' hidden'}>${esc(drafts[t.file]||'')}</textarea></section>`;el.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;
   const cur=()=>S.tasks.find(x=>x.file===t.file),on=(id,ev,fn)=>{const e=$('#'+id);if(e)e[ev]=()=>{const x=cur();if(x)fn(x,e.value.trim())}};
   $('#pclose').onclick=()=>select(null);on('popen','onclick',openChat);on('prelay','onclick',relay);
-  columna.enlaza(cur);$('#pver').ontoggle=e=>{if(e.target.isConnected){folds.nota=e.target.open;store.set('grupos',folds)}};
+  columna.enlaza(cur);pregunta.enlaza();$('#pinvoca').onclick=e=>{const w=e.target.closest('button')?.dataset.inv,x=cur();if(w&&x){e.target.blur();invocar.invoca(x,w)}};$('#pmasl').onclick=()=>{linea=t.file;const a=$('#padd');a.hidden=false;a.focus()};$('#pver').ontoggle=e=>{if(e.target.isConnected){folds.nota=e.target.open;store.set('grupos',folds)}};
   on('pnext','onchange',(x,v)=>v!==x.next&&write(x,{next:v}));on('ptoca','onchange',(x,v)=>v&&v!==x.toca&&write(x,{toca:v}));on('pdue','onchange',(x,v)=>v!==x.due&&write(x,{due:v}));
   on('pzone','onchange',(x,v)=>{const[z,ia]=v.split(':');moveTo(x,z,0,0,ia)});on('pprio','onchange',(x,v)=>write(x,{priority:v}));
   el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const x=cur(),m=x?.team.find(m=>m.id===t.team[b.dataset.i].id);if(!m)return;const a=b.dataset.m;b.blur();if(a==='open')openOne(m);if(a==='pass')passTo(x,m);if(a==='main')makeMain(x,m);if(a==='out')write(x,{equipo:x.team.filter(y=>y.id!==m.id).map(tok).join(' ')}).then(ok=>ok&&say('«'+m.title+'» ya no está en esta tarea.',[],5000))});
@@ -529,8 +537,6 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   $('#prefs').addEventListener('toggle',e=>{if(e.target.matches('.cit')&&e.target.isConnected){folds.citados=e.target.open;store.set('grupos',folds)}},true);
   const pref=$('#pref');if(pref)pref.onkeydown=async e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();const id=toRef(e.target.value),x=cur();if(!id)return say('No lo reconozco. Escribe un número de PR, un ticket como PROJ-42 o pega el enlace.');if(!x)return;if(x.refs.some(o=>o.id===id&&!o.de)){e.target.value='';return say('Ya está en la lista.',[],4000)}e.target.blur();if(await pin(x,id))say('Añadido a la tarea.',[],3000)};
   $('#pav').onclick=e=>{if(e.target.id==='pavm'){avAll=avAll===t.file?'':t.file;paintAv(t.file)}};
-  el.querySelectorAll('.rp').forEach(a=>{const c=()=>{const x=cur();return x&&open(x).find(c=>c.id===a.dataset.id)},key='m:'+a.dataset.id,go1=async()=>{const m=c(),v=a.value.trim();if(!m||!v){a.focus();return}if(await deliver(m,v)){if(drafts[key]===undefined||drafts[key].trim()===v){delete drafts[key];const n=[...document.querySelectorAll('.rp')].find(x=>x.dataset.id===m.id);if(n)n.value=''}setTimeout(()=>loadAv(sel),1500)}};
-    a.oninput=()=>drafts[key]=a.value;a.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!sending.has(a.dataset.id))go1()}};a.nextElementSibling.querySelector('[data-send]').onclick=go1});
   on('pbig','onclick',x=>bigNote(x));on('pedit','onclick',x=>bigNote(x,true));
   $('#padd').oninput=e=>drafts[t.file]=e.target.value;
   $('#padd').onkeydown=async e=>{if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;e.preventDefault();const v=e.target.value.trim();if(!v||e.target.readOnly)return;e.target.readOnly=true;try{delete drafts[t.file];await saveText(t.file,{add:v});say('Línea añadida a la nota.',[],3000);if(sel===t.file)$('#padd')?.focus()}catch(x){drafts[t.file]=v;e.target.readOnly=false;say('No se guardó: '+x.message+'.')}};
@@ -573,7 +579,7 @@ const SITIOS={libres:()=>{const{x,z}=poule.obra.position;return poule.clave&&cub
   trabaja:()=>{const l=[...boxes.values()].filter(b=>curran(b.t).length),b=l.find(b=>b.avs.some(a=>a.bot.piel===a.bot.ia))||l[0];return b&&cubo({x:b.p.x-BW/2,y:0,z:b.p.z-BD/2},{x:b.p.x+BW/2+.2,y:b.v.h+1.2,z:b.p.z+BD/2})},
   duende:()=>{const a=[...[...boxes.values()].flatMap(b=>b.avs),...[...poule.plazas.values()].map(s=>s.av)].find(a=>a.bot.piel!==a.bot.ia);if(!a)return;const q=new T.Box3().setFromObject(a.raiz);return cubo(q.min,q.max)}};
 const novedades=crearNovedades({store,aMedias,ajustes,
-  prepara(en){if(/^#p/.test(en)){const t=byFile(sel)||S.tasks.find(t=>t.refs.length&&t.status!=='done')||S.tasks[0];if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(SITIOS[en])$('#cam').click()},
+  prepara(en){if(/^#p/.test(en)){const t=byFile(sel)||en==='#ppreg'&&S.tasks.find(FIL.ask[1])||S.tasks.find(t=>t.refs.length&&t.status!=='done')||S.tasks[0];if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(SITIOS[en])$('#cam').click()},
   recuerda(){const s=sel,v={...V};return()=>{if(sel!==s)select(s);Object.assign(V,v);wake()}},
   sitio(en){const f=SITIOS[en];if(!f)return $(en)?.getBoundingClientRect();const l=f();if(!l)return;const r=cv.getBoundingClientRect(),p=l.map(q=>q.project(cam)),X=p.map(q=>r.left+(q.x+1)/2*r.width),Y=p.map(q=>r.top+(1-q.y)/2*r.height);
     const x=Math.max(r.left,Math.min(...X)),y=Math.max(r.top,Math.min(...Y));return new DOMRect(x,y,Math.min(r.right,Math.max(...X))-x,Math.min(r.bottom,Math.max(...Y))-y)}});
