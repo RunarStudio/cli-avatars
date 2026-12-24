@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { camino, ruta } from './paseo.js';
 import { ELENCO, elenco, adapta } from './elenco.js';
+import { DUO, FILO, aura } from './puente.js';
 
 /* ---------- pieles: los datos que cambian de un bot a otro ---------- */
 // piel y tela van de sombra a luz. bots: nombres con los que firma, sin emojis y en minúsculas.
@@ -179,13 +180,13 @@ export function figura(id) {
 
 /* ---------- material: color por vértice, brillo propio y un filo de luz crema ---------- */
 function material(extra) {
-  const m = new T.MeshStandardMaterial({ vertexColors: true, ...extra }), u = m.userData = { brillo: { value: 1 }, tono: { value: 1 }, ritmo: { value: -1 }, forja: { value: 0 }, pie: { value: new T.Vector2(0, 1) }, aura: { value: new T.Color() } };
+  const m = new T.MeshStandardMaterial({ vertexColors: true, ...extra }), u = m.userData = { brillo: { value: 1 }, tono: { value: 1 }, ritmo: { value: -1 }, forja: { value: 0 }, pie: { value: new T.Vector2(0, 1) }, aura: { value: new T.Color() }, puente: { value: 0 }, ...DUO };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fx;varying vec2 vFx;varying float vAlto;uniform vec2 pie;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx=fx;').replace('#include <project_vertex>', '#include <project_vertex>\nvAlto=((modelMatrix*vec4(transformed,1.)).y-pie.x)*pie.y;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFx;varying float vAlto;uniform float brillo,tono,ritmo,forja;uniform vec3 aura;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vFx.x;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFx;varying float vAlto;uniform float brillo,tono,ritmo,forja,puente;uniform vec3 aura,duoA,duoB;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vFx.x;')
       .replace('#include <emissivemap_fragment>', `float luz=vFx.y;if(luz>=2.){float n=floor(luz)-2.,ola=ritmo<0.?.15:.5+.5*sin(ritmo*(4.+mod(n*3.7,6.))+n*2.3)*(.65+.35*sin(ritmo*2.3+n));luz=smoothstep(-.06,.06,ola-fract(luz));diffuseColor.rgb*=.16+.84*luz;}
         totalEmissiveRadiance+=diffuseColor.rgb*luz*brillo;diffuseColor.rgb*=1.-.75*luz*brillo;`)
-      .replace('#include <opaque_fragment>', 'float filo=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);outgoingLight+=vec3(1.,.93,.8)*filo*' + (extra?.transparent ? '.9;diffuseColor.a=mix(diffuseColor.a,1.,filo)' : '.22') + `;outgoingLight*=tono;
+      .replace('#include <opaque_fragment>', 'float filo=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);outgoingLight+=vec3(1.,.93,.8)*filo*' + (extra?.transparent ? '.9;diffuseColor.a=mix(diffuseColor.a,1.,filo)' : '.22') + `;outgoingLight*=tono;${FILO}
         if(forja>0.){float corte=forja*2.7-.3,luz=smoothstep(.05,-.05,vAlto-corte),raya=.5+.5*sin(vAlto*46.-corte*30.),canto=pow(1.-saturate(dot(normal,normalize(vViewPosition))),1.5);
           outgoingLight=mix(outgoingLight,aura*(.72+.22*raya)+canto*.6,luz)+(aura*.6+.5)*exp(-abs(vAlto-corte)*13.);${extra?.transparent ? 'diffuseColor.a=max(diffuseColor.a,luz);' : ''}}
         #include <opaque_fragment>`); };
@@ -200,7 +201,7 @@ const hechos = {}, encargos = [], obreros = [], CUANTOS = min(4, max(1, (globalT
 async function traeFuentes() {
   const mapa = JSON.parse(document.querySelector('script[type=importmap]').textContent), three = mapa.imports.three, url = {};
   const trae = async (n, dir, o) => { const t = await (await fetch(dir, o)).text(); url[n] = URL.createObjectURL(new Blob([n === 'three' ? t : t.replace(/^(import .* from) '(.+)';/gm, (x, i, de) => `${i} '${url[de]}';`)], { type: 'text/javascript' })); };
-  await trae('three', three, { integrity: mapa.integrity?.[three] ?? '' }); for (const n of ['paseo', 'elenco-neon', 'elenco-clasicos', 'elenco', 'avatares', 'escultor', 'cuerpos1', 'cuerpos2', 'neon', 'neon1', 'neon2', 'clasicos', 'clasicos1', 'clasicos2', 'taller']) await trae(`./${n}.js`, `/${n}.js`);
+  await trae('three', three, { integrity: mapa.integrity?.[three] ?? '' }); for (const n of ['paseo', 'elenco-neon', 'elenco-clasicos', 'elenco', 'puente', 'avatares', 'escultor', 'cuerpos1', 'cuerpos2', 'neon', 'neon1', 'neon2', 'clasicos', 'clasicos1', 'clasicos2', 'taller']) await trae(`./${n}.js`, `/${n}.js`);
   return url;
 }
 function contrata() {
@@ -352,11 +353,17 @@ class Avatar {
     const { x, y } = this.raiz.scale, pie = this.raiz.getWorldPosition(_a).y, color = PIELES[this.bot.ia].liquido; for (const m of [this.mat, ...this.acc.mats]) { m.userData.pie.value.set(pie, 1 / y); m.userData.aura.value.set(color); }
     if (!this.aro) this.raiz.add(this.aro = circulo(color)); const [s, h] = this.aro.children, fin = this.hechizo ? 0 : 1 - f; this.aro.position.y = max(.03, (.19 - pie) / x); this.aro.rotation.y = -now / 700; s.scale.setScalar(fin ? 1 + .55 * fin : .3 + .7 * suave(0, 1, f)); s.material.opacity = f; h.scale.set(1 - .35 * fin, .25 + .75 * f, 1 - .35 * fin); h.material.opacity = .5 * f;
   }
+  // La luz de quien dirige a otra IA. Es de la IA y no del cuerpo: sigue ahí al cambiar de avatar, y se apaga sola al dejar de dirigir
+  tiende(t, dt, calma) {
+    this.luz = calma ? +!!this.puente : lim((this.luz ?? 0) + (this.puente ? dt : -dt) / .6); const n = this.luz * (1 - this.forja), M = [this.mat, ...this.acc.mats]; for (const m of M) m.userData.puente.value = n;
+    if (!this.luz) { this.quitaAura(); return; } if (!this.aura) this.raiz.add(this.aura = aura()); const u = this.aura.material.uniforms; u.t.value = calma ? 1.4 : t % 900; u.nivel.value = n; u.tono.value = this.mat.userData.tono.value;
+  }
+  quitaAura() { this.aura?.removeFromParent(); this.aura?.material.dispose(); this.aura = null; }
   quitaAro() { this.aro?.removeFromParent(); this.aro?.children.forEach(m => m.material.dispose()); this.aro = null; }
   sueltaAcc() { this.acc?.g.removeFromParent(); if (this.acc && !this.acc.comun) this.acc.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
   estado(e, now) { if (e === this.e) return; this.antes = this.e; this.e = e; this.desde = now; const m = { pregunta: '?', aparcado: 'z', lava: 'sin' }[e]; this.aviso.material.map = m ? letrero(m) : null; this.aviso.material.needsUpdate = true; }
   // Deja dicho dónde estaba: quien aparezca luego con su id, o con su alias, sale de ahí
-  fuera(mudo) { const t = performance.now(); while (idos[0] && t - idos[0].t > 5e3) idos.shift(); if (!mudo) idos.push({ id: this.alias ?? this.id, bot: this.bot, p: this.raiz.getWorldPosition(V()), k: this.raiz.scale.x, t }); vivos.delete(this); this.raiz.removeFromParent(); this.piel.skeleton.dispose(); this.mat.dispose(); this.aviso.material.dispose(); this.quitaAro(); this.sueltaAcc(); }
+  fuera(mudo) { const t = performance.now(); while (idos[0] && t - idos[0].t > 5e3) idos.shift(); if (!mudo) idos.push({ id: this.alias ?? this.id, bot: this.bot, p: this.raiz.getWorldPosition(V()), k: this.raiz.scale.x, t }); vivos.delete(this); this.raiz.removeFromParent(); this.piel.skeleton.dispose(); this.mat.dispose(); this.aviso.material.dispose(); this.quitaAro(); this.quitaAura(); this.sueltaAcc(); }
   // Su sitio: grupo, punto y escala. De camino va suelto por el suelo y se queda en él al llegar
   vive(g, p, k) { this.casa = { g, p, k }; if (!this.viaje) this.posa(); }
   posa() { const { g, p, k } = this.casa; this.viaje = null; if (this.raiz.parent !== g) g.add(this.raiz); this.raiz.position.copy(p); this.raiz.rotation.y = 0; this.raiz.scale.setScalar(k); }
@@ -394,7 +401,7 @@ class Avatar {
     this.pose(c, m[0], va ? 0 : lim(caja.v3.x * .03, -.3, .3));
     if (E.solo) this.acc.g.visible = si; if (E.mueve) E.mueve({ h: this.h, m: this.acc.g.children, t: calma ? E.foto : t, si, va: !!va, c });
     if (s === 1 && !this.viene && !this.cayo) { this.cayo = true; this.cae?.(); } const f = this.hechizo ? this.forja : 0; this.g.scale.set(1 - .1 * f, 1 + m[0] + .1 * f, 1 - .1 * f).multiplyScalar(max(.01, 1 - (1 - s) ** 3) * (E.esc ?? 1)); this.g.position.y = .16 * suave(0, 1, this.forja); this.g.rotation.y += this.vuelta;
-    this.acc.tick(gesto === 'celebra' ? 'trabaja' : this.e, tt, c.pompas * (calma ? .8 : 1)); if (E.pose) { this.mat.userData.ritmo.value = c.parp > .5 ? -1 : calma ? E.foto : t; this.mat.userData.brillo.value = c.parp > .5 ? .55 : calma ? .9 : .88 + .12 * sin(now / 140) * sin(now / 233); } const tono = tenue ? .45 : 1; for (const q of [this.mat, ...this.acc.mats]) q.userData.tono.value = tono; this.aviso.material.color.setScalar(tono);
+    this.acc.tick(gesto === 'celebra' ? 'trabaja' : this.e, tt, c.pompas * (calma ? .8 : 1)); if (E.pose) { this.mat.userData.ritmo.value = c.parp > .5 ? -1 : calma ? E.foto : t; this.mat.userData.brillo.value = c.parp > .5 ? .55 : calma ? .9 : .88 + .12 * sin(now / 140) * sin(now / 233); } const tono = tenue ? .45 : 1; for (const q of [this.mat, ...this.acc.mats]) q.userData.tono.value = tono; if (this.puente || this.luz) this.tiende(now / 1e3, dt, calma); this.aviso.material.color.setScalar(tono);
     this.aviso.visible = !va && !!this.aviso.material.map; if (this.aviso.visible) { const p = this.e !== 'aparcado', a = calma ? 1 : suave(0, 260, edad) * (p ? 1 + .12 * sin(min(edad, 700) / 700 * PI) : 1); this.aviso.position.set(...{ lava: [0, 1.94, .1], aparcado: [.5, 1.12, .1] }[this.e] ?? [.6, E.mano === 'R' ? 1.84 : 1.62, .1]); this.aviso.scale.setScalar(({ pregunta: .8, lava: .56 }[this.e] ?? .66) * max(a, .01)); if (this.vuelta) this.aviso.position.applyAxisAngle(ARRIBA, -this.vuelta); }
     if (calma) return Infinity;
     if (va || aire || fiesta || this.hechizo || this.forja || this.vuelta || this.adios || s < 1 || edad < 900 || now - this.llego < 900 || abs(m[1]) > .05) return 0;
@@ -424,7 +431,7 @@ export function posar(avs, caja, file, bots, hecho) {
   if (hecho) avs = avs.filter(a => { a.estado('hecho', now); a.adios ||= now + 1900; return now <= a.adios || a.fuera(); });
   else {
     const antes = new Map(avs.map(a => [a.id, a])); for (const a of avs) if (!bots.some(b => b.id === a.id)) a.fuera();
-    avs = bots.map(b => { const a = antes.get(b.id) ?? new Avatar(b); a.adios = 0; a.estado(b.estado, now); return a; });
+    avs = bots.map(b => { const a = antes.get(b.id) ?? new Avatar(b); a.adios = 0; a.puente = b.puente; a.estado(b.estado, now); return a; });
     avs.forEach((a, i) => { const [x, z, k] = LUGAR[avs.length][i]; a.casa = { p: V(x, 0, z), k }; });
   }
   for (const a of avs) { a.piel.userData.f = file; a.vive(caja.v.g, a.casa.p.setY(caja.v.h), a.casa.k); }

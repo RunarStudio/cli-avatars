@@ -52,6 +52,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `elenco.webp` | Los retratos: una columna por cuerpo, en el orden de `ELENCO`, y una fila por color: Claude, Cursor, Grok y, solo el duende, el verde de PR Simulator |
 | `paseo.js` | Por dónde andan: los pasillos y el camino más corto entre dos puntos |
 | `poule.js` | La poule: el estanque donde esperan los bots y chats libres. Tamaño, sitios, piedra, agua y turnos |
+| `puente.js` | La luz naranja y morada de un Grok que dirige a Claude: el filo del cuerpo y las dos llamas |
 | `lava.js` | La fosa de lava: qué IA está caída, quiénes van, piedra, lava y clavija |
 | `picar.js` | Picar el suelo: el golpe, lo que salta en cada skin y el hoyo que se cierra solo |
 | `server.js` | Servidor en 127.0.0.1. Lee y escribe las notas, y une chats, bots y refs en `/api/state` |
@@ -70,7 +71,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
 | `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva`, `preguntar` |
 
-Cambios en `index.html`, `columna.js`, `columna.css`, `pregunta.js`, `pregunta.css`, `invocar.js`, `franja.js`, `visor.js`, `visor.css`, `skins.js`, `skins.css`, `avatares.js`, `elenco.js`, `elenco-neon.js`, `elenco-clasicos.js`, `cuerpos1.js`, `cuerpos2.js`, `neon.js`, `neon1.js`, `neon2.js`, `clasicos.js`, `clasicos1.js`, `clasicos2.js`, `escultor.js`, `taller.js`, `poule.js`, `lava.js`, `picar.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js`, `vestidor.js`, `movil.js`, `movil.css` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/columna.js`, `/columna.css`, `/pregunta.js`, `/pregunta.css`, `/invocar.js`, `/franja.js`, `/visor.js`, `/visor.css`, `/skins.js`, `/skins.css`, `/skins.webp`, `/avatares.js`, `/elenco.js`, `/elenco-neon.js`, `/cuerpos1.js`, `/cuerpos2.js`, `/neon.js`, `/neon1.js`, `/neon2.js`, `/escultor.js`, `/taller.js`, `/elenco.webp`, `/poule.js`, `/lava.js`, `/picar.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/vestidor.js`, `/movil.js`, `/movil.css`, `/novedades.js` y `/api/*`.
+Cambios en `index.html`, `columna.js`, `columna.css`, `pregunta.js`, `pregunta.css`, `invocar.js`, `franja.js`, `visor.js`, `visor.css`, `skins.js`, `skins.css`, `avatares.js`, `elenco.js`, `elenco-neon.js`, `elenco-clasicos.js`, `cuerpos1.js`, `cuerpos2.js`, `neon.js`, `neon1.js`, `neon2.js`, `clasicos.js`, `clasicos1.js`, `clasicos2.js`, `puente.js`, `escultor.js`, `taller.js`, `poule.js`, `lava.js`, `picar.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js`, `vestidor.js`, `movil.js`, `movil.css` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/columna.js`, `/columna.css`, `/pregunta.js`, `/pregunta.css`, `/invocar.js`, `/franja.js`, `/visor.js`, `/visor.css`, `/skins.js`, `/skins.css`, `/skins.webp`, `/avatares.js`, `/elenco.js`, `/elenco-neon.js`, `/cuerpos1.js`, `/cuerpos2.js`, `/neon.js`, `/neon1.js`, `/neon2.js`, `/puente.js`, `/escultor.js`, `/taller.js`, `/elenco.webp`, `/poule.js`, `/lava.js`, `/picar.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/vestidor.js`, `/movil.js`, `/movil.css`, `/novedades.js` y `/api/*`.
 
 ## Datos
 La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `gente` (los últimos de cada IA, para saber quién cae en la fosa), `skin` (la elegida), `lado` (`izq` o `der`, el de la columna), `invocadas` (cuándo se pasó cada tarea al coordinador), `animaciones` (solo si se tocó el interruptor), `elenco` (los avatares desmarcados, el cuerpo de cada chat y cuáles se eligieron a mano), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
@@ -84,7 +85,8 @@ La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base 
 | `ia` | IA principal: decide qué app abren los botones |
 | `chat` | Chat principal: `local_…` (Claude), `grok_…`, `cursor_…` |
 | `ia_bot`, `ia_desde` | Firma: bot y hora. Solo las pone `tarea.js`; caduca a las 4 h |
-| `equipo` | Otras IAs, separadas por espacios: id de chat o nombre de la IA, con `@hora` si ha firmado. Máximo 6 |
+| `puente` | `Claude` si el Grok que firma dirige a un Claude. Es parte de la firma: la pone `tarea.js --puente Claude` y se va con ella |
+| `equipo` | Otras IAs, separadas por espacios: id de chat o nombre de la IA, con `@hora` si ha firmado y `>Claude` detrás si es un Grok que lo dirige. Máximo 6 |
 | `pregunta`, `respuestas`, `pregunta_de` | Pregunta abierta para el dueño, hasta 5 respuestas separadas por ` | ` (la recomendada acaba en «(recomendada)») y quién la hizo, con `@hora`. Las pone `tarea.js preguntar` |
 | `refs` | PRs y tickets fijados a mano, si hay trackers: `pr:123`, `PROJ-42` o la dirección de una PR de otro repositorio |
 | `archivos` | Archivos fijados a mano, separados por ` | `: `docs/plan.md` |
@@ -103,10 +105,12 @@ Son archivos internos de otras apps: si una actualización cambia su formato, es
 node tarea.js lista --tasks ./tasks
 node tarea.js nueva Claude "Título" --next "Siguiente paso"
 node tarea.js empezar Claude "Título"
+node tarea.js empezar Grok "Título" --puente Claude
 node tarea.js soltar Claude "Título" --status waiting --toca Me
 node tarea.js preguntar Claude "Título" "¿Pregunta?" --recomendada "Una respuesta" --otras "Otra | Otra más"
 ```
 **Si necesitas que el dueño decida algo, usa `preguntar`**: lo ve arriba de la tarea y contesta con un clic. Hasta 5 respuestas cortas, que se entiendan solas. `--recomendada` solo si de verdad recomiendas una. Un bot de Grok añade `--bot`. Repetirlo cambia tu pregunta; la de otra IA no se pisa.
+**Si eres Grok y diriges a un Claude**, firma con `--puente Claude` (con `empezar` o `nueva`): tu avatar arde en naranja y morado. Dura lo que tu firma: ponlo también al renovarla, y repite `empezar` sin él si sigues solo. Vale igual si estás en `equipo`.
 Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y no imprime nada.
 
 ## Reglas de funcionamiento
@@ -168,6 +172,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - **El elenco.** El cuerpo no es parte de la identidad: lo da `elenco.cuerpo(id, puestos)` cuando el avatar se viste (`viste()`). Cada chat conserva el suyo; el primero sale al azar entre los que menos se ven. Un bot con piel propia empieza con el duende de su piel y solo cambia a mano o con Shuffle; con otro cuerpo va del color de su IA.
 - **Elegir y Shuffle** (`vestidor.js`). Lo elegido a mano vale aunque el avatar esté desmarcado en «Ajustes». Shuffle (`elenco.baraja`) reparte solo los marcados entre todos los que están en el tablero: con las menos repeticiones y sin que nadie se quede el suyo si hay otro. Los dos pasan por `elenco.pone()`, que devuelve lo que había para «Deshacer».
 - **El cambio se ve** (`hechizo`, en `muda()`): la luz sube por el cuerpo, gira hasta que llega el nuevo y se va. Con Shuffle va en ola. Sin animaciones, cambia sin más.
+- **El puente** (`puente.js`): un Grok que dirige a Claude (`dirige()`) lleva naranja a un lado y morado al otro. Es de la IA, no del cuerpo: `tiende()` lo pone en el avatar, así que sigue ahí con otro cuerpo, andando o al cambiar de skin. Los dos colores no se mezclan nunca, porque darían rosa; por eso los separa un hilo claro. Se pinta normal, sin sumar luz, para que se vea sobre la hierba. Sin animaciones, igual pero quieto. El brillo de la caja no cambia: dice quién trabaja en ella, y un equipo con Claude no es un puente.
 - En «Ajustes» se marcan los que pueden salir. `cambia(c, si)` guarda la elección y viste de otro a quien llevaba uno desmarcado, esté donde esté. Siempre queda uno. Se guardan los desmarcados: un cuerpo nuevo sale sin tocar nada.
 - **Los cuerpos se hacen en hilos aparte** (`taller.js`, hasta cuatro, que se cierran al quedarse sin trabajo) y solo los que hacen falta: `pide()` guarda cada `cuerpo-IA`, y el mismo cuerpo en otro color solo se repinta. Hasta que llega, el avatar no se ve o sigue con el que tenía; `alLlegar()` despierta el bucle. Un hilo no entiende el mapa de imports: `traeFuentes()` baja los módulos y les cambia las rutas, así que cada `import` va en una sola línea. Un módulo nuevo se añade a esa lista detrás de los que importa.
 - **Un cuerpo nuevo**: una función en `cuerpos2.js` que devuelve `{ t, objeto }` sobre el mismo esqueleto (`HUESOS`), y su entrada en `ELENCO` con el mismo nombre. Lo único obligatorio es `nombre`, `que`, `mano` y `pose`; `trabaja` es su gesto y `adapta()` le presta los demás del duende. Rehaz `elenco.webp` si añades o cambias uno, con sus cuatro filas; cuántas columnas tiene va en el CSS de `vestidor.js` y el color de su cuadro en `FILAS` (`ajustes.js`). Si empieza un grupo del selector, va en `GRUPOS` (`vestidor.js`). Construye cada `curva()` fuera de la función del campo: dentro se rehace en cada punto y tarda segundos.

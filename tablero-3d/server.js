@@ -9,9 +9,9 @@ const REGISTER = cfg.chatRegisterPath;
 const OWNER = cfg.owner;
 const SESS = path.join(process.env.APPDATA || '', 'Claude', 'claude-code-sessions');
 const PROJ = path.join(os.homedir(), '.claude', 'projects');
-const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos'];
+const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos'];
 const IAS = ['Claude', 'Cursor', 'Grok'];
-const ALLOWED = { status: ['active', 'waiting', 'parked', 'done'], priority: ['high', 'medium', 'low'], ia: ['', ...IAS] };
+const ALLOWED = { status: ['active', 'waiting', 'parked', 'done'], priority: ['high', 'medium', 'low'], ia: ['', ...IAS], puente: ['', 'Claude'] };
 
 function ensureTasks() { try { fs.mkdirSync(TASKS, { recursive: true }); } catch {} }
 ensureTasks();
@@ -31,7 +31,7 @@ function patch(txt, set) {
   const lines = m[2].split(/\r?\n/);
   for (const k in set) {
     const i = lines.findIndex(l => l.startsWith(k + ':')), line = k + ':' + enc(set[k]);
-    if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|equipo|refs|pregunta|respuestas|pregunta_de|archivos)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
+    if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
     else if (set[k] !== '') lines.push(line);
   }
   return m[1] + lines.join(nl) + m[3] + txt.slice(m[0].length);
@@ -93,9 +93,9 @@ function chats() {
   }
   return out;
 }
-// equipo: las otras IAs de la tarea, separadas por espacios. Cada una es un chat (local_…, grok_…, cursor_…) o solo el nombre de la IA, con @hora si ha firmado.
-const TOKEN = /^((?:local|grok|cursor)_[0-9a-f-]{8,36}|Claude|Cursor|Grok)(?:@(\d{4}-\d\d-\d\dT\d\d:\d\d))?$/;
-const equipo = s => String(s || '').split(/\s+/).map(x => TOKEN.exec(x)).filter(Boolean).map(m => ({ id: m[1], firma: m[2] || '', ia: IAS.includes(m[1]) ? m[1] : m[1].startsWith('grok') ? 'Grok' : m[1].startsWith('cursor') ? 'Cursor' : 'Claude' }));
+// equipo: las otras IAs de la tarea, separadas por espacios. Cada una es un chat (local_…, grok_…, cursor_…) o solo el nombre de la IA, con @hora si ha firmado y >Claude si lo dirige.
+const TOKEN = /^((?:local|grok|cursor)_[0-9a-f-]{8,36}|Claude|Cursor|Grok)(?:@(\d{4}-\d\d-\d\dT\d\d:\d\d)(?:>(Claude))?)?$/;
+const equipo = s => String(s || '').split(/\s+/).map(x => TOKEN.exec(x)).filter(Boolean).map(m => ({ id: m[1], firma: m[2] || '', puente: m[3] || '', ia: IAS.includes(m[1]) ? m[1] : m[1].startsWith('grok') ? 'Grok' : m[1].startsWith('cursor') ? 'Cursor' : 'Claude' }));
 // La pregunta que una IA dejó en la nota con tarea.js
 const duda = o => { const [m] = equipo(o.pregunta_de); return o.pregunta ? { texto: o.pregunta, ops: abiertas.respuestas(o.respuestas), de: m ? m.id : '', ia: m ? m.ia : '', t: m && m.firma ? +new Date(m.firma) : 0 } : null; };
 // Las carpetas de una tarea: la de las notas y las de sus chats de Claude. Grok y Cursor no dicen en cuál trabajan
@@ -133,11 +133,11 @@ function state(conRuta) {
       if (m.id === m.ia) return { ...m, title: m.ia, nochat: true };
       const x = m.id.startsWith('local_') ? all.find(c => c.sessionId === m.id) : extra.find(c => c.id === m.id);
       if (!x) return { ...m, title: 'Chat no encontrado', missing: true };
-      used.add(m.id); return { ...pub(x), firma: m.firma };
+      used.add(m.id); return { ...pub(x), firma: m.firma, puente: m.puente };
     });
     const texto = title + '\n' + (p.o.next || '') + '\n' + p.body, suyos = archivos.deTarea(texto, p.o.archivos, carpetas(c, team, all));
     tasks.push({ file: name, title, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '',
-      ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', created: p.o.created || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', duda: duda(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file });
+      ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', duda: duda(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file });
   }
   const seen = new Set();
   for (const c of all.filter(c => !c.archived && !used.has(c.sessionId)).sort((a, b) => b.last - a.last)) {
@@ -221,7 +221,7 @@ function clean(set) {
     o[k] = v;
   }
   // Asignar una IA no es firmar: ia_desde solo lo pone tarea.js, cuando la IA empieza de verdad.
-  if ('ia' in o) { o.ia_bot = o.ia ? o.ia_bot || '' : ''; o.ia_desde = o.ia ? o.ia_desde || '' : ''; }
+  if ('ia' in o) { o.ia_bot = o.ia ? o.ia_bot || '' : ''; o.ia_desde = o.ia ? o.ia_desde || '' : ''; o.puente = o.ia ? o.puente || '' : ''; }
   return o;
 }
 function update({ file, set, expect }) {
@@ -272,7 +272,7 @@ function create({ title, set }) {
   const s = { status: 'active', toca: OWNER, priority: 'medium', next: '', ...clean(set || {}) }, d = new Date();
   const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const area = cfg.defaultArea ? `\narea: ${JSON.stringify(cfg.defaultArea)}` : '';
-  const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'equipo'].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
+  const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo'].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
   try { fs.writeFileSync(path.join(TASKS, title + '.md'), txt, { flag: 'wx' }); } catch (e) { throw e.code === 'EEXIST' ? new Bad(409, 'Ya hay una tarea con ese nombre') : e; }
   return { file: title + '.md' };
 }
@@ -295,7 +295,7 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|escultor|cuerpos1|cuerpos2|taller|skins|columna|pregunta|invocar|franja|visor|movil)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|escultor|cuerpos1|cuerpos2|taller|skins|columna|pregunta|invocar|franja|visor|movil)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
     if (/^\/(skins|columna|pregunta|visor|movil)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (/^\/(elenco|skins)\.webp$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/webp');
     if (q.url === '/api/state') return run(state);

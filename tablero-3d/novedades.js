@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'puente',fecha:'2026-12-24',titulo:'Un Grok al mando de Claude',pasos:[
+    {en:'puente',t:'Un Grok que dirige a Claude arde en dos colores: naranja por Claude, morado por Grok. Si trabaja solo, sigue como siempre. Se apaga cuando suelta la tarea.'}]},
   {id:'shuffle',fecha:'2026-12-24',titulo:'Cada IA, con el avatar que quieras',pasos:[
     {en:'#shuffle',t:'Shuffle cambia de golpe el avatar de todas las IAs, al azar y casi sin repetir. ¿Te gustaba más lo de antes? «Deshacer» lo devuelve.'},
     {en:'#pquien .cara',t:'Pulsa su retrato para elegir el avatar de una sola IA. A las que están en «Libres», púlsalas en el tablero y elige «Cambiar avatar».'}]},

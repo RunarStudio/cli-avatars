@@ -121,13 +121,15 @@ const IA={Claude:'#ff8a1f',Cursor:'#3d9bff',Grok:'#b768ff'},HOLD=4*36e5; // una 
 const iaOld=t=>t.ia_desde&&!(Date.now()-new Date(t.ia_desde)<HOLD);
 const mateOn=c=>!!((c.working&&!c.orq)||(c.firma&&Date.now()-new Date(c.firma)<HOLD));
 // Quien firma: su bot si se conoce, el chat de la tarea, o la IA a secas
-const firma=t=>t.ia&&t.ia_desde&&!iaOld(t)&&{...(t.ia_bot?S.bots.find(b=>b.title.toLowerCase()===t.ia_bot.toLowerCase()):t.chat?.ia===t.ia&&!t.chat.orq&&t.chat)||{id:t.ia+'@'+t.file,title:t.ia_bot||t.ia},ia:t.ia};
+const firma=t=>t.ia&&t.ia_desde&&!iaOld(t)&&{...(t.ia_bot?S.bots.find(b=>b.title.toLowerCase()===t.ia_bot.toLowerCase()):t.chat?.ia===t.ia&&!t.chat.orq&&t.chat)||{id:t.ia+'@'+t.file,title:t.ia_bot||t.ia},ia:t.ia,firma:t.ia_desde,puente:t.puente};
+// Un Grok que dirige a Claude, mientras dure su firma
+const dirige=c=>c.ia==='Grok'&&!!c.puente&&Date.now()-new Date(c.firma)<HOLD;
 // Los que trabajan ahora en la tarea. De aquí salen el brillo y los avatares: una caja no puede tener uno sin el otro
 const curran=t=>t.status==='done'?[]:[firma(t),...[t.chat,...t.team].map(c=>c&&mateOn(c)&&(c.nochat?{...c,id:c.ia+'@'+t.file}:c))].filter(Boolean);
 const ias=t=>[...new Set(curran(t).map(c=>c.ia))];
 // Todos los chats abiertos de la tarea: el principal y los del equipo
 const open=t=>[t.chat,...t.team].filter(c=>c&&!c.archived&&!c.nochat&&!c.missing);
-const tok=c=>c.id+(c.firma?'@'+c.firma:''),without=(t,c)=>t.team.filter(m=>m.id!==c.id&&!(m.nochat&&m.ia===c.ia)).map(tok);
+const tok=c=>c.id+(c.firma?'@'+c.firma+(c.puente?'>'+c.puente:''):''),without=(t,c)=>t.team.filter(m=>m.id!==c.id&&!(m.nochat&&m.ia===c.ia)).map(tok);
 // IA asignada: lo que diga la tarea; si no dice nada, la de su chat o a quién le toca. Decide qué app abren los botones.
 const iaOf=t=>t.ia||(t.chat&&!t.chat.archived&&t.chat.ia)||(IA[t.toca]?t.toca:'')||'Claude';
 const FIL={mine:['te tocan',t=>zoneOf(t)==='mine'],full:['con el chat lleno',t=>t.status!=='done'&&open(t).some(c=>lvl(c.ctx)==='full')],none:['activas sin chat abierto',t=>live(t)&&!open(t).length],ask:['te preguntan',t=>t.status!=='done'&&(!!t.duda||open(t).some(c=>c.asks))],late:['vencidas',late]},TOP=Object.keys(FIL);for(const n in IA)FIL[n]=[n,t=>ias(t).includes(n)];
@@ -191,7 +193,7 @@ const sig=t=>JSON.stringify([t.title,t.status==='done'||t.status==='parked'?t.st
 function drop3d(b){scene.remove(b.v.g);b.v.lid.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
 // Avatares de una caja: uno por cada IA que brilla, en el orden del brillo, y los chats que preguntan. Caben tres
 function enCaja(t){if(t.status==='done')return[];const l=curran(t),m=new Map();
-  for(const c of[...ias(t).map(ia=>{const s=l.filter(c=>c.ia===ia);return s.find(c=>quien(c).piel!==ia)||s[0]}),...open(t).filter(c=>c.asks)].filter(c=>!lava.caida(S,c.ia))){const q=quien(c);m.set(q.id,{...q,estado:c.asks?'pregunta':'trabaja'})}
+  for(const c of[...ias(t).map(ia=>{const s=l.filter(c=>c.ia===ia);return s.find(dirige)||s.find(c=>quien(c).piel!==ia)||s[0]}),...open(t).filter(c=>c.asks)].filter(c=>!lava.caida(S,c.ia))){const q=quien(c);m.set(q.id,{...q,estado:c.asks?'pregunta':'trabaja',puente:dirige(c)})}
   return[...m.values()].slice(0,3)}
 // Esperan en la poule los bots con piel propia ("vistos" los recuerda sin tareas) y los chats con actividad de tareas abiertas (7 días) o recién hechas (1 día)
 const vistos=new Map(store.get('vistos',[])),DIA=864e5;
@@ -402,7 +404,7 @@ $('#list').addEventListener('touchmove',e=>{if(ghost)e.preventDefault()},{passiv
 let tt=0;
 function say(msg,acts=[],ms=11000){const el=$('#toast');clearTimeout(tt);el.hidden=false;el.innerHTML='<p></p><div class="row"></div>';el.firstChild.textContent=msg;for(const[l,fn,main]of acts){const b=document.createElement('button');b.textContent=l;if(main)b.className='main';b.onclick=()=>{el.hidden=true;fn()};el.lastChild.append(b)}if(!acts.length)el.lastChild.remove();tt=setTimeout(()=>el.hidden=true,ms)}
 async function post(url,body){let r,j;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});j=await r.json()}catch{throw new TypeError(MOVIL?'no hay conexión con tu PC':'el servidor local no responde')}if(!r.ok)throw Error(j.error);return j}
-const F={status:'status',toca:'toca',priority:'priority',next:'next',due:'due',chat:'chatRef',ia:'ia',ia_bot:'ia_bot',ia_desde:'ia_desde',equipo:'equipo',refs:'pins',pregunta:'pregunta',respuestas:'respuestas',pregunta_de:'pregunta_de',archivos:'fijados'};
+const F={status:'status',toca:'toca',priority:'priority',next:'next',due:'due',chat:'chatRef',ia:'ia',ia_bot:'ia_bot',ia_desde:'ia_desde',puente:'puente',equipo:'equipo',refs:'pins',pregunta:'pregunta',respuestas:'respuestas',pregunta_de:'pregunta_de',archivos:'fijados'};
 async function write(t,set,noUndo,was=slots[t.file]){ // se mueve ya; si la nota cambió por otro lado, la caja vuelve
   const file=t.file,expect={},old={};if('status'in set||'toca'in set||'priority'in set)for(const x of['status','toca','priority'])expect[x]=t[F[x]]; // compara la posición entera
   for(const x in set){expect[x]=t[F[x]];old[F[x]]=t[F[x]];t[F[x]]=set[x]}
@@ -446,7 +448,7 @@ async function addMate(t,c){const f=t.file;if(t.team.some(m=>m.id===c.id)||t.cha
   say(`«${c.title}» se une a «${n.title}», junto a ${others(n,m)}. Falta decírselo${llega(m)?'':' desde tu PC'}.`,[...(llega(m)?[[m.ia==='Claude'?'Enviar encargo':'Pasar encargo',()=>passTo(byF(f)||n,m),1]]:[]),...(n.chat&&!n.chat.archived?[['Mejor que sustituya a «'+n.chat.title+'»',()=>{const x=byF(f);if(x)linkChat(x,c)}]]:[])],16000)}
 // Soltar un chat sobre una caja: se suma si ya hay una IA; si no, queda como principal
 function dropChat(t,c){const main=t.chat&&!t.chat.archived?t.chat:null,free=main?main.orq&&c.ia==='Grok':!t.ia||t.ia===c.ia;return free&&main?.id!==c.id?linkChat(t,c):addMate(t,c)}
-function makeMain(t,m){const c=t.chat&&!t.chat.archived?{id:t.chat.id,firma:t.ia_desde}:t.ia&&t.ia!==m.ia?{id:t.ia,firma:t.ia_desde}:null;return write(t,{chat:m.id,ia:m.ia,ia_bot:'',ia_desde:m.firma||'',equipo:[c&&tok(c),...t.team.filter(x=>x.id!==m.id).map(tok)].filter(Boolean).join(' ')})}
+function makeMain(t,m){const c=t.chat&&!t.chat.archived?{id:t.chat.id,firma:t.ia_desde,puente:t.puente}:t.ia&&t.ia!==m.ia?{id:t.ia,firma:t.ia_desde,puente:t.puente}:null;return write(t,{chat:m.id,ia:m.ia,ia_bot:'',ia_desde:m.firma||'',puente:m.puente||'',equipo:[c&&tok(c),...t.team.filter(x=>x.id!==m.id).map(tok)].filter(Boolean).join(' ')})}
 // Cómo dejar una pregunta con respuestas en el tablero
 const DUDAS=(t,ia,bot)=>`Si necesitas que decida algo: node "${ROOTU()}/tarea.js" preguntar ${ia} "${t.title}" "<pregunta>"${bot?` --bot "${bot}"`:''} --recomendada "<respuesta>" --otras "<otra> | <otra>"`;
 function joinText(t,m){if(m.orq)return relayText({...t,ia:'Grok',chat:m,team:[]})+`\nYa trabajan en ella: ${others(t,m)}. Que el bot se coordine con ellos y no repita su parte.`;
@@ -617,6 +619,7 @@ const ajustes=crearAjustes({say,post,aMedias,esc,conexiones:()=>S.conexiones,ori
 /* ---------- recorrido de novedades ---------- */
 // Sitios del suelo 3D que puede señalar un paso: puntos en el espacio que encierran la cosa
 const cubo=(a,b)=>[0,1,2,3,4,5,6,7].map(i=>new T.Vector3(i&1?a.x:b.x,i&2?a.y:b.y,i&4?a.z:b.z));
+const deAvatar=a=>{const p=a.raiz.getWorldPosition(new T.Vector3()),k=a.raiz.scale.x;return cubo({x:p.x-.9*k,y:p.y,z:p.z-.3*k},{x:p.x+.9*k,y:p.y+1.9*k,z:p.z+.4*k})}; // vale aunque su cuerpo aún se esté haciendo
 const hueco=()=>{const q=lay.zones.map(q=>[q,freeSlot(q,{x:q.x+q.w,z:q.z+q.d-lay.d/2})]).find(([q,i])=>i<slotsIn(q));return q?slotPos(...q):[-lay.w/2-1.6,0]}; // un sitio sin caja
 const SITIOS={suelo:()=>{const[x,z]=hueco();return cubo({x:x-1.5,y:0,z:z-1},{x:x+1.5,y:.6,z:z+1})},
   libres:()=>{const{x,z}=poule.obra.position;return poule.clave&&cubo({x:x-.4,y:0,z:z-1.9},{x:x+poule.w+.4,y:.9,z:z+poule.d+.4})},
@@ -624,7 +627,8 @@ const SITIOS={suelo:()=>{const[x,z]=hueco();return cubo({x:x-1.5,y:0,z:z-1},{x:x
   ias:()=>{const l=lay.zones.filter(q=>q.n==='claude'),a=l[0],b=l.at(-1),m=lay.d/2;return a&&cubo({x:a.x,y:0,z:a.z-m-2.2},{x:a.x+a.w,y:.3,z:b.z+b.d-m})},
   lava:()=>{const{x,z}=lava.obra.position;return lava.obra.visible&&cubo({x:x-2.1,y:0,z:z-4},{x:x+2.2,y:1,z:z+2.5})},
   trabaja:()=>{const l=[...boxes.values()].filter(b=>curran(b.t).length),b=l.find(b=>b.avs.some(a=>a.bot.piel===a.bot.ia))||l[0];return b&&cubo({x:b.p.x-BW/2,y:0,z:b.p.z-BD/2},{x:b.p.x+BW/2+.2,y:b.v.h+1.2,z:b.p.z+BD/2})},
-  duende:()=>{const a=[...[...boxes.values()].flatMap(b=>b.avs),...[...poule.plazas.values()].map(s=>s.av)].find(a=>a.bot.piel!==a.bot.ia);if(!a)return;const q=new T.Box3().setFromObject(a.raiz);return cubo(q.min,q.max)}};
+  duende:()=>{const a=[...[...boxes.values()].flatMap(b=>b.avs),...[...poule.plazas.values()].map(s=>s.av)].find(a=>a.bot.piel!==a.bot.ia);return a&&deAvatar(a)},
+  puente:()=>{const a=[...boxes.values()].flatMap(b=>b.avs).find(a=>a.puente);return a&&deAvatar(a)}};
 // La tarea que enseña un paso de la columna (#p…) o del visor (#v…)
 const tareaPara=en=>{const l=[byFile(sel),...(en==='#ppreg'?[...S.tasks.filter(t=>t.status!=='done'&&t.duda?.ops.length),...S.tasks.filter(FIL.ask[1])]:[]),...S.tasks.filter(t=>t.archivos.length&&t.status!=='done'),...S.tasks.filter(t=>t.refs.length&&t.status!=='done'),...S.tasks].filter(Boolean);
   return l.find(t=>/^#v/.test(en)?t.archivos.some(x=>x.estado==='ok'):en==='#pquien .cara'?t.status!=='done'&&open(t).some(c=>!c.orq):!/^#ppreg/.test(en)||t.status!=='done'||open(t).length)};
