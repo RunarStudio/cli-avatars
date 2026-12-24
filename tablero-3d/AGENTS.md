@@ -52,6 +52,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `paseo.js` | Por dónde andan: los pasillos y el camino más corto entre dos puntos |
 | `poule.js` | La poule: el estanque donde esperan los bots y chats libres. Tamaño, sitios, piedra, agua y turnos |
 | `lava.js` | La fosa de lava: qué IA está caída, quiénes van, piedra, lava y clavija |
+| `picar.js` | Picar el suelo: el golpe, lo que salta en cada skin y el hoyo que se cierra solo |
 | `server.js` | Servidor en 127.0.0.1. Lee y escribe las notas, y une chats, bots y refs en `/api/state` |
 | `actualizar.js` | Buscar y traer actualizaciones, lado servidor: git y relevo del proceso |
 | `boton-actualizar.js` | Los dos botones de actualizar, lado página: avisos y recarga |
@@ -68,7 +69,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
 | `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva`, `preguntar` |
 
-Cambios en `index.html`, `columna.js`, `columna.css`, `pregunta.js`, `pregunta.css`, `invocar.js`, `franja.js`, `visor.js`, `visor.css`, `skins.js`, `skins.css`, `avatares.js`, `elenco.js`, `elenco-neon.js`, `elenco-clasicos.js`, `cuerpos1.js`, `cuerpos2.js`, `neon.js`, `neon1.js`, `neon2.js`, `clasicos.js`, `clasicos1.js`, `clasicos2.js`, `escultor.js`, `taller.js`, `poule.js`, `lava.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js`, `movil.js`, `movil.css` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/columna.js`, `/columna.css`, `/pregunta.js`, `/pregunta.css`, `/invocar.js`, `/franja.js`, `/visor.js`, `/visor.css`, `/skins.js`, `/skins.css`, `/skins.webp`, `/avatares.js`, `/elenco.js`, `/elenco-neon.js`, `/cuerpos1.js`, `/cuerpos2.js`, `/neon.js`, `/neon1.js`, `/neon2.js`, `/escultor.js`, `/taller.js`, `/elenco.webp`, `/poule.js`, `/lava.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/movil.js`, `/movil.css`, `/novedades.js` y `/api/*`.
+Cambios en `index.html`, `columna.js`, `columna.css`, `pregunta.js`, `pregunta.css`, `invocar.js`, `franja.js`, `visor.js`, `visor.css`, `skins.js`, `skins.css`, `avatares.js`, `elenco.js`, `elenco-neon.js`, `elenco-clasicos.js`, `cuerpos1.js`, `cuerpos2.js`, `neon.js`, `neon1.js`, `neon2.js`, `clasicos.js`, `clasicos1.js`, `clasicos2.js`, `escultor.js`, `taller.js`, `poule.js`, `lava.js`, `picar.js`, `paseo.js`, `boton-actualizar.js`, `ajustes.js`, `movil.js`, `movil.css` o `novedades.js`: basta recargar la página. Cambios en otro `.js`: hay que reiniciar el servidor. Un archivo nuevo para la página necesita su propia línea en `server.js`: solo se sirven `/`, `/columna.js`, `/columna.css`, `/pregunta.js`, `/pregunta.css`, `/invocar.js`, `/franja.js`, `/visor.js`, `/visor.css`, `/skins.js`, `/skins.css`, `/skins.webp`, `/avatares.js`, `/elenco.js`, `/elenco-neon.js`, `/cuerpos1.js`, `/cuerpos2.js`, `/neon.js`, `/neon1.js`, `/neon2.js`, `/escultor.js`, `/taller.js`, `/elenco.webp`, `/poule.js`, `/lava.js`, `/picar.js`, `/paseo.js`, `/boton-actualizar.js`, `/ajustes.js`, `/movil.js`, `/movil.css`, `/novedades.js` y `/api/*`.
 
 ## Datos
 La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base de datos. El repositorio no incluye notas de ejemplo. El navegador guarda en localStorage solo cosas visuales: `huecos` (sitio de cada caja), `grupos` (desplegables), `relevo` (chat nuevo pendiente de vincular) `vistos` (bots con figura que ya han salido, para la poule), `gente` (los últimos de cada IA, para saber quién cae en la fosa), `skin` (la elegida), `lado` (`izq` o `der`, el de la columna), `invocadas` (cuándo se pasó cada tarea al coordinador), `animaciones` (solo si se tocó el interruptor), `elenco` (los avatares desmarcados y el cuerpo de cada chat), `novedades` (entradas ya vistas) y `novedades-ofrecidas` (las que ya salieron solas una vez).
@@ -151,6 +152,14 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - El brillo de quien trabaja se suma a la luz en Synthwave; sobre la hierba clara eso no se ve, y Pradera lo mezcla normal (`halo`).
 - `camino` es la altura del suelo por donde se anda: en Pradera va más alto, encima del césped.
 - **La hierba** es una sola malla repetida, con las matas del borde primero. `aligera()` mide una vez por skin lo que tarda un fotograma y quita matas del campo si no cabe en 28 ms; las del borde se quedan siempre.
+
+## Picar el suelo
+- Un clic o un toque donde no hay caja, avatar ni fosa da un golpe de pico (`picar.js`). Mover, girar, pellizcar o arrastrar no pica. Es solo un juego: no guarda nada, no toca ninguna tarea y no suena.
+- `sitio()` dice qué hay debajo, y salta eso: hierba y tierra del campo, la tierra de esa zona, tiza de un rótulo, ceniza junto a la fosa, piedra o agua; en Synthwave, píxeles del color de la zona. Un color que ya significa algo no sale donde no toca.
+- El hoyo no pasa de una zona a otra (`borde()`). Otro golpe en el mismo sitio lo ahonda, hasta tres. Caben ocho; el noveno cierra el más viejo.
+- El suelo de cada skin lee los golpes en `golpes` (`skins.js`): en Pradera la hierba se aparta, falta en el hoyo y vuelve a crecer; en Synthwave la onda enciende los cables del valle. Una skin nueva necesita su entrada en `EQUIPO` y su `camino`.
+- Coste: las piezas son montones con tope, así que muchos clics seguidos no se acumulan. Mientras algo se mueve va a fotogramas completos; con el hoyo quieto no pide ninguno, y un reloj lo despierta para cerrarlo. `calienta()` dibuja cada pieza una vez sin tamaño, para que el primer golpe no dé un tirón.
+- Sin animaciones queda solo la marca del hoyo, quieta, y se va sola.
 
 ## Avatares
 - **Todo el que trabaja tiene figura.** Un bot de Grok cuyo nombre está en `bots` de alguna piel de `PIELES` usa la suya; los demás, la de su IA (pieles `Claude`, `Cursor` y `Grok`: naranja, azul o morado) con uno de los treinta cuerpos del elenco.

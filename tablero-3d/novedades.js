@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'picar',fecha:'2026-12-24',titulo:'Pica el suelo',pasos:[
+    {en:'suelo',t:'Haz clic, o toca, en cualquier hueco: saltan tierra y hierba, o píxeles en Synthwave. Otro golpe en el mismo sitio cava más hondo. El suelo se cierra solo.'}]},
   {id:'clasicos',fecha:'2026-12-24',titulo:'Vuelven los nueve clásicos',pasos:[
     {en:'#clasicos',t:'Kosmo, Glup, Rombo y los otros seis dibujos de antes, ahora en 3D y con su propio gesto. Tus chats conservan su avatar; para verlos ya, desmarca los que quieras cambiar.'}]},
   {id:'dedos',fecha:'2026-12-24',titulo:'El tablero, con los dedos',pasos:[

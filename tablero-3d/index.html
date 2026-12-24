@@ -92,6 +92,7 @@ import {SKIN,ponSkin} from './skins.js';
 import {Poule,medir,sillar} from './poule.js';
 import {Lava,HUECO,PASO,FOSA} from './lava.js';
 import {camino,trazar} from './paseo.js';
+import {Pico} from './picar.js';
 import {crearAjustes} from './ajustes.js';
 import {crearNovedades} from './novedades.js';
 import {crearColumna} from './columna.js';
@@ -196,6 +197,9 @@ const vistos=new Map(store.get('vistos',[])),DIA=864e5;
 const mAgua=mat('#fff');elenco.abre(store);alLlegar(()=>wake());camino.suelo=scene;const poule=new Poule(scene,{slab,letra:FD,salpica:(p,n)=>burst(p.x,.2,p.z,n,[mAgua],3.2,.7)});
 // A su derecha, la fosa: allí están los de una IA que no conecta, y en ningún otro sitio
 const mLava=new T.MeshBasicMaterial({color:'#ff3d8b'}),lava=new Lava(scene,{slab,store,letra:FD,salpica:(p,n)=>burst(p.x,.2,p.z,n,[mLava],3.4,.8)});
+const pico=new Pico(scene,{poule,salpica:poule.salpica,despierta:()=>wake(1),pintado:()=>[SKIN.cal,...rotulos.children,poule.cartel].filter(Boolean),cajas:()=>[...boxes.values()].map(b=>({x:b.p.x,z:b.p.z,h:b.v.h})),
+  cuadros:()=>{const c=(o,x,z,w,d,m,de)=>o&&{a:x-m,b:x+w+m,c:z-m,d:z+d+m,de},P=poule.obra.position,L=lava.obra.position;return[...lay.zones.map(q=>c(1,q.x,q.z-lay.d/2,q.w,q.d,0,q.p||q.n)),c(poule.clave,P.x,P.z,poule.w,poule.d,.57),c(lava.obra.visible,L.x-FOSA.w/2,L.z-FOSA.d/2,FOSA.w,FOSA.d,.42)].filter(Boolean)},
+  tiembla(p){for(const b of boxes.values()){const d=Math.hypot(b.p.x-p.x,b.p.z-p.z);if(d<3.6&&b.p.y<.01)b.v3.y+=(3.6-d)*.4}}});
 // Una firma sin chat no dice cuál es: va un libre cualquiera de esa IA, si lo hay, y mientras tanto falta de la poule
 const prestados=new Map();let arrancado=false;
 function reparte(){const n=vistos.size;for(const c of[...S.tasks.flatMap(t=>[{ia:t.ia,title:t.ia_bot},t.chat,...t.team]),...S.bots])if(c?.ia==='Grok'){const p=pielDe(c.title);if(p)vistos.set(p,c.title)}if(vistos.size>n)store.set('vistos',[...vistos]);
@@ -239,7 +243,7 @@ function plan(){
   zs.push({n:'parked',x:x0,z:z2,w:pw,d:d2,cols:pc},{n:'done',x:x0+2*(ZW+ZG),z:z2,w:ZW,d:d2,cols});
   const D=z2+d2,pm=poule.n&&medir(poule.n,cols>1?0:W-PASO),key=JSON.stringify([SKIN.id,zs,pm]),cnt=n=>S.tasks.filter(t=>zoneOf(t)===n).length,cuentas=key+Object.keys(ZONES).map(cnt);
   if(key!==lay.key){
-    vacia(ground);camino.y=SKIN.camino;
+    vacia(ground);pico.limpia();camino.y=SKIN.camino;
     for(const q of zs){q.m=SKIN.zona(q,{slab});q.m.position.set(q.x+q.w/2,SKIN.yZona||0,q.z+q.d/2-D/2);q.m.receiveShadow=true;ground.add(q.m)}
     lay={zones:zs,w:W,d:D,cols,key,lm:cols>1?LM:.1};lay.x1=W/2;lay.z0=-D/2;lay.todo=[-1,1].flatMap(i=>[[-W/2-lay.lm,i*D/2],[W/2+(cols>1?0:.6),i*D/2]]);
     // La poule va a la derecha, a la altura de «Alta», y tras ella la fosa; en pantallas estrechas, encima del tablero
@@ -303,7 +307,7 @@ function frame(now){
     const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.setScalar(dim?.45:1);
     if(b.avs.some(a=>a.adios&&now>a.adios)){b.avs=posar(b.avs,b,b.t.file,[],true);reparte()}for(const a of b.avs)siesta(a.tick(now,b,dim,calm));
     if(b.v3.lengthSq()>.0004||Math.abs(ds-b.s)>.005||d||b.shake>0)moving=true}
-  siesta(poule.tick(now,dt,!!(filter||q),calm));siesta(lava.tick(now,!!(filter||q),calm));
+  siesta(poule.tick(now,dt,!!(filter||q),calm));siesta(lava.tick(now,!!(filter||q),calm));siesta(pico.tick(dt,calm));
   for(let i=bits.length;i--;){const m=bits[i];m.life-=dt;m.v.y-=m.gr*dt;m.position.addScaledVector(m.v,dt);if(m.position.y<.05){m.position.y=.05;m.v.set(0,0,0)}m.rotation.x+=dt*m.sp;m.rotation.z+=dt*m.sp;m.scale.setScalar(Math.max(0,Math.min(1,m.life*2)));if(m.life<=0){scene.remove(m);bits.splice(i,1)}moving=true}
   mark.visible=!!(drag?.on&&drag.q&&hole)||!!(drag?.chat&&drag.q&&!drag.over);if(mark.visible&&drag.on&&hole)mark.position.set(hole[0],.01,hole[1]);else if(mark.visible)mark.position.set(drag.pt.x,.01,drag.pt.z);
   for(const z of lay.zones)z.m.material.emissive.set(drag?.q===z?SKIN.sobre:'#000');
@@ -316,7 +320,8 @@ function viste(id){
   if(id)ponSkin(id);for(const k in M)M[k].dispose();G=piezas[SKIN.id]??=SKIN.geo({slab,BW,BD,LH,LID:SKIN.LID});M=Object.fromEntries(['ok','mid','full','old','none'].map(k=>[k,SKIN.matPiso(k)]));
   scene.background.set(SKIN.fondo);floor.material.color.set(SKIN.fondo);mark.material.color.set(SKIN.marca);mAgua.color.set(SKIN.espuma);mBits.forEach((m,i)=>m.color.set(SKIN.bits[i]));
   const[a,b,c]=SKIN.hemi;cielo.color.set(a);cielo.groundColor.set(b);cielo.intensity=c;sun.color.set(SKIN.sol[0]);sun.intensity=SKIN.sol[1];
-  if(id){for(const b of boxes.values())b.sig='';refresh();aligera()}}
+  clearTimeout(tibio);tibio=setTimeout(()=>{const r=new T.Raycaster();r.setFromCamera(new T.Vector2(-.9,0),cam);pico.calienta(r,()=>R.render(scene,cam))},1500); // que el primer golpe no espere a la gráfica
+  if(id){pico.limpia();for(const b of boxes.values())b.sig='';refresh();aligera()}}let tibio=0;
 // Una vez por skin: el mejor de tres fotogramas, para no culpar a la gráfica de un tirón de otra cosa
 const medidas=new Set();let medir1=0;
 function aligera(){clearTimeout(medir1);if(!SKIN.aligera||medidas.has(SKIN.id))return;medir1=setTimeout(()=>{if(document.hidden)return;medidas.add(SKIN.id);const g=R.getContext(),b=new Uint8Array(4);
@@ -351,10 +356,11 @@ function lleva(e){aim(dedo(e));const p=at(2+press.b.v.h);if(p)drag.at.set(p.x,2,
 crearDedos(cv,{press:()=>press,drag:()=>drag,coge,mueve:lleva,pan,zoomBy});
 function endDrag(){drag=null;press=null;hole=null;wake();$('#dock').classList.remove('on');document.querySelectorAll('#dock .hot').forEach(d=>d.classList.remove('hot'));cv.style.cursor=''}
 cv.addEventListener('pointerup',e=>{if(!press||e.pointerId!==press.id)return;const p=press,d=drag;endDrag();
-  if(!d){if(p.corre)return;if(p.b){select(p.b.t.file);if(e.shiftKey)bigNote(p.b.t)}else if(!p.pan||e.pointerType==='touch'){const n=poule.quien(ray.ray)||lava.quien(ray.ray);n?say(n.nombre+(n.falla||n.lava?': ':' ')+deLibre(n),n.falla?[['Ver en Ajustes',()=>ajustes.abrir(n.ia),1]]:n.color?[['Crear una tarea',()=>newTask({chat:n.chat}),1]]:[]):select(null)}return}
+  if(!d){if(p.corre)return;if(p.b){select(p.b.t.file);if(e.shiftKey)bigNote(p.b.t)}else if(!p.pan||e.pointerType==='touch'){const n=poule.quien(ray.ray)||lava.quien(ray.ray);n?say(n.nombre+(n.falla||n.lava?': ':' ')+deLibre(n),n.falla?[['Ver en Ajustes',()=>ajustes.abrir(n.ia),1]]:n.color?[['Crear una tarea',()=>newTask({chat:n.chat}),1]]:[]):(select(null),!visor.tapa&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<9&&pica(e.pointerType))}return}
   const b=boxes.get(d.t.file);if(!b)return;b.dropped=1;
   if(d.dock==='open')return openAny(b.t);if(d.dock==='relay')return relay(b.t);
   if(d.q)moveTo(b.t,d.q.n,d.q.p,{c:cellKey(d.q.n,d.q.p),i:d.slot})});
+function pica(con){pico.golpea(ray,view.az,view.dist,calm);if(con==='touch'&&!calm)navigator.vibrate?.(10);wake()}
 cv.addEventListener('pointercancel',endDrag);cv.addEventListener('pointerleave',()=>{hover=sobre=null;$('#tip').hidden=true;wake()});
 cv.addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('dblclick',e=>{const b=!MOVIL&&!e.shiftKey&&pick(e);if(b)openAny(b.t)});
 cv.addEventListener('wheel',e=>{e.preventDefault();$('#tip').hidden=true;zoomBy(Math.exp(-T.MathUtils.clamp(e.deltaY*(e.deltaMode?30:1),-240,240)*.0014),e)},{passive:false});
@@ -593,7 +599,9 @@ const ajustes=crearAjustes({say,post,aMedias,esc,conexiones:()=>S.conexiones,ori
 /* ---------- recorrido de novedades ---------- */
 // Sitios del suelo 3D que puede señalar un paso: puntos en el espacio que encierran la cosa
 const cubo=(a,b)=>[0,1,2,3,4,5,6,7].map(i=>new T.Vector3(i&1?a.x:b.x,i&2?a.y:b.y,i&4?a.z:b.z));
-const SITIOS={libres:()=>{const{x,z}=poule.obra.position;return poule.clave&&cubo({x:x-.4,y:0,z:z-1.9},{x:x+poule.w+.4,y:.9,z:z+poule.d+.4})},
+const hueco=()=>{const q=lay.zones.map(q=>[q,freeSlot(q,{x:q.x+q.w,z:q.z+q.d-lay.d/2})]).find(([q,i])=>i<slotsIn(q));return q?slotPos(...q):[-lay.w/2-1.6,0]}; // un sitio sin caja
+const SITIOS={suelo:()=>{const[x,z]=hueco();return cubo({x:x-1.5,y:0,z:z-1},{x:x+1.5,y:.6,z:z+1})},
+  libres:()=>{const{x,z}=poule.obra.position;return poule.clave&&cubo({x:x-.4,y:0,z:z-1.9},{x:x+poule.w+.4,y:.9,z:z+poule.d+.4})},
   dedos:()=>{const b=MOVIL&&(boxes.get(cellTasks('mine','high')[0]?.file)||[...boxes.values()][0]);return b&&cubo({x:b.p.x-BW/2,y:0,z:b.p.z-BD/2},{x:b.p.x+BW/2,y:b.v.h+.2,z:b.p.z+BD/2})},
   ias:()=>{const l=lay.zones.filter(q=>q.n==='claude'),a=l[0],b=l.at(-1),m=lay.d/2;return a&&cubo({x:a.x,y:0,z:a.z-m-2.2},{x:a.x+a.w,y:.3,z:b.z+b.d-m})},
   lava:()=>{const{x,z}=lava.obra.position;return lava.obra.visible&&cubo({x:x-2.1,y:0,z:z-4},{x:x+2.2,y:1,z:z+2.5})},
@@ -604,7 +612,8 @@ const tareaPara=en=>{const l=[byFile(sel),...(en==='#ppreg'?[...S.tasks.filter(t
   return l.find(t=>/^#v/.test(en)?t.archivos.some(x=>x.estado==='ok'):!/^#ppreg/.test(en)||t.status!=='done'||open(t).length)};
 const novedades=crearNovedades({store,aMedias,ajustes,
   hay:en=>SITIOS[en]?!!SITIOS[en]():!/^#[pv]/.test(en)||!!tareaPara(en),
-  prepara(en){if(/^#v/.test(en)){const t=tareaPara(en);if(t){if(t.file!==sel)select(t.file);visor.abre(t.archivos.find(x=>x.estado==='ok').id,0)}return}visor.minimiza();if(/^#p/.test(en)){const t=tareaPara(en);if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(SITIOS[en])centra(en!=='dedos')},
+  prepara(en){if(/^#v/.test(en)){const t=tareaPara(en);if(t){if(t.file!==sel)select(t.file);visor.abre(t.archivos.find(x=>x.estado==='ok').id,0)}return}visor.minimiza();if(/^#p/.test(en)){const t=tareaPara(en);if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(SITIOS[en])centra(en!=='dedos');
+    if(en==='suelo')setTimeout(()=>{const[x,z]=hueco(),r=new T.Raycaster(),p=new T.Vector3(x,0,z).project(cam);r.setFromCamera(new T.Vector2(p.x,p.y),cam);pico.golpea(r,view.az,view.dist,calm);wake()},900)},
   recuerda(){const s=sel,v={...V},w=visor.guarda(),e=entero;return()=>{if(sel!==s)select(s);w();centra(e);Object.assign(V,v);wake()}},
   sitio(en){const f=SITIOS[en];if(!f)return $(en)?.getBoundingClientRect();const l=f();if(!l)return;const r=cv.getBoundingClientRect(),p=l.map(q=>q.project(cam)),X=p.map(q=>r.left+(q.x+1)/2*r.width),Y=p.map(q=>r.top+(1-q.y)/2*r.height);
     const x=Math.max(r.left,Math.min(...X)),y=Math.max(r.top,Math.min(...Y));return new DOMRect(x,y,Math.min(r.right,Math.max(...X))-x,Math.min(r.bottom,Math.max(...Y))-y)}});

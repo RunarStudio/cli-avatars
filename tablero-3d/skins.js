@@ -10,10 +10,12 @@ const suelo = (w, d) => new T.PlaneGeometry(w, d).rotateX(-PI / 2);
 const semilla = s => { let n = 7; for (const c of s) n = (n * 31 + c.charCodeAt(0)) % 9973; return n; };
 const pon = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.raycast = () => {}; g.add(m); return m; };
 const suma = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
+// Los golpes de picar.js: x, z, radio del hoyo y segundos desde el golpe. El suelo de cada skin responde a ellos
+export const golpes = { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 99)) };
 
 /* ==================== SYNTHWAVE ==================== */
 const OCASO = ['#ffe66b', '#ff9d4d', '#ff3f8e', '#c026ff', '#5a2bff'];
-const NEON = { high: '#ff2fa8', medium: '#a63dff', low: '#4a5bff', parked: '#6a5a9c', done: '#ff9a5c' };
+export const NEON = { high: '#ff2fa8', medium: '#a63dff', low: '#4a5bff', parked: '#6a5a9c', done: '#ff9a5c' };
 const ocaso = (g, x0, y0, x1, y1, c = OCASO) => { const q = g.createLinearGradient(x0, y0, x1, y1); c.forEach((k, i) => q.addColorStop(i / (c.length - 1), k)); return q; };
 const tubo = (w, d, r, color, fuerza = 1) => { // contorno de neón con su halo
   const e = 80, m = .75; return new T.MeshBasicMaterial({ ...suma, map: lienzo((w + m * 2) * e, (d + m * 2) * e, g => {
@@ -53,16 +55,17 @@ const synthwave = {
     // El valle: llano bajo el tablero, sierra de alambre alrededor
     const N = [104, 78], c = 1.5, cx = round((x1 - W / 2) / 2 / c) * c, geo = new T.PlaneGeometry(N[0] * c, N[1] * c, ...N).rotateX(-PI / 2), p = geo.attributes.position, L = -W / 2 - LM - .5, F = D / 2 + 1.4, A = z0 - .6, E = x1 + .5;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i) + cx, z = p.getZ(i), l = max(L - x, x - E, 0), f = max(z - F, 0), a = max(A - z, 0), d = hypot(l, f, a), k = sua(.4, 8, d) * (f > l && f > a ? .4 : 1), n = ruido(x * .23 + 40, z * .23 + 9), m = ruido(x * .55 + 3, z * .55 + 70); p.setY(i, k * (1 - abs(2 * n - 1)) ** 1.5 * 11 + sua(.2, 4, d) * m * 1.7); }
-    pon(g, geo, new T.ShaderMaterial({ uniforms: { c: { value: c }, o: { value: new T.Vector2(cx, 0) }, sol: { value: new T.Vector3((W / 2 + x1) / 2 + .6, 3, 3) } },
+    this.duro = pon(g, geo, new T.ShaderMaterial({ uniforms: { golpes, c: { value: c }, o: { value: new T.Vector2(cx, 0) }, sol: { value: new T.Vector3((W / 2 + x1) / 2 + .6, 3, 3) } },
       vertexShader: 'varying vec3 q;uniform vec2 o;void main(){q=position+vec3(o.x,0.,o.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 q;uniform float c;uniform vec2 o;uniform vec3 sol;
+      fragmentShader: `varying vec3 q;uniform float c;uniform vec2 o;uniform vec3 sol;uniform vec4 golpes[8];
       void main(){vec2 u=(q.xz-o)/c;float s=u.x+u.y;vec3 v=vec3(u,s),f=abs(fract(v-.5)-.5),w=fwidth(v);vec3 l3=1.-smoothstep(w*.6,w*1.7,f);float alto=smoothstep(.05,.9,q.y),l=max(max(l3.x,l3.y),l3.z*alto),g=max(exp(-min(f.x,f.y)*15.),exp(-f.z*18.)*alto);
       vec3 n=normalize(cross(dFdx(q),dFdy(q)));if(n.y<0.)n=-n;vec3 a=sol-q;float d=length(a);float luz=max(0.,dot(n,a/d))*(.35+.65*exp(-d*.045));
       vec3 k=mix(vec3(.028,.008,.10),vec3(.10,.02,.24),smoothstep(0.,5.,q.y))+vec3(.85,.09,.38)*luz*mix(.10,.20,alto);
       vec3 t=mix(vec3(.42,.10,1.),vec3(1.,.12,.62),smoothstep(.1,2.2,q.y));t=mix(t,vec3(.2,.85,1.),smoothstep(3.2,6.5,q.y));
-      k+=t*(l*mix(.30,.62,alto)+g*mix(.10,.13,alto));k*=1.-.8*smoothstep(19.,40.,length(q.xz-vec2(o.x,0.)));gl_FragColor=vec4(k,1.);
+      k+=t*(l*mix(.30,.62,alto)+g*mix(.10,.13,alto));
+      float onda=0.;for(int i=0;i<8;i++){if(golpes[i].w>1.5)continue;float e=length(q.xz-golpes[i].xy)-golpes[i].w*9.;onda+=exp(-e*e*1.6)*exp(-golpes[i].w*2.6);}k+=(t+.35)*onda*(l+g*.35);k*=1.-.8*smoothstep(19.,40.,length(q.xz-vec2(o.x,0.)));gl_FragColor=vec4(k,1.);
       #include <colorspace_fragment>
-      }` }), cx, -.32, 0);
+      }` }), cx, -.32, 0); delete this.duro.raycast;
     if (cols < 2 || !estanque) return;
     // Medio sol que sale del suelo, en el hueco bajo la poule, y su reflejo
     const sx = (W / 2 + x1) / 2 + .1, sz = 5.6, r = 3.7, sol = lienzo(1024, 1024, (g, w) => { const m = w / 2, k = w * .33; let q = g.createRadialGradient(m, m, k * .8, m, m, m); q.addColorStop(0, 'rgba(255,60,160,.75)'); q.addColorStop(.35, 'rgba(200,40,255,.26)'); q.addColorStop(1, 'rgba(120,30,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w);
@@ -76,8 +79,8 @@ const synthwave = {
 
 /* ==================== PRADERA ==================== */
 const ALTO = .13; // lo que sube el césped sobre la tierra
-const VERDE = ['#2f5a1c', '#437a26', '#5c9a32', '#7db843', '#a5d25c'];
-const TIERRA = { high: ['#6b3f24', '#4c2a17', '#8a5733'], medium: ['#7a5533', '#583b22', '#9a7146'], low: ['#94714a', '#6f5233', '#b59062'], parked: ['#a08a68', '#7b684c', '#c0aa86'], done: ['#6a5433', '#4d3c23', '#8a7046'] };
+export const VERDE = ['#2f5a1c', '#437a26', '#5c9a32', '#7db843', '#a5d25c'];
+export const TIERRA = { high: ['#6b3f24', '#4c2a17', '#8a5733'], medium: ['#7a5533', '#583b22', '#9a7146'], low: ['#94714a', '#6f5233', '#b59062'], parked: ['#a08a68', '#7b684c', '#c0aa86'], done: ['#6a5433', '#4d3c23', '#8a7046'] };
 // Contorno mordido: rectángulo redondeado que tiembla
 function mordida(w, d, r, x, z, k = .05) {
   const l = [], a = w / 2 - r, b = d / 2 - r, arco = (cx, cy, g) => { for (let i = 0; i <= 5; i++) l.push([cx + r * cos(g + i * PI / 10), cy + r * sin(g + i * PI / 10)]); }, recta = (x0, y0, x1, y1) => { const n = ceil(hypot(x1 - x0, y1 - y0) / .16); for (let i = 1; i < n; i++) l.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]); };
@@ -106,7 +109,11 @@ const hierba = () => mata ??= (() => { const P = [], C = [], N = [], a = new T.C
   for (let i = 0; i < 7; i++) { const g = i * 2.4 + azar(i), r = .1 * azar(i, 1), h = .6 + .4 * azar(i, 2), e = .16 + .34 * azar(i, 3), w = .045, x = cos(g) * r, z = sin(g) * r, dx = cos(g) * e, dz = sin(g) * e, ox = -sin(g) * w, oz = cos(g) * w, B = [[x - ox, 0, z - oz], [x + ox, 0, z + oz]], M = [[x + dx * .35 - ox * .8, h * .6, z + dz * .35 - oz * .8], [x + dx * .35 + ox * .8, h * .6, z + dz * .35 + oz * .8]], F = [x + dx, h, z + dz];
     for (const [v, k] of [[B[0], a], [B[1], a], [M[1], b], [B[0], a], [M[1], b], [M[0], b], [M[0], b], [M[1], b], [F, c]]) { P.push(...v); C.push(k.r, k.g, k.b); N.push(0, 1, 0); } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return g; })();
-const RUIDO = 'float hh(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}float nn(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}';
+export const RUIDO = 'float hh(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}float nn(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}';
+// La hierba se aparta al paso de cada golpe, falta en el hoyo y vuelve a crecer al cerrarse
+const cede = s => { s.uniforms.golpes = golpes; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 golpes[8];').replace('#include <begin_vertex>', `#include <begin_vertex>
+  vec3 raiz=instanceMatrix[3].xyz;vec2 aparta=vec2(0.);float crece=1.;for(int i=0;i<8;i++){vec4 h=golpes[i];if(h.w>90.)continue;vec2 d=raiz.xz-h.xy;float l=length(d)+1e-4,e=l-.2-h.w*6.5;aparta+=d/l*exp(-e*e*4.)*exp(-h.w*3.);if(h.z>0.)crece*=smoothstep(h.z*.8,h.z*1.15,l);}
+  mat3 a=mat3(instanceMatrix);transformed*=crece;transformed+=position.y*position.y*(transpose(a)*vec3(aparta.x,-.35*length(aparta),aparta.y))/dot(a[0],a[0])*length(a[1])*.85;`); };
 const pradera = {
   id: 'pradera', nombre: 'Pradera', que: 'Césped, tierra y piedra', hierba: 1,
   fondo: '#4f8a2b', gris: '#6f6853', camino: ALTO, sobre: '#7a5c10', bits: ['#fffdf4', '#b8966a', '#f0c23c', '#8fc64a'], hemi: ['#e6f3ff', '#66702c', 1.75], sol: ['#fff0cc', 2.9], LV: { ok: '#3fae7c', mid: '#f0a62c', full: '#d63a2e' }, LID: .46, yRotulo: .15, marca: '#fff6cf',
@@ -161,14 +168,15 @@ const pradera = {
     for (let i = 0; i < TOT && I.length < 17000; i++) { const x = X0 + (X1 - X0) * azar(i, 11), z = Z0 + (Z1 - Z0) * azar(i, 12), b = min(...hoyos.map(h => dentro(x, z, h))); if (b < .015) continue; const orilla = b < .26, l = letras.some(([a, c, d, f]) => x > a && x < c && z > d && z < f); if (l && !orilla) continue; const n = ruido(x * .35 + 9, z * .35 + 4); if (!orilla && azar(i, 13) > .1 + .75 * sua(.45, .8, n)) continue;
       const q = hypot(x - lx, z - lz), quema = estanque ? 1 - sua(2.9, 4.4, q) : 0, k = orilla ? .17 + .15 * azar(i, 14) : .24 + .3 * azar(i, 14) * (.5 + n); I.push([x, z, (l ? .7 : 1) * k, quema, i, orilla]); if (!orilla && !quema && n > .66 && azar(i, 15) > .86) F.push([x, z, k, i]); }
     I.sort((a, b) => b[5] - a[5]); const orillas = I.filter(q => q[5]).length;
-    const mh = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); mh.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
+    const mh = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); mh.onBeforeCompile = s => { cede(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
     const pasto = new T.InstancedMesh(hierba(), mh, I.length), c = new T.Color(); I.forEach(([x, z, k, quema, i], j) => { pasto.setMatrixAt(j, M.compose(new T.Vector3(x, H - .02, z), Q.setFromEuler(e.set((azar(i, 21) - .5) * .3, azar(i, 22) * 6.3, (azar(i, 23) - .5) * .3)), new T.Vector3(k * 1.15, k, k * 1.15))); const v = .72 + .5 * azar(i, 24); c.setRGB(v * (1 + .22 * azar(i, 25)), v, v * .8); if (quema) c.lerp(new T.Color('#2a1d14'), quema); pasto.setColorAt(j, c); });
     this.siega = () => { pasto.count = round(orillas + (I.length - orillas) * this.hierba); }; this.siega(); pasto.receiveShadow = true; pasto.frustumCulled = false; pasto.raycast = () => {}; g.add(pasto);
     const flor = une([0, 1, 2, 3, 4, 5].map(i => { const a = i ? new T.CircleGeometry(.055, 6).rotateX(-PI / 2).translate(cos(i * 1.257) * .062, 0, sin(i * 1.257) * .062) : new T.CircleGeometry(.042, 6).rotateX(-PI / 2).translate(0, .012, 0), b = a.toNonIndexed(), n = b.attributes.position.count; b.setAttribute('color', new T.Float32BufferAttribute([...Array(n)].flatMap(() => i ? [1, 1, 1] : [.95, .6, .08]), 3)); return b; }));
-    const fl = new T.InstancedMesh(flor, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), F.length); F.forEach(([x, z, k, i], j) => { fl.setMatrixAt(j, M.compose(new T.Vector3(x, H + k * .9, z), Q.setFromEuler(e.set(.35, azar(i, 31) * 6, 0)), new T.Vector3(1, 1, 1).multiplyScalar(.6 + .4 * azar(i, 32)))); fl.setColorAt(j, c.set(['#fffdf4', '#fffdf4', '#e3c4ff', '#ffe98a'][floor(ruido(x * .3, z * .3 + 50) * 3.99)])); }); fl.frustumCulled = false; fl.raycast = () => {}; g.add(fl);
+    const fl = new T.InstancedMesh(flor, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), F.length); fl.material.onBeforeCompile = cede; F.forEach(([x, z, k, i], j) => { fl.setMatrixAt(j, M.compose(new T.Vector3(x, H + k * .9, z), Q.setFromEuler(e.set(.35, azar(i, 31) * 6, 0)), new T.Vector3(1, 1, 1).multiplyScalar(.6 + .4 * azar(i, 32)))); fl.setColorAt(j, c.set(['#fffdf4', '#fffdf4', '#e3c4ff', '#ffe98a'][floor(ruido(x * .3, z * .3 + 50) * 3.99)])); }); fl.frustumCulled = false; fl.raycast = () => {}; g.add(fl);
     // Peñas sueltas
-    const lado = x1 + (libre ? 0 : 1.4), R = [[-W / 2 - 3.3, -6.5, 1.5], [-W / 2 - 2.5, -5.6, .8], [-W / 2 - 4.6, 3.5, 1.9], [-W / 2 - 3.4, 4.6, .9], [lado + 1.3, -2.2, 1.5], [lado + .2, -1.6, .75], [lado + 1.6, 9.2, 1.7], [-3, z0 - 1.6, 1.2], [-1.9, z0 - 1.3, .7], [-W / 2 - 2.6, 10.8, 1.2]], pe = new T.InstancedMesh(sillar.geo, sillar.mat, R.length); R.forEach(([x, z, k], i) => { pe.setMatrixAt(i, M.compose(new T.Vector3(x, H + k * .16, z), Q.setFromEuler(e.set(azar(i, 41) * .5, azar(i, 42) * 6, azar(i, 43) * .5)), new T.Vector3(k * 1.25, k * .8, k))); pe.setColorAt(i, c.setRGB(1, .98, .93)); }); pe.castShadow = pe.receiveShadow = true; pe.frustumCulled = false; pe.raycast = () => {}; g.add(pe);
-    if (libre) pon(g, suelo(7.9, 6.56), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: lienzo(1200, 996, figura) }), fx - .4, H + .012, fz);
+    const lado = x1 + (libre ? 0 : 1.4), R = [[-W / 2 - 3.3, -6.5, 1.5], [-W / 2 - 2.5, -5.6, .8], [-W / 2 - 4.6, 3.5, 1.9], [-W / 2 - 3.4, 4.6, .9], [lado + 1.3, -2.2, 1.5], [lado + .2, -1.6, .75], [lado + 1.6, 9.2, 1.7], [-3, z0 - 1.6, 1.2], [-1.9, z0 - 1.3, .7], [-W / 2 - 2.6, 10.8, 1.2]], pe = new T.InstancedMesh(sillar.geo, sillar.mat, R.length); R.forEach(([x, z, k], i) => { pe.setMatrixAt(i, M.compose(new T.Vector3(x, H + k * .16, z), Q.setFromEuler(e.set(azar(i, 41) * .5, azar(i, 42) * 6, azar(i, 43) * .5)), new T.Vector3(k * 1.25, k * .8, k))); pe.setColorAt(i, c.setRGB(1, .98, .93)); }); pe.castShadow = pe.receiveShadow = true; pe.frustumCulled = false; g.add(pe); this.duro = pe;
+    this.quemado = (x, z) => estanque && hypot(x - lx, (z - lz) * .9) < 3.1;
+    this.cal = libre && pon(g, suelo(7.9, 6.56), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: lienzo(1200, 996, figura) }), fx - .4, H + .012, fz);
   }
 };
 // Figura de cal en la ladera, original: un ciervo que salta, de trazos que se afilan

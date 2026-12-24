@@ -20,6 +20,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `elenco.js`, `elenco-neon.js`, `elenco-clasicos.js`, `cuerpos1.js`, `cuerpos2.js`, `neon.js`, `neon1.js`, `neon2.js`, `clasicos.js`, `clasicos1.js`, `clasicos2.js`, `escultor.js`, `taller.js`, `elenco.webp` | The cast: twenty-nine more bodies (ten of them neon, nine from the old 2D sprites) sculpted in a worker, their gestures, and which ones may appear (picked in “Ajustes”) |
 | `poule.js` | The pool where bots and chats with no work wait, built in code |
 | `lava.js` | The lava pit beside the pool: the bots of an AI that is not connected, and why |
+| `picar.js` | A click on empty ground digs it: the pick, the debris of each look and the hole that closes by itself |
 | `paseo.js` | Where the avatars walk: the lanes round the board and the shortest way between two spots |
 | `ajustes.js` | “Ajustes” (settings) window: updates, the connection of each AI, and a replay of what is new |
 | `conexiones.js` | Tells whether Claude, Cursor and Grok are connected, why not, and the prompt that makes that AI sign its work here |
