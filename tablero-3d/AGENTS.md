@@ -128,7 +128,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 ## Preguntas e invocar
 - **Nunca se inventa una respuesta ni una recomendación.** Salen de `tarea.js preguntar` o de una ventana de opciones (`AskUserQuestion`) abierta en un chat de Claude. La pregunta suelta del último resumen (`asks`) no trae opciones: solo la caja.
 - La ventana de opciones solo se contesta en su chat: su resultado lo escribe ese chat, y un mensaje no la cierra. Por eso el botón dice «Abrir su chat».
-- Una pastilla rellena la caja y deja el foco; envían Intro o el botón. Con texto a medias, la pregunta y el destino quedan fijos (`fijo`) aunque llegue otra más nueva.
+- **Una pastilla envía con un clic**, y solo su texto: lo que haya a medias en la caja sigue ahí sin enviarse. Hace lo mismo que el botón para ese destino (`envia(op)`). Un doble clic cuenta como uno (`listo`). Lo escrito a mano sale con Intro o el botón. Con texto a medias, la pregunta y el destino quedan fijos (`fijo`) aunque llegue otra más nueva.
 - El botón dice lo que va a pasar (`rotulo`, `aviso`). Si cambias `deliver()`, cámbialos también.
 - Contestar una pregunta de la nota la quita y deja una línea con fecha (`/api/contestada`). Si el envío falla, no pasa ninguna de las dos cosas. Con Grok, Cursor y chats nuevos «enviado» es que se abrió el enlace: el tablero no sabe si se pulsó Intro. «Deshacer» devuelve la pregunta.
 - **Asignar no despierta a nadie**: `addMate`, `linkChat`, `makeMain`, arrastrar, cambiar de zona y «Nueva tarea» solo escriben en la nota. Envían o abren algo «+ Invocar IA» y los botones que lo dicen.
