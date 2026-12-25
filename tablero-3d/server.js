@@ -150,7 +150,7 @@ function state(conRuta) {
     });
     const texto = title + '\n' + (p.o.next || '') + '\n' + p.body, suyos = archivos.deTarea(texto, p.o.archivos, carpetas(c, team, all));
     tasks.push({ file: name, title, antes, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '', cerrada: p.o.cerrada || '', archivada: p.o.archivada || '', etiquetas: p.o.etiquetas || '', fijada: p.o.fijada || '', firmas: firmas.ver(p.o), ...(p.o.status === 'done' ? cuando(file, p.o) : { cierre: 0, aprox: false }),
-      ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', duda: duda(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file });
+      ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', creada_por: p.o.creada_por || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', duda: duda(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file });
   }
   const seen = new Set();
   for (const c of all.filter(c => !c.archived && !used.has(c.sessionId)).sort((a, b) => b.last - a.last)) {
@@ -312,10 +312,10 @@ function create({ title, set }, por) {
   if (!title) throw new Bad(400, 'Falta el título');
   ensureTasks();
   const s = { status: 'active', toca: OWNER, priority: 'medium', next: '', ...clean(set || {}) }, d = new Date();
-  Object.assign(s, alCambiar({}, s)); s.firmas = firmas.tras({}, s, por);
+  Object.assign(s, alCambiar({}, s)); s.firmas = firmas.tras({}, s, por); s.creada_por = por ? por.ia + (por.bot && ' · ' + por.bot) : OWNER;
   const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const area = cfg.defaultArea ? `\narea: ${JSON.stringify(cfg.defaultArea)}` : '';
-  const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'cerrada', 'etiquetas', 'fijada', 'firmas'].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
+  const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'cerrada', 'etiquetas', 'fijada', 'firmas', 'creada_por'].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
   try { fs.writeFileSync(path.join(TASKS, title + '.md'), txt, { flag: 'wx' }); } catch (e) { throw e.code === 'EEXIST' ? new Bad(409, 'Ya hay una tarea con ese nombre') : e; }
   return { file: title + '.md' };
 }

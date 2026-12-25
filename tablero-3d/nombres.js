@@ -64,7 +64,7 @@ module.exports = { igual, limpiaTitulo, antiguos, crear({ TASKS, OWNER, FM, Bad,
     const usados = new Set(notas().flatMap(f => { let a = []; try { a = antiguos(parse(fs.readFileSync(de(f), 'utf8'))?.o || {}); } catch {} return [f.slice(0, -3), ...a].map(igual); }));
     let n = 2, title; do { const s = ` (${n++})`; title = base.slice(0, 110 - s.length).trim() + s; } while (usados.has(igual(title)));
     const nl = txt.includes('\r\n') ? '\r\n' : '\n', body = titular(p.body, viejo, title).replace(/\r\n?/g, '\n').replace(/^[ \t]*[-*] \d\d\/\d\d \d\d:\d\d: .*\n?(?:  .+\n?)*/gm, '').replace(/^- Chat:.*(?:local|grok|cursor)_[0-9a-f-]{8}.*\n?/gm, '').replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[xX]\]/gm, '$1 ]').replace(/\n*$/, '\n');
-    const copia = patch(txt.slice(0, txt.length - p.body.length) + body.replace(/\n/g, nl), { status: 'active', toca: OWNER, created: stamp().slice(0, 10), ...NADA });
+    const copia = patch(txt.slice(0, txt.length - p.body.length) + body.replace(/\n/g, nl), { status: 'active', toca: OWNER, created: stamp().slice(0, 10), creada_por: OWNER, ...NADA });
     try { fs.writeFileSync(de(title + '.md'), copia, { flag: 'wx' }); } catch (e) { throw e.code === 'EEXIST' ? new Bad(409, 'Ya hay una tarea con ese nombre') : e; }
     copias.add(copia); return { file: title + '.md' };
   }

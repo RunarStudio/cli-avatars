@@ -73,3 +73,8 @@ test('una firma que renovó el dueño, renovada luego por la IA, es la misma ent
   const t = hora(3.8 * HORA); nota('A', { ia: 'Claude', ia_desde: t, firmas: `${t} Claude` }); firma({ file: 'A.md', en: '', hora: +new Date(t), que: 'renovar' }); ok.equal(hist('A'), `${t} prorrogada ahora Claude`); ok.equal(de('A').firmas.length, 1);
   nota('B', { ia: 'Claude', ia_desde: hora(HORA), firmas: `${t} prorrogada ${hora(HORA)} Claude` }); tarea('empezar', 'Claude', 'B'); ok.equal(hist('B'), `${t} renovada ahora Claude`);
 });
+test('se apunta quién crea la tarea, y nadie lo cambia después', () => {
+  tarea('nueva', 'Claude', 'A'); tarea('nueva', 'Grok', 'B', '--bot', 'Uno'); create({ title: 'C', set: { ia: 'Claude' } }); ok.deepEqual(['A', 'B', 'C'].map(t => de(t).creada_por), ['Claude', 'Grok · Uno', 'Me']);
+  duplicar({ file: 'A.md' }); ok.equal(campo('A (2)', 'creada_por'), 'Me'); ok.equal(campo('A (2)', 'created'), stamp().slice(0, 10)); ok.throws(() => update({ file: 'A.md', set: { creada_por: 'x' } }), e => e.code === 400);
+  tarea('empezar', 'Cursor', 'C'); renombrar({ file: 'C.md', title: 'D' }); ok.equal(campo('D', 'creada_por'), 'Me'); nota('E'); ok.equal(de('E').creada_por, '');
+});

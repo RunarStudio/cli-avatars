@@ -77,7 +77,7 @@ test('duplicar deja la original igual y copia solo el encargo', () => {
   const txt = '---\r\ntype: task\r\nstatus: done\r\ntoca: Claude\r\npriority: high\r\narea: "Web"\r\nnext: "Paso: ' + 'n'.repeat(700) + '"\r\ndue: 2026-01-02\r\ncreated: 2025-01-01\r\nia: Claude\r\nia_desde: 2026-12-25T10:00\r\nia_bot: X\r\npuente: Claude\r\nchat: local_00000001-aaaa\r\nequipo: Cursor\r\nrefs: PR:1\r\narchivos: a.md\r\npregunta: "¿Eh?"\r\nrespuestas: Sí\r\npregunta_de: Claude\r\nantes: Antigua\r\n---\r\n# Informe\r\n\r\nTexto con [x] suelto.\r\n\r\n- [x] Uno\r\n  1. [X] Dos\r\n- [ ] Tres\r\n- Chat: local_00000001-aaaa\r\n\r\n- 24/12 07:46: Hecho esto\r\n  y aquello\r\n- 25/12 07:46: Y lo otro\r\n';
   fs.writeFileSync(f('Informe'), txt); const r = duplicar({ file: 'Informe.md' }), c = lee('Informe (2)'); ok.equal(r.file, 'Informe (2).md'); ok.equal(lee('Informe'), txt);
   const hoy = /created: (\S+)/.exec(c)[1]; ok.notEqual(hoy, '2025-01-01');
-  ok.equal(c, '---\r\ntype: task\r\nstatus: active\r\ntoca: Me\r\npriority: high\r\narea: "Web"\r\nnext: "Paso: ' + 'n'.repeat(700) + `"\r\ndue:\r\ncreated: ${hoy}\r\n---\r\n# Informe (2)\r\n\r\nTexto con [x] suelto.\r\n\r\n- [ ] Uno\r\n  1. [ ] Dos\r\n- [ ] Tres\r\n`);
+  ok.equal(c, '---\r\ntype: task\r\nstatus: active\r\ntoca: Me\r\npriority: high\r\narea: "Web"\r\nnext: "Paso: ' + 'n'.repeat(700) + `"\r\ndue:\r\ncreated: ${hoy}\r\ncreada_por: Me\r\n---\r\n# Informe (2)\r\n\r\nTexto con [x] suelto.\r\n\r\n- [ ] Uno\r\n  1. [ ] Dos\r\n- [ ] Tres\r\n`);
 });
 test('cada copia busca un nombre libre, contando los de antes', () => {
   nota('Tarea'); ok.equal(duplicar({ file: 'Tarea.md' }).file, 'Tarea (2).md'); ok.equal(duplicar({ file: 'Tarea (2).md' }).file, 'Tarea (3).md');

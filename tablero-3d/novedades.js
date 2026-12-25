@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'creada',fecha:'2026-12-25',titulo:'Quién creó cada tarea',pasos:[
+    {en:'#pcreada',t:'Aquí pone qué día se creó y quién: tú o una IA. Quién se apunta desde hoy; en las de antes sale solo el día.'}]},
   {id:'caduca',fecha:'2026-12-25',titulo:'Una firma a punto de caducar se ve',pasos:[
     {en:'caduca',t:'Una firma dura 4 h. En la última media hora sale en la caja un reloj amarillo junto al nombre de esa IA; si ya ha caducado, rojo.'},
     {en:'#pquien .pfirma:not([data-e=""])',t:'«Renovar» le da otras 4 h. «Liberar» deja que otra IA coja la tarea, que no se mueve de sitio. La IA no se entera de ninguna de las dos.'}]},

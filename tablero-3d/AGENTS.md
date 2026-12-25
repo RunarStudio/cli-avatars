@@ -47,7 +47,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `cabecera.test.js` | `node --test`: qué está roto y qué no, y que en una nota rota no se escribe. Pásalo si tocas `cabecera.js`, `parse()` o `patch()` |
 | `enlace.js` | «Copiar enlace» y abrir la tarea al llegar con `#tarea=<nombre>` |
 | `enlace.test.js` | `node --test`: nombres raros, enlaces cortados y a qué tarea llevan. Pásalo si tocas `enlace.js` |
-| `firma.js`, `firma.css` | Las firmas en la columna de una tarea: cuánto lleva cada una (`hace()`, `lleva()`), si caduca (`estado()`, el reloj de la caja y los dos botones) y su historial |
+| `firma.js`, `firma.css` | Las firmas en la columna de una tarea: cuánto lleva cada una (`hace()`, `lleva()`), si caduca (`estado()`, el reloj de la caja y los dos botones), su historial y quién creó la tarea |
 | `firma.test.js` | `node --test`: lo que dice la columna de una firma puesta. Pásalo si tocas `firma.js` |
 | `firmas.js` | El historial de firmas, lado servidor: lo saca `update()` de comparar las firmas de antes y después. También las 4 h que dura una (`LIMITE`), en un solo sitio: `tarea.js` la importa y la página la recibe en `S.limite` |
 | `firmas.test.js` | `node --test`: coger, renovar, soltar, caducar, relevar, deshacer, renombrar y duplicar. Pásalo si tocas `firmas.js`, `tarea.js` o la escritura en `server.js` |
@@ -122,6 +122,7 @@ La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base 
 | `toca` | De quién es el turno: el dueño, `Claude`, `Cursor`, `Grok` u otra persona. Con `status`, decide la zona |
 | `priority` | `high`, `medium`, `low`: la fila |
 | `next`, `due`, `created` | Siguiente paso, fecha límite y fecha de creación |
+| `creada_por` | Quién la creó: el dueño, `Claude`, `Cursor`, `Grok` o `Grok · Nombre del bot`. Lo pone el servidor al crearla o duplicarla; la página no puede cambiarlo. Las de antes no lo tienen |
 | `ia` | IA principal: decide qué app abren los botones |
 | `chat` | Chat principal: `local_…` (Claude), `grok_…`, `cursor_…` |
 | `ia_bot`, `ia_desde` | Firma: bot y hora. Las pone `tarea.js`; caduca a las 4 h. Única excepción: el dueño, con «Renovar» o «Liberar» |
@@ -174,7 +175,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - **Plantillas** (`plantillas.js`): rellenan el título y el siguiente paso de «Nueva tarea» solo si están vacíos o con el texto de otra plantilla. El siguiente paso tiene que bastarle a una IA que no lea nada más, en 600 caracteres.
 - **Reabrir** (`acciones.js`) deja la tarea en `active` con el `toca` que tenía (sin él, el dueño) y quita las firmas: una de menos de 4 h la haría brillar sin que nadie trabaje. No avisa a nadie.
 - **Renombrar** cambia el nombre del archivo y el primer `# título` si era el mismo. La nota vieja no se borra hasta que la nueva está entera. `/api/*` y `tarea.js` la encuentran también por un nombre de `antes`; una tarea que se llame así ahora va siempre primero. Pone al día los `[[enlaces]]` de las otras notas de la carpeta de tareas, no los de fuera de ella. El registro de chats solo se lee, también con los nombres de antes.
-- **Duplicar** copia la nota sin lo que es de quien ya trabajó en ella: firma, chats, equipo, pregunta, fecha, PRs y archivos fijados, y líneas con fecha. Nace en `active`, del dueño. «Deshacer» borra la copia solo si sigue tal como nació; con cambios ofrece aparcarla. Es lo único que borra una nota.
+- **Duplicar** copia la nota sin lo que es de quien ya trabajó en ella: firma, chats, equipo, pregunta, fecha, PRs y archivos fijados, y líneas con fecha. Nace en `active`, del dueño, creada por él ese día. «Deshacer» borra la copia solo si sigue tal como nació; con cambios ofrece aparcarla. Es lo único que borra una nota.
 - **Todo lo que la página guarde por archivo** (cajas, huecos, borradores, pestañas…) tiene que pasar por `muda()` en `index.html`: si no, se pierde al renombrar. Y una función que vive más que un repintado busca su tarea con `byF(archivo)`.
 - Si eres una IA y la ruta de tu nota ya no existe, no la crees otra vez: `tarea.js empezar` con el título que conoces te dice cómo se llama ahora y dónde está.
 - **La columna de una tarea dice cada cosa una vez**, en este orden: botones de la tarea; zona, prioridad y fecha; etiquetas; última pregunta y caja para escribir; quién la trabaja e invocar; siguiente paso; archivos, PRs y tickets; avances; nota plegada. Antes de añadir algo, mira si ya está.
