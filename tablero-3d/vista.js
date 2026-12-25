@@ -14,7 +14,7 @@ export function crearVista(){
     for(const p of partes){if(pulsa||p.s.contains(a)&&a.matches('input:not([type=checkbox]),select'))continue;const h=p.html();if(h===p.visto)continue;const k=p.s.contains(a)&&a.dataset.k;p.visto=h;p.s.innerHTML=h;if(k)[...p.s.querySelectorAll('[data-k]')].find(x=>x.dataset.k===k)?.focus({preventScroll:true})}}
   // Bajo la tira de las IAs, y bajo el aviso de los filtros si está ahí
   function coloca(){if(el.hidden)return;const a=$('#ias'),f=$('#filtrado'),y=Math.max(a.offsetTop+a.offsetHeight,f.hidden?0:f.offsetTop+f.offsetHeight)+6;el.style.top=y+'px';el.style.left=a.offsetLeft+'px';el.style.maxHeight=$('#stage').clientHeight-y-(telefono()&&innerHeight>innerWidth?70:12)+'px'}
-  function abre(si,id){el.hidden=!si;for(const p of partes)p.visto='';pinta();if(si&&id)$('#'+id)?.scrollIntoView({block:'nearest'})}
+  function abre(si,id){el.hidden=!si;for(const p of partes)p.visto=null;pinta();if(si&&id)$('#'+id)?.scrollIntoView({block:'nearest'})}
   el.querySelector('.x').onclick=()=>{abre(false);$('#abre-vista')?.focus()};
   return{suma,pinta,coloca,abre,alterna:()=>abre(el.hidden),cierra(){if(el.hidden)return false;abre(false);return true}};
 }

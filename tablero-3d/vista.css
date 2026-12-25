@@ -8,6 +8,8 @@
 #mirador ul{margin:0;padding:0;list-style:none}#mirador li{display:flex;gap:5px;align-items:center;padding:3px 0}#mirador li button{flex:none}#mirador li button:not(.nom){padding:4px 8px;font-size:13px}
 #mirador li .nom{flex:1;padding:4px 8px;margin-left:-8px;background:none;text-align:left;line-height:1.25;overflow-wrap:anywhere}#mirador li .nom:hover{background:var(--line)}#mirador li small{display:block;color:var(--mute);font-size:12.5px}
 #filtrado :is(#enarchivo,#enpausadas){background:none;box-shadow:inset 0 0 0 1.5px currentColor}
-#ias #enpausa{background:var(--ink);color:var(--letra);white-space:nowrap}#ias #enpausa span{padding:0;color:inherit}.movil #ias #enpausa{visibility:visible}.movil #ias #enpausa span{display:none}
+#ias :is(#enpausa,#norotas){background:var(--ink);color:var(--letra);white-space:nowrap}#ias :is(#enpausa,#norotas) span{padding:0;color:inherit}.movil #ias :is(#enpausa,#norotas){visibility:visible}.movil #ias :is(#enpausa,#norotas) span{display:none}
 .inter{display:flex;gap:9px;align-items:center;margin-bottom:6px;font-weight:600;cursor:pointer}.movil .inter{min-height:44px}#mirador .inter input{flex:none;width:20px;height:20px;min-height:0;margin:0;accent-color:var(--rose)}
 #mirador select{width:auto;max-width:100%;min-height:32px;margin:0;padding:3px 10px;border-radius:16px;font-size:14px}.movil #mirador select{min-height:44px;border-radius:22px}
+#mi-rotas:empty{display:none}#mirador #mi-rotas:empty+section{margin-top:0;border-top:0}#mi-rotas li span.nom{padding-left:8px}
+#panel .rota{margin:0 0 10px;padding:8px 10px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--rose);font-size:14px;overflow-wrap:anywhere}

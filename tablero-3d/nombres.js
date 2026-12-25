@@ -4,7 +4,7 @@ const igual = s => s.normalize('NFC').toLowerCase().trim();
 const limpiaTitulo = s => String(s || '').replace(/[\\/:*?"<>|#^[\]\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110).replace(/[\s.]+$/, '');
 // Los nombres de antes, el último primero
 const antiguos = o => String(o.antes || '').split('|').map(x => x.trim()).filter(Boolean).reverse();
-const utf8 = b => { const s = b.toString('utf8'); return Buffer.from(s).equals(b) ? s : null; };
+const { mira, frase } = require('./cabecera.js'), utf8 = b => { const s = b.toString('utf8'); return Buffer.from(s).equals(b) ? s : null; };
 
 module.exports = { igual, limpiaTitulo, antiguos, crear({ TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp }) {
   const de = f => path.join(TASKS, f), notas = () => listNotes().filter(f => f.endsWith('.md'));
@@ -33,7 +33,8 @@ module.exports = { igual, limpiaTitulo, antiguos, crear({ TASKS, OWNER, FM, Bad,
     } catch (e) { fs.rmSync(B, { force: true }); throw ocupada(e); }
   }
   function abre(f) {
-    const buf = fs.readFileSync(f), txt = utf8(buf), p = txt !== null && parse(txt); if (!p) throw new Bad(422, txt === null ? 'La nota no está en UTF-8: hazlo a mano' : 'La nota no tiene frontmatter');
+    const buf = fs.readFileSync(f), mal = mira(buf); if (mal) throw new Bad(422, frase(mal));
+    const txt = utf8(buf), p = txt !== null && parse(txt); if (!p) throw new Bad(422, txt === null ? 'La nota no está en UTF-8: hazlo a mano' : 'La nota no tiene frontmatter');
     return { buf, txt, p };
   }
   const titular = (body, a, b) => body.replace(/^(# +)(.+?)(?=[ \t]*$)/m, (l, c, t) => igual(t) === igual(a) ? c + b : l);
@@ -51,7 +52,7 @@ module.exports = { igual, limpiaTitulo, antiguos, crear({ TASKS, OWNER, FM, Bad,
     let enlaces = 0, sin = 0;
     for (const f of notas()) if (f !== nuevo) try {
       const b = fs.readFileSync(de(f)), s = b.toString('utf8'), n = enlazar(s, viejo, title); if (n === s) continue;
-      if (utf8(b) === null) sin++; else { save(de(f), sella(de(f), n)); enlaces++; }
+      if (utf8(b) === null || mira(b)) sin++; else { save(de(f), sella(de(f), n)); enlaces++; }
     } catch { sin++; }
     return { file: nuevo, enlaces, sin };
   }

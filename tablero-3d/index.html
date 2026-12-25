@@ -108,6 +108,7 @@ import {crearFranja} from './franja.js';
 import {crearVisor} from './visor.js';
 import {crearFiltros} from './filtros.js';
 import {crearVista} from './vista.js';
+import {crearRotas} from './rotas.js';
 import {etiquetas,dibuja,crearEtiquetas} from './etiquetas.js';
 import {porFijada,puesto,chincheta,fija} from './fijar.js';
 import {crearPausa} from './pausa.js';
@@ -616,7 +617,7 @@ function openAll(l){while(l.length){const w=window.open(l[0].url,'_blank');if(!w
   if(l.length)say(`El navegador solo deja abrir uno por clic. ${l.length>1?'Quedan '+l.length:'Queda 1'}. Para abrirlos todos de una vez, permite las ventanas emergentes de ${location.host}.`,[['Abrir '+l[0].label,()=>openAll(l),1]],6e4)}
 function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.hidden=true;sel=null;visor.pinta();return}
   const top=el.scrollTop;el.hidden=false;
-  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${acciones.html(t)}${columna.situacion(t)}${etis.html(t)}
+  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${rotas.html(t)}${acciones.html(t)}${columna.situacion(t)}${etis.html(t)}
 ${pregunta.html(t)}
 <div class="cab"><h3>Quién la trabaja</h3><span class="m">solo se despierta la IA invocada</span></div><div id="pquien">${columna.quien(t)}</div>${invocar.barra(t)}${columna.mas(t)}
 <div class="cab"><h3>Siguiente paso anotado</h3><button id="pcopia"${t.next?'':' disabled'}>Copiar</button></div><textarea id="pnext" rows="2" aria-label="Siguiente paso">${esc(t.next)}</textarea>
@@ -644,6 +645,7 @@ ${franja.bloque(t)}
 const franja=crearFranja({esc,estado:()=>S,citados,folds:()=>folds,minimizado:t=>visor.minimizado(t)});
 const visor=crearVisor({esc,estado:()=>S,sel:()=>sel,md,inline,when,citados,vaultName:()=>S.vaultName,marcaFranja:paintRefs,despierta:()=>wake()});
 const vista=crearVista();
+const rotas=crearRotas({esc,estado:()=>S,tarea:byF,select:f=>select(f),vista});
 const filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(t=>!archivada(t)),verPausadas:()=>pausa.muestra(),etiquetas,repinta:()=>refresh(),despierta:()=>wake()});
 const etis=crearEtiquetas({esc,FIL,todas:()=>S.tasks,vistas:()=>vistas,write,say,filtros:()=>filtros,vista,repinta:()=>repinta()});
 const pausa=crearPausa({esc,store,etis:()=>etis,pregunta:FIL.ask[1],archivada,ocultas:()=>ocultas,refresca:()=>refresh(),say,vista});
@@ -660,7 +662,7 @@ $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.targ
 function refresh(){
   pregunta.asienta();aparta();etis.apunta();filtros.limpia();bandeja.pinta();avisos.mira();
   atajos.cuenta();const mias=vistas.filter(FIL.mine[1]).length,toc=$('#tocan');toc.innerHTML=`<b>${mias}</b>${mias===1?'te toca':'te tocan'}`;toc.disabled=!mias;toc.setAttribute('aria-pressed',filtros.tiene('mine'));$('#counts').innerHTML=TOP.filter(id=>id!=='mine').map(id=>[id,FIL[id][0],vistas.filter(FIL[id][1]).length]).map(([id,l,n])=>`<button${n?'':' disabled'} data-f="${id}"${id==='ask'&&!MOVIL?' title="Tecla P: abre la siguiente"':''} aria-pressed="${filtros.tiene(id)}"><b>${n}</b>${l}</button>`).join('');
-  $('#ias').innerHTML='<span class="fijo"><button id="abre-vista" aria-expanded="false" aria-controls="mirador">Vista</button>'+pausa.boton()+'</span><span>Por IA</span>'+Object.keys(IA).map(n=>{const c=vistas.filter(FIL[n][1]).length,w=S.tasks.filter(t=>ias(t).includes(n)).length;const u=[...S.chats,...S.bots.filter(b=>!S.tasks.some(t=>t.status!=='done'&&[t.chat,...t.team].some(c=>c?.id===b.id)))].filter(x=>x.working&&x.ia===n).length;return`<button data-f="${n}" aria-pressed="${filtros.tiene(n)}"${c?'':' disabled'}><i style="background:${IA[n]}"></i>${n} <b>${c}</b>${w||u?`<small>${w?w+' trabajando'+(u?`, +${u} sin tarea`:''):u+' trabajando sin tarea'}</small>`:''}</button>`}).join('');filtros.pinta();
+  $('#ias').innerHTML='<span class="fijo"><button id="abre-vista" aria-expanded="false" aria-controls="mirador">Vista</button>'+rotas.boton()+pausa.boton()+'</span><span>Por IA</span>'+Object.keys(IA).map(n=>{const c=vistas.filter(FIL[n][1]).length,w=S.tasks.filter(t=>ias(t).includes(n)).length;const u=[...S.chats,...S.bots.filter(b=>!S.tasks.some(t=>t.status!=='done'&&[t.chat,...t.team].some(c=>c?.id===b.id)))].filter(x=>x.working&&x.ia===n).length;return`<button data-f="${n}" aria-pressed="${filtros.tiene(n)}"${c?'':' disabled'}><i style="background:${IA[n]}"></i>${n} <b>${c}</b>${w||u?`<small>${w?w+' trabajando'+(u?`, +${u} sin tarea`:''):u+' trabajando sin tarea'}</small>`:''}</button>`}).join('');filtros.pinta();
   if(!ghost){const nt={};for(const t of S.tasks)if(t.status!=='done')for(const c of open(t))nt[c.id]=(nt[c.id]||0)+1;
   const chip=c=>`<div class="chip${c.working?' on':''}" style="--c:${IA[c.ia]}" data-id="${esc(c.id)}">${esc(c.title)}<small><i class="dot" style="background:${IA[c.ia]}"></i>${c.ia}${c.ctx==null?'':` <i class="dot ${lvl(c.ctx)}"></i>${k(c.ctx)}`}${c.working?' · trabajando':c.asks?' · te pregunta':''}${nt[c.id]?` · ${nt[c.id]} tarea${nt[c.id]>1?'s':''}`:''}</small></div>`;
   const fold=(id,name,list,body,def)=>{const n=list.filter(c=>c.working).length;return`<details data-g="${esc(id)}"${(folds[id]??def)?' open':''}><summary>${esc(name)} <span>${list.length}</span>${n?`<span class="w">${n} trabajando</span>`:''}</summary>${body}</details>`};
@@ -669,9 +671,9 @@ function refresh(){
   const ks=vistas.map(t=>t.file).join('|');if($('#keys').dataset.k!==ks){$('#keys').dataset.k=ks;$('#keys').innerHTML=vistas.map(t=>`<button data-k="${esc(t.file)}">${esc(t.title)}</button>`).join('')}
   syncBoxes();if(!drag){plan();place()}
   ajustes.pinta();visor.pinta();vista.pinta();
-  const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus({preventScroll:true})}
+  const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),sel&&rotas.de({file:sel}),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus({preventScroll:true})}
 }
-$('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b?.id==='abre-vista')vista.alterna();else if(b?.id==='abre-bandeja'){if(!bandeja.cierra())responde()}else if(b?.id==='enpausa')pausa.muestra();else if(b)filtros.pulsa(b.dataset.f)};
+$('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b?.id==='abre-vista')vista.alterna();else if(b?.id==='abre-bandeja'){if(!bandeja.cierra())responde()}else if(b?.id==='enpausa')pausa.muestra();else if(b?.id==='norotas')rotas.abre();else if(b)filtros.pulsa(b.dataset.f)};
 $('#keys').onclick=e=>{if(e.target.dataset.k){select(e.target.dataset.k);$('#panel button,#panel textarea')?.focus()}};
 $('#q').oninput=()=>{filtros.pinta();vista.pinta()};
 let last='',marca='',cuerpo='',turno=0; // marca: si nada ha cambiado, el servidor no lo manda otra vez
@@ -704,9 +706,9 @@ const tareaPara=en=>{const l=[byFile(sel),...(en==='#ppreg'?[...S.tasks.filter(t
   return l.find(t=>/^#v/.test(en)?t.archivos.some(x=>x.estado==='ok'):en==='#pquien .cara'?t.status!=='done'&&open(t).some(c=>!c.orq):en==='#pcopia'?!!t.next:en==='#preabre'?t.status==='done':en==='#parchiva'?t.status==='done'&&!t.archivada:!/^#ppreg/.test(en)||t.status!=='done'||open(t).length)};
 const novedades=crearNovedades({store,aMedias,ajustes,
   hay:en=>en==='#teclas'?!MOVIL:en==='#ir'?!!$('#ir [data-z]').offsetParent:en==='#borde'?!!$(en).offsetParent:SITIOS[en]?!!SITIOS[en]():!/^#[pv]/.test(en)||!!tareaPara(en),
-  prepara(en){vestidor.cierra();bandeja.cierra();conexion.ensena(en==='#caida');vista.abre(/^#mi-/.test(en));if(/^#v/.test(en)){const t=tareaPara(en);if(t){if(t.file!==sel)select(t.file);visor.abre(t.archivos.find(x=>x.estado==='ok').id,0)}return}visor.minimiza();if(/^#p/.test(en)){const t=tareaPara(en);if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(en==='#bandeja')bandeja.muestra();if(SITIOS[en])centra(en!=='dedos');
+  prepara(en){vestidor.cierra();bandeja.cierra();conexion.ensena(en==='#caida');if(rotas.ensena(en==='#norotas'))refresh();vista.abre(/^#mi-/.test(en));if(/^#v/.test(en)){const t=tareaPara(en);if(t){if(t.file!==sel)select(t.file);visor.abre(t.archivos.find(x=>x.estado==='ok').id,0)}return}visor.minimiza();if(/^#p/.test(en)){const t=tareaPara(en);if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(en==='#bandeja')bandeja.muestra();if(SITIOS[en])centra(en!=='dedos');
     if(en==='suelo')setTimeout(()=>{const[x,z]=hueco(),r=new T.Raycaster(),p=new T.Vector3(x,0,z).project(cam);r.setFromCamera(new T.Vector2(p.x,p.y),cam);pico.golpea(r,view.az,view.dist,calm);wake()},900)},
-  recuerda(){const s=sel,a=bandeja.abierta,v={...V},w=visor.guarda(),e=entero;return()=>{conexion.ensena(false);if(sel!==s)select(s);if(a)bandeja.muestra();else bandeja.cierra();w();centra(e);Object.assign(V,v);wake()}},
+  recuerda(){const s=sel,a=bandeja.abierta,v={...V},w=visor.guarda(),e=entero;return()=>{conexion.ensena(false);if(rotas.ensena(false))refresh();if(sel!==s)select(s);if(a)bandeja.muestra();else bandeja.cierra();w();centra(e);Object.assign(V,v);wake()}},
   sitio(en){const f=SITIOS[en];if(!f)return $(en)?.getBoundingClientRect();const l=f();if(!l)return;const r=cv.getBoundingClientRect(),p=l.map(q=>q.project(cam)),X=p.map(q=>r.left+(q.x+1)/2*r.width),Y=p.map(q=>r.top+(1-q.y)/2*r.height);
     const x=Math.max(r.left,Math.min(...X)),y=Math.max(r.top,Math.min(...Y));return new DOMRect(x,y,Math.min(r.right,Math.max(...X))-x,Math.min(r.bottom,Math.max(...Y))-y)}});
 sistema.onchange=()=>{mideCalma();ajustes.pinta();wake()};

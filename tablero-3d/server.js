@@ -1,7 +1,7 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js');
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const PORT = cfg.port;
@@ -16,7 +16,7 @@ function ensureTasks() { try { fs.mkdirSync(TASKS, { recursive: true }); } catch
 ensureTasks();
 
 /* ---------- notas ---------- */
-const FM = /^(\uFEFF?---\r?\n)([\s\S]*?)(\r?\n---(?:\r?\n|$))/;
+const FM = /^(\uFEFF?---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/;
 const unq = v => { v = v.trim(); if (v[0] === '"') { try { return JSON.parse(v); } catch { return v.slice(1, -1); } } return v[0] === "'" ? v.slice(1, -1).replace(/''/g, "'") : v; };
 const enc = v => v === '' ? '' : /^[\p{L}\d][\p{L}\d _.\-]*$/u.test(v) ? ' ' + v : ' ' + JSON.stringify(v);
 const ITEM = /^\s*-(?:\s+|$)/; // una línea de lista: solo se leen en «etiquetas»
@@ -36,11 +36,15 @@ function patch(txt, set) {
   for (const k in set) {
     const i = lines.findIndex(l => l.startsWith(k + ':')), line = k + ':' + enc(set[k]);
     if (k === 'etiquetas' && i >= 0) while (ITEM.test(lines[i + 1] ?? 'x')) lines.splice(i + 1, 1);
+    const sig = i >= 0 ? lines.slice(i + 1).find(l => !/^\s*(?:#.*)?$/.test(l)) : lines.find(l => new RegExp(`^(?:"${k}"|'${k}'|${k})\\s*:`).test(l));
+    if (sig && (i < 0 || /^(?:\s|-(?:\s|$))/.test(sig))) throw new Bad(422, `«${k}» ${i < 0 ? 'está escrito de otra forma' : 'ocupa varias líneas'} en la nota: cámbialo allí`);
     if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos|antes|cerrada|archivada|etiquetas|fijada)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
     else if (set[k] !== '') lines.push(line);
   }
   return m[1] + lines.join(nl) + m[3] + txt.slice(m[0].length);
 }
+// Para escribir en ella: con la cabecera rota, no
+function abre(f) { const b = fs.readFileSync(f), mal = cabecera.mira(b); if (mal) throw new Bad(422, cabecera.frase(mal)); return b.toString('utf8'); }
 function save(file, txt) { const t = file + '.tmp-tablero'; fs.writeFileSync(t, txt); fs.renameSync(t, file); }
 
 /* ---------- chats ---------- */
@@ -110,16 +114,19 @@ function listNotes() {
   ensureTasks();
   try { return fs.readdirSync(TASKS); } catch { return []; }
 }
+const vigia = cabecera.crearVigia();
 function state(conRuta) {
-  const all = chats(), live = [], used = new Set(), tasks = [];
+  const all = chats(), live = [], used = new Set(), tasks = [], rotas = [];
   let reg = []; if (REGISTER) try { reg = fs.readFileSync(REGISTER, 'utf8').split(/\r?\n/).filter(l => l.startsWith('|')); } catch {}
   const deGrok = otras.grok(), deCursor = otras.cursor(Date.now(), 60), extra = [...deGrok, ...deCursor], firmadas = [];
   const pub = c => c.ia ? c : ({ ia: 'Claude', id: c.sessionId, title: c.title, archived: c.archived, created: c.created, last: c.last, recap: c.recap, ...(x => { const d = x && !c.archived && abiertas.dialogo(x.f, x.m); return { asks: d ? d.texto : c.asks, ...(d && { dialogo: d }), ctx: x ? x.v : null, working: !!x && !c.archived && Date.now() - x.m < 180e3 }; })(ctxTokens(c)) });
-  const notas = listNotes();
+  const notas = listNotes(); vigia.limpia(notas);
   for (const name of notas) {
     if (!name.endsWith('.md')) continue;
     let p; const file = path.join(TASKS, name);
-    try { p = parse(fs.readFileSync(file, 'utf8')); } catch { continue; }
+    const l = cabecera.lee(file), v = vigia.pasa(name, l, l.txt !== undefined && parse(l.txt)?.o.type === 'task');
+    if (v.mal) rotas.push({ file: name, ...v.mal });
+    p = v.txt === undefined ? null : parse(v.txt);
     if (!p || p.o.type !== 'task') continue;
     const title = name.slice(0, -3); let ids = [], origin = ''; const antes = nombres.antiguos(p.o);
     if (p.o.chat) { ids = [p.o.chat]; origin = 'nota'; }
@@ -152,7 +159,7 @@ function state(conRuta) {
   const bots = extra.filter(c => c.ia === 'Grok').sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
   live.push(...extra.filter(c => c.ia === 'Cursor' && !used.has(c.id) && Date.now() - c.last < 14 * 864e5));
   live.sort((a, b) => b.working - a.working || b.last - a.last);
-  return { tasks, bots, chats: live, root: ROOT, test: path.resolve(TASKS) !== path.resolve(cfg.defaultTasksDir), owner: OWNER, origen: entra?.fuera || '', vaultName: cfg.vaultName, refs: refs.publico(), conexiones: conexiones({ Claude: all, Grok: deGrok, Cursor: deCursor }, firmadas, { SESS: carpetasSesiones().at(-1), PROJ }, OWNER) };
+  return { tasks, rotas, bots, chats: live, root: ROOT, test: path.resolve(TASKS) !== path.resolve(cfg.defaultTasksDir), owner: OWNER, origen: entra?.fuera || '', vaultName: cfg.vaultName, refs: refs.publico(), conexiones: conexiones({ Claude: all, Grok: deGrok, Cursor: deCursor }, firmadas, { SESS: carpetasSesiones().at(-1), PROJ }, OWNER) };
 }
 
 /* ---------- avances ---------- */
@@ -239,7 +246,7 @@ function clean(set) {
 function update({ file, set, expect }) {
   file = actual(file);
   set = clean(set || {});
-  const f = path.join(TASKS, file); let txt = fs.readFileSync(f, 'utf8'), p = parse(txt);
+  const f = path.join(TASKS, file); let txt = abre(f), p = parse(txt);
   if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
   for (const k in expect || {}) if ((p.o[k] || '') !== expect[k]) throw new Bad(409, 'Otro chat cambió esta nota antes que tú');
   txt = sella(f, txt); p = parse(txt); Object.assign(set, alCambiar(p.o, set));
@@ -264,7 +271,7 @@ const conLinea = (body, s) => {
 // Pregunta contestada: deja su línea con fecha y la quita, en una sola escritura. Si ya hay otra en la nota, esa se queda.
 function contestada({ file, pregunta, linea }) {
   file = actual(file);
-  const f = path.join(TASKS, file), txt = sella(f, fs.readFileSync(f, 'utf8')), p = parse(txt);
+  const f = path.join(TASKS, file), txt = sella(f, abre(f)), p = parse(txt);
   if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
   const nl = txt.includes('\r\n') ? '\r\n' : '\n', prev = {}, set = {};
   if (p.o.pregunta === pregunta) for (const k of ['pregunta', 'respuestas', 'pregunta_de']) { prev[k] = p.o[k] || ''; set[k] = ''; }
@@ -274,7 +281,7 @@ function contestada({ file, pregunta, linea }) {
 // Texto de la nota. "add" añade una línea con fecha al final; "body" sustituye el texto si nadie lo cambió antes (old).
 function text({ file, add, old, body }) {
   file = actual(file);
-  const f = path.join(TASKS, file), txt = sella(f, fs.readFileSync(f, 'utf8')), p = parse(txt);
+  const f = path.join(TASKS, file), txt = sella(f, abre(f)), p = parse(txt);
   if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
   const nl = txt.includes('\r\n') ? '\r\n' : '\n', lf = x => String(x).replace(/\r\n?/g, '\n');
   let next;
@@ -319,7 +326,7 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|escultor|cuerpos1|cuerpos2|taller|skins|columna|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|preguntas|bandeja|avisos|casillas|conexion)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|escultor|cuerpos1|cuerpos2|taller|skins|columna|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|preguntas|bandeja|avisos|casillas|conexion|rotas)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
     if (/^\/(skins|columna|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (/^\/(elenco|skins)\.webp$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/webp');
     if (q.url === '/api/state') return run(state);
