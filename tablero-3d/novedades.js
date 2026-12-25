@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'reabrir',fecha:'2026-12-25',titulo:'Reabre lo que ya estaba hecho',pasos:[
+    {en:'#preabre',t:'Una tarea hecha vuelve a estar activa con un clic, con quien la tenía y con todo lo suyo. No avisa a ninguna IA. «Deshacer» la devuelve a «Hecho».'}]},
   {id:'plantillas',fecha:'2026-12-25',titulo:'Empieza con la tarea ya escrita',pasos:[
     {en:'#new',t:'Al crear una tarea, pulsa «Revisar PR» o «Arreglar bug»: rellenan el título y un siguiente paso listo para una IA. Cambia lo que quieras; lo que ya hayas escrito no se toca.'}]},
   {id:'teclas',fecha:'2026-12-25',titulo:'Dos teclas para ir más rápido',pasos:[

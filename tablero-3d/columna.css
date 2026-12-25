@@ -1,4 +1,5 @@
 /* La columna: su lado, su ancho y lo de una tarea abierta. Los colores salen de las variables de skins.css. */
+#pacc{margin:0 0 10px}#pacc button{min-height:32px;padding:4px 12px;font-size:14px}
 #borde{display:none}
 @media(min-width:861px) and (min-height:501px),(min-width:861px) and (pointer:fine){[data-lado=der] body{grid-template-columns:minmax(0,1fr) var(--col)}[data-lado=der] :is(#tray,#panel,#vestidor){grid-column:2}[data-lado=der] #stage{grid-column:1}
  [data-lado=der] #tray{padding:4px 18px 14px 10px}[data-lado=der]:not([data-skin=pradera]) #tray{border-right:0;border-left:1px solid var(--line)}
