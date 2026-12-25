@@ -584,8 +584,8 @@ function bigNote(t,edit){const d=$('#big'),file=t.file,base=t.body,top=d.open&&!
   else{$('#bedit').onclick=()=>bigNote(byFile(file)||t,true);d.querySelector('.md').onclick=async e=>{const b=e.target.closest('.ck');if(b){await tick(file,+b.dataset.l,base);const n=byFile(file);if(n&&d.open)bigNote(n)}}}
   if(!d.open)d.showModal();if(ta){ta.focus();ta.setSelectionRange(0,0)}d.scrollTop=top}
 /* ---------- panel ---------- */
-const columna=crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn,open,tok,orq,link,opt:(o,v)=>opt(o,v),md,write,addMate,linkChat,estado:()=>S,asignada:t=>invocar.asignada(t),camino:(t,c)=>invocar.camino(t,c),cara:(t,c)=>vestidor.cara(deFila(t,c))});
-const firmas=crearFirma({esc,IA,dueño:()=>OWNER});
+const columna=crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn,open,tok,orq,link,opt:(o,v)=>opt(o,v),md,write,addMate,linkChat,estado:()=>S,asignada:t=>invocar.asignada(t),camino:(t,c)=>invocar.camino(t,c),cara:(t,c)=>vestidor.cara(deFila(t,c)),firma:(t,en)=>firmas.linea(t,en)});
+const firmas=crearFirma({esc,IA,dueño:()=>OWNER,tarea:()=>S.tasks.find(t=>t.file===sel)});
 // Quién es en el tablero la IA de una fila: su chat o, sin él, quien firmó la tarea
 const deFila=(t,c)=>{const f=!c.id||c.orq?!t.team.includes(c)&&firma(t):c.nochat?mateOn(c)&&{...c,id:c.ia+'@'+t.file}:!c.archived&&!c.missing&&c;return f&&quien(f)};
 const vestidor=crearVestidor({esc,IA,say,animaciones,enfoca,apila(u){undo.push(u);$('#undo').disabled=false},despierta:()=>wake(),camara(){const v={...V};return()=>{Object.assign(V,v);wake()}}});
@@ -688,7 +688,7 @@ function refresh(){
   if(html!==trayHtml){trayHtml=html;$('#list').innerHTML=html}}
   const ks=vistas.map(t=>t.file).join('|');if($('#keys').dataset.k!==ks){$('#keys').dataset.k=ks;$('#keys').innerHTML=vistas.map(t=>`<button data-k="${esc(t.file)}">${esc(t.title)}</button>`).join('')}
   syncBoxes();if(!drag){plan();place()}
-  ajustes.pinta();visor.pinta();vista.pinta();enlace.pinta();
+  ajustes.pinta();visor.pinta();vista.pinta();enlace.pinta();firmas.cuenta();
   const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),sel&&rotas.de({file:sel}),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus({preventScroll:true})}
 }
 $('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b?.id==='abre-vista')vista.alterna();else if(b?.id==='abre-bandeja'){if(!bandeja.cierra())responde()}else if(b?.id==='enpausa')pausa.muestra();else if(b?.id==='norotas')rotas.abre();else if(b)filtros.pulsa(b.dataset.f)};
@@ -698,7 +698,7 @@ let last='',marca='',cuerpo='',turno=0; // marca: si nada ha cambiado, el servid
 async function load(){if(busy||drag)return;const mio=turno;let txt;
   try{const r=await fetch('/api/state',{headers:marca?{'If-None-Match':marca}:{},signal:AbortSignal.timeout(15000)});if(!r.ok&&r.status!==304)return conexion.falla(esSuya(r));txt=r.status===304?cuerpo:await r.text();if(r.status!==304){cuerpo=txt;marca=r.headers.get('ETag')||''}}catch{return conexion.falla()}
   if(conexion.bien()){last='';loadAv(sel)}if(busy||drag||mio!==turno)return;
-  try{if(txt===last){if(aparta())refresh();else syncBoxes();avisos.alDia();return}last=txt;S=JSON.parse(txt);for(const t of S.tasks)for(const n of t.antes)if(!S.tasks.some(x=>x.file===n+'.md'))muda(n+'.md',t.file);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;refresh();avisos.alDia();novedades.cuenta();watchRelay()}
+  try{if(txt===last){if(aparta())refresh();else syncBoxes();firmas.cuenta();avisos.alDia();return}last=txt;S=JSON.parse(txt);for(const t of S.tasks)for(const n of t.antes)if(!S.tasks.some(x=>x.file===n+'.md'))muda(n+'.md',t.file);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;refresh();avisos.alDia();novedades.cuenta();watchRelay()}
   catch(e){console.error(e)}}
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on)endDrag();else if(!document.querySelector('dialog[open]')&&!visor.escape()&&!vestidor.cierra()&&!vista.cierra()&&!bandeja.cierra()&&sel)select(null)}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
 // Lo que se perdería al recargar la página
@@ -721,7 +721,7 @@ const SITIOS={suelo:()=>{const[x,z]=hueco();return cubo({x:x-1.5,y:0,z:z-1},{x:x
   puente:()=>{const a=[...boxes.values()].flatMap(b=>b.avs).find(a=>a.puente);return a&&deAvatar(a)}};
 // La tarea que enseña un paso de la columna (#p…) o del visor (#v…)
 const tareaPara=en=>{const l=[byFile(sel),...(en==='#ppreg'?[...S.tasks.filter(t=>t.status!=='done'&&t.duda?.ops.length),...S.tasks.filter(FIL.ask[1])]:[]),...S.tasks.filter(t=>t.archivos.length&&t.status!=='done'),...S.tasks.filter(t=>t.refs.length&&t.status!=='done'),...S.tasks].filter(Boolean);
-  return l.find(t=>/^#v/.test(en)?t.archivos.some(x=>x.estado==='ok'):en==='#pquien .cara'?t.status!=='done'&&open(t).some(c=>!c.orq):en==='#pcopia'?!!t.next:en==='#pfirmas'?t.firmas.length>0:en==='#preabre'?t.status==='done':en==='#parchiva'?t.status==='done'&&!t.archivada:!/^#ppreg/.test(en)||t.status!=='done'||open(t).length)};
+  return l.find(t=>/^#v/.test(en)?t.archivos.some(x=>x.estado==='ok'):en==='#pquien .cara'?t.status!=='done'&&open(t).some(c=>!c.orq):en==='#pcopia'?!!t.next:en==='#pfirmas'?t.firmas.length>0:/\.pfirma/.test(en)?t.status!=='done'&&t.firmas.some(r=>r.viva):en==='#preabre'?t.status==='done':en==='#parchiva'?t.status==='done'&&!t.archivada:!/^#ppreg/.test(en)||t.status!=='done'||open(t).length)};
 const novedades=crearNovedades({store,aMedias,ajustes,
   hay:en=>en==='#teclas'?!MOVIL:en==='#ir'?!!$('#ir [data-z]').offsetParent:en==='#borde'?!!$(en).offsetParent:SITIOS[en]?!!SITIOS[en]():!/^#[pv]/.test(en)||!!tareaPara(en),
   prepara(en){vestidor.cierra();bandeja.cierra();conexion.ensena(en==='#caida');if(rotas.ensena(en==='#norotas'))refresh();vista.abre(/^#mi-/.test(en));if(/^#v/.test(en)){const t=tareaPara(en);if(t){if(t.file!==sel)select(t.file);visor.abre(t.archivos.find(x=>x.estado==='ok').id,0)}return}visor.minimiza();if(/^#p/.test(en)){const t=tareaPara(en);if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(en==='#bandeja')bandeja.muestra();if(SITIOS[en])centra(en!=='dedos');

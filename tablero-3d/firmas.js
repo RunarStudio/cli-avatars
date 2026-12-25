@@ -47,10 +47,10 @@ module.exports = { LIMITE, TOPE, lee, escribe, caduca, crear({ IAS, equipo, stam
     while (l.length > TOPE) { const i = l.findIndex(r => r.fin); l.splice(Math.max(i, 0), 1); }
     return escribe(l);
   }
-  // Para la página, en ms. viva: sigue puesta
+  // Para la página, en ms. viva: sigue puesta, en la principal (en: '') o en ese sitio del equipo. sola: no hay entrada, solo la firma
   function ver(o) {
-    const l = lee(o.firmas), P = puestas(o), de = enlaza(l, P), vivas = new Set(de.values()), ms = t => t ? +new Date(t) : 0;
-    return [...l, ...P.filter(p => !de.has(p)).map(p => { const r = { aprox: true, desde: p.t, como: '', fin: '', ia: p.ia, bot: p.bot }; vivas.add(r); return r; })].map(r => ({ ia: r.ia, bot: r.bot, aprox: r.aprox, desde: ms(r.desde), fin: ms(r.fin), como: r.como, viva: vivas.has(r) }));
+    const l = lee(o.firmas), P = puestas(o), de = enlaza(l, P), vivas = new Map([...de].map(([p, r]) => [r, p])), ms = t => t ? +new Date(t) : 0;
+    return [...l, ...P.filter(p => !de.has(p)).map(p => { const r = { sola: true, aprox: true, desde: p.t, como: '', fin: '', ia: p.ia, bot: p.bot }; vivas.set(r, p); return r; })].map(r => ({ ia: r.ia, bot: r.bot, aprox: r.aprox, desde: ms(r.desde), fin: ms(r.fin), como: r.como, viva: vivas.has(r), ...(vivas.has(r) && { en: vivas.get(r).id, sola: !!r.sola }) }));
   }
   return { tras, ver };
 } };
