@@ -6,7 +6,7 @@ const suya = (e, ia, bot) => !e.fin && e.ia === ia && (!e.bot || low(e.bot) === 
 
 module.exports = { lista, crear({ IAS, Bad, abrir, conLinea }) {
   const una = (s, n = 600) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
-  const deja = l => { const h = l.filter(e => e.fin).sort((a, b) => b.fin.t - a.fin.t).slice(0, HECHAS); return l.length ? JSON.stringify(l.filter(e => !e.fin || h.includes(e))) : ''; };
+  const deja = l => { const h = l.filter(e => e.fin).reverse().sort((a, b) => b.fin.t - a.fin.t).slice(0, HECHAS); return l.length ? JSON.stringify(l.filter(e => !e.fin || h.includes(e))) : ''; };
   // Guardarla cierra la pregunta en la misma escritura: de otro aparato no llega una segunda a la misma
   function guarda({ file, id, pregunta, q, de, para, ia, l, bot, propia, s }) {
     s = String(s || '').replace(/\r\n?/g, '\n').trim(); if (!s || s.length > 3000) throw new Bad(400, s ? 'Es demasiado larga: 3000 caracteres como mucho' : 'No hay texto');

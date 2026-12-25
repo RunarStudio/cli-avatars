@@ -62,6 +62,7 @@ test('lo que no vale no toca la nota', () => {
   nota('A', Q); const antes = lee('A'); for (const m of [{ s: ' ' }, { s: 'x'.repeat(3001) }, { ia: 'Otra' }, { para: '../x' }]) ok.throws(() => guarda(aCursor(m)), es(400)); ok.throws(() => cambia({ file: 'A.md', ids: ['x'], que: 'abrir' }), es(409)); ok.throws(() => cambia({ file: 'A.md', ids: [], que: 'bailar' }), es(400)); ok.equal(lee('A'), antes);
   nota('B', 'entregas: roto\n'); ok.deepEqual(de('B').entregas, []); ok.throws(() => update({ file: 'A.md', set: { entregas: 'x' } }), es(400));
 });
-test('quedan las tres últimas entregadas, y ninguna que espere se pierde', () => {
+test('quedan las tres últimas entregadas, y ninguna que espere se pierde', t => {
+  const ya = Date.now; t.after(() => { Date.now = ya; }); Date.now = () => 1.8e12; // en el mismo milisegundo
   nota('A'); const l = []; for (let i = 0; i < 6; i++) l.push(guarda(aBot({ s: 'n' + i })).id); for (const id of l.slice(0, 5)) cambia({ file: 'A.md', ids: [id], que: 'abrir' }); ok.deepEqual(de('A').entregas.map(e => e.s), ['n2', 'n3', 'n4', 'n5']);
 });
