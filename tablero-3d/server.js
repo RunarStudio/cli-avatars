@@ -22,11 +22,13 @@ const enc = v => v === '' ? '' : /^[\p{L}\d][\p{L}\d _.\-]*$/u.test(v) ? ' ' + v
 const ITEM = /^\s*-(?:\s+|$)/; // una línea de lista: solo se leen en «etiquetas»
 function parse(txt) {
   const m = FM.exec(txt); if (!m) return null;
-  const o = {}, lista = l => l.map(unq).filter(Boolean).join(' | '); let ult;
+  const o = {}, lista = l => l.map(unq).filter(Boolean).join(' | '); let ult, abre = '';
+  const etis = s => { const { v, abierta } = marcas.parte(s); abre = abierta ? v : ''; return v[0] === '[' && !abierta ? lista(marcas.enLinea(v)) : unq(v); };
   for (const l of m[2].split(/\r?\n/)) {
     const k = /^([\w-]+):(.*)$/.exec(l), v = k?.[2].trim();
-    if (k) o[ult = k[1]] = ult === 'etiquetas' && /^\[.*\]$/.test(v) ? lista(marcas.enLinea(v)) : unq(v);
-    else if (ult === 'etiquetas' && ITEM.test(l)) o[ult] = lista([o[ult], l.replace(ITEM, '')]);
+    if (k) o[ult = k[1]] = ult === 'etiquetas' ? etis(v) : unq(v);
+    else if (ult === 'etiquetas' && abre) o[ult] = etis(abre + ' ' + l);
+    else if (ult === 'etiquetas' && ITEM.test(l)) o[ult] = lista([o[ult], marcas.parte(l.replace(ITEM, '')).v]);
   }
   return { o, body: txt.slice(m[0].length) };
 }
@@ -34,7 +36,7 @@ function patch(txt, set) {
   const m = FM.exec(txt), nl = m[1].includes('\r\n') ? '\r\n' : '\n';
   const lines = m[2].split(/\r?\n/);
   for (const k in set) {
-    const i = lines.findIndex(l => l.startsWith(k + ':')), line = k + ':' + enc(set[k]);
+    const i = lines.findIndex(l => l.startsWith(k + ':')), nota = k === 'etiquetas' && i >= 0 && marcas.parte(lines[i].slice(k.length + 1)).nota, line = k + ':' + enc(set[k]) + (nota ? ' ' + nota : '');
     if (k === 'etiquetas' && i >= 0) while (ITEM.test(lines[i + 1] ?? 'x')) lines.splice(i + 1, 1);
     const sig = i >= 0 ? lines.slice(i + 1).find(l => !/^\s*(?:#.*)?$/.test(l)) : lines.find(l => new RegExp(`^(?:"${k}"|'${k}'|${k})\\s*:`).test(l));
     if (sig && (i < 0 || /^(?:\s|-(?:\s|$))/.test(sig))) throw new Bad(422, `«${k}» ${i < 0 ? 'está escrito de otra forma' : 'ocupa varias líneas'} en la nota: cámbialo allí`);

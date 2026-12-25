@@ -34,3 +34,14 @@ test('fijar apunta cuándo, desfijar la deja como estaba, y una copia nace sin f
   duplicar({ file: 'A.md' }); ok.doesNotMatch(lee('A (2)'), /fijada/); update({ file: 'A.md', set: prev }); ok.equal(lee('A'), antes);
   ok.throws(() => update({ file: 'A.md', set: { fijada: 'sí' } }), e => e.code === 400);
 });
+test('un comentario de YAML detrás no es parte de la etiqueta, y se queda al cambiarla', () => {
+  for (const [v, e] of [['[ui, web] # las de siempre', 'ui | web'], ["['a # b', \"c]\", 'l''app'] # x", "a # b | c] | l'app"], ['ui # principal', 'ui'], ['"ui | web" # x', 'ui | web'], ['ui | #web', 'ui | #web'], ['[ui, #web]', 'ui | #web'], ['C#', 'C#'], ['# solo una nota', '']]) { nota('A', `etiquetas: ${v}\n`); ok.equal(de('A'), e, v); }
+  nota('A', 'etiquetas: [ui, web] # las de siempre\n'); const { prev } = update({ file: 'A.md', set: { etiquetas: 'ui' }, expect: { etiquetas: 'ui | web' } }); ok.match(lee('A'), /\netiquetas: ui # las de siempre\nnext/); update({ file: 'A.md', set: prev }); ok.equal(de('A'), 'ui | web'); pon('A', ''); ok.doesNotMatch(lee('A'), /siempre/);
+  nota('B', 'etiquetas: # mías\n  - ui # la buena\n  - "web # ya" # otra\n'); ok.equal(de('B'), 'ui | web # ya'); pon('B', 'ui | año'); ok.match(lee('B'), /toca: Me\netiquetas: "ui \| año" # mías\nnext/);
+});
+test('una lista entre corchetes en varias líneas se lee bien, y cambiarla se niega sin tocar la nota', () => {
+  for (const nl of ['\n', '\r\n']) for (const v of ['[ui,\n  "web, movil", # nota ]\n  año]', '[ # nota\n  ui,\n  "web, movil",\n\n  año,\n  ] # fin']) {
+    nota('A', `etiquetas: ${v}\n`, nl); const antes = lee('A'); ok.equal(de('A'), 'ui | web, movil | año'); ok.throws(() => pon('A', 'ui'), e => e.code === 422 && /varias líneas/.test(e.message)); ok.equal(lee('A'), antes);
+    update({ file: 'A.md', set: { priority: 'high' } }); ok.equal(de('A'), 'ui | web, movil | año');
+  }
+});

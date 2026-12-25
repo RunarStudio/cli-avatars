@@ -136,7 +136,7 @@ La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base 
 | `firmas` | El historial: una entrada por cada vez que una IA la ha tenido, separadas por ` | `, la más vieja primero. `2026-12-25T10:00 renovada 2026-12-25T12:30 prorrogada 2026-12-25T12:50 soltada 2026-12-25T13:00 Grok: Nombre del bot`. Con `~` delante, ya la tenía a esa hora. Hasta 15. Lo escribe el servidor; no lo escribas a mano |
 | `cerrada` | Cuándo pasó a `done`. La pone y la quita el servidor, venga de la página o de `tarea.js`; no la escribas a mano. Con `~` delante es aproximada |
 | `archivada` | Cuándo se archivó. La tarea sigue en `done`, en su nota y en la misma carpeta. Se va al salir de `done` |
-| `etiquetas` | Etiquetas libres, separadas por ` | `: `ui | año nuevo`. Hasta 12, de 40 letras. También se lee una lista de YAML |
+| `etiquetas` | Etiquetas libres, separadas por ` | `: `ui | año nuevo`. Hasta 12, de 40 letras. También se lee una lista de YAML, con sus comentarios (`# …`); si va entre corchetes en varias líneas, se lee pero no se cambia desde la página |
 | `fijada` | Cuándo se fijó. La página manda `1` y el servidor pone la hora |
 | `refs` | PRs y tickets fijados a mano, si hay trackers: `pr:123`, `PROJ-42` o la dirección de una PR de otro repositorio |
 | `archivos` | Archivos fijados a mano, separados por ` | `: `docs/plan.md` |
