@@ -1,7 +1,7 @@
 // «Solo lectura»: la página enseña y no cambia nada. Se enciende aquí, solo para este navegador, o en el servidor, para todos.
 const $=s=>document.querySelector(s),lee=()=>{try{return localStorage.solo==='1'}catch{return false}};
 // Los botones y cajas que escriben o despiertan a una IA: se van
-const ESCRIBEN='.para+.m,.caja~:is(.m,details),.pills b,#ppreg:not(.abierta,:has(.otras)),#new,#undo,#dock,#tray>p,#pacc button:not(#penlace),#peti,[data-quita],#petis [data-pon],.caja,.para,.penv,.quita,#lista .acc,#prelay,[data-m]:not([data-m=open]),.pfirma .row,#panel .mas,#pmasb,#pinvoca,#prefs .q,#panel .fija,#pmasl,#pedit,#padd,#pfin,#bedit,#bsave,#pnfuera,#vresp,#mi-archivo .viejas,#mi-archivo h3:first-of-type,[data-saca],[data-reabre],#actualizaciones,#versiones [data-v],[data-vuelve],[data-borra],#vacia';
+const ESCRIBEN='.para+.m,.caja~:is(.m,details),.pills b,#ppreg:not(.abierta,:has(.otras)),#new,#undo,#dock,#tray>p,#pacc button:not(#penlace),#peti,[data-quita],#petis [data-pon],#pesp,#pesug,.caja,.para,.penv,.quita,#lista .acc,#prelay,[data-m]:not([data-m=open]),.pfirma .row,#panel .mas,#pmasb,#pinvoca,#prefs .q,#panel .fija,#pmasl,#pedit,#padd,#pfin,#bedit,#bsave,#pnfuera,#vresp,#mi-archivo .viejas,#mi-archivo h3:first-of-type,[data-saca],[data-reabre],#actualizaciones,#versiones [data-v],[data-vuelve],[data-borra],#vacia';
 // Los que además cuentan algo se quedan, quietos
 const QUIETOS='.pills button,button.ck',ABREN=/^(Abrir chat nuevo|Chat nuevo con relevo|Mejor uno nuevo|Crear una tarea)$/;
 let mio=lee(),servidor=false,avisa=()=>{};
@@ -11,7 +11,7 @@ export const solo={get si(){return mio||servidor},
   servidor(v){if(v!==servidor){servidor=v;mira()}},
   acciones:l=>solo.si?l.filter(([t])=>!ABREN.test(t)):l,
   // El paso del recorrido que enseña algo que ahora no está
-  tapa:en=>solo.si&&/^#(new|actualizaciones|petis|pinvoca|psitio|pzone|pnext|pfija|prenombra|pduplica|preabre|parchiva|pelimina|ppreg \.para|pquien \.pfirma:not\(\[)/.test(en),
+  tapa:en=>solo.si&&/^#(new|actualizaciones|petis|pespera|pinvoca|psitio|pzone|pnext|pfija|prenombra|pduplica|preabre|parchiva|pelimina|ppreg \.para|pquien \.pfirma:not\(\[)/.test(en),
   // Lo que se elige en la columna se ve, pero no se cambia
   apaga(){if(solo.si){for(const e of document.querySelectorAll('#psitio :is(select,input),#ptoca'))e.disabled=true;const p=$('#pnext');if(p)p.readOnly=true}}};
 

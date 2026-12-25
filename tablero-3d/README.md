@@ -39,6 +39,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `acceso.js`, `acceso.test.js` | Which addresses may talk to the server: this PC, plus one private https origin if you set it |
 | `config.js` | Loads CLI flags, environment variables, and optional `config.json` |
 | `tarea.js` | CLI for AIs to list, claim, release, or create tasks, and to leave a question with answers |
+| `dependencias.js`, `espera.js`, `espera.css`, `hilos.js`, `dependencias.test.js` | "Waits for": which tasks a task depends on, kept in its note as `[[links]]`; refuses circles, marks the box, and draws threads from the open task |
 | `nombres.js`, `nombres.test.js` | Renames a task, keeps finding it by its old names, and duplicates tasks; `node --test` checks that nothing is lost |
 | `refs.js` | Optional ticket / PR link builder. No-op when trackers are not configured |
 | `mensajes.js` | Sends a message to a running Claude chat via the Claude CLI |

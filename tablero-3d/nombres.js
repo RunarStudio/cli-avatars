@@ -19,11 +19,11 @@ module.exports = { igual, limpiaTitulo, antiguos, titular, crear({ versiones, TA
     }
     throw new Bad(404, 'La nota ya no existe');
   }
-  // [[Vieja]], [[Vieja|así]], [[Vieja#parte]]. En la cabecera, una línea con comillas simples no admite otro apóstrofo
+  // [[Vieja]], [[Vieja|así]], [[Vieja#parte]]. En la cabecera, una línea entre comillas simples no admite otro apóstrofo
   function enlazar(txt, a, b) {
     const re = new RegExp('(\\[\\[\\s*)' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=(?:\\.md)?\\s*[\\]|#\\\\])', 'gi'), pon = s => s.replace(re, (_, c) => c + b), m = FM.exec(txt);
     if (!m) return pon(txt);
-    return m[0].split('\n').map(l => b.includes("'") && l.includes("'") ? l : pon(l)).join('\n') + pon(txt.slice(m[0].length));
+    return m[0].split('\n').map(l => b.includes("'") && /(?:^|[\s:,[-])'/.test(l) ? l : pon(l)).join('\n') + pon(txt.slice(m[0].length));
   }
   const ocupada = e => ['EBUSY', 'EPERM', 'EACCES'].includes(e.code) ? new Bad(423, 'Otro programa tiene abierta la nota. Ciérrala allí y prueba otra vez') : e;
   // La nota vieja no se quita hasta que la nueva está entera

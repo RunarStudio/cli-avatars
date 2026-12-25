@@ -2,6 +2,9 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'espera',fecha:'2026-12-25',titulo:'Una tarea puede esperar a otra',pasos:[
+    {en:'#pespera',t:'Escribe parte del nombre y elige a cuál espera. En la otra sale en «La esperan». Con la tarea abierta, unos hilos en el tablero van hasta las que espera.'},
+    {en:'espera',t:'Esta cinta dice que espera a algo sin terminar. Cuando se hace lo último que faltaba, el tablero te avisa de que ya se puede empezar. No llama a ninguna IA.'}]},
   {id:'solo',fecha:'2026-12-25',titulo:'Enseñar el tablero sin miedo',pasos:[
     {en:'#solo-lectura',t:'«Solo lectura» quita todo lo que cambia algo: editar, mover, eliminar y escribir a una IA. Vale para este navegador, se recuerda y arriba tienes «Salir».'}]},
   {id:'papelera',fecha:'2026-12-25',titulo:'Eliminar una tarea, con papelera',pasos:[

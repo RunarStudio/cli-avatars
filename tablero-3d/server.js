@@ -1,14 +1,14 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js'), historial = require('./firmas.js'), lecturas = require('./lecturas.js'), { zip, notas: todas } = require('./zip.js'), guardado = require('./guardado.js')(cfg);
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js'), dependencias = require('./dependencias.js'), historial = require('./firmas.js'), lecturas = require('./lecturas.js'), { zip, notas: todas } = require('./zip.js'), guardado = require('./guardado.js')(cfg);
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const PORT = cfg.port;
 const REGISTER = cfg.chatRegisterPath;
 const OWNER = cfg.owner;
 const PROJ = path.join(os.homedir(), '.claude', 'projects');
-const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos', 'cerrada', 'archivada', 'etiquetas', 'fijada'];
+const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos', 'cerrada', 'archivada', 'etiquetas', 'fijada', 'espera'];
 const IAS = ['Claude', 'Cursor', 'Grok'], copias = require('./copias.js')({ TASKS, guardado });
 const ALLOWED = { status: ['active', 'waiting', 'parked', 'done'], priority: ['high', 'medium', 'low'], ia: ['', ...IAS], puente: ['', 'Claude'] };
 
@@ -19,14 +19,15 @@ ensureTasks();
 const FM = /^(\uFEFF?---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/;
 const unq = v => { v = v.trim(); if (v[0] === '"') { try { return JSON.parse(v); } catch { return v.slice(1, -1); } } return v[0] === "'" ? v.slice(1, -1).replace(/''/g, "'") : v; };
 const enc = v => v === '' ? '' : /^[\p{L}\d][\p{L}\d _.\-]*$/u.test(v) ? ' ' + v : ' ' + JSON.stringify(v);
-const ITEM = /^\s*-(?:\s+|$)/; // una línea de lista: solo se leen en «etiquetas»
+const ITEM = /^\s*-(?:\s+|$)/; // una línea de lista: solo se leen en «etiquetas» y «espera»
 function parse(txt) {
   const m = FM.exec(txt); if (!m) return null;
   const o = {}, lista = l => l.map(unq).filter(Boolean).join(' | '); let ult, abre = '';
   const etis = s => { const { v, abierta } = marcas.parte(s); abre = abierta ? v : ''; return v[0] === '[' && !abierta ? lista(marcas.enLinea(v)) : unq(v); };
   for (const l of m[2].split(/\r?\n/)) {
     const k = /^([\w-]+):(.*)$/.exec(l), v = k?.[2].trim();
-    if (k) o[ult = k[1]] = ult === 'etiquetas' ? etis(v) : unq(v);
+    if (k) o[ult = k[1]] = ult === 'etiquetas' ? etis(v) : ult === 'espera' ? dependencias.junta(dependencias.lee(v)) : unq(v);
+    else if (ult === 'espera' && (ITEM.test(l) || /^\s+\S/.test(l))) o[ult] = dependencias.junta([...dependencias.lee(o[ult]), ...dependencias.lee(l.replace(ITEM, ''))]);
     else if (ult === 'etiquetas' && abre) o[ult] = etis(abre + ' ' + l);
     else if (ult === 'etiquetas' && ITEM.test(l)) o[ult] = lista([o[ult], marcas.parte(l.replace(ITEM, '')).v]);
   }
@@ -36,11 +37,11 @@ function patch(txt, set) {
   const m = FM.exec(txt), nl = m[1].includes('\r\n') ? '\r\n' : '\n';
   const lines = m[2].split(/\r?\n/);
   for (const k in set) {
-    const i = lines.findIndex(l => l.startsWith(k + ':')), nota = k === 'etiquetas' && i >= 0 && marcas.parte(lines[i].slice(k.length + 1)).nota, line = k + ':' + enc(set[k]) + (nota ? ' ' + nota : '');
-    if (k === 'etiquetas' && i >= 0) while (ITEM.test(lines[i + 1] ?? 'x')) lines.splice(i + 1, 1);
+    const i = lines.findIndex(l => l.startsWith(k + ':')), lista = k === 'etiquetas' || k === 'espera', nota = lista && i >= 0 && marcas.parte(lines[i].slice(k.length + 1)).nota, line = k + ':' + (k === 'espera' && set[k] ? dependencias.escribe(set[k]) : enc(set[k])) + (nota ? ' ' + nota : '');
+    if (lista && i >= 0) while (ITEM.test(lines[i + 1] ?? 'x')) lines.splice(i + 1, 1);
     const sig = i >= 0 ? lines.slice(i + 1).find(l => !/^\s*(?:#.*)?$/.test(l)) : lines.find(l => new RegExp(`^(?:"${k}"|'${k}'|${k})\\s*:`).test(l));
     if (sig && (i < 0 || /^(?:\s|-(?:\s|$))/.test(sig))) throw new Bad(422, `«${k}» ${i < 0 ? 'está escrito de otra forma' : 'ocupa varias líneas'} en la nota: cámbialo allí`);
-    if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos|antes|cerrada|archivada|etiquetas|fijada|firmas)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
+    if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos|antes|cerrada|archivada|etiquetas|fijada|firmas|espera)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
     else if (set[k] !== '') lines.push(line);
   }
   return m[1] + lines.join(nl) + m[3] + txt.slice(m[0].length);
@@ -156,8 +157,14 @@ function state(conRuta) {
       used.add(m.id); return { ...pub(x), firma: m.firma, puente: m.puente };
     });
     const texto = title + '\n' + (p.o.next || '') + '\n' + p.body, suyos = archivos.deTarea(texto, p.o.archivos, carpetas(c, team, all));
-    tasks.push({ file: name, title, antes, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '', cerrada: p.o.cerrada || '', archivada: p.o.archivada || '', etiquetas: p.o.etiquetas || '', fijada: p.o.fijada || '', firmas: firmas.ver(p.o), ...(p.o.status === 'done' ? cuando(file, p.o) : { cierre: 0, aprox: false }),
+    tasks.push({ file: name, title, antes, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '', cerrada: p.o.cerrada || '', archivada: p.o.archivada || '', etiquetas: p.o.etiquetas || '', fijada: p.o.fijada || '', espera: p.o.espera || '', firmas: firmas.ver(p.o), ...(p.o.status === 'done' ? cuando(file, p.o) : { cierre: 0, aprox: false }),
       ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', creada_por: p.o.creada_por || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', duda: duda(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file });
+  }
+  // A quién espera cada una, y si se esperan en círculo
+  const red = dependencias.mira(tasks.map(t => ({ file: t.file, title: t.title, status: t.status, o: { espera: t.espera, antes: [...t.antes].reverse().join(' | ') } }))); let tiradas;
+  for (const t of tasks) {
+    t.esperas = red.de(t.espera).map(x => ({ ...x, como: x.f ? red.estado(x.f) : (tiradas ??= new Set(papelera.lista().map(p => nombres.igual(p.title)))).has(nombres.igual(x.n)) ? 'papelera' : 'falta' }));
+    const c = t.espera && red.circulo(t.file); if (c) t.circulo = c;
   }
   const seen = new Set();
   for (const c of all.filter(c => !c.archived && !used.has(c.sessionId)).sort((a, b) => b.last - a.last)) {
@@ -233,10 +240,13 @@ const { cuando, sella, alCambiar } = hechas.crear({ parse, patch });
 const versiones = require('./versiones.js')({ TASKS, OWNER, Bad, guardado, parse, antiguos: nombres.antiguos, titular: nombres.titular });
 const { actual, renombrar, duplicar, descopiar } = nombres.crear({ versiones, TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp });
 const papelera = require('./papelera.js')({ TASKS, Bad, guardado, versiones, actual, parse, igual: nombres.igual, antiguos: nombres.antiguos });
+// Las notas que son tareas, con lo que hace falta para saber quién espera a quién
+const tareas = () => listNotes().filter(f => f.endsWith('.md')).flatMap(file => { try { const { o } = parse(fs.readFileSync(path.join(TASKS, file), 'utf8')); return o.type === 'task' ? [{ file, title: file.slice(0, -3), status: o.status, o }] : []; } catch { return []; } });
 function clean(set) {
   const o = {};
   for (const k in set) {
     if (!KEYS.includes(k)) throw new Bad(400, 'Campo no permitido: ' + k);
+    if (k === 'espera') { o[k] = dependencias.limpia(String(set[k] ?? ''), Bad); continue; }
     const v = String(set[k] ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, 600);
     if (ALLOWED[k] && !ALLOWED[k].includes(v)) throw new Bad(400, 'Valor no válido para ' + k);
     if (k === 'chat' && v && !/^(local|grok|cursor)_[0-9a-f-]{8,36}$/.test(v)) throw new Bad(400, 'Chat no válido');
@@ -266,6 +276,7 @@ function update({ file, set, expect }, por) {
   const f = path.join(TASKS, file); let txt = abre(f), p = parse(txt);
   if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
   for (const k in expect || {}) if ((p.o[k] || '') !== expect[k]) throw new Bad(409, 'Otro chat cambió esta nota antes que tú');
+  if (set.espera) dependencias.valida(tareas(), file, p.o.espera, set.espera, Bad);
   txt = sella(f, txt); p = parse(txt); Object.assign(set, alCambiar(p.o, set));
   const prev = {}; for (const k in set) prev[k] = p.o[k] || '';
   save(f, conHistorial(patch(txt, set), firmas.tras(p.o, { ...p.o, ...set }, por)), por); return { prev };
@@ -360,8 +371,8 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|preguntas|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
-    if (/^\/(skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
+    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|preguntas|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma|espera)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (/^\/icono-(180|192|512|maskable)\.png$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/png');
     if (q.url === '/manifest.webmanifest') return send(200, fs.readFileSync(path.join(__dirname, 'manifest.webmanifest')), 'application/manifest+json');
     if (/^\/(elenco|skins)\.webp$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/webp');

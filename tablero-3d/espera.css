@@ -1,0 +1,9 @@
+/* «Espera a» y «La esperan», en la columna, y su aviso en la lista. */
+#pespera{margin:8px 0 4px;font-size:14px}#pespera p{margin:8px 0 4px}#pespera .m{color:var(--mute);font-size:12.5px}#pespera .mal{padding:8px 10px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--full);overflow-wrap:anywhere}
+#pespera ul{margin:0 0 6px;padding:0;list-style:none}#pespera li{display:flex;align-items:center;min-height:34px;margin-bottom:4px;border-radius:9px;background:var(--hondo);box-shadow:inset 4px 0 0 var(--c)}#pespera .pte{--c:var(--mid)}#pespera .hecha{--c:var(--ok)}#pespera .nada{--c:var(--mute)}
+#pespera .ir{flex:1;min-height:34px;padding:5px 6px 5px 14px;background:none;text-align:left;font-size:14px;line-height:1.3;overflow-wrap:anywhere}#pespera button.ir:hover{text-decoration:underline}#pespera :is(.hecha,.nada) .ir{color:var(--mute)}#pespera small{flex:none;padding:0 8px;color:var(--mute);font-size:12.5px}#pespera .hecha small::before{content:'✓ ';color:var(--ok)}
+#pespera [data-quita]{flex:none;min-height:34px;padding:2px 11px;background:none;color:var(--mute);font-size:12px}#pespera [data-quita]:hover{color:var(--ink)}
+#panel #pesp{min-height:32px;margin:0;padding:3px 11px;border-radius:16px;font-size:14px}
+#pesug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#pespera:not(:has(#pesp:focus,#pesug :focus)) #pesug,#pesug:empty{display:none}#pesug button{min-height:32px;padding:4px 12px;border-radius:16px;background:none;box-shadow:inset 0 0 0 1px var(--line);font-size:14px;text-align:left;overflow-wrap:anywhere}#pesug button:hover{background:var(--line)}#pesug .m{align-self:center}
+.movil #pespera :is(.ir,[data-quita]){min-height:44px}.movil #pespera [data-quita]{min-width:44px}.movil #pesug button{min-height:44px;border-radius:22px}.movil #panel #pesp{min-height:44px;border-radius:22px}
+.tar .espera{padding:1px 8px;border-radius:6px;background:var(--mid);color:#1c1a14;overflow-wrap:anywhere}
