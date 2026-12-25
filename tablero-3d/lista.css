@@ -11,7 +11,7 @@
 .tar p{margin:0}.tar .datos{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;color:var(--mute);font-size:13px}.tar .datos:empty{display:none}.tar .tarde{padding:1px 8px;border-radius:6px;background:#b3203a;color:#fff}
 .pr::before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;border:1.5px solid currentColor;border-radius:2px;vertical-align:1px}.pr.high{color:var(--ink)}.pr.high::before{background:currentColor}
 .tar .ia{display:inline-flex;gap:5px;align-items:center;max-width:100%;overflow-wrap:anywhere}.tar .ia::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}.tar .ia.on{color:var(--ink)}.tar .ia.on::before{box-shadow:0 0 0 2px var(--slab),0 0 0 4px var(--c),0 0 9px 3px var(--c)}
-.fija{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:var(--full)}
+.tar .fija{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:var(--full)}
 .tar .sig{margin-top:7px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}.tar .dicho{margin-top:8px;color:var(--si);font-size:14px;overflow-wrap:anywhere}
 .tar .preg{cursor:default}.tar .preg .texto{margin-top:4px}.tar .acc{display:flex;gap:10px;align-items:center;justify-content:space-between}.tar .acc button{flex:none;font-size:14px}.movil .tar .pills button{min-height:44px;font-size:15px}
 #lista .mas{display:block;width:100%;margin-top:9px;background:var(--hondo)}#lista [hidden]{display:none}
