@@ -4,10 +4,10 @@
 .movil{-webkit-text-size-adjust:100%;touch-action:manipulation;overscroll-behavior:none}
 .movil :is(input,select,textarea){font-size:16px!important} /* con menos, Safari acerca la página al escribir */
 .movil :is(#stage canvas,.chip,summary,button){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.movil .chip{touch-action:pan-x pan-y}.movil :is(#panel,#tray,#vpag,.vcuerpo,dialog){overscroll-behavior:contain}
-.movil button{min-height:44px}.movil :is(.para,.invoca,.dentro,.pie) button{min-height:40px}.movil :is(#pvisor,#refall,#vmas,#panel .x){min-height:44px}.movil .ficha .q{min-width:44px}.movil :is(#ppreg .quita,#panel #pver #pedit){min-height:40px}.movil summary{padding-block:10px!important}.movil .ck::after{content:'';position:absolute;inset:-9px -12px -9px -10px}.movil #panel .x{min-width:44px;margin-right:-8px}
+.movil .chip{touch-action:pan-x pan-y}.movil :is(#panel,#bandeja,#tray,#vpag,.vcuerpo,dialog){overscroll-behavior:contain}
+.movil button{min-height:44px}.movil :is(.para,.invoca,.dentro,.pie) button{min-height:40px}.movil :is(#pvisor,#refall,#vmas,:is(#panel,#bandeja) .x){min-height:44px}.movil .ficha .q{min-width:44px}.movil :is(.preg .quita,#panel #pver #pedit){min-height:40px}.movil summary{padding-block:10px!important}.movil .ck::after{content:'';position:absolute;inset:-9px -12px -9px -10px}.movil :is(#panel,#bandeja) .x{min-width:44px;margin-right:-8px}
 .movil .sitio{grid-template-columns:minmax(0,1fr) 88px 122px}.movil #panel .sitio label{padding:5px 9px 2px}.movil #panel .sitio :is(select,input){min-height:32px}.movil .sitio .sin:not(:focus){font-size:16px!important}.movil #dock{display:none}
-.movil #toast{top:8px;bottom:auto!important}.movil:has(#panel:not([hidden])) #toast{position:fixed;top:calc(8px + var(--st))} /* con una tarea abierta, sobre la cabecera: no tapa la caja de escribir */
+.movil #toast{top:8px;bottom:auto!important}.movil:has(:is(#panel,#bandeja):not([hidden])) #toast{position:fixed;top:calc(8px + var(--st))} /* con una tarea abierta, sobre la cabecera: no tapa la caja de escribir */
 .movil dialog:not(#tour){bottom:var(--kb);max-height:calc(100% - var(--kb) - 24px);overflow-y:auto}.movil #big textarea{height:calc((100dvh - var(--kb))*.5)}
 @media(max-width:860px),(max-height:500px){
  .movil header{gap:6px 8px;padding:calc(8px + var(--st)) calc(12px + var(--sr)) 12px calc(12px + var(--sl))}.movil h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -17,13 +17,13 @@
  .movil.chats #verchats,.movil #ir [aria-pressed=true]{background:var(--rose);color:var(--tinta)}.movil #ir [data-z="?"]{background:#b3203a;color:#fff;font-weight:600}.movil #cam{margin-left:auto}
  .movil #ias{left:calc(8px + var(--sl));max-width:calc(100% - 16px);gap:0;padding:0 5px;font-size:12.5px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}.movil #ias span{padding:0 3px}.movil #ias button{flex:none;gap:5px;padding:4px 6px;min-height:40px}
  .movil:not(.chats) #tray{display:none}.movil #tray{max-height:190px;padding:8px calc(14px + var(--sr)) 8px calc(14px + var(--sl))}.movil #tray h2{display:none}
- .movil #panel{bottom:var(--kb);max-height:min(80%,100% - var(--kb) - 8px);padding-bottom:calc(18px + var(--sb))}
+ .movil :is(#panel,#bandeja){bottom:var(--kb);max-height:min(80%,100% - var(--kb) - 8px);padding-bottom:calc(18px + var(--sb))}
  .movil #visor{padding:var(--st) var(--sr) max(var(--sb),var(--kb)) var(--sl)}.movil #vuelve{bottom:calc(12px + var(--sb))}
 }
 @media(max-height:500px){
  .movil #ir{flex-direction:column;left:auto;top:8px;bottom:calc(8px + var(--sb));width:84px;justify-content:space-between}.movil #ir button{flex:0 1 42px;min-height:0;padding:0 6px}.movil #cam{margin:0}
  .movil #stage:is(.todo,:has(#ir [aria-pressed=true])) #ias{visibility:hidden} /* en una columna y en «Ver todo», el alto es para las tareas */
  .movil header{flex-wrap:nowrap}.movil #cuentas{order:0;flex:1 1 200px}.movil #q{flex:0 1 110px}.movil #tray{max-height:120px}
- .movil #panel{top:0;left:auto;width:calc(min(440px,58%) + var(--sr));max-height:none;padding-right:calc(18px + var(--sr));border-radius:16px 0 0 16px}
- .movil:has(#panel:not([hidden])) #toast{left:calc(8px + var(--sl));right:calc(min(440px,58%) + var(--sr) + 8px);width:auto;translate:none} /* al lado de la tarea, no encima de su nombre */
+ .movil :is(#panel,#bandeja){top:0;left:auto;width:calc(min(440px,58%) + var(--sr));max-height:none;padding-right:calc(18px + var(--sr));border-radius:16px 0 0 16px}
+ .movil:has(:is(#panel,#bandeja):not([hidden])) #toast{left:calc(8px + var(--sl));right:calc(min(440px,58%) + var(--sr) + 8px);width:auto;translate:none} /* al lado de la tarea, no encima de su nombre */
 }
