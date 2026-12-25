@@ -1,4 +1,4 @@
-// El sonido del tablero, hecho aquí, sin archivos de audio. index.html llama a pico(golpe); el interruptor y el botón de silencio también son de aquí.
+// El sonido del tablero, hecho aquí, sin archivos de audio. index.html llama a pico(golpe) y a hecho(); el interruptor y el botón de silencio también son de aquí.
 // Una skin nueva trae su entrada en SONIDOS, y la que no la tenga suena como Pradera. Hueco de la Mazmorra: su clave, debajo de synthwave.
 import {SKIN} from './skins.js';
 const $=s=>document.querySelector(s),azar=(a,b)=>a+(b-a)*Math.random();
@@ -16,6 +16,8 @@ export const SONIDOS={
       tono(0,{de:135*q,a:52*q,dura:.13,v:.75});ruido(0,{de:(de==='ceniza'?700:1500)*q,a:240,dura:de==='ceniza'?.2:.13,v:.55});
       if(hierba)ruido(.012,{tipo:'bandpass',de:5200*k,a:3000,q:.8,dura:.12,v:.2});if(cal)ruido(0,{tipo:'bandpass',de:3300*k,q:3,dura:.07,v:.45});
       caen(de==='ceniza'?3:7,.07,.36,t=>ruido(t,{tipo:'bandpass',de:azar(700,hierba?1700:2600)*q,q:2.5,dura:.022,v:azar(.1,.32)}))},
+    // Láminas de madera: sol, do, mi, sol y el do de arriba
+    hecho(_,{tono}){[392,523.25,659.25,784,1046.5].forEach((n,i)=>{const t=[0,.1,.2,.3,.46][i],l=i===4;tono(t,{de:n,dura:l?.7:.3,v:.42});tono(t,{de:n*4,dura:.05,v:.1});if(l)tono(t,{de:n*.63,dura:.6,v:.16})})},
   },
   synthwave:{
     pico({de},{tono,ruido}){const k=azar(.98,1.02);
@@ -24,6 +26,8 @@ export const SONIDOS={
       if(de==='valle'){tono(0,{forma:'sawtooth',de:440*k,a:55,dura:.3,v:.2,filtro:1400});return tono(0,{de:95,a:42,dura:.24,v:.7})}
       const n=(NOTA[de]??196)*k;tono(0,{de:150,a:46,dura:.15,v:.7});tono(0,{forma:'square',de:n*2,a:n,dura:.1,v:.13,filtro:2600});ruido(0,{tipo:'bandpass',de:2400,a:700,dura:.07,v:.2});
       [2,3,4,6].forEach((m,i)=>tono(.055+i*.045,{forma:'square',de:n*m,dura:.04,v:.075-i*.012,filtro:4200}))},
+    // Un arpegio de sintetizador con su eco
+    hecho(_,{tono}){tono(0,{de:110,dura:.5,v:.4});for(const[eco,v]of[[0,.2],[.19,.07],[.38,.03]])[440,554.37,659.25,880,1108.7].forEach((n,i)=>tono(eco+i*.085,{forma:'sawtooth',de:n,dura:i===4?.55:.16,v,filtro:3200,a:n*1.002}))},
   },
 };
 
@@ -60,9 +64,9 @@ export function crearSonido({store}){
   function pinta(){const s=si();b.setAttribute('aria-pressed',!s);b.setAttribute('aria-label','Silenciar el tablero');b.title=s?'Silenciar el tablero (tecla M)':'Volver a poner el sonido (tecla M)';const i=$('#sonido input');if(i)i.checked=s}
   function pon(v){store.set('sonido',v);if(!v)calla();pinta()}
   b.onclick=()=>pon(!si());addEventListener('storage',e=>{if(e.key==='sonido'||e.key===null){if(!si())calla();pinta()}});pinta();
-  return{pico:s=>toca('pico',s),alterna:()=>pon(!si()),
+  return{pico:s=>toca('pico',s),hecho:()=>toca('hecho'),alterna:()=>pon(!si()),
     // En la lista del móvil no está el altavoz
     enVista:()=>document.documentElement.classList.contains('lista')?`<h3>Sonido</h3><button>${si()?'Quitar':'Poner'} el sonido</button>`:'',
-    parte:{html:`<section id="sonido"><h3>Sonido</h3><label><input type="checkbox" role="switch">Que el tablero suene</label><p>Bajito, y solo por lo que haces tú: al picar el suelo. Las preguntas de tus IAs no suenan. Se recuerda en este navegador, y también se quita con el altavoz de arriba a la derecha.</p></section>`,
+    parte:{html:`<section id="sonido"><h3>Sonido</h3><label><input type="checkbox" role="switch">Que el tablero suene</label><p>Bajito, y solo por lo que haces tú: al picar el suelo y al pasar una tarea a «Hecho». Las preguntas de tus IAs no suenan. Se recuerda en este navegador, y también se quita con el altavoz de arriba a la derecha.</p></section>`,
       lista(){$('#sonido input').onchange=e=>pon(e.target.checked);pinta()}}};
 }

@@ -493,7 +493,7 @@ async function moveTo(t,z,p,slot,ia){ // ia: a cuál de las suyas le toca, si se
   const was=slots[t.file];if(slot)slots[t.file]=slot;
   const from=zoneOf(t),want={...ZONES[z].set};if(p)want.priority=p;if(from===z)delete want.status,delete want.toca;if(z==='claude'&&(ia||from!==z))want.toca=ia||iaOf(t);
   const set=Object.fromEntries(Object.entries(want).filter(([x,v])=>t[F[x]]!==v));if(!Object.keys(set).length){plan();place();return}
-  const file=t.file;if(!await write(t,set,0,was)){slots[file]=was;plan();place();return}t=byF(file);if(!t)return;const w=ia||iaOf(t),otra=w!==iaOf(t)&&t.team.find(m=>m.ia===w),c=z==='claude'?open(t).find(m=>m.ia===w):t.chat&&!t.chat.archived?t.chat:null,full=c&&lvl(c.ctx)==='full';
+  const file=t.file;if(!await write(t,set,0,was)){slots[file]=was;plan();place();return}if(z==='done'&&from!==z)sonido.hecho();t=byF(file);if(!t)return;const w=ia||iaOf(t),otra=w!==iaOf(t)&&t.team.find(m=>m.ia===w),c=z==='claude'?open(t).find(m=>m.ia===w):t.chat&&!t.chat.archived?t.chat:null,full=c&&lvl(c.ctx)==='full';
   const chatActs=otra?[c?['Abrir '+c.title,()=>openOne(c),1]:['Pasar encargo',()=>passTo(t,otra),1]]:t.team.length&&open(t).length?openActs(t):w!=='Claude'?[['Abrir '+w,()=>openChat(t),1]]:full?[['Chat nuevo con relevo',()=>relay(t),1],['Abrir el actual',()=>openChat(t)]]:c?[['Abrir su chat',()=>openChat(t),1]]:[['Abrir chat nuevo',()=>relay(t),1]];
   if(MOVIL)chatActs.splice(0,9,...(z==='claude'&&c&&llega(c)&&!mateOn(c)?[['Invocar a '+w,()=>{const x=byF(file);if(x)invocar.invoca(x,w)},1]]:[]));
   if(from===z&&!ia)return say('Prioridad '+PT[t.priority].toLowerCase()+'.');

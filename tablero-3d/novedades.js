@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'hecho-suena',fecha:'2026-12-25',titulo:'Terminar una tarea se celebra',pasos:[
+    {en:'hecho',t:'Cuando pasas una tarea a «Hecho» suenan unas notas, distintas en cada skin. Solo si la cierras tú: si la cierra una IA, el tablero sigue callado.'}]},
   {id:'sonido',fecha:'2026-12-25',titulo:'El suelo suena',pasos:[
     {en:'#silencio',t:`Picar suena a lo que golpeas: hierba, tierra, piedra o agua, y a neón en Synthwave. Va bajito. Este altavoz lo quita y lo pone${MOVIL?'':', y la tecla M también'}.`}]},
   {id:'comparar',fecha:'2026-12-25',titulo:'Compara dos tareas',pasos:[

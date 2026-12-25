@@ -305,6 +305,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Nada suena antes del primer clic, con la página detrás o con el sonido quitado. No depende de «Animaciones». Se guarda por navegador (`sonido`).
 - Un sonido corta al anterior, así que muchos golpes seguidos no se suman. Cuando no suena nada, el audio se apaga solo a los 2,5 s.
 - Sin archivos de audio: cada sonido es una función en `SONIDOS[skin]`, con `tono` y `ruido`. Una skin nueva pone ahí los suyos; los que no traiga son los de Pradera. `pico` recibe lo que dice `sitio()`: `de`, y `cal` si da en un rótulo.
+- `hecho` suena en `moveTo()`, cuando el dueño pasa una tarea a «Hecho» y se ha guardado. No suena si la cierra una IA, al cargar ni al deshacer.
 - Para medir uno sin altavoces: `mesa()` con un `OfflineAudioContext`.
 
 ## Avatares
