@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'actividad',fecha:'2026-12-25',titulo:'Lo último de cada IA',pasos:[
+    {en:'#ias [data-f=Claude]',t:'Debajo de cada IA: cuándo hizo algo por última vez y cuándo leyó la lista de tareas. La lectura sale cuando la IA pide la lista con su nombre: «lista Claude».'}]},
   {id:'creada',fecha:'2026-12-25',titulo:'Quién creó cada tarea',pasos:[
     {en:'#pcreada',t:'Aquí pone qué día se creó y quién: tú o una IA. Quién se apunta desde hoy; en las de antes sale solo el día.'}]},
   {id:'caduca',fecha:'2026-12-25',titulo:'Una firma a punto de caducar se ve',pasos:[

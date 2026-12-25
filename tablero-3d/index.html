@@ -98,6 +98,7 @@ import {crearAjustes} from './ajustes.js';
 import {crearVestidor} from './vestidor.js';
 import {crearNovedades} from './novedades.js';
 import {crearColumna,crearBorde} from './columna.js';
+import {crearActividad} from './actividad.js';
 import {crearFirma,dibujaReloj} from './firma.js';
 import {crearPreguntas} from './preguntas.js';
 import {crearPregunta} from './pregunta.js';
@@ -585,6 +586,7 @@ function bigNote(t,edit){const d=$('#big'),file=t.file,base=t.body,top=d.open&&!
   if(!d.open)d.showModal();if(ta){ta.focus();ta.setSelectionRange(0,0)}d.scrollTop=top}
 /* ---------- panel ---------- */
 const columna=crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,mateOn,open,tok,orq,link,opt:(o,v)=>opt(o,v),md,write,addMate,linkChat,estado:()=>S,asignada:t=>invocar.asignada(t),camino:(t,c)=>invocar.camino(t,c),cara:(t,c)=>vestidor.cara(deFila(t,c)),firma:(t,en)=>firmas.linea(t,en)});
+const actividad=crearActividad({estado:()=>S});
 const firmas=crearFirma({esc,IA,dueño:()=>OWNER,tarea:()=>S.tasks.find(t=>t.file===sel),limite:()=>S.limite,aparte:fn=>aparte(fn),post,say,apila(u){undo.push(u);$('#undo').disabled=false}});
 // Quién es en el tablero la IA de una fila: su chat o, sin él, quien firmó la tarea
 const deFila=(t,c)=>{const f=!c.id||c.orq?!t.team.includes(c)&&firma(t):c.nochat?mateOn(c)&&{...c,id:c.ia+'@'+t.file}:!c.archived&&!c.missing&&c;return f&&quien(f)};
@@ -680,7 +682,7 @@ $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.targ
 function refresh(){
   pregunta.asienta();aparta();etis.apunta();filtros.limpia();bandeja.pinta();avisos.mira();paso.mira();acciones.mira();bigMira();
   atajos.cuenta();const mias=vistas.filter(FIL.mine[1]).length,toc=$('#tocan');toc.innerHTML=`<b>${mias}</b>${mias===1?'te toca':'te tocan'}`;toc.disabled=!mias;toc.setAttribute('aria-pressed',filtros.tiene('mine'));$('#counts').innerHTML=TOP.filter(id=>id!=='mine').map(id=>[id,FIL[id][0],vistas.filter(FIL[id][1]).length]).map(([id,l,n])=>`<button${n?'':' disabled'} data-f="${id}"${id==='ask'&&!MOVIL?' title="Tecla P: abre la siguiente"':''} aria-pressed="${filtros.tiene(id)}"><b>${n}</b>${l}</button>`).join('');
-  $('#ias').innerHTML='<span class="fijo"><button id="abre-vista" aria-expanded="false" aria-controls="mirador">Vista</button>'+rotas.boton()+pausa.boton()+'</span><span>Por IA</span>'+Object.keys(IA).map(n=>{const c=vistas.filter(FIL[n][1]).length,w=S.tasks.filter(t=>ias(t).includes(n)).length;const u=[...S.chats,...S.bots.filter(b=>!S.tasks.some(t=>t.status!=='done'&&[t.chat,...t.team].some(c=>c?.id===b.id)))].filter(x=>x.working&&x.ia===n).length;return`<button data-f="${n}" aria-pressed="${filtros.tiene(n)}"${c?'':' disabled'}><i style="background:${IA[n]}"></i>${n} <b>${c}</b>${w||u?`<small>${w?w+' trabajando'+(u?`, +${u} sin tarea`:''):u+' trabajando sin tarea'}</small>`:''}</button>`}).join('');filtros.pinta();
+  $('#ias').innerHTML='<span class="fijo"><button id="abre-vista" aria-expanded="false" aria-controls="mirador">Vista</button>'+rotas.boton()+pausa.boton()+'</span><span>Por IA</span>'+Object.keys(IA).map(n=>{const c=vistas.filter(FIL[n][1]).length,w=S.tasks.filter(t=>ias(t).includes(n)).length;const u=[...S.chats,...S.bots.filter(b=>!S.tasks.some(t=>t.status!=='done'&&[t.chat,...t.team].some(c=>c?.id===b.id)))].filter(x=>x.working&&x.ia===n).length;return`<button data-f="${n}" aria-pressed="${filtros.tiene(n)}" title="${esc(actividad.titulo(n))}"${c?'':' disabled'}><span><i style="background:${IA[n]}"></i>${n} <b>${c}</b>${w||u?`<small>${w?w+' trabajando'+(u?`, +${u} sin tarea`:''):u+' trabajando sin tarea'}</small>`:''}</span>${actividad.html(n)}</button>`}).join('');filtros.pinta();
   if(!ghost){const nt={};for(const t of S.tasks)if(t.status!=='done')for(const c of open(t))nt[c.id]=(nt[c.id]||0)+1;
   const chip=c=>`<div class="chip${c.working?' on':''}" style="--c:${IA[c.ia]}" data-id="${esc(c.id)}">${esc(c.title)}<small><i class="dot" style="background:${IA[c.ia]}"></i>${c.ia}${c.ctx==null?'':` <i class="dot ${lvl(c.ctx)}"></i>${k(c.ctx)}`}${c.working?' · trabajando':c.asks?' · te pregunta':''}${nt[c.id]?` · ${nt[c.id]} tarea${nt[c.id]>1?'s':''}`:''}</small></div>`;
   const fold=(id,name,list,body,def)=>{const n=list.filter(c=>c.working).length;return`<details data-g="${esc(id)}"${(folds[id]??def)?' open':''}><summary>${esc(name)} <span>${list.length}</span>${n?`<span class="w">${n} trabajando</span>`:''}</summary>${body}</details>`};
@@ -698,7 +700,7 @@ let last='',marca='',cuerpo='',turno=0; // marca: si nada ha cambiado, el servid
 async function load(){if(busy||drag)return;const mio=turno;let txt;
   try{const r=await fetch('/api/state',{headers:marca?{'If-None-Match':marca}:{},signal:AbortSignal.timeout(15000)});if(!r.ok&&r.status!==304)return conexion.falla(esSuya(r));txt=r.status===304?cuerpo:await r.text();if(r.status!==304){cuerpo=txt;marca=r.headers.get('ETag')||''}}catch{return conexion.falla()}
   if(conexion.bien()){last='';loadAv(sel)}if(busy||drag||mio!==turno)return;
-  try{if(txt===last){if(aparta())refresh();else syncBoxes();firmas.cuenta();avisos.alDia();return}last=txt;S=JSON.parse(txt);for(const t of S.tasks)for(const n of t.antes)if(!S.tasks.some(x=>x.file===n+'.md'))muda(n+'.md',t.file);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;refresh();avisos.alDia();novedades.cuenta();watchRelay()}
+  try{if(txt===last){if(aparta())refresh();else syncBoxes();firmas.cuenta();actividad.cuenta();avisos.alDia();return}last=txt;S=JSON.parse(txt);for(const t of S.tasks)for(const n of t.antes)if(!S.tasks.some(x=>x.file===n+'.md'))muda(n+'.md',t.file);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;refresh();avisos.alDia();novedades.cuenta();watchRelay()}
   catch(e){console.error(e)}}
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on)endDrag();else if(!document.querySelector('dialog[open]')&&!visor.escape()&&!vestidor.cierra()&&!vista.cierra()&&!bandeja.cierra()&&sel)select(null)}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
 // Lo que se perdería al recargar la página

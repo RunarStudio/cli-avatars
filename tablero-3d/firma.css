@@ -1,3 +1,5 @@
+/* La última actividad y la última lectura de cada IA, bajo su nombre en «Por IA» */
+#ias button:has(.hizo){flex-direction:column;align-items:flex-start;gap:0}#ias button>span{display:flex;gap:7px;align-items:center;padding:0;white-space:nowrap}.movil #ias button>span{width:auto;padding:0;white-space:nowrap}#ias .hizo{font-size:12px;line-height:1.3;white-space:nowrap}
 /* Las firmas de una tarea: cuánto lleva cada una y su historial, plegado bajo «Quién la trabaja» */
 #pquien .pfirma{margin:-1px 0 8px;padding-left:16px;color:var(--mute);font-size:13px;overflow-wrap:anywhere}.pfirma:has(span:empty),.pfirma[data-e=""] .row{display:none}
 #pquien .pfirma:not([data-e=""]){margin:0 0 9px;padding:8px 10px 9px 13px;border-radius:9px;color:var(--ink);background:color-mix(in srgb,var(--f) 17%,transparent);box-shadow:inset 3px 0 0 var(--f)}.pfirma[data-e=pronto]{--f:#ffd23f}.pfirma[data-e=caducada]{--f:#ff4d62}

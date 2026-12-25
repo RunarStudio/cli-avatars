@@ -66,7 +66,7 @@ function encargo(ia, dueño) {
   const propia = cfg.configPath !== path.join(cfg.dir, 'config.json') && fs.existsSync(cfg.configPath);
   const cmd = resto => `node "${barras(path.join(__dirname, 'tarea.js'))}" ${resto} --tasks "${barras(path.resolve(cfg.tasksDir))}"${propia ? ` --config "${barras(cfg.configPath)}"` : ''}`, bot = ia === 'Grok' ? ' --bot "<tu nombre exacto>"' : '';
   return `Quiero ver en mi tablero de tareas en qué trabajas. Firma ahí cada tarea con estos comandos, en este PC:
-- Ver las tareas: ${cmd('lista')}
+- Ver las tareas: ${cmd('lista ' + ia)}
 - Al empezar una: ${cmd(`empezar ${ia} "<título>"${bot}`)}
 - Si no está en la lista: ${cmd(`nueva ${ia} "<título>"${bot} --next "<siguiente paso>"`)}
 - Si necesitas que decida algo: ${cmd(`preguntar ${ia} "<título>" "<pregunta>"${bot} --recomendada "<respuesta>" --otras "<otra> | <otra>"`)}

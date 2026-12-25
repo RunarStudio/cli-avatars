@@ -1,7 +1,7 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js'), historial = require('./firmas.js');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js'), historial = require('./firmas.js'), lecturas = require('./lecturas.js');
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const PORT = cfg.port;
@@ -115,10 +115,15 @@ function listNotes() {
   try { return fs.readdirSync(TASKS); } catch { return []; }
 }
 const vigia = cabecera.crearVigia();
+// Por IA: lo último que hizo (sus chats, sus firmas y sus preguntas) y cuándo leyó la lista. 0: no se sabe
+function actividad(chats, actos) {
+  const ya = Date.now() + 36e5, leyo = lecturas.leidas(), hizo = ia => Math.max(0, ...[...chats[ia].map(c => +c.last), ...actos.filter(x => x.ia === ia).map(x => x.t)].filter(t => t <= ya));
+  return Object.fromEntries(IAS.map(ia => [ia, { hizo: hizo(ia), leyo: +leyo[ia] || 0 }]));
+}
 function state(conRuta) {
   const all = chats(), live = [], used = new Set(), tasks = [], rotas = [];
   let reg = []; if (REGISTER) try { reg = fs.readFileSync(REGISTER, 'utf8').split(/\r?\n/).filter(l => l.startsWith('|')); } catch {}
-  const deGrok = otras.grok(), deCursor = otras.cursor(Date.now(), 60), extra = [...deGrok, ...deCursor], firmadas = [];
+  const deGrok = otras.grok(), deCursor = otras.cursor(Date.now(), 60), extra = [...deGrok, ...deCursor], firmadas = [], dudas = [];
   const pub = c => c.ia ? c : ({ ia: 'Claude', id: c.sessionId, title: c.title, archived: c.archived, created: c.created, last: c.last, recap: c.recap, ...(x => { const d = x && !c.archived && abiertas.dialogo(x.f, x.m); return { asks: d ? d.texto : c.asks, ...(d && { dialogo: d }), ctx: x ? x.v : null, working: !!x && !c.archived && Date.now() - x.m < 180e3 }; })(ctxTokens(c)) });
   const notas = listNotes(); vigia.limpia(notas);
   for (const name of notas) {
@@ -139,7 +144,7 @@ function state(conRuta) {
       const c = t && all.filter(c => norm(c.title) === t).sort((a, b) => b.last - a.last)[0];
       if (c) { found = [c]; origin = 'Chat Register'; }
     }
-    for (const f of [{ ia: p.o.ia, t: p.o.ia_desde }, ...equipo(p.o.equipo).map(m => ({ ia: m.ia, t: m.firma }))]) if (IAS.includes(f.ia) && f.t) firmadas.push({ ia: f.ia, t: +new Date(f.t), title });
+    for (const f of firmas.actos(p.o)) firmadas.push({ ...f, title }); if (duda(p.o)) dudas.push(duda(p.o));
     const c = found.find(c => !c.archived) || found[found.length - 1];
     if (c) used.add(c.sessionId || c.id);
     const team = equipo(p.o.equipo).filter(m => !c || m.id !== (c.sessionId || c.id)).map(m => {
@@ -159,7 +164,7 @@ function state(conRuta) {
   const bots = extra.filter(c => c.ia === 'Grok').sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
   live.push(...extra.filter(c => c.ia === 'Cursor' && !used.has(c.id) && Date.now() - c.last < 14 * 864e5));
   live.sort((a, b) => b.working - a.working || b.last - a.last);
-  return { tasks, rotas, bots, chats: live, limite: historial.LIMITE, root: ROOT, test: path.resolve(TASKS) !== path.resolve(cfg.defaultTasksDir), owner: OWNER, origen: entra?.fuera || '', vaultName: cfg.vaultName, refs: refs.publico(), conexiones: conexiones({ Claude: all, Grok: deGrok, Cursor: deCursor }, firmadas, { SESS: carpetasSesiones().at(-1), PROJ }, OWNER) };
+  return { tasks, rotas, bots, chats: live, limite: historial.LIMITE, actividad: actividad({ Claude: all, Grok: deGrok, Cursor: deCursor }, [...firmadas, ...dudas]), root: ROOT, test: path.resolve(TASKS) !== path.resolve(cfg.defaultTasksDir), owner: OWNER, origen: entra?.fuera || '', vaultName: cfg.vaultName, refs: refs.publico(), conexiones: conexiones({ Claude: all, Grok: deGrok, Cursor: deCursor }, firmadas, { SESS: carpetasSesiones().at(-1), PROJ }, OWNER) };
 }
 
 /* ---------- avances ---------- */
@@ -338,7 +343,7 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|escultor|cuerpos1|cuerpos2|taller|skins|columna|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|preguntas|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|escultor|cuerpos1|cuerpos2|taller|skins|columna|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|preguntas|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
     if (/^\/(skins|columna|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (/^\/(elenco|skins)\.webp$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/webp');
     if (q.url === '/api/state') return run(state);

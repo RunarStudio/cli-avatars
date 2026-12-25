@@ -17,6 +17,8 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `avisos.js` | The number in the tab title and, if you turn it on in “Ajustes”, a silent notification when a question arrives and you are not looking. The board has to stay open; phones only get a line when you come back |
 | `casillas.js` | The count of ticked boxes of a note (`3/5`) on its task box |
 | `invocar.js` | “+ Invocar IA”: the only place that wakes an AI. Assigning one only writes the note |
+| `firmas.js`, `firma.js`, `firma.css` | Who holds each task: since when, a warning before the 4 h run out, and the history of every claim |
+| `actividad.js`, `lecturas.js` | When each AI last did something and last read the list. Readings are kept in `lecturas.json`, next to `config.json` |
 | `franja.js`, `visor.js`, `visor.css` | “Archivos y datos relacionados”: chips for the files, PRs and tickets a note cites, and a viewer with tabs over the board to read them while you reply |
 | `filtros.js`, `filtros.css` | Filters that add up, the search, and the line that says how many tasks are left and clears it all |
 | `archivos.js`, `archivos.test.js` | Finds and reads those files, read-only and only inside the tasks folder and the folders of the task's Claude chats. Rules in `AGENTS.md`; `node --test` checks them |
@@ -102,14 +104,14 @@ To switch it off: `tailscale serve --https=443 off`, and empty `origin`. `--bg` 
 ## `tarea.js`
 
 ```bash
-node tarea.js lista --tasks ./tasks
+node tarea.js lista Claude --tasks ./tasks
 node tarea.js nueva Claude "Write the README" --next "Draft the security section"
 node tarea.js empezar Claude "Write the README"
 node tarea.js soltar Claude "Write the README" --status done
 node tarea.js preguntar Claude "Write the README" "Which license?" --recomendada "MIT" --otras "Apache 2.0 | None yet"
 ```
 
-`lista` with an empty folder exits 0.
+`lista` with an empty folder exits 0. The name is optional: with it, the board shows when that AI last read the list.
 
 ## Local security model
 
@@ -121,4 +123,4 @@ node tarea.js preguntar Claude "Write the README" "Which license?" --recomendada
 - Note, file and chat text is escaped before it is rendered.
 - The process never stores passwords or tokens. Chat folders of other apps are read only.
 
-This folder is meant as a public, generic base. Keep personal `config.json`, task notes, and `prs.json` out of git.
+This folder is meant as a public, generic base. Keep personal `config.json`, `lecturas.json`, task notes, and `prs.json` out of git.

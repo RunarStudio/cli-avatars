@@ -1,5 +1,6 @@
 config.json
 prs.json
+lecturas.json
 tasks/*.md
 *.tmp-tablero
 *.log
