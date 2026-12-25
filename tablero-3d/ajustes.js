@@ -57,7 +57,7 @@ ${MOVIL?'':`<section id="teclas"><h3>Teclado</h3><p>${TECLAS.map(([k,q])=>`<span
     const c=conexiones()||{},h=Object.entries(c).map(([ia,x])=>`<li data-ia="${esc(ia)}" class="${x.conectada?'':'no'}" style="--c:${COLOR[ia]}"><i></i><div><b>${esc(ia)}</b><p>${esc(x.linea)}</p>${x.nota?`<p>${esc(x.nota)}</p>`:''}${x.prompt?`<p>Pega este texto en ${esc(ia)} para que firme aquí su trabajo:</p><textarea readonly rows="4" aria-label="Texto para ${esc(ia)}">${esc(x.prompt)}</textarea><button data-copia>Copiar texto</button>`:''}</div></li>`).join('');
     if(h!==visto){visto=h;d.querySelector('.cx').innerHTML=h}}
   d.querySelector('.skins').onchange=e=>viste(e.target.value);
-  d.querySelector('.lados').onchange=e=>lado.pon(e.target.value);
+  d.querySelector('#lado .lados').onchange=e=>lado.pon(e.target.value);
   d.querySelector('#avatares').onchange=e=>saca(cambia(e.target.value,e.target.checked)?'':'Tiene que quedar al menos uno. Marca otro antes de quitar este.');
   d.querySelector('#animaciones [role=switch]').onchange=e=>{animaciones.pon(e.target.checked);mueve()};
   d.querySelector('#avisos input').onchange=e=>avisos.pon(e.target.checked).then(diceAvisos);

@@ -32,6 +32,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `poule.js` | The pool where bots and chats with no work wait, built in code |
 | `lava.js` | The lava pit beside the pool: the bots of an AI that is not connected, and why |
 | `picar.js` | A click on empty ground digs it: the pick, the debris of each look and the hole that closes by itself |
+| `hora.js` | Day and night: the light follows this device's clock, or stays on day or night (picked in “Ajustes”) |
 | `sonido.js` | The sounds, made in code with no audio files: the pick on grass, earth, stone or water, and a short tune when you close a task, with their own set for each look. On at low volume; a speaker button, the M key and a switch in “Ajustes” mute it |
 | `paseo.js` | Where the avatars walk: the lanes round the board and the shortest way between two spots |
 | `vestidor.js` | Pick the avatar of each AI, and the Shuffle button that changes them all at once |

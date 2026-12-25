@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'hora',fecha:'2026-12-25',titulo:'En el tablero se hace de noche',pasos:[
+    {en:'#hora',t:'Pradera amanece, atardece y anochece con el reloj de tu aparato. Si prefieres, déjala siempre de día o siempre de noche. En Synthwave solo cambian un poco el cielo y la luz.'}]},
   {id:'hecho-suena',fecha:'2026-12-25',titulo:'Terminar una tarea se celebra',pasos:[
     {en:'hecho',t:'Cuando pasas una tarea a «Hecho» suenan unas notas, distintas en cada skin. Solo si la cierras tú: si la cierra una IA, el tablero sigue callado.'}]},
   {id:'sonido',fecha:'2026-12-25',titulo:'El suelo suena',pasos:[

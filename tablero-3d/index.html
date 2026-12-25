@@ -135,6 +135,7 @@ import {crearPausa} from './pausa.js';
 import {archivada,crearArchivadas} from './archivadas.js';
 import {crearTeclas} from './teclas.js';
 import {crearSonido} from './sonido.js';
+import {crearHora} from './hora.js';
 import {crearPlantillas} from './plantillas.js';
 import {crearAcciones,mudanza} from './acciones.js';
 import {crearConexion,esSuya} from './conexion.js';
@@ -366,7 +367,7 @@ function frame(now){if(lista.si)return raf=0;
     b.v.g.position.copy(b.p);b.v.g.rotation.set(b.rx,0,b.rz);
     const dim=filtros.fuera(b.t);
     const gl=b.v.glow;if(gl){glowing=true;const s=calm?1:.72+.28*Math.sin(now/520);SKIN.pulsa(gl,dim,s)}
-    const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.setScalar(dim?.45:1);if(b.v.pin)b.v.pin.visible=!dim;
+    const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.copy(hora.papel).multiplyScalar(dim?.45:1);if(b.v.pin)b.v.pin.visible=!dim;
     if(b.avs.some(a=>a.adios&&now>a.adios)){b.avs=posar(b.avs,b,b.t.file,[],true);reparte()}for(const a of b.avs)siesta(a.tick(now,b,dim,calm));
     if(b.v3.lengthSq()>.0004||Math.abs(ds-b.s)>.005||d||b.shake>0)moving=true}
   siesta(poule.tick(now,dt,filtros.hay,calm));siesta(lava.tick(now,filtros.hay,calm));siesta(pico.tick(dt,calm));
@@ -374,15 +375,17 @@ function frame(now){if(lista.si)return raf=0;
   mark.visible=!!(drag?.on&&drag.q&&hole)||!!(drag?.chat&&drag.q&&!drag.over);if(mark.visible&&drag.on&&hole)mark.position.set(hole[0],.01,hole[1]);else if(mark.visible)mark.position.set(drag.pt.x,.01,drag.pt.z);
   const suya=sel&&boxes.get(sel);hilos.pinta(suya,suya?espera.hilos(suya.t).flatMap(([d,como])=>boxes.has(d.file)?[{b:boxes.get(d.file),color:SKIN.hilo[como]}]:[]):[]);
   for(const z of lay.zones)z.m.material.emissive.set(drag?.q===z?SKIN.sobre:'#000');
+  for(const m of[...rotulos.children,SKIN.cal,poule.cartel,lava.cartel])if(m)m.material.color.copy(hora.papel);
   R.render(scene,cam);const tapa=visor.tapa;raf=!tapa&&(moving||now<awake)?requestAnimationFrame(frame):0;clearTimeout(slow);if(!raf&&!tapa&&(glowing||nap<1/0)&&!calm)slow=setTimeout(()=>{if(!raf){prev=performance.now();raf=requestAnimationFrame(frame)}},glowing?50:nap)} // el latido va a ~15 fps para no gastar; bajo el visor, un fotograma por cambio
 const gBit=new T.BoxGeometry(.16,.16,.16),mBits=[0,1,2,3].map(()=>mat('#fff'));
 function burst(x,y,z,n,cols,up,life){if(calm)return;for(let i=0;i<n;i++){const m=new T.Mesh(gBit,cols[i%cols.length]),a=Math.random()*6.28,s=1+Math.random()*3.4;m.position.set(x,y,z);m.v=new T.Vector3(Math.cos(a)*s,up*(.6+Math.random()*.7),Math.sin(a)*s);m.gr=15;m.sp=4+Math.random()*8;m.life=life*(.7+Math.random()*.5);scene.add(m);bits.push(m)}}
 const puff=b=>{if(b.dropped){burst(b.p.x,.1,b.p.z+BD/2,7,[mBits[1]],1.6,.4);b.dropped=0}};
 /* ---------- skin ---------- */
+const hora=crearHora({store,cielo,sol:sun,resto({fondo,piso}){scene.background.set(fondo);floor.material.color.set(fondo);if(piso!==undefined)for(const k of['ok','mid','full']){M[k].emissive.copy(M[k].color);M[k].emissiveIntensity=piso}},despierta:wake});
 function viste(id){
   if(id)ponSkin(id);for(const k in M)M[k].dispose();G=piezas[SKIN.id]??=SKIN.geo({slab,BW,BD,LH,LID:SKIN.LID});M=Object.fromEntries(['ok','mid','full','old','none'].map(k=>[k,SKIN.matPiso(k)]));
-  scene.background.set(SKIN.fondo);floor.material.color.set(SKIN.fondo);mark.material.color.set(SKIN.marca);mAgua.color.set(SKIN.espuma);mBits.forEach((m,i)=>m.color.set(SKIN.bits[i]));
-  const[a,b,c]=SKIN.hemi;cielo.color.set(a);cielo.groundColor.set(b);cielo.intensity=c;sun.color.set(SKIN.sol[0]);sun.intensity=SKIN.sol[1];
+  mark.material.color.set(SKIN.marca);mAgua.color.set(SKIN.espuma);mBits.forEach((m,i)=>m.color.set(SKIN.bits[i]));
+  hora.pon();
   clearTimeout(tibio);tibio=setTimeout(()=>{if(lista.si)return;const r=new T.Raycaster();r.setFromCamera(new T.Vector2(-.9,0),cam);pico.calienta(r,()=>R.render(scene,cam))},1500); // que el primer golpe no espere a la gráfica
   if(id){pico.limpia();for(const b of boxes.values())b.sig='';refresh();aligera()}}let tibio=0;
 // Una vez por skin: el mejor de tres fotogramas, para no culpar a la gráfica de un tirón de otra cosa
@@ -741,7 +744,7 @@ async function load(){if(busy||drag)return;const mio=turno;let txt;
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on)endDrag();else if(!document.querySelector('dialog[open]')&&!visor.escape()&&!vestidor.cierra()&&!vista.cierra()&&!bandeja.cierra()&&sel)select(null)}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
 // Lo que se perdería al recargar la página
 const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||nt.falta||acciones.aMedias()||etis.aMedias()||paso.aMedias()?'guarda o borra el texto que tienes a medias':'';
-const ajustes=crearAjustes({partes:[crearCrean({post,estado:()=>S}),crearRespaldo({esc}),eliminadas.parte,crearSolo({aMedias:()=>aMedias(),cambia(){if(!arrancado)return;repinta();refresh();relevos.mira()}}),sonido.parte],say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
+const ajustes=crearAjustes({partes:[crearCrean({post,estado:()=>S}),crearRespaldo({esc}),eliminadas.parte,crearSolo({aMedias:()=>aMedias(),cambia(){if(!arrancado)return;repinta();refresh();relevos.mira()}}),hora.parte,sonido.parte],say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
 /* ---------- recorrido de novedades ---------- */
 // Sitios del suelo 3D que puede señalar un paso: puntos en el espacio que encierran la cosa
 const cubo=(a,b)=>[0,1,2,3,4,5,6,7].map(i=>new T.Vector3(i&1?a.x:b.x,i&2?a.y:b.y,i&4?a.z:b.z));
