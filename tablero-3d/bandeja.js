@@ -1,6 +1,6 @@
 // «Por responder»: todas las preguntas abiertas en la columna, la que más espera primero, cada una con sus respuestas y su caja.
 // Cuáles están abiertas lo dice preguntas.js; el envío es el de pregunta.js.
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s),alFinal=r=>{r.focus({preventScroll:true});r.setSelectionRange(r.value.length,r.value.length)};
 
 export function crearBandeja({esc,fuente,pregunta,tarea,abre}){
   $('#tocan').insertAdjacentHTML('afterend','<button id="abre-bandeja" aria-expanded="false" aria-controls="bandeja"></button>');
@@ -19,12 +19,12 @@ export function crearBandeja({esc,fuente,pregunta,tarea,abre}){
 ${caja(v,s)}<p class="m">${esc(q?aviso(v):'Cópialo o bórralo.')}</p>${v.dicho?`<p class="dicho">${esc(v.dicho)}</p>`:''}
 ${!q||!fijo?'':v.a?`<details${v.mas?' open':''}><summary>Responder a otra IA</summary>${para(v)}${quita(v)}</details>`:para(v)+quita(v)}`}
   function dibuja(v,foco){const h=html(v);if(h===v.visto)return;v.visto=h;v.el.className='preg pide'+(linea(v)?' hecha':' abierta');v.el.innerHTML=h;pregunta.enlaza(v,v.el);
-    const r=v.el.querySelector('.presp');if(foco&&r){r.focus({preventScroll:true});r.setSelectionRange(r.value.length,r.value.length)}}
+    const r=v.el.querySelector('.presp');if(foco&&r)alFinal(r)}
   function nueva(q){const v={file:q.file,k:q.k,ids:q.ids,titulo:q.titulo,el:document.createElement('section'),
       pinta(foco){if(!v.el.isConnected)return;pregunta.ficha(v);v.visto='';quieto(()=>dibuja(v,foco||escribiendo(v)))},
       // Al enviar se pliega en el acto y la siguiente queda a mano
       sale(s,a,escrito){v.va=s;v.dicho='';const i=cartas.indexOf(v),sig=[...cartas.slice(i+1),...cartas.slice(0,i)].find(x=>!linea(x));dibuja(v);if(!sig)return;
-        if(sig.el.getBoundingClientRect().top<bajo())sig.el.scrollIntoView({block:'start'});if(escrito){const r=sig.el.querySelector('.presp');r.focus({preventScroll:true});sig.el.scrollIntoView({block:'nearest'})}},
+        if(sig.el.getBoundingClientRect().top<bajo())sig.el.scrollIntoView({block:'start'});if(escrito){const r=sig.el.querySelector('.presp');alFinal(r);sig.el.scrollIntoView({block:'nearest'})}},
       llega(ok,s,a){v.hecha=ok?`Contestada: «${s}»`:'';v.a_quien=a.l;v.dicho=ok?'':'No salió. Prueba otra vez.';quieto(()=>dibuja(v))}};
     v.el.addEventListener('toggle',e=>{if(e.target.isConnected)v.mas=e.target.open},true);return v}
 
