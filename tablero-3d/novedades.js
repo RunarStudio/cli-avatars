@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'sin-paso',fecha:'2026-12-25',titulo:'Encuentra las que no tienen siguiente paso',pasos:[
+    {en:'#counts [data-f=vacia]',t:'Púlsalo y quedan solo las tareas en marcha sin nada apuntado en «Siguiente paso». Se suma a los demás filtros, como todos.'}]},
   {id:'avisos',fecha:'2026-12-25',titulo:'Te aviso si no estás mirando',pasos:[
     {en:'#avisos',t:MOVIL?'Con el tablero detrás, este navegador no puede avisarte. Cuando vuelves, una línea te dice qué preguntas han llegado.':'Enciéndelo y una pregunta nueva te llega como aviso del sistema, sin sonido y solo si no miras el tablero. Al pulsarlo se abre esa pregunta. El tablero tiene que seguir abierto.'}]},
   {id:'titulo',fecha:'2026-12-25',titulo:'El número, también en la pestaña',pasos:[

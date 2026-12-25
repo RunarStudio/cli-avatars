@@ -146,7 +146,7 @@ const tok=c=>c.id+(c.firma?'@'+c.firma+(c.puente?'>'+c.puente:''):''),without=(t
 // IA asignada: lo que diga la tarea; si no dice nada, la de su chat o a quién le toca. Decide qué app abren los botones.
 const iaOf=t=>t.ia||(t.chat&&!t.chat.archived&&t.chat.ia)||(IA[t.toca]?t.toca:'')||'Claude';
 const fuente=crearPreguntas({open,estado:()=>S,store});
-const FIL={mine:['te tocan',t=>zoneOf(t)==='mine'],full:['con el chat lleno',t=>t.status!=='done'&&open(t).some(c=>lvl(c.ctx)==='full')],none:['activas sin chat abierto',t=>live(t)&&!open(t).length],ask:['te preguntan',t=>fuente.de(t).length>0],late:['vencidas',late]},TOP=Object.keys(FIL);for(const n in IA)FIL[n]=[n,t=>t.status!=='done'&&(ias(t).includes(n)||t.team.some(m=>m.ia===n)||invocar.asignada(t)&&iaOf(t)===n)];
+const FIL={mine:['te tocan',t=>zoneOf(t)==='mine'],full:['con el chat lleno',t=>t.status!=='done'&&open(t).some(c=>lvl(c.ctx)==='full')],none:['activas sin chat abierto',t=>live(t)&&!open(t).length],vacia:['sin siguiente paso',t=>live(t)&&!t.next?.trim()],ask:['te preguntan',t=>fuente.de(t).length>0],late:['vencidas',late]},TOP=Object.keys(FIL);for(const n in IA)FIL[n]=[n,t=>t.status!=='done'&&(ias(t).includes(n)||t.team.some(m=>m.ia===n)||invocar.asignada(t)&&iaOf(t)===n)];
 // Bots de Grok en el orden y los grupos de su barra lateral
 const groups=()=>{const m=new Map();for(const b of S.bots){if(!m.has(b.group))m.set(b.group,[]);m.get(b.group).push(b)}return[...m]};
 // El orquestador de Grok: recibe la tarea y decide qué bot la lleva
