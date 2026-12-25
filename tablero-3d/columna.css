@@ -1,6 +1,9 @@
-/* La columna: su lado y lo de una tarea abierta. Los colores salen de las variables de skins.css. */
+/* La columna: su lado, su ancho y lo de una tarea abierta. Los colores salen de las variables de skins.css. */
+#borde{display:none}
 @media(min-width:861px) and (min-height:501px),(min-width:861px) and (pointer:fine){[data-lado=der] body{grid-template-columns:minmax(0,1fr) var(--col)}[data-lado=der] :is(#tray,#panel,#vestidor){grid-column:2}[data-lado=der] #stage{grid-column:1}
- [data-lado=der] #tray{padding:4px 18px 14px 10px}[data-lado=der]:not([data-skin=pradera]) #tray{border-right:0;border-left:1px solid var(--line)}}
+ [data-lado=der] #tray{padding:4px 18px 14px 10px}[data-lado=der]:not([data-skin=pradera]) #tray{border-right:0;border-left:1px solid var(--line)}
+ #borde{display:grid;place-items:center;grid-area:2/2;justify-self:start;z-index:5;width:11px;margin:0 -2px;cursor:col-resize;touch-action:none;user-select:none;outline:none}.movil #borde{width:22px}[data-lado=der] #borde{grid-column:1;justify-self:end}
+ #borde::before{content:'';width:4px;height:46px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 1.5px var(--hondo);opacity:.8}#borde:is(:hover,:focus-visible,.tira)::before{height:100%;border-radius:0;background:var(--rose);opacity:1}}
 .sitio{display:grid;grid-template-columns:minmax(0,1fr) minmax(66px,76px) minmax(94px,100px);gap:6px}#panel .x{margin-top:7px;min-height:32px;padding:4px 10px}
 #panel .sitio label{margin:0;padding:6px 9px 5px;border:1px solid var(--line);border-radius:9px;background:var(--campo);font-size:12px;line-height:1.2}#panel .sitio label:focus-within{outline:2px solid var(--rose)}
 #panel .sitio :is(select,input){appearance:none;margin:1px 0 0;padding:0;min-height:22px;border:0;background:none;outline:none;font-size:14px;font-weight:600}.sitio option{background:var(--campo)}

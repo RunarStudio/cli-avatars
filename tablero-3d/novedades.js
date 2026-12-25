@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'ancho',fecha:'2026-12-25',titulo:'La columna, tan ancha como quieras',pasos:[
+    {en:'#borde',t:'Arrastra este borde y la columna crece hasta media pantalla, para leer con sitio. Este navegador lo recuerda. Con doble clic vuelve a su ancho de siempre.'}]},
   {id:'puente',fecha:'2026-12-24',titulo:'Un Grok al mando de Claude',pasos:[
     {en:'puente',t:'Un Grok que dirige a Claude arde en dos colores: naranja por Claude, morado por Grok. Si trabaja solo, sigue como siempre. Se apaga cuando suelta la tarea.'}]},
   {id:'shuffle',fecha:'2026-12-24',titulo:'Cada IA, con el avatar que quieras',pasos:[
