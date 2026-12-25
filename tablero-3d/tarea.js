@@ -35,8 +35,8 @@ function main() {
   if (cmd === 'lista') { for (const { t, o } of all()) if (o.status !== 'done') console.log([t, o.status, 'toca: ' + o.toca, o.priority, o.ia ? `IA: ${o.ia}${o.ia_bot ? ' · ' + o.ia_bot : ''} desde ${o.ia_desde}${o.puente ? ', dirige a ' + o.puente : ''}` : 'sin IA', o.equipo ? 'equipo: ' + equipo(o.equipo).map(m => m.ia + (m.puente && ' (dirige a ' + m.puente + ')')).join(', ') : '', o.next || ''].join(' | ')); return; }
   if (!['empezar', 'soltar', 'nueva', 'preguntar'].includes(cmd)) die('usa lista, empezar, soltar, nueva o preguntar');
   const ia = IAS.find(x => x.toLowerCase() === String(who).toLowerCase()); if (!ia) die('la IA debe ser ' + IAS.join(', ')); if (!title) die('falta el título');
-  const puente = 'puente' in opt ? 'Claude' : ''; if (puente && (ia !== 'Grok' || String(opt.puente).toLowerCase() !== 'claude')) die('--puente es para un Grok que dirige a Claude: --puente Claude');
-  if (cmd === 'nueva') { const r = create({ title, set: { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next', 'priority') } }); console.log('creada: ' + r.file); return; }
+  const por = { ia, bot: opt.bot || '' }, puente = 'puente' in opt ? 'Claude' : ''; if (puente && (ia !== 'Grok' || String(opt.puente).toLowerCase() !== 'claude')) die('--puente es para un Grok que dirige a Claude: --puente Claude');
+  if (cmd === 'nueva') { const r = create({ title, set: { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next', 'priority') } }, por); console.log('creada: ' + r.file); return; }
   const x = find(title);
   if (cmd === 'preguntar') return preguntar(x, ia);
   // Si el dueño añadió esta IA al equipo de la tarea, firma su hueco y no toca a la principal.
@@ -45,12 +45,12 @@ function main() {
   const me = mainBot ? null : team.find(m => m.ia === ia && (ia !== 'Grok' || (bot && m.id === bot.id))) || team.find(m => m.ia === ia && (m.id === ia || (boss && m.id === boss.id)));
   if (me) {
     if (cmd === 'empezar') { me.firma = stamp(); me.puente = puente; if (bot && !team.some(m => m.id === bot.id)) me.id = bot.id; } else me.firma = '';
-    update({ file: x.f, set: { equipo: team.map(m => m.id + (m.firma ? '@' + m.firma + (m.puente && '>' + m.puente) : '')).join(' '), ...(cmd === 'empezar' ? { ...(x.o.archivada && { status: 'active' }), ...pick('next') } : pick('toca', 'status', 'next')) }, expect: { equipo: x.o.equipo || '' } });
+    update({ file: x.f, set: { equipo: team.map(m => m.id + (m.firma ? '@' + m.firma + (m.puente && '>' + m.puente) : '')).join(' '), ...(cmd === 'empezar' ? { ...(x.o.archivada && { status: 'active' }), ...pick('next') } : pick('toca', 'status', 'next')) }, expect: { equipo: x.o.equipo || '' } }, por);
     console.log((cmd === 'empezar' ? 'firmada en equipo: ' : 'soltada: ') + x.t); return;
   }
   if (x.o.ia && x.o.ia_desde && x.o.ia !== ia && Date.now() - new Date(x.o.ia_desde) < 4 * 36e5) die(`la tiene ${x.o.ia} desde ${x.o.ia_desde}. Pregunta a ${OWNER}: puede añadirte al equipo desde el tablero.`);
   const set = cmd === 'empezar' ? { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next') } : { ia: '', ...pick('toca', 'status', 'next') };
-  update({ file: x.f, set, expect: { status: x.o.status || '', toca: x.o.toca || '', ia: x.o.ia || '' } });
+  update({ file: x.f, set, expect: { status: x.o.status || '', toca: x.o.toca || '', ia: x.o.ia || '' } }, por);
   console.log((cmd === 'empezar' ? 'firmada: ' : 'soltada: ') + x.t);
 }
 try { main(); } catch (e) { die(e.message); }

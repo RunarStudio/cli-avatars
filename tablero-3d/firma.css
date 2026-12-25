@@ -1,0 +1,3 @@
+/* Las firmas de una tarea: su historial, plegado bajo «Quién la trabaja» */
+#pfirmas{margin-top:9px;border:1px solid var(--line);border-radius:9px}#pfirmas summary{cursor:pointer;padding:8px 11px;color:var(--mute);font-size:14px}#pfirmas summary span{margin-left:4px;padding:1px 7px;border-radius:9px;background:var(--line);color:var(--ink);font-size:12px}
+#pfirmas ol{margin:0;padding:2px 11px 9px;list-style:none}#pfirmas li{padding:0 0 0 11px;margin-bottom:9px;box-shadow:inset 3px 0 0 var(--c);font-size:14px;line-height:1.35;overflow-wrap:anywhere}#pfirmas li:last-child{margin:0}#pfirmas li span{color:var(--mute)}#pfirmas small{display:block;color:var(--mute);font-size:12.5px}

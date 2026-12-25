@@ -72,7 +72,7 @@ dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:blo
  #panel{position:fixed;inset:auto 0 0 0;width:auto;max-height:62%;border-radius:16px 16px 0 0;z-index:6;box-shadow:0 -10px 40px #000a}
  header{padding:10px 14px}#legend{display:none}}
 html.quieto #dock{transition:none}
-</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="movil.css"></head><body>
+</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="firma.css"><link rel="stylesheet" href="movil.css"></head><body>
 <header><h1>Mis tareas</h1><div id="cuentas"><button id="tocan" data-f="mine"></button><div id="counts"></div></div>
 <input id="q" type="search" placeholder="Buscar" aria-label="Buscar en tareas, notas y chats"><button id="nov" class="main" hidden></button><button id="abrir-ajustes">Ajustes</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main" title="Tecla N">Nueva tarea</button></header>
 <aside id="tray"><h2>Chats y bots</h2><p>Arrastra uno sobre una caja para sumarlo a esa tarea, o al suelo para crear una tarea nueva con él.</p><div id="list"></div></aside>
@@ -98,6 +98,7 @@ import {crearAjustes} from './ajustes.js';
 import {crearVestidor} from './vestidor.js';
 import {crearNovedades} from './novedades.js';
 import {crearColumna,crearBorde} from './columna.js';
+import {crearFirma} from './firma.js';
 import {crearPreguntas} from './preguntas.js';
 import {crearPregunta} from './pregunta.js';
 import {crearBandeja} from './bandeja.js';
@@ -584,6 +585,7 @@ function bigNote(t,edit){const d=$('#big'),file=t.file,base=t.body,top=d.open&&!
   if(!d.open)d.showModal();if(ta){ta.focus();ta.setSelectionRange(0,0)}d.scrollTop=top}
 /* ---------- panel ---------- */
 const columna=crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn,open,tok,orq,link,opt:(o,v)=>opt(o,v),md,write,addMate,linkChat,estado:()=>S,asignada:t=>invocar.asignada(t),camino:(t,c)=>invocar.camino(t,c),cara:(t,c)=>vestidor.cara(deFila(t,c))});
+const firmas=crearFirma({esc,IA,dueño:()=>OWNER});
 // Quién es en el tablero la IA de una fila: su chat o, sin él, quien firmó la tarea
 const deFila=(t,c)=>{const f=!c.id||c.orq?!t.team.includes(c)&&firma(t):c.nochat?mateOn(c)&&{...c,id:c.ia+'@'+t.file}:!c.archived&&!c.missing&&c;return f&&quien(f)};
 const vestidor=crearVestidor({esc,IA,say,animaciones,enfoca,apila(u){undo.push(u);$('#undo').disabled=false},despierta:()=>wake(),camara(){const v={...V};return()=>{Object.assign(V,v);wake()}}});
@@ -627,7 +629,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   const top=el.scrollTop;el.hidden=false;
   el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${rotas.html(t)}${acciones.html(t)}${enlace.html(t)}${columna.situacion(t)}${etis.html(t)}
 ${pregunta.html(t)}
-<div class="cab"><h3>Quién la trabaja</h3><span class="m">solo se despierta la IA invocada</span></div><div id="pquien">${columna.quien(t)}</div>${invocar.barra(t)}${columna.mas(t)}
+<div class="cab"><h3>Quién la trabaja</h3><span class="m">solo se despierta la IA invocada</span></div><div id="pquien">${columna.quien(t)}</div>${invocar.barra(t)}${columna.mas(t)}${firmas.historial(t,folds.firmas)}
 <div class="cab"><h3>Siguiente paso anotado</h3><button id="pcopia"${paso.texto(t)?'':' disabled'}>Copiar</button></div><textarea id="pnext" rows="2" aria-label="Siguiente paso">${esc(paso.texto(t))}</textarea><div id="pnfuera" class="fuera" role="status"></div>
 ${franja.bloque(t)}
 <h3>Avances</h3><div id="pav">${avHtml(t.file)}</div>
@@ -636,7 +638,7 @@ ${franja.bloque(t)}
 <textarea id="padd" rows="2" aria-label="Añadir una línea a la nota" placeholder="Añade una línea (Intro la guarda)"${linea===t.file||drafts[t.file]?'':' hidden'}>${esc(drafts[t.file]||'')}</textarea></section>`;el.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;panel.t=t;$('#pnota').cuerpo=t.body;const era={toca:t.toca,due:t.due};
   const cur=()=>byF(t.file),on=(id,ev,fn)=>{const e=$('#'+id);if(e)e[ev]=()=>{const x=cur();if(x)fn(x,e.value.trim())}};
   $('#pclose').onclick=()=>select(null);on('popen','onclick',openChat);on('prelay','onclick',relay);
-  acciones.enlaza(cur);columna.enlaza(cur);etis.enlaza(cur);pregunta.enlaza();$('#pinvoca').onclick=e=>{const w=e.target.closest('button')?.dataset.inv,x=cur();if(w&&x){e.target.blur();invocar.invoca(x,w)}};$('#pmasl').onclick=()=>{linea=t.file;const a=$('#padd');a.hidden=false;a.focus()};$('#pver').ontoggle=e=>{if(e.target.isConnected){folds.nota=e.target.open;store.set('grupos',folds)}};
+  acciones.enlaza(cur);columna.enlaza(cur);etis.enlaza(cur);pregunta.enlaza();$('#pinvoca').onclick=e=>{const w=e.target.closest('button')?.dataset.inv,x=cur();if(w&&x){e.target.blur();invocar.invoca(x,w)}};$('#pmasl').onclick=()=>{linea=t.file;const a=$('#padd');a.hidden=false;a.focus()};for(const[id,k]of[['pver','nota'],['pfirmas','firmas']]){const d=$('#'+id);if(d)d.ontoggle=()=>{if(d.isConnected){folds[k]=d.open;store.set('grupos',folds)}}}
   $('#pnext').oninput=e=>$('#pcopia').disabled=!e.target.value.trim();$('#pcopia').onclick=async()=>{const e=$('#pnext');try{await navigator.clipboard.writeText(e.value.trim());say('Siguiente paso copiado.',[],3000)}catch{e.focus();e.select();say('El navegador no me deja copiar. Te lo dejo seleccionado: cópialo tú.',[],8000)}};
   paso.enlaza(t);
   // Escritos sobre un valor que ya no es el de la nota: se pregunta
@@ -719,7 +721,7 @@ const SITIOS={suelo:()=>{const[x,z]=hueco();return cubo({x:x-1.5,y:0,z:z-1},{x:x
   puente:()=>{const a=[...boxes.values()].flatMap(b=>b.avs).find(a=>a.puente);return a&&deAvatar(a)}};
 // La tarea que enseña un paso de la columna (#p…) o del visor (#v…)
 const tareaPara=en=>{const l=[byFile(sel),...(en==='#ppreg'?[...S.tasks.filter(t=>t.status!=='done'&&t.duda?.ops.length),...S.tasks.filter(FIL.ask[1])]:[]),...S.tasks.filter(t=>t.archivos.length&&t.status!=='done'),...S.tasks.filter(t=>t.refs.length&&t.status!=='done'),...S.tasks].filter(Boolean);
-  return l.find(t=>/^#v/.test(en)?t.archivos.some(x=>x.estado==='ok'):en==='#pquien .cara'?t.status!=='done'&&open(t).some(c=>!c.orq):en==='#pcopia'?!!t.next:en==='#preabre'?t.status==='done':en==='#parchiva'?t.status==='done'&&!t.archivada:!/^#ppreg/.test(en)||t.status!=='done'||open(t).length)};
+  return l.find(t=>/^#v/.test(en)?t.archivos.some(x=>x.estado==='ok'):en==='#pquien .cara'?t.status!=='done'&&open(t).some(c=>!c.orq):en==='#pcopia'?!!t.next:en==='#pfirmas'?t.firmas.length>0:en==='#preabre'?t.status==='done':en==='#parchiva'?t.status==='done'&&!t.archivada:!/^#ppreg/.test(en)||t.status!=='done'||open(t).length)};
 const novedades=crearNovedades({store,aMedias,ajustes,
   hay:en=>en==='#teclas'?!MOVIL:en==='#ir'?!!$('#ir [data-z]').offsetParent:en==='#borde'?!!$(en).offsetParent:SITIOS[en]?!!SITIOS[en]():!/^#[pv]/.test(en)||!!tareaPara(en),
   prepara(en){vestidor.cierra();bandeja.cierra();conexion.ensena(en==='#caida');if(rotas.ensena(en==='#norotas'))refresh();vista.abre(/^#mi-/.test(en));if(/^#v/.test(en)){const t=tareaPara(en);if(t){if(t.file!==sel)select(t.file);visor.abre(t.archivos.find(x=>x.estado==='ok').id,0)}return}visor.minimiza();if(/^#p/.test(en)){const t=tareaPara(en);if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(en==='#bandeja')bandeja.muestra();if(SITIOS[en])centra(en!=='dedos');

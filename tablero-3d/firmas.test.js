@@ -1,0 +1,59 @@
+// node --test : el historial de firmas de una tarea. Con una carpeta temporal.
+const test = require('node:test'), ok = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
+const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-'))), T = path.join(D, 'tareas');
+test.after(() => fs.rmSync(D, { recursive: true, force: true }));
+Object.assign(process.env, { HOME: D, USERPROFILE: D, APPDATA: D, LOCALAPPDATA: D, TABLERO_TASKS_DIR: T, TABLERO_CONFIG: path.join(D, 'config.json') });
+fs.writeFileSync(process.env.TABLERO_CONFIG, '{}');
+const { update, renombrar, duplicar, create, state, parse, stamp } = require('./server.js'), { lee, escribe, TOPE } = require('./firmas.js');
+const MIN = 6e4, HORA = 36e5, hora = (ms = 0) => stamp(new Date(Date.now() - ms)), f = t => path.join(T, t + '.md'), txt = t => fs.readFileSync(f(t), 'utf8'), campo = (t, k) => parse(txt(t)).o[k] || '', de = t => state().tasks.find(x => x.title === t);
+const nota = (t, o = {}, status = 'active') => fs.writeFileSync(f(t), `---\ntype: task\nstatus: ${status}\ntoca: Me\npriority: medium\nnext: Algo\n${Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}\n`).join('')}---\n# ${t}\n`);
+const tarea = (...a) => { const r = spawnSync(process.execPath, [path.join(__dirname, 'tarea.js'), ...a], { env: process.env, encoding: 'utf8' }); ok.equal(r.status, 0, r.stderr); return r.stdout; };
+// Las horas de ahora mismo, como «ahora»: el reloj puede cambiar de minuto en mitad de una prueba
+const hist = t => campo(t, 'firmas').replace(/\d{4}-\d\d-\d\dT\d\d:\d\d/g, h => Math.abs(new Date(h) - Date.now()) < 3 * MIN ? 'ahora' : h);
+test.beforeEach(() => { fs.rmSync(T, { recursive: true, force: true }); fs.mkdirSync(T); });
+
+test('coger, renovar y soltar es una sola entrada', () => {
+  nota('A'); tarea('empezar', 'Claude', 'A'); ok.equal(hist('A'), 'ahora Claude');
+  const t = hora(HORA); nota('B', { ia: 'Claude', ia_desde: t, firmas: `${t} Claude` }); tarea('empezar', 'Claude', 'B'); ok.equal(hist('B'), `${t} renovada ahora Claude`);
+  tarea('soltar', 'Claude', 'B', '--status', 'waiting'); ok.equal(hist('B'), `${t} renovada ahora soltada ahora Claude`);
+});
+test('coger una firma caducada deja dos: la vieja caducó a sus 4 h, y la nueva', () => {
+  const t = hora(6 * HORA); nota('A', { ia: 'Claude', ia_desde: t, firmas: `${t} Claude` }); tarea('empezar', 'Cursor', 'A'); ok.equal(hist('A'), `${t} caducada ${hora(2 * HORA)} Claude | ahora Cursor`);
+});
+test('una nota sin historial enseña solo lo que se sabe, y no se inventa cuándo se cogió', () => {
+  const t = hora(HORA); nota('A', { ia: 'Claude', ia_desde: t }); const antes = txt('A'), [r] = de('A').firmas; ok.equal(r.desde, +new Date(t)); ok.equal(r.aprox, true); ok.equal(r.viva, true); ok.equal(txt('A'), antes);
+  update({ file: 'A.md', set: { priority: 'high' } }); ok.equal(campo('A', 'firmas'), '');
+  tarea('empezar', 'Claude', 'A'); ok.equal(hist('A'), `~${t} renovada ahora Claude`);
+  nota('B'); ok.deepEqual(de('B').firmas, []); nota('C', { ia: 'Claude' }); ok.deepEqual(de('C').firmas, []);
+});
+test('asignar una IA no es cogerla', () => { nota('A'); update({ file: 'A.md', set: { ia: 'Claude' } }); update({ file: 'A.md', set: { equipo: 'Cursor' } }); ok.equal(campo('A', 'firmas'), ''); });
+test('el equipo también firma, y cambiar principal y equipo no es coger ni soltar', () => {
+  nota('A', { ia: 'Claude', equipo: 'Cursor' }); tarea('empezar', 'Cursor', 'A'); ok.equal(hist('A'), 'ahora Cursor'); tarea('empezar', 'Claude', 'A'); ok.equal(hist('A'), 'ahora Cursor | ahora Claude'); tarea('soltar', 'Cursor', 'A'); ok.equal(hist('A'), 'ahora soltada ahora Cursor | ahora Claude');
+  const a = hora(HORA), b = hora(2 * HORA), id = 'local_00000001-aaaa', H = `${b} Claude | ${a} Claude`;
+  nota('B', { ia: 'Claude', ia_desde: a, equipo: `${id}@${b}`, firmas: H }); const { prev } = update({ file: 'B.md', set: { chat: id, ia: 'Claude', ia_desde: b, equipo: 'Claude@' + a } }); ok.equal(campo('B', 'firmas'), H); update({ file: 'B.md', set: prev }); ok.equal(campo('B', 'firmas'), H);
+});
+test('lo que quita el dueño lo dice, y deshacerlo no deja una historia falsa', () => {
+  const t = hora(HORA), H = `${t} Claude`;
+  for (const set of [{ ia_desde: '' }, { ia: '' }, { ia: 'Cursor' }]) { nota('A', { ia: 'Claude', ia_desde: t, firmas: H }); const antes = txt('A'), { prev } = update({ file: 'A.md', set }); ok.equal(hist('A'), `${t} liberada ahora Claude`); ok.equal('firmas' in prev, false); update({ file: 'A.md', set: prev }); ok.equal(campo('A', 'firmas'), H); ok.deepEqual(parse(txt('A')), parse(antes)); }
+  nota('B', { equipo: 'Cursor@' + t, firmas: `${t} Cursor` }); const r = update({ file: 'B.md', set: { equipo: '' } }); ok.equal(hist('B'), `${t} liberada ahora Cursor`); update({ file: 'B.md', set: r.prev }); ok.equal(hist('B'), `${t} Cursor`);
+});
+test('reabrir una hecha quita las firmas: la que ya había caducado, caducó', () => {
+  const a = hora(9 * HORA), b = hora(HORA); nota('A', { ia: 'Claude', ia_desde: a, equipo: 'Cursor@' + b, firmas: `${a} Claude | ${b} Cursor` }, 'done'); const { prev } = update({ file: 'A.md', set: { status: 'active', ia_desde: '', equipo: 'Cursor' } });
+  ok.equal(hist('A'), `${a} caducada ${hora(5 * HORA)} Claude | ${b} liberada ahora Cursor`); update({ file: 'A.md', set: prev }); ok.equal(hist('A'), `${a} Claude | ${b} Cursor`);
+});
+test('nadie lo escribe desde fuera', () => { nota('A'); ok.throws(() => update({ file: 'A.md', set: { firmas: 'x' } }), e => e.code === 400); });
+test('viaja con el nombre nuevo, y una copia nace sin él', () => {
+  tarea('nueva', 'Claude', 'A'); ok.equal(hist('A'), 'ahora Claude'); renombrar({ file: 'A.md', title: 'B' }); ok.equal(hist('B'), 'ahora Claude'); tarea('soltar', 'Claude', 'A'); ok.equal(hist('B'), 'ahora soltada ahora Claude');
+  duplicar({ file: 'B.md' }); ok.equal(campo('B (2)', 'firmas'), ''); create({ title: 'C', set: { ia: 'Claude' } }); ok.equal(campo('C', 'firmas'), '');
+});
+test('se guarda el bot, y un bot que releva a otro', () => {
+  nota('A'); tarea('empezar', 'Grok', 'A', '--bot', 'Uno | "dos"'); ok.equal(hist('A'), 'ahora Grok: Uno "dos"'); tarea('empezar', 'Grok', 'A'); ok.equal(lee(campo('A', 'firmas')).length, 1);
+  const t = hora(HORA); nota('B', { ia: 'Grok', ia_bot: 'Uno', ia_desde: t, firmas: `${t} Grok: Uno` }); tarea('empezar', 'Grok', 'B', '--bot', 'Dos'); ok.equal(hist('B'), `${t} relevada ahora Grok: Uno | ahora Grok: Dos`);
+});
+test('con muchas se van las más viejas, enteras, y nunca la que sigue puesta', () => {
+  const viejas = Array.from({ length: TOPE }, (_, i) => `2026-01-${String(i + 1).padStart(2, '0')}T10:00 soltada 2026-01-${String(i + 1).padStart(2, '0')}T11:00 Grok: ${'b'.repeat(40)}`), puesta = `2025-12-01T09:00 renovada ${hora(HORA)} Claude`;
+  nota('A', { ia: 'Claude', ia_desde: hora(HORA), equipo: 'Cursor', firmas: [puesta, ...viejas.slice(1)].join(' | ') }); tarea('empezar', 'Cursor', 'A');
+  const l = campo('A', 'firmas'); ok.equal(lee(l).length, TOPE); ok.equal(escribe(lee(l)), l); ok.ok(l.startsWith(puesta)); ok.ok(!l.includes('2026-01-02')); ok.ok(l.includes('2026-01-03')); ok.equal(de('A').firmas.length, TOPE);
+});
+test('un historial escrito a mano en varias líneas no impide firmar', () => { nota('A'); fs.writeFileSync(f('A'), txt('A').replace('next: Algo', 'next: Algo\nfirmas:\n  - a')); tarea('empezar', 'Claude', 'A'); ok.equal(campo('A', 'ia'), 'Claude'); ok.match(txt('A'), /firmas:\n  - a\n/); });
+test('en una nota CRLF es una línea más', () => { nota('A'); fs.writeFileSync(f('A'), txt('A').replace(/\n/g, '\r\n')); tarea('empezar', 'Claude', 'A'); ok.equal(hist('A'), 'ahora Claude'); ok.doesNotMatch(txt('A'), /[^\r]\n/); });

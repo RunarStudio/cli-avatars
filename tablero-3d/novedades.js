@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'historial',fecha:'2026-12-25',titulo:'Quién ha tenido cada tarea',pasos:[
+    {en:'#pfirmas',t:'Ábrelo y verás qué IA la cogió, cuándo, y cómo acabó: la soltó, caducó o la liberaste tú. Empieza a apuntarse ahora; de antes solo sale lo que consta en la nota.'}]},
   {id:'enlace',fecha:'2026-12-25',titulo:'Un enlace directo a cada tarea',pasos:[
     {en:'#penlace',t:'Cópialo y pégalo donde quieras. Al abrirlo sale el tablero con esta tarea abierta y su caja en el centro. Vale en los aparatos que ya entran en este tablero.'}]},
   {id:'cerrar',fecha:'2026-12-25',titulo:'«Hecho» te pregunta si queda algo',pasos:[

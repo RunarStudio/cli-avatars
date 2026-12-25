@@ -1,6 +1,7 @@
 // La columna: su lado, su ancho y, con una tarea abierta, en qué zona está, quién la trabaja y la nota sin lo que ya sale en «Avances».
 import {SKIN} from './skins.js';
 import {MOVIL,llega} from './movil.js';
+import {cuando} from './firma.js';
 const $=s=>document.querySelector(s);
 // El lado de la columna. index.html lo pone antes de pintar; el resto es CSS
 export const LADOS={izq:'Izquierda',der:'Derecha'};
@@ -29,7 +30,6 @@ export function crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn
     const zonas=Object.fromEntries(Object.entries(ZONES).flatMap(([a,b])=>a==='claude'?suyas.map(i=>['claude:'+i,suyas.length>1?b.t+' · '+i:b.t]):[[a,b.t]]));
     return`<div class="sitio" id="psitio"><label>Zona<select id="pzone">${opt(zonas,z==='claude'?'claude:'+t.toca:z)}</select></label><label>Prioridad<select id="pprio">${opt(PT,t.priority)}</select></label><label>Fecha<input id="pdue" type="date" value="${esc(t.due)}"${t.due?'':' class="sin"'}></label></div>${z==='mine'||z==='claude'?'':`<label class="toca">Le toca a<input id="ptoca" value="${esc(t.toca)}"></label>`}${z==='done'?`<p class="cierre">${t.aprox?'Cerrada hacia el':'Cerrada el'} ${cuando(t.cierre)}${t.archivada?'. Está archivada: no ocupa sitio en el tablero':''}.</p>`:''}`}
 
-  const cuando=ms=>{const d=new Date(ms);return d.toLocaleDateString('es',{day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()&&{year:'numeric'})})+', '+d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})};
   // Una fila por IA: quién, papel y estado. Al abrirla, lo demás. c: su chat, o solo { ia }
   const abiertas=new Set();
   function fila(t,c,papel,on,abre,dentro,extra=''){const id=t.file+'|'+(c.id||c.ia),l=c.archived?'':lvl(c.ctx),e=c.missing?'no está':c.archived?'archivado':on?'trabajando':!c.id||c.nochat?'sin despertar':c.asks?'te pregunta':c.orq?'':'en reposo';
