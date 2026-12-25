@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'zip',fecha:'2026-12-25',titulo:'Todas tus notas, en un ZIP',pasos:[
+    {en:'#respaldo',t:'Un clic y te bajas la carpeta de tareas entera, con las archivadas. Cada nota sale tal cual y el ZIP se abre con doble clic en Windows. También desde el móvil.'}]},
   {id:'app',fecha:'2026-12-25',titulo:'El tablero, con su propio icono',pasos:[
     {en:'#app',t:'Ponlo en la pantalla de inicio y se abre a pantalla completa, como una aplicación. Aquí tienes los pasos. Una vez instalado, aquí está el botón para recargarlo.'}]},
   {id:'lista',fecha:'2026-12-25',titulo:'Las tareas, en una lista',pasos:[

@@ -1,7 +1,7 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js'), historial = require('./firmas.js'), lecturas = require('./lecturas.js');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js'), historial = require('./firmas.js'), lecturas = require('./lecturas.js'), { zip, notas: todas } = require('./zip.js');
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const PORT = cfg.port;
@@ -213,6 +213,10 @@ function ref(file, id) {
   const t = tareaDe(file), dice = l => refs.buscar(l).includes(id);
   return { citas: [...citas(t, dice), ...avances(file).l.filter(e => e.who !== 'Nota' && dice(e.text)).slice(0, 6).map(e => ({ en: e.who, t: e.t, texto: e.text }))] };
 }
+function exportar() {
+  ensureTasks(); const { l, faltan } = todas(TASKS); if (!l.length) throw new Bad(404, faltan.length ? 'No he podido leer ninguna nota' : 'No hay notas en la carpeta de tareas');
+  return { b: zip(l), nombre: `tablero-3d-notas-${hechas.sello().replace('T', '-').replace(/:/g, '')}.zip`, n: l.length, faltan };
+}
 async function mensaje({ id, text }) {
   text = String(text || '').trim(); if (!text) throw new Bad(400, 'No hay texto'); if (text.length > 4000) throw new Bad(400, 'Máximo 4000 caracteres');
   const c = chats().find(c => c.sessionId === id && !c.archived); if (!c) throw new Bad(404, 'Ese chat ya no está abierto');
@@ -345,7 +349,7 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|preguntas|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|preguntas|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
     if (/^\/(skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (/^\/icono-(180|192|512|maskable)\.png$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/png');
     if (q.url === '/manifest.webmanifest') return send(200, fs.readFileSync(path.join(__dirname, 'manifest.webmanifest')), 'application/manifest+json');
@@ -356,6 +360,9 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     const u = new URL(q.url, 'http://x'), de = fn => fn(u.searchParams.get('file'), u.searchParams.get('id'));
     if (u.pathname === '/api/archivo') return run(() => de(archivo));
     if (u.pathname === '/api/ref') return run(() => de(ref));
+    if (u.pathname === '/api/exportar') try { const { b, nombre, n, faltan } = exportar();
+      r.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${nombre}"`, 'X-Notas': encodeURIComponent(JSON.stringify({ n, sin: faltan.length, faltan: faltan.slice(0, 5) })), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); return r.end(b);
+    } catch (e) { return send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); }
     // El archivo tal cual, para verlo en su propia pestaña: imagen o texto plano, nunca una página que se ejecute
     if (u.pathname === '/api/archivo/crudo') try { const { b, mime } = de((f, i) => archivos.lee(tareaDe(f).archivos, i));
       r.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Cross-Origin-Resource-Policy': 'same-origin' }); return r.end(b);

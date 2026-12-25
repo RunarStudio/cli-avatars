@@ -119,6 +119,10 @@ node tarea.js preguntar Claude "Write the README" "Which license?" --recomendada
 
 `lista` with an empty folder exits 0. The name is optional: with it, the board shows when that AI last read the list.
 
+## Your notes, safe
+
+**All of them in a ZIP**: “Descargar todas las notas”, in “Ajustes”. It holds every `.md` at the top of the tasks folder exactly as it is on disk, archived and broken ones too. It works from the phone.
+
 ## Local security model
 
 - The server binds only to `127.0.0.1`.

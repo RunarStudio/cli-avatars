@@ -1,4 +1,4 @@
-// Ventana de ajustes: actualizaciones, conexión de cada IA, entrada desde el móvil, teclas, skins, lado de la columna, avatares, avisos, animaciones y repaso de novedades.
+// Ventana de ajustes. partes: secciones de otros archivos, { html, lista(), alAbrir() }. Aquí: actualizaciones, conexión de cada IA, entrada desde el móvil, teclas, skins, lado de la columna, avatares, avisos, animaciones y repaso de novedades.
 import {botonActualizar} from './boton-actualizar.js';
 import {elenco} from './elenco.js';
 import {rejilla,retrato} from './vestidor.js';
@@ -30,11 +30,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 :is(#animaciones,#avisos) input:checked{background:var(--ok);border-color:var(--ok)}:is(#animaciones,#avisos) input:checked::before{left:19px}
 </style>`);
 
-export function crearAjustes({say,post,aMedias,esc,conexiones,origen,animaciones,avisos,viste,parar,repasar}){
+export function crearAjustes({say,post,aMedias,esc,conexiones,origen,animaciones,avisos,viste,parar,repasar,partes}){
   const d=$('#ajustes');let visto='';
   d.innerHTML=`<button class="x" aria-label="Cerrar">✕</button><h2 id="ajustes-t">Ajustes</h2>
 <section id="actualizaciones"><h3>Actualizaciones</h3><div class="row"><button id="buscar" class="main">Buscar actualizaciones</button><button id="upd" disabled>Actualizar</button></div><p id="updt" role="status">Aún no has buscado desde que abriste el tablero.</p>${MOVIL?'<p class="pc">Se actualiza el tablero de tu PC. Si no volviera a arrancar, tendrías que abrirlo allí.</p>':''}</section>
 <section id="conexiones"><h3>Conexión con tus IAs</h3><ul class="cx"></ul></section>
+${partes.map(p=>p.html).join('')}
 <section id="movil"><h3>Desde el móvil</h3><p></p></section>
 ${!MOVIL?'':`<section id="app"><h3>Como una aplicación</h3>${APP?'<button id="recarga">Recargar el tablero</button><p role="status">Ya está en tu pantalla de inicio.</p>':`<p>${/Android/.test(navigator.userAgent)?'En Chrome: menú ⋮ y «Añadir a pantalla de inicio».':'En Safari: botón Compartir y «Añadir a pantalla de inicio».'} Se abre con su icono y a pantalla completa. Puede empezar con sus propios ajustes. Tu PC tiene que estar encendido igual.</p>`}</section>`}
 ${MOVIL?'':`<section id="teclas"><h3>Teclado</h3><p>${TECLAS.map(([k,q])=>`<span><kbd>${k}</kbd> ${q}</span>`).join(' ')}</p></section>`}
@@ -44,7 +45,8 @@ ${MOVIL?'':`<section id="teclas"><h3>Teclado</h3><p>${TECLAS.map(([k,q])=>`<span
 <section id="avisos"><h3>Avisos</h3><label><input type="checkbox" role="switch">Avisarme cuando una IA pregunte</label><p role="status"></p></section>
 <section id="animaciones"><h3>Animaciones</h3><label><input type="checkbox" role="switch">Que los avatares y las cajas se muevan</label><p role="status"></p></section>
 <section><button id="repasar">Ver las novedades otra vez</button></section>`;
-  const avisa=botonActualizar({say,post,aMedias,parar}),cerrar=()=>d.close(),abrir=ia=>{pinta();if(!d.open)d.showModal();if(!ia)return;const l=d.querySelector(`[data-ia=${ia}]`);l.scrollIntoView({block:'center'});l.classList.add('mira');setTimeout(()=>l.classList.remove('mira'),2600)};
+  for(const p of partes)p.lista?.();
+  const avisa=botonActualizar({say,post,aMedias,parar}),cerrar=()=>d.close(),abrir=ia=>{pinta();if(!d.open){d.showModal();for(const p of partes)p.alAbrir?.()}if(!ia)return;const l=d.querySelector(`[data-ia=${ia}]`);l.scrollIntoView({block:'center'});l.classList.add('mira');setTimeout(()=>l.classList.remove('mira'),2600)};
   // Solo repinta si algo cambió, para no perder una selección a medias
   function mueve(){const a=animaciones,on=a.si;d.querySelector('#animaciones [role=switch]').checked=on;
     d.querySelector('#animaciones p').textContent=!a.sistema?'Tu sistema tiene apagadas las animaciones.'+(on?' Aquí manda lo que has elegido.':a.elegida?'':' Por eso el tablero está quieto; aquí puedes encenderlas.'):a.elegida?'Elegido por ti, solo para este tablero.':'Ahora siguen lo que diga tu sistema.'}
