@@ -116,7 +116,7 @@ function tiza(i, u, v, r) {
 }
 
 export class Pico {
-  // cuadros(): las zonas, el estanque y la fosa, como rectángulos; cajas(): dónde están y cuánto suben; pintado(): los rótulos; tiembla(p): el golpe se nota cerca
+  // cuadros(): las zonas, el estanque y la fosa, como rectángulos; cajas(): dónde están y cuánto suben; pintado(): los rótulos; tiembla(p): el golpe se nota cerca; suena(s): a qué da
   constructor(scene, o) { Object.assign(this, o, { scene, equipos: {}, golpe: null, hoyos: [], libres: golpes.value.map((_, i) => i) }); }
   get e() {
     return this.equipos[SKIN.id] ??= (() => { const g = new T.Group(), e = EQUIPO[SKIN.id](g); this.scene.add(g); e.grupo = g; e.mango = new T.Group(); e.herramienta = new T.Mesh(e.pico, e.mat); e.herramienta.castShadow = true; e.herramienta.position.set(-GIRA[0], -GIRA[1], 0); const b = e.brazo = new T.Group(); b.position.set(...GIRA, 0); b.add(e.herramienta); e.mango.add(b); e.mango.visible = false; g.add(e.mango); e.montones = [e.terron, e.hoja, e.tepe, e.pixel].filter(Boolean); g.traverse(o => { o.raycast = () => {}; }); return e; })();
@@ -141,7 +141,7 @@ export class Pico {
   // lejos: a cuánto está la cámara. De lejos el golpe es mayor, para que se vea igual de bien
   golpea(rayo, giro, lejos, calma) {
     const s = this.sitio(rayo); if (!s) return; if (this.golpe && !this.golpe.dado) this.da(this.golpe);
-    s.giro = giro + entre(-.35, .35); s.t = 0; s.f = lim(lejos / 22, 1, 1.6); this.golpe = s; if (calma) { s.dado = true; this.golpe = null; if (s.hoyo) this.abre(s, 1); }
+    s.giro = giro + entre(-.35, .35); s.t = 0; s.f = lim(lejos / 22, 1, 1.6); this.golpe = s; if (calma) { s.dado = true; this.golpe = null; this.suena(s); if (s.hoyo) this.abre(s, 1); }
   }
   // El hoyo. Otro golpe en el mismo sitio lo ahonda en vez de sumar otro
   abre(s, quieto) {
@@ -155,7 +155,7 @@ export class Pico {
   limpia() { while (this.hoyos.length) this.quita(this.hoyos[0]); this.golpe = null; for (const e of Object.values(this.equipos)) { for (const m of [...e.montones, e.nube]) { m.l = []; m.pinta(); } e.hoyo.pinta([]); e.onda?.pinta([]); e.mango.visible = false; } }
   // El pico toca el suelo
   da(s) {
-    s.dado = true; if (s.de === 'agua') return this.salpica(s.p, 16); const h = this.abre(s); this.tiembla(s.p); this[SKIN.id === 'pradera' ? 'tierra' : 'pixeles'](s, h);
+    s.dado = true; this.suena(s); if (s.de === 'agua') return this.salpica(s.p, 16); const h = this.abre(s); this.tiembla(s.p); this[SKIN.id === 'pradera' ? 'tierra' : 'pixeles'](s, h);
   }
   // Una dirección: casi todo sale hacia donde empuja el pico
   sale(s, fuera, sube) { const a = s.giro + (random() < .78 ? (random() + random() - 1) * 1.25 : random() * 2 * PI); const k = s.f ** .6; return new T.Vector3(-cos(a) * fuera, sube, sin(a) * fuera).multiplyScalar(k); }

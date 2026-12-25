@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'sonido',fecha:'2026-12-25',titulo:'El suelo suena',pasos:[
+    {en:'#silencio',t:`Picar suena a lo que golpeas: hierba, tierra, piedra o agua, y a neón en Synthwave. Va bajito. Este altavoz lo quita y lo pone${MOVIL?'':', y la tecla M también'}.`}]},
   {id:'comparar',fecha:'2026-12-25',titulo:'Compara dos tareas',pasos:[
     {en:'#pcompara',t:'Elige otra tarea y las ves en paralelo: zona, fecha, quién la trabaja, progreso y el texto con lo distinto marcado. Solo se mira: no cambia nada en ninguna.'}]},
   {id:'dia',fecha:'2026-12-25',titulo:'El resumen del día',pasos:[
