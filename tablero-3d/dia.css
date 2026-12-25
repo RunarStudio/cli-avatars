@@ -1,0 +1,10 @@
+/* «Resumen del día». */
+#cuentas #abre-dia{flex:none;margin-left:auto;border:1px solid var(--line);color:var(--ink)}
+#dia{width:min(620px,calc(100% - 24px));max-height:min(780px,calc(100% - 24px));padding:20px 22px;overflow-y:auto}#dia .x{float:right;background:none;font-size:18px;margin:-7px -8px 0 0}
+#dia .dias{display:flex;gap:7px;align-items:center}#dia .dias input{width:auto;min-height:36px;padding:4px 10px;font-size:15px}#dia .dias button{min-height:36px;padding:4px 13px}#dia [data-mas]{font-size:19px;line-height:1}#dia .cual{margin:13px 0 0;font:600 17px/1.3 var(--disp)}
+#dia .nada{margin:12px 0 0;padding:16px;border:1px dashed var(--borde);border-radius:10px;color:var(--mute)}
+#dia h3{margin:20px 0 7px;font:600 15px/1.2 var(--disp)}#dia h3 small{margin-left:4px;color:var(--mute);font-size:14px;font-weight:400}#dia ul{margin:0;padding:0;list-style:none}
+#dia li button{display:block;width:100%;margin-bottom:4px;padding:8px 12px 8px 15px;border-radius:9px;background:var(--hondo);box-shadow:inset 4px 0 0 var(--c);text-align:left;font-size:14.5px;font-weight:400;overflow-wrap:anywhere}#dia li button:hover{background:var(--line)}#dia li :is(b,span){display:block}#dia li b{font-weight:600}#dia li span{margin-top:2px;color:var(--mute);font-size:14px}
+#dia section{--c:var(--line)}#dia .cerradas{--c:var(--ok)}#dia .abiertas{--c:var(--duda)}#dia .sigue{--c:var(--rose)}
+#dia .fin{margin-top:22px;padding-top:15px;border-top:1px solid var(--line)}#dia .fin p{margin:10px 0 0;color:var(--mute);font-size:13.5px}#dia textarea{font-size:14px}
+.movil #dia .dias :is(button,input){min-height:44px}

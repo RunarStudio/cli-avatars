@@ -73,7 +73,7 @@ dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:blo
  #panel{position:fixed;inset:auto 0 0 0;width:auto;max-height:62%;border-radius:16px 16px 0 0;z-index:6;box-shadow:0 -10px 40px #000a}
  header{padding:10px 14px}#legend{display:none}}
 html.quieto #dock{transition:none}
-</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="plegar.css"><link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="firma.css"><link rel="stylesheet" href="espera.css"><link rel="stylesheet" href="varias.css"><link rel="stylesheet" href="movil.css"><link rel="stylesheet" href="lista.css"></head><body>
+</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="plegar.css"><link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="firma.css"><link rel="stylesheet" href="espera.css"><link rel="stylesheet" href="varias.css"><link rel="stylesheet" href="dia.css"><link rel="stylesheet" href="movil.css"><link rel="stylesheet" href="lista.css"></head><body>
 <header><h1>Mis tareas</h1><div id="cuentas"><button id="tocan" data-f="mine"></button><div id="counts"></div></div>
 <input id="q" type="search" placeholder="Buscar" aria-label="Buscar en tareas, notas y chats"><button id="nov" class="main" hidden></button><button id="abrir-ajustes">Ajustes</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main" title="Tecla N">Nueva tarea</button></header>
 <aside id="tray"><h2>Chats y bots</h2><p>Arrastra uno sobre una caja para sumarlo a esa tarea, o al suelo para crear una tarea nueva con él.</p><div id="list"></div></aside>
@@ -117,6 +117,7 @@ import {ITEM,vallas,cuenta,dibujaPasos} from './casillas.js';
 import {crearInvocar} from './invocar.js';
 import {crearRelevos} from './relevos.js';
 import {crearCrean} from './crean.js';
+import {crearDia} from './dia.js';
 import {crearFranja} from './franja.js';
 import {crearVisor} from './visor.js';
 import {crearFiltros} from './filtros.js';
@@ -682,6 +683,7 @@ ${franja.bloque(t)}
 const franja=crearFranja({esc,estado:()=>S,citados,folds:()=>folds,minimizado:t=>visor.minimizado(t)});
 const visor=crearVisor({esc,estado:()=>S,sel:()=>sel,md,inline,when,citados,vaultName:()=>S.vaultName,marcaFranja:paintRefs,despierta:()=>wake()});
 const vista=crearVista();
+const dia=crearDia({esc,estado:()=>S,dueño:()=>OWNER,abiertas:t=>fuente.de(t),tarea:byF,abre:t=>abreEn(t),vista});
 const rotas=crearRotas({esc,estado:()=>S,tarea:byF,select:f=>select(f),vista});
 const filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(t=>!archivada(t)),verPausadas:()=>pausa.muestra(),etiquetas,repinta:()=>refresh(),despierta:()=>wake()});
 const etis=crearEtiquetas({esc,FIL,todas:()=>S.tasks,vistas:()=>vistas,write,say,filtros:()=>filtros,vista,repinta:()=>repinta()});
@@ -696,7 +698,7 @@ const lista=crearLista({esc,store,zonas:ZONES,prioridades:PT,IA,vistas:()=>vista
 crearFoto({si:()=>!lista.si,R,vista,say,limpia(){hover=null;mark.visible=false;wake()},dibuja:()=>R.render(scene,cam)});
 // Lo que tapa el tablero se cierra. Con un texto a medias pregunta, y si no, se queda todo como está
 function despeja(){novedades.para();if($('#big').open){if(!bigOff())return false;$('#big').close()}if($('#dlg').open){if(($('#ntitle').value+$('#nnext').value).trim()&&!confirm('Tienes una tarea nueva a medias. ¿Descartarla?'))return false;$('#dlg').close('')}
-  $('#cerrar').close();anteriores.cierra();eliminadas.cierra();ajustes.cerrar();visor.minimiza();vista.cierra();return true}
+  $('#cerrar').close();anteriores.cierra();dia.cierra();eliminadas.cierra();ajustes.cerrar();visor.minimiza();vista.cierra();return true}
 const enlace=crearEnlace({esc,estado:()=>S,load,say,select,repinta:()=>repinta(),despeja,rotas,enfoca:t=>{if(lista.si)return lista.ve(t.file);const b=boxes.get(t.file);if(b)enfoca(b.to,$('#panel'),claro()*1.3)},
   porque:t=>!(lista.si?vistas.some(v=>v.file===t.file):boxes.has(t.file))?{fuera:1,dice:archivada(t)?'Su caja no se ve porque está archivada.':'Su caja no se ve porque has ocultado lo que está en pausa.'}:filtros.fuera(t)?{dice:'Su caja se ve apagada porque no cumple los filtros que tienes puestos.'}:null});
 /* ---------- refresco ---------- */
@@ -722,7 +724,7 @@ function refresh(){
   ajustes.pinta();visor.pinta();vista.pinta();enlace.pinta();firmas.cuenta();
   const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),sel&&rotas.de({file:sel}),espera.sig(byF(sel)),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus({preventScroll:true})}
 }
-$('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b?.id==='abre-vista')vista.alterna();else if(b?.id==='abre-bandeja'){if(!bandeja.cierra())responde()}else if(b?.id==='enpausa')pausa.muestra();else if(b?.id==='norotas')rotas.abre();else if(b)filtros.pulsa(b.dataset.f)};
+$('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b?.id==='abre-vista')vista.alterna();else if(b?.id==='abre-bandeja'){if(!bandeja.cierra())responde()}else if(b?.id==='abre-dia')dia.muestra();else if(b?.id==='enpausa')pausa.muestra();else if(b?.id==='norotas')rotas.abre();else if(b)filtros.pulsa(b.dataset.f)};
 $('#keys').onclick=e=>{if(e.target.dataset.k){select(e.target.dataset.k);$('#panel button,#panel textarea')?.focus()}};
 $('#q').oninput=()=>{filtros.pinta();vista.pinta();enlace.pinta()};
 let last='',marca='',cuerpo='',turno=0; // marca: si nada ha cambiado, el servidor no lo manda otra vez

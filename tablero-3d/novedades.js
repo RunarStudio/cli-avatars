@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'dia',fecha:'2026-12-25',titulo:'El resumen del día',pasos:[
+    {en:MOVIL?'#mi-dia':'#abre-dia',t:'Qué se cerró y se creó, quién trabajó en qué, qué se respondió y qué queda. Puedes ir a otros días, abrir cada tarea y copiarlo. Sale de tus notas, sin gastar IA.'}]},
   {id:'crean',fecha:'2026-12-25',titulo:'Tú decides qué IA crea tareas',pasos:[
     {en:'#crean',t:'Un interruptor por IA. La que apagues no puede crear tareas con «tarea.js»: tiene que pedírtelas. En las que ya hay sigue trabajando igual.'}]},
   ...(MOVIL?[]:[{id:'varias',fecha:'2026-12-25',titulo:'Llama a varias IAs a la vez',pasos:[
