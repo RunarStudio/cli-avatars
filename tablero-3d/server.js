@@ -159,7 +159,7 @@ function state(conRuta) {
   const bots = extra.filter(c => c.ia === 'Grok').sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
   live.push(...extra.filter(c => c.ia === 'Cursor' && !used.has(c.id) && Date.now() - c.last < 14 * 864e5));
   live.sort((a, b) => b.working - a.working || b.last - a.last);
-  return { tasks, rotas, bots, chats: live, root: ROOT, test: path.resolve(TASKS) !== path.resolve(cfg.defaultTasksDir), owner: OWNER, origen: entra?.fuera || '', vaultName: cfg.vaultName, refs: refs.publico(), conexiones: conexiones({ Claude: all, Grok: deGrok, Cursor: deCursor }, firmadas, { SESS: carpetasSesiones().at(-1), PROJ }, OWNER) };
+  return { tasks, rotas, bots, chats: live, limite: historial.LIMITE, root: ROOT, test: path.resolve(TASKS) !== path.resolve(cfg.defaultTasksDir), owner: OWNER, origen: entra?.fuera || '', vaultName: cfg.vaultName, refs: refs.publico(), conexiones: conexiones({ Claude: all, Grok: deGrok, Cursor: deCursor }, firmadas, { SESS: carpetasSesiones().at(-1), PROJ }, OWNER) };
 }
 
 /* ---------- avances ---------- */
@@ -242,7 +242,7 @@ function clean(set) {
     if (k === 'ia_bot' && v.length > 40) throw new Bad(400, 'Nombre de bot demasiado largo');
     o[k] = v;
   }
-  // Asignar una IA no es firmar: ia_desde solo lo pone tarea.js, cuando la IA empieza de verdad.
+  // Asignar una IA no es firmar: ia_desde solo lo pone tarea.js, cuando la IA empieza de verdad, y el dueño al renovarla (firma).
   if ('ia' in o) { o.ia_bot = o.ia ? o.ia_bot || '' : ''; o.ia_desde = o.ia ? o.ia_desde || '' : ''; o.puente = o.ia ? o.puente || '' : ''; }
   return o;
 }
@@ -256,6 +256,14 @@ function update({ file, set, expect }, por) {
   txt = sella(f, txt); p = parse(txt); Object.assign(set, alCambiar(p.o, set));
   const prev = {}; for (const k in set) prev[k] = p.o[k] || '';
   save(f, conHistorial(patch(txt, set), firmas.tras(p.o, { ...p.o, ...set }, por))); return { prev };
+}
+// «Renovar» y «Liberar», del dueño: solo la firma que se le enseñó (su sitio y su hora), y la IA sigue en la tarea
+function firma({ file, en, hora, que }) {
+  if (!['renovar', 'liberar'].includes(que)) throw new Bad(400, 'No sé qué hacer con la firma');
+  const o = parse(abre(path.join(TASKS, actual(file))))?.o || {}, t = que === 'renovar' ? stamp() : '', team = equipo(o.equipo), m = en ? team.find(m => m.id === en) : { firma: o.ia_desde };
+  if (!m?.firma || +new Date(m.firma) !== hora) throw new Bad(409, 'esa firma ya ha cambiado');
+  if (!en) return update({ file, set: { ia_desde: t, ...(!t && { puente: '' }) }, expect: { ia_desde: o.ia_desde } });
+  m.firma = t; return update({ file, set: { equipo: team.map(m => m.id + (m.firma && '@' + m.firma + (m.puente && '>' + m.puente))).join(' ') }, expect: { equipo: o.equipo } });
 }
 // Varias hechas de una vez, con el mismo sello: «quita» deshace solo las de esa vez
 function archivar({ files, quita }) {
@@ -314,7 +322,7 @@ function create({ title, set }, por) {
 
 /* ---------- http ---------- */
 let entra; if (require.main === module) try { entra = acceso(PORT, cfg.origin); } catch (e) { console.error(e.message); process.exit(1); }
-module.exports = { equipo, stamp, TASKS, IAS, parse, update, archivar, text, contestada, create, renombrar, duplicar, descopiar, state, OWNER };
+module.exports = { equipo, stamp, TASKS, IAS, parse, update, firma, archivar, text, contestada, create, renombrar, duplicar, descopiar, state, OWNER };
 if (require.main === module) vigilar(http.createServer((q, r) => {
   const send = (c, b, t = 'application/json') => { const h = { 'Content-Type': t + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }; if (t === 'application/json') b = JSON.stringify(b); if (entra.deFuera(q)) [c, b] = ligero(q, c, h, b); r.writeHead(c, h); r.end(b); };
   const run = async fn => { try { send(200, await fn()); } catch (e) { if (!e.code || typeof e.code !== 'number') console.error(e); send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); } };
@@ -348,5 +356,5 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
   // Escribir solo desde esta misma página
   if (q.method !== 'POST' || !entra.origen(q) || q.headers['content-type'] !== 'application/json') return send(403, { error: 'origen' });
   let b = ''; q.on('data', d => { b += d; if (b.length > 1e6) q.destroy(); });
-  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/archivar') return archivar(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/duplicar') return duplicar(j); if (q.url === '/api/descopiar') return descopiar(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
+  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/firma') return firma(j); if (q.url === '/api/archivar') return archivar(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/duplicar') return duplicar(j); if (q.url === '/api/descopiar') return descopiar(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
 })).listen(PORT, '127.0.0.1', () => console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})${entra.fuera ? `\nTambién en ${entra.fuera}, a través de tailscale serve` : ''}`));

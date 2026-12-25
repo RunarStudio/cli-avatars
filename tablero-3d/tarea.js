@@ -6,7 +6,7 @@
 //   node tarea.js preguntar <Claude|Cursor|Grok> "<título>" "<pregunta>" [--recomendada "<respuesta>"] [--otras "<respuesta> | <respuesta>"] [--bot <nombre>]
 // Repetir "empezar" renueva la señal: a las 4 h sin renovar, la caja deja de brillar.
 // --puente Claude: solo Grok, mientras dirige a un Claude. Dura lo que la firma; repetir "empezar" sin él lo quita.
-const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js');
+const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js'), { LIMITE } = require('./firmas.js');
 const a = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < a.length; i++) a[i].startsWith('--') ? opt[a[i].slice(2)] = a[++i] : pos.push(a[i]);
 const [cmd, who, title, pregunta] = pos, die = m => { console.error('ERROR: ' + m); process.exit(1); };
@@ -48,7 +48,7 @@ function main() {
     update({ file: x.f, set: { equipo: team.map(m => m.id + (m.firma ? '@' + m.firma + (m.puente && '>' + m.puente) : '')).join(' '), ...(cmd === 'empezar' ? { ...(x.o.archivada && { status: 'active' }), ...pick('next') } : pick('toca', 'status', 'next')) }, expect: { equipo: x.o.equipo || '' } }, por);
     console.log((cmd === 'empezar' ? 'firmada en equipo: ' : 'soltada: ') + x.t); return;
   }
-  if (x.o.ia && x.o.ia_desde && x.o.ia !== ia && Date.now() - new Date(x.o.ia_desde) < 4 * 36e5) die(`la tiene ${x.o.ia} desde ${x.o.ia_desde}. Pregunta a ${OWNER}: puede añadirte al equipo desde el tablero.`);
+  if (x.o.ia && x.o.ia_desde && x.o.ia !== ia && Date.now() - new Date(x.o.ia_desde) < LIMITE) die(`la tiene ${x.o.ia} desde ${x.o.ia_desde}. Pregunta a ${OWNER}: puede añadirte al equipo desde el tablero.`);
   const set = cmd === 'empezar' ? { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next') } : { ia: '', ...pick('toca', 'status', 'next') };
   update({ file: x.f, set, expect: { status: x.o.status || '', toca: x.o.toca || '', ia: x.o.ia || '' } }, por);
   console.log((cmd === 'empezar' ? 'firmada: ' : 'soltada: ') + x.t);

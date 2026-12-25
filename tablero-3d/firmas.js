@@ -1,9 +1,9 @@
 // El historial de firmas de una tarea («firmas»): quién la ha tenido, desde cuándo y cómo acabó. Sale de comparar las firmas de antes y después de cada escritura.
 const LIMITE = 4 * 36e5, TOPE = 15; // una firma sin renovar caduca a las 4 h
-const H = '(\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d)', HORA = new RegExp(`^${H}$`), UNA = new RegExp(`^(~?)${H}(?: renovada ${H})?(?: (soltada|liberada|caducada|relevada) ${H})? (Claude|Cursor|Grok)(?:: (.+))?$`);
-const lee = s => String(s || '').split('|').map(x => UNA.exec(x.trim())).filter(Boolean).map(m => ({ aprox: !!m[1], desde: m[2], renov: m[3] || '', como: m[4] || '', fin: m[5] || '', ia: m[6], bot: m[7] || '' }));
-const escribe = l => l.map(r => `${r.aprox ? '~' : ''}${r.desde}${r.renov && ' renovada ' + r.renov}${r.como && ` ${r.como} ${r.fin}`} ${r.ia}${r.bot && ': ' + r.bot}`).join(' | ');
-const limpio = s => String(s || '').replace(/[|\s]+/g, ' ').trim(), casa = (a, b) => !a || !b || a.toLowerCase() === b.toLowerCase(), ult = r => r.renov || r.desde, caduca = t => +new Date(t) + LIMITE;
+const H = '(\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d)', HORA = new RegExp(`^${H}$`), UNA = new RegExp(`^(~?)${H}(?: renovada ${H})?(?: prorrogada ${H})?(?: (soltada|liberada|caducada|relevada) ${H})? (Claude|Cursor|Grok)(?:: (.+))?$`);
+const lee = s => String(s || '').split('|').map(x => UNA.exec(x.trim())).filter(Boolean).map(m => ({ aprox: !!m[1], desde: m[2], renov: m[3] || '', prorr: m[4] || '', como: m[5] || '', fin: m[6] || '', ia: m[7], bot: m[8] || '' }));
+const escribe = l => l.map(r => `${r.aprox ? '~' : ''}${r.desde}${r.renov && ' renovada ' + r.renov}${r.prorr && ' prorrogada ' + r.prorr}${r.como && ` ${r.como} ${r.fin}`} ${r.ia}${r.bot && ': ' + r.bot}`).join(' | ');
+const limpio = s => String(s || '').replace(/[|\s]+/g, ' ').trim(), casa = (a, b) => !a || !b || a.toLowerCase() === b.toLowerCase(), ult = r => r.prorr || r.renov || r.desde, caduca = t => +new Date(t) + LIMITE;
 
 module.exports = { LIMITE, TOPE, lee, escribe, caduca, crear({ IAS, equipo, stamp, bots }) {
   // Las firmas puestas en una nota: la principal y las del equipo
@@ -29,11 +29,14 @@ module.exports = { LIMITE, TOPE, lee, escribe, caduca, crear({ IAS, equipo, stam
   function tras(o, n, por) {
     if (['ia', 'ia_bot', 'ia_desde', 'equipo'].every(k => (o[k] || '') === (n[k] || ''))) return null;
     const l = lee(o.firmas), A = puestas(o), { m, nuevas } = parejas(A, puestas(n)), de = enlaza(l, A), ahora = stamp(); let cambia = nuevas.length > 0;
-    const suma = (x, aprox) => { const r = { aprox, desde: x.t, renov: '', como: '', fin: '', ia: x.ia, bot: x.bot }; l.push(r); return r; };
+    const suma = (x, aprox) => { const r = { aprox, desde: x.t, renov: '', prorr: '', como: '', fin: '', ia: x.ia, bot: x.bot }; l.push(r); return r; };
     for (const a of A) {
       const b = m.get(a); if (b?.t === a.t) continue; cambia = true;
       const r = de.get(a) || suma(a, true); // de antes del historial: se sabe que la tenía a esa hora, no cuándo la cogió
-      if (b) { r.renov = b.t === r.desde ? '' : b.t; r.bot ||= b.bot; continue; }
+      if (b) { // renovada: la IA. prorrogada: el dueño, o su «Deshacer», que vuelve a la hora de antes
+        if (por) [r.renov, r.prorr] = [b.t === r.desde ? '' : b.t, '']; else if (b.t === r.desde) r.renov = r.prorr = ''; else r.prorr = b.t === r.renov ? '' : b.t;
+        r.bot ||= b.bot; continue;
+      }
       const vencida = Date.now() >= caduca(a.t);
       r.como = por ? por.ia === a.ia && casa(limpio(por.bot), a.bot) ? 'soltada' : vencida ? 'caducada' : 'relevada' : o.status === 'done' && vencida ? 'caducada' : 'liberada';
       r.fin = r.como === 'caducada' ? stamp(new Date(caduca(a.t))) : ahora;
@@ -50,7 +53,7 @@ module.exports = { LIMITE, TOPE, lee, escribe, caduca, crear({ IAS, equipo, stam
   // Para la página, en ms. viva: sigue puesta, en la principal (en: '') o en ese sitio del equipo. sola: no hay entrada, solo la firma
   function ver(o) {
     const l = lee(o.firmas), P = puestas(o), de = enlaza(l, P), vivas = new Map([...de].map(([p, r]) => [r, p])), ms = t => t ? +new Date(t) : 0;
-    return [...l, ...P.filter(p => !de.has(p)).map(p => { const r = { sola: true, aprox: true, desde: p.t, como: '', fin: '', ia: p.ia, bot: p.bot }; vivas.set(r, p); return r; })].map(r => ({ ia: r.ia, bot: r.bot, aprox: r.aprox, desde: ms(r.desde), fin: ms(r.fin), como: r.como, viva: vivas.has(r), ...(vivas.has(r) && { en: vivas.get(r).id, sola: !!r.sola }) }));
+    return [...l, ...P.filter(p => !de.has(p)).map(p => { const r = { sola: true, aprox: true, desde: p.t, como: '', fin: '', ia: p.ia, bot: p.bot }; vivas.set(r, p); return r; })].map(r => ({ ia: r.ia, bot: r.bot, aprox: r.aprox, desde: ms(r.desde), fin: ms(r.fin), como: r.como, viva: vivas.has(r), ...(vivas.has(r) && { en: vivas.get(r).id, firma: ms(vivas.get(r).t), sola: !!r.sola }) }));
   }
   return { tras, ver };
 } };

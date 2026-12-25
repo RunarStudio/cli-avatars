@@ -11,3 +11,7 @@ test('cada una cuenta la suya, y solo dice «cogida» si se sabe cuándo la cogi
   a.deepEqual(['', 'Claude', 'Cursor', 'Grok', 'local_1'].map(en => lleva(t, en, 1e12)), ['Revisor · cogida hace 1 h 20 min', 'Cogida hace 1 h 20 min', 'Cogida hace al menos 1 h 20 min', 'Firmada hace 1 h 20 min', '']);
   a.equal(lleva({ ...t, status: 'done' }, '', 1e12), '');
 });
+test('la firma avisa media hora antes y caduca a su hora', async () => {
+  const { estado } = await import('./firma.js'), { LIMITE } = require('./firmas.js'), a4 = q => estado(1e12 - LIMITE + q, LIMITE, 1e12);
+  a.deepEqual([LIMITE, 30 * MIN + 1, 30 * MIN, 1, 0, -1].map(a4), ['', '', 'pronto', 'pronto', 'caducada', 'caducada']);
+});

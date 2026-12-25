@@ -47,9 +47,9 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `cabecera.test.js` | `node --test`: qué está roto y qué no, y que en una nota rota no se escribe. Pásalo si tocas `cabecera.js`, `parse()` o `patch()` |
 | `enlace.js` | «Copiar enlace» y abrir la tarea al llegar con `#tarea=<nombre>` |
 | `enlace.test.js` | `node --test`: nombres raros, enlaces cortados y a qué tarea llevan. Pásalo si tocas `enlace.js` |
-| `firma.js`, `firma.css` | Las firmas en la columna de una tarea: cuánto lleva cada una (`hace()`, `lleva()`) y su historial |
+| `firma.js`, `firma.css` | Las firmas en la columna de una tarea: cuánto lleva cada una (`hace()`, `lleva()`), si caduca (`estado()`, el reloj de la caja y los dos botones) y su historial |
 | `firma.test.js` | `node --test`: lo que dice la columna de una firma puesta. Pásalo si tocas `firma.js` |
-| `firmas.js` | El historial de firmas, lado servidor: lo saca `update()` de comparar las firmas de antes y después. También las 4 h que dura una |
+| `firmas.js` | El historial de firmas, lado servidor: lo saca `update()` de comparar las firmas de antes y después. También las 4 h que dura una (`LIMITE`), en un solo sitio: `tarea.js` la importa y la página la recibe en `S.limite` |
 | `firmas.test.js` | `node --test`: coger, renovar, soltar, caducar, relevar, deshacer, renombrar y duplicar. Pásalo si tocas `firmas.js`, `tarea.js` o la escritura en `server.js` |
 | `cerrar.js` | La pregunta antes de pasar a «Hecho»: cuándo sale y qué dice |
 | `cerrar.test.js` | `node --test`: cuándo se pregunta. Pásalo si tocas `cerrar.js` |
@@ -124,12 +124,12 @@ La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base 
 | `next`, `due`, `created` | Siguiente paso, fecha límite y fecha de creación |
 | `ia` | IA principal: decide qué app abren los botones |
 | `chat` | Chat principal: `local_…` (Claude), `grok_…`, `cursor_…` |
-| `ia_bot`, `ia_desde` | Firma: bot y hora. Solo las pone `tarea.js`; caduca a las 4 h |
+| `ia_bot`, `ia_desde` | Firma: bot y hora. Las pone `tarea.js`; caduca a las 4 h. Única excepción: el dueño, con «Renovar» o «Liberar» |
 | `puente` | `Claude` si el Grok que firma dirige a un Claude. Es parte de la firma: la pone `tarea.js --puente Claude` y se va con ella |
 | `equipo` | Otras IAs, separadas por espacios: id de chat o nombre de la IA, con `@hora` si ha firmado y `>Claude` detrás si es un Grok que lo dirige. Máximo 6 |
 | `pregunta`, `respuestas`, `pregunta_de` | Pregunta abierta para el dueño, hasta 5 respuestas separadas por ` | ` (la recomendada acaba en «(recomendada)») y quién la hizo, con `@hora`. Las pone `tarea.js preguntar` |
 | `antes` | Los nombres que tuvo la tarea, separados por ` | `, el último al final. Lo pone el servidor al cambiarlo; no lo escribas a mano |
-| `firmas` | El historial: una entrada por cada vez que una IA la ha tenido, separadas por ` | `, la más vieja primero. `2026-12-25T10:00 renovada 2026-12-25T12:30 soltada 2026-12-25T13:00 Grok: Nombre del bot`. Con `~` delante, ya la tenía a esa hora. Hasta 15. Lo escribe el servidor; no lo escribas a mano |
+| `firmas` | El historial: una entrada por cada vez que una IA la ha tenido, separadas por ` | `, la más vieja primero. `2026-12-25T10:00 renovada 2026-12-25T12:30 prorrogada 2026-12-25T12:50 soltada 2026-12-25T13:00 Grok: Nombre del bot`. Con `~` delante, ya la tenía a esa hora. Hasta 15. Lo escribe el servidor; no lo escribas a mano |
 | `cerrada` | Cuándo pasó a `done`. La pone y la quita el servidor, venga de la página o de `tarea.js`; no la escribas a mano. Con `~` delante es aproximada |
 | `archivada` | Cuándo se archivó. La tarea sigue en `done`, en su nota y en la misma carpeta. Se va al salir de `done` |
 | `etiquetas` | Etiquetas libres, separadas por ` | `: `ui | año nuevo`. Hasta 12, de 40 letras. También se lee una lista de YAML |
@@ -189,6 +189,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - **La fecha de cierre** (`hechas.js`) se escribe dentro de `update()`: así vale para todos, y «Deshacer» la devuelve porque va en `prev`. Una tarea cerrada a mano, o antes de existir el campo, usa la del último cambio de su nota y sale como «hacia el». Leerla no toca la nota; lo que escriba en ella pasa antes por `sella()`, que le apunta esa fecha con `~`. Sin eso, un cambio cualquiera la haría parecer recién cerrada.
 - **El historial de firmas** (`firmas.js`) es una entrada por firma, con su principio y su final, no una por clic. Se saca dentro de `update()` y `create()`: `tarea.js` pasa quién es (`por`); sin eso es el dueño, y la página no puede mandar el campo. Finales: `soltada` (la IA), `liberada` (el dueño), `caducada` (otra la cogió pasadas las 4 h; con la hora en que caducó) y `relevada` (otro bot de Grok). Renovar, o cambiar principal y equipo, no es otra entrada. «Deshacer» devuelve la firma con su hora de antes, y con eso se reabre su entrada. Al pasar de 15 se van las más viejas, nunca la que sigue puesta. Empieza el 25-12-2026: de una firma anterior solo se dice que ya estaba.
 - **«Cogida hace 1 h 20 min»** cuenta desde el principio de su entrada en el historial: renovar no lo pone a cero. Si solo se sabe que ya la tenía, dice «hace al menos»; sin entrada, «Firmada hace». `firmas.cuenta()` cambia ese texto cada 10 s sin repintar la columna, así que no estorba a quien escribe.
+- **Una firma avisa antes de caducar**: `estado()` dice `pronto` en los últimos 30 min y `caducada` al llegar a las 4 h. Sale como un reloj en la banda de la caja, junto al nombre de esa IA (en «+N», la peor), y en la columna con «Renovar» y «Liberar». Los dos van a `/api/firma` con el sitio y la hora de la firma que se ve: si ya es otra, 409. Renovar pone la hora de ahora (`prorrogada` en el historial, porque no es actividad de la IA) y conserva `puente`; liberar quita la hora y `puente`, y no toca `ia`, `ia_bot`, `status` ni `toca`. Ninguno avisa a la IA, y el tablero lo dice. En «Hecho» no hay aviso, ni si la IA trabaja en su chat sin firmar.
 - **Archivar** es solo un campo: ni mueve ni borra la nota, y nada se archiva solo. El servidor escribe la hora (la página manda `1`) y `/api/archivar` lo hace con varias; con `quita` lo deshace solo en las que siguen con esa misma marca. `tarea.js empezar` en una archivada la devuelve a `active`.
 - **«3/5» en la caja** (`casillas.js`) cuenta justo las casillas que `md()` deja marcar: las dos usan `ITEM` y `vallas()`. Dentro de un bloque de código no cuentan. Solo se lee; sin casillas no sale nada.
 - **Etiquetas**: «Bug» y «bug» son la misma, también sin tildes; la ñ cuenta (`llano()` en `filtros.js` y en `marcas.js`, iguales). Al añadir una que ya existe se usa su forma más repetida. Cada una es un filtro más: `FIL['e:'+nombre]`. No hay proyectos: una etiqueta hace ese papel.

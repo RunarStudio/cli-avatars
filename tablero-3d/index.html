@@ -98,7 +98,7 @@ import {crearAjustes} from './ajustes.js';
 import {crearVestidor} from './vestidor.js';
 import {crearNovedades} from './novedades.js';
 import {crearColumna,crearBorde} from './columna.js';
-import {crearFirma} from './firma.js';
+import {crearFirma,dibujaReloj} from './firma.js';
 import {crearPreguntas} from './preguntas.js';
 import {crearPregunta} from './pregunta.js';
 import {crearBandeja} from './bandeja.js';
@@ -137,13 +137,13 @@ const lvl=c=>c==null?'':c>=150e3?'full':c>=100e3?'mid':'ok', k=n=>n==null?'sin d
 const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')};
 const late=t=>t.due&&t.due<today()&&t.status!=='done';
 const live=t=>t.status!=='done'&&t.status!=='parked';
-const IA={Claude:'#ff8a1f',Cursor:'#3d9bff',Grok:'#b768ff'},HOLD=4*36e5; // una firma sin renovar en 4 h deja de brillar
-const iaOld=t=>t.ia_desde&&!(Date.now()-new Date(t.ia_desde)<HOLD);
-const mateOn=c=>!!((c.working&&!c.orq)||(c.firma&&Date.now()-new Date(c.firma)<HOLD));
+const IA={Claude:'#ff8a1f',Cursor:'#3d9bff',Grok:'#b768ff'}; // una firma sin renovar deja de brillar a las 4 h: S.limite, de firmas.js
+const iaOld=t=>t.ia_desde&&!(Date.now()-new Date(t.ia_desde)<S.limite);
+const mateOn=c=>!!((c.working&&!c.orq)||(c.firma&&Date.now()-new Date(c.firma)<S.limite));
 // Quien firma: su bot si se conoce, el chat de la tarea, o la IA a secas
 const firma=t=>t.ia&&t.ia_desde&&!iaOld(t)&&{...(t.ia_bot?S.bots.find(b=>b.title.toLowerCase()===t.ia_bot.toLowerCase()):t.chat?.ia===t.ia&&!t.chat.orq&&t.chat)||{id:t.ia+'@'+t.file,title:t.ia_bot||t.ia},ia:t.ia,firma:t.ia_desde,puente:t.puente};
 // Un Grok que dirige a Claude, mientras dure su firma
-const dirige=c=>c.ia==='Grok'&&!!c.puente&&Date.now()-new Date(c.firma)<HOLD;
+const dirige=c=>c.ia==='Grok'&&!!c.puente&&Date.now()-new Date(c.firma)<S.limite;
 // Los que trabajan ahora en la tarea. De aquí salen el brillo y los avatares: una caja no puede tener uno sin el otro
 const curran=t=>t.status==='done'?[]:[firma(t),...[t.chat,...t.team].map(c=>c&&mateOn(c)&&(c.nochat?{...c,id:c.ia+'@'+t.file}:c))].filter(Boolean);
 const ias=t=>[...new Set(curran(t).map(c=>c.ia))];
@@ -186,12 +186,12 @@ const face=t=>tex(1024,640,(g,w,h)=>{
   const cuantos=enCaja(t).length,av=cuantos===1?1:0,varios=cuantos>1,duda=open(t).some(c=>c.asks),hueco=!cuantos?[]:varios?[0,duda?340:0]:duda?[250,500,330]:[200,420,420],c=t.chat,old=c&&c.archived,et=etiquetas(t),pasos=cuenta(t.body),{tinta,sombra}=SKIN.cara(g,w,h,t);
   g.fillStyle=tinta;let z=varios?90:duda?108:126,L;do{g.font=`600 ${z}px ${FD}`;L=wrap(g,t.title,w-90,varios?2:3,hueco);z-=8}while(z>(cuantos?70:94)&&(L.some(l=>l.endsWith('…'))||(et.length||pasos.total)&&L.length>2));
   if(sombra)[g.shadowColor,g.shadowBlur,g.shadowOffsetY]=sombra;L.forEach((l,i)=>g.fillText(l,45,(varios?96:118)+i*(z+14)));g.shadowColor='transparent';
-  if(t.team.length&&t.status!=='done'){const L=[{ia:iaOf(t),title:c?.orq?t.ia_bot||'Grok':c&&!old?c.title:iaOf(t)},...t.team],n=Math.min(L.length,3),sw=w/n;
-    for(let i=0;i<n;i++){const m=L[i],more=i===2&&L.length>3,fr=more?SKIN.gris:IA[m.ia];g.fillStyle=fr;g.fillRect(i*sw,h-160,sw-(i<n-1?10:0),160);g.fillStyle=legible(fr);g.font=`600 76px ${FD}`;g.fillText(more?'+'+(L.length-2):cut(g,m.title.replace(/^(Pipeline|Release|Bug|Other) · /,''),sw-60-(i===n-1?av*150:0)),i*sw+30,h-54)}
+  if(t.team.length&&t.status!=='done'){const L=[{id:'',ia:iaOf(t),title:c?.orq?t.ia_bot||'Grok':c&&!old?c.title:iaOf(t)},...t.team],n=Math.min(L.length,3),sw=w/n;
+    for(let i=0;i<n;i++){const m=L[i],more=i===2&&L.length>3,fr=more?SKIN.gris:IA[m.ia];g.fillStyle=fr;g.fillRect(i*sw,h-160,sw-(i<n-1?10:0),160);g.fillStyle=legible(fr);g.font=`600 76px ${FD}`;const e=firmas.peor(t,(more?L.slice(2):[m]).map(m=>m.id)),q=e?96:0;if(e)dibujaReloj(g,e,i*sw,h-160,110,160);g.fillText(more?'+'+(L.length-2):cut(g,m.title.replace(/^(Pipeline|Release|Bug|Other) · /,''),sw-60-q-(i===n-1?av*150:0)),i*sw+30+q,h-54)}
   }else{const who=iaOf(t),W=t.status!=='done'&&who!=='Claude'?who:'',bot=c&&c.ia===W&&!c.orq?c.title:t.ia_bot||(c?.orq?'por repartir':'');const fr=W?IA[W]:c&&!old?SKIN.LV[lvl(c.ctx)]||'#b9a5c0':SKIN.gris;g.fillStyle=fr;g.fillRect(0,h-160,w,160);
   g.fillStyle=legible(fr);g.font=`600 88px ${FD}`;
   const r=c&&!old&&c.ctx!=null?k(c.ctx):'',rw=r?g.measureText(r).width+30:0;if(r)g.fillText(r,w-45-g.measureText(r).width,h-50);
-  g.font=`600 84px ${FD}`;g.fillText(cut(g,W?W+(bot?' · '+bot:''):!c?(t.missing?'Chat no encontrado':'Sin chat'):old?'Chat archivado':c.title.replace(/^(Pipeline|Release|Bug|Other) · /,''),w-90-rw-av*150),45,h-52)}
+  const e=firmas.de(t,''),q=e?120:0;if(e)dibujaReloj(g,e,0,h-160,140,160);g.font=`600 84px ${FD}`;g.fillText(cut(g,W?W+(bot?' · '+bot:''):!c?(t.missing?'Chat no encontrado':'Sin chat'):old?'Chat archivado':c.title.replace(/^(Pipeline|Release|Bug|Other) · /,''),w-90-rw-q-av*150),45+q,h-52)}
   let libre=w-90-av*290;
   if(late(t)||(t.status!=='done'&&duda)){const s=late(t)?'Vencida':'Te pregunta';g.font=`600 58px ${FD}`;const q=g.measureText(s).width+44,x=varios?28:w-q-28-av*290;libre=x-65;g.fillStyle='#b3203a';g.beginPath();g.roundRect(x,h-248,q,80,14);g.fill();g.fillStyle='#fff';g.fillText(s,x+22,h-188)}
   const pw=pasos.total&&dibujaPasos(g,pasos,45,varios?(L.length>1?214:112)+(et.length?68:0):h-272,cuantos>2?270:varios?400:Math.min(libre,400),{tinta,papel:legible(tinta),letra:FD}); // en un hueco suyo: ni título, ni etiquetas, ni aviso, ni avatares
@@ -214,7 +214,7 @@ function build(t){
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.05;halo.raycast=()=>{};g.add(halo,rim);glow={halo,rim}}
   return{g,h:H+LID,lid,top,glow,pin}
 }
-const sig=t=>JSON.stringify([t.title,t.etiquetas,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,t.team.map(c=>[c.id,c.title,!!c.asks]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks]]);
+const sig=t=>JSON.stringify([t.title,t.etiquetas,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks]]);
 function drop3d(b){scene.remove(b.v.g);b.v.lid.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
 // Avatares de una caja: uno por cada IA que brilla, en el orden del brillo, y los chats que preguntan. Caben tres
 function enCaja(t){if(t.status==='done')return[];const l=curran(t),m=new Map();
@@ -431,7 +431,7 @@ function abreEn(t){select(t.file);$('#panel').scrollTop=0;if(!seVe(t))vuela(null
 $('#cam').onclick=()=>centra(!entero);$('#verchats').onclick=()=>$('#verchats').setAttribute('aria-expanded',document.documentElement.classList.toggle('chats'));
 // Qué hace en la poule: descansa, o trabaja en algo que el tablero no puede saber
 const deLibre=x=>x.lava?'todas tus IAs conectan. Si una falla, sus bots caen aquí.':x.falla?(x.nombre===x.ia?'':x.ia+' no conecta. ')+x.falla+(x.mas?` Hay ${x.mas} más de ${x.ia} igual.`:''):!x.color?'está libre.':x.tarea?`está trabajando en «${x.tarea}», que ahora no se ve en el tablero.`:'está trabajando, pero ninguna tarea abierta lo nombra. '+([...S.chats,...S.bots].some(c=>c.id===x.chat.id)?'Arrástralo desde la lista hasta su caja.':'Súmalo a su tarea en «Quién la trabaja».');
-function tip(e,b){const el=$('#tip');el.hidden=!b;if(!b)return;const t=b.t,c=t?.chat;el.innerHTML=!t?`<b>${esc(b.nombre)}</b>${esc(deLibre(b).replace(/^./,l=>l.toUpperCase()))}`:`<b>${esc(t.title)}</b>${esc(t.next||'Sin siguiente paso')}<br><span style="color:var(--mute)">${c?esc(c.title)+' · '+(c.archived?'archivado':k(c.ctx)):'Sin chat vinculado'}${t.team.length?'<br>También: '+t.team.map(m=>esc(m.ia+(m.nochat?'':' · '+m.title))).join(', '):''}</span>`;
+function tip(e,b){const el=$('#tip');el.hidden=!b;if(!b)return;const t=b.t,c=t?.chat;el.innerHTML=!t?`<b>${esc(b.nombre)}</b>${esc(deLibre(b).replace(/^./,l=>l.toUpperCase()))}`:`<b>${esc(t.title)}</b>${esc(t.next||'Sin siguiente paso')}<br><span style="color:var(--mute)">${c?esc(c.title)+' · '+(c.archived?'archivado':k(c.ctx)):'Sin chat vinculado'}${t.team.length?'<br>También: '+t.team.map(m=>esc(m.ia+(m.nochat?'':' · '+m.title))).join(', '):''}</span>${firmas.aviso(t)}`;
   el.style.left=Math.min(e.clientX+16,cv.getBoundingClientRect().right-el.offsetWidth-8)+'px';el.style.top=(e.clientY+20+el.offsetHeight>innerHeight?e.clientY-el.offsetHeight-12:e.clientY+20)+'px'}
 /* chats de la bandeja: arrastrables sobre cajas o suelo */
 let ghost=null;
@@ -584,8 +584,8 @@ function bigNote(t,edit){const d=$('#big'),file=t.file,base=t.body,top=d.open&&!
   else{$('#bedit').onclick=()=>bigNote(byFile(file)||t,true);d.querySelector('.md').onclick=async e=>{const b=e.target.closest('.ck');if(b){await tick(file,+b.dataset.l,base);const n=byFile(file);if(n&&d.open)bigNote(n)}}}
   if(!d.open)d.showModal();if(ta){ta.focus();ta.setSelectionRange(0,0)}d.scrollTop=top}
 /* ---------- panel ---------- */
-const columna=crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn,open,tok,orq,link,opt:(o,v)=>opt(o,v),md,write,addMate,linkChat,estado:()=>S,asignada:t=>invocar.asignada(t),camino:(t,c)=>invocar.camino(t,c),cara:(t,c)=>vestidor.cara(deFila(t,c)),firma:(t,en)=>firmas.linea(t,en)});
-const firmas=crearFirma({esc,IA,dueño:()=>OWNER,tarea:()=>S.tasks.find(t=>t.file===sel)});
+const columna=crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,mateOn,open,tok,orq,link,opt:(o,v)=>opt(o,v),md,write,addMate,linkChat,estado:()=>S,asignada:t=>invocar.asignada(t),camino:(t,c)=>invocar.camino(t,c),cara:(t,c)=>vestidor.cara(deFila(t,c)),firma:(t,en)=>firmas.linea(t,en)});
+const firmas=crearFirma({esc,IA,dueño:()=>OWNER,tarea:()=>S.tasks.find(t=>t.file===sel),limite:()=>S.limite,aparte:fn=>aparte(fn),post,say,apila(u){undo.push(u);$('#undo').disabled=false}});
 // Quién es en el tablero la IA de una fila: su chat o, sin él, quien firmó la tarea
 const deFila=(t,c)=>{const f=!c.id||c.orq?!t.team.includes(c)&&firma(t):c.nochat?mateOn(c)&&{...c,id:c.ia+'@'+t.file}:!c.archived&&!c.missing&&c;return f&&quien(f)};
 const vestidor=crearVestidor({esc,IA,say,animaciones,enfoca,apila(u){undo.push(u);$('#undo').disabled=false},despierta:()=>wake(),camara(){const v={...V};return()=>{Object.assign(V,v);wake()}}});
@@ -638,7 +638,7 @@ ${franja.bloque(t)}
 <textarea id="padd" rows="2" aria-label="Añadir una línea a la nota" placeholder="Añade una línea (Intro la guarda)"${linea===t.file||drafts[t.file]?'':' hidden'}>${esc(drafts[t.file]||'')}</textarea></section>`;el.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;panel.t=t;$('#pnota').cuerpo=t.body;const era={toca:t.toca,due:t.due};
   const cur=()=>byF(t.file),on=(id,ev,fn)=>{const e=$('#'+id);if(e)e[ev]=()=>{const x=cur();if(x)fn(x,e.value.trim())}};
   $('#pclose').onclick=()=>select(null);on('popen','onclick',openChat);on('prelay','onclick',relay);
-  acciones.enlaza(cur);columna.enlaza(cur);etis.enlaza(cur);pregunta.enlaza();$('#pinvoca').onclick=e=>{const w=e.target.closest('button')?.dataset.inv,x=cur();if(w&&x){e.target.blur();invocar.invoca(x,w)}};$('#pmasl').onclick=()=>{linea=t.file;const a=$('#padd');a.hidden=false;a.focus()};for(const[id,k]of[['pver','nota'],['pfirmas','firmas']]){const d=$('#'+id);if(d)d.ontoggle=()=>{if(d.isConnected){folds[k]=d.open;store.set('grupos',folds)}}}
+  acciones.enlaza(cur);columna.enlaza(cur);$('#pquien').addEventListener('click',firmas.pulsa);etis.enlaza(cur);pregunta.enlaza();$('#pinvoca').onclick=e=>{const w=e.target.closest('button')?.dataset.inv,x=cur();if(w&&x){e.target.blur();invocar.invoca(x,w)}};$('#pmasl').onclick=()=>{linea=t.file;const a=$('#padd');a.hidden=false;a.focus()};for(const[id,k]of[['pver','nota'],['pfirmas','firmas']]){const d=$('#'+id);if(d)d.ontoggle=()=>{if(d.isConnected){folds[k]=d.open;store.set('grupos',folds)}}}
   $('#pnext').oninput=e=>$('#pcopia').disabled=!e.target.value.trim();$('#pcopia').onclick=async()=>{const e=$('#pnext');try{await navigator.clipboard.writeText(e.value.trim());say('Siguiente paso copiado.',[],3000)}catch{e.focus();e.select();say('El navegador no me deja copiar. Te lo dejo seleccionado: cópialo tú.',[],8000)}};
   paso.enlaza(t);
   // Escritos sobre un valor que ya no es el de la nota: se pregunta
@@ -717,11 +717,12 @@ const SITIOS={suelo:()=>{const[x,z]=hueco();return cubo({x:x-1.5,y:0,z:z-1},{x:x
   lava:()=>{const{x,z}=lava.obra.position;return lava.obra.visible&&cubo({x:x-2.1,y:0,z:z-4},{x:x+2.2,y:1,z:z+2.5})},
   trabaja:()=>{const l=[...boxes.values()].filter(b=>curran(b.t).length),b=l.find(b=>b.avs.some(a=>a.bot.piel===a.bot.ia))||l[0];return b&&cubo({x:b.p.x-BW/2,y:0,z:b.p.z-BD/2},{x:b.p.x+BW/2+.2,y:b.v.h+1.2,z:b.p.z+BD/2})},
   pasos:()=>{const b=[...boxes.values()].find(b=>b.t.status!=='done'&&cuenta(b.t.body).total)||[...boxes.values()].find(b=>cuenta(b.t.body).total);return b&&cubo({x:b.p.x-BW/2,y:b.v.h,z:b.p.z-BD/2},{x:b.p.x+BW/2,y:b.v.h+.05,z:b.p.z+BD/2})},
+  caduca:()=>{const b=[...boxes.values()].find(b=>firmas.vence(b.t));return b&&cubo({x:b.p.x-BW/2,y:b.v.h,z:b.p.z-BD/2},{x:b.p.x+BW/2,y:b.v.h+.05,z:b.p.z+BD/2})},
   duende:()=>{const a=[...[...boxes.values()].flatMap(b=>b.avs),...[...poule.plazas.values()].map(s=>s.av)].find(a=>a.bot.piel!==a.bot.ia);return a&&deAvatar(a)},
   puente:()=>{const a=[...boxes.values()].flatMap(b=>b.avs).find(a=>a.puente);return a&&deAvatar(a)}};
 // La tarea que enseña un paso de la columna (#p…) o del visor (#v…)
 const tareaPara=en=>{const l=[byFile(sel),...(en==='#ppreg'?[...S.tasks.filter(t=>t.status!=='done'&&t.duda?.ops.length),...S.tasks.filter(FIL.ask[1])]:[]),...S.tasks.filter(t=>t.archivos.length&&t.status!=='done'),...S.tasks.filter(t=>t.refs.length&&t.status!=='done'),...S.tasks].filter(Boolean);
-  return l.find(t=>/^#v/.test(en)?t.archivos.some(x=>x.estado==='ok'):en==='#pquien .cara'?t.status!=='done'&&open(t).some(c=>!c.orq):en==='#pcopia'?!!t.next:en==='#pfirmas'?t.firmas.length>0:/\.pfirma/.test(en)?t.status!=='done'&&t.firmas.some(r=>r.viva):en==='#preabre'?t.status==='done':en==='#parchiva'?t.status==='done'&&!t.archivada:!/^#ppreg/.test(en)||t.status!=='done'||open(t).length)};
+  return l.find(t=>/^#v/.test(en)?t.archivos.some(x=>x.estado==='ok'):en==='#pquien .cara'?t.status!=='done'&&open(t).some(c=>!c.orq):en==='#pcopia'?!!t.next:en==='#pfirmas'?t.firmas.length>0:/data-e/.test(en)?!!firmas.vence(t):/\.pfirma/.test(en)?t.status!=='done'&&t.firmas.some(r=>r.viva):en==='#preabre'?t.status==='done':en==='#parchiva'?t.status==='done'&&!t.archivada:!/^#ppreg/.test(en)||t.status!=='done'||open(t).length)};
 const novedades=crearNovedades({store,aMedias,ajustes,
   hay:en=>en==='#teclas'?!MOVIL:en==='#ir'?!!$('#ir [data-z]').offsetParent:en==='#borde'?!!$(en).offsetParent:SITIOS[en]?!!SITIOS[en]():!/^#[pv]/.test(en)||!!tareaPara(en),
   prepara(en){vestidor.cierra();bandeja.cierra();conexion.ensena(en==='#caida');if(rotas.ensena(en==='#norotas'))refresh();vista.abre(/^#mi-/.test(en));if(/^#v/.test(en)){const t=tareaPara(en);if(t){if(t.file!==sel)select(t.file);visor.abre(t.archivos.find(x=>x.estado==='ok').id,0)}return}visor.minimiza();if(/^#p/.test(en)){const t=tareaPara(en);if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(en==='#bandeja')bandeja.muestra();if(SITIOS[en])centra(en!=='dedos');

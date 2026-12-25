@@ -2,6 +2,9 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'caduca',fecha:'2026-12-25',titulo:'Una firma a punto de caducar se ve',pasos:[
+    {en:'caduca',t:'Una firma dura 4 h. En la última media hora sale en la caja un reloj amarillo junto al nombre de esa IA; si ya ha caducado, rojo.'},
+    {en:'#pquien .pfirma:not([data-e=""])',t:'«Renovar» le da otras 4 h. «Liberar» deja que otra IA coja la tarea, que no se mueve de sitio. La IA no se entera de ninguna de las dos.'}]},
   {id:'cogida',fecha:'2026-12-25',titulo:'Cuánto lleva cada IA con la tarea',pasos:[
     {en:'#pquien .pfirma:not(:empty)',t:'Debajo de cada IA que ha firmado pone hace cuánto la cogió. Sigue contando con la columna abierta, y renovar la firma no lo pone a cero.'}]},
   {id:'historial',fecha:'2026-12-25',titulo:'Quién ha tenido cada tarea',pasos:[

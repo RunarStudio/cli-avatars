@@ -4,7 +4,7 @@ const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-'))), T
 test.after(() => fs.rmSync(D, { recursive: true, force: true }));
 Object.assign(process.env, { HOME: D, USERPROFILE: D, APPDATA: D, LOCALAPPDATA: D, TABLERO_TASKS_DIR: T, TABLERO_CONFIG: path.join(D, 'config.json') });
 fs.writeFileSync(process.env.TABLERO_CONFIG, '{}');
-const { update, renombrar, duplicar, create, state, parse, stamp } = require('./server.js'), { lee, escribe, TOPE } = require('./firmas.js');
+const { update, firma, renombrar, duplicar, create, state, parse, stamp } = require('./server.js'), { lee, escribe, TOPE } = require('./firmas.js');
 const MIN = 6e4, HORA = 36e5, hora = (ms = 0) => stamp(new Date(Date.now() - ms)), f = t => path.join(T, t + '.md'), txt = t => fs.readFileSync(f(t), 'utf8'), campo = (t, k) => parse(txt(t)).o[k] || '', de = t => state().tasks.find(x => x.title === t);
 const nota = (t, o = {}, status = 'active') => fs.writeFileSync(f(t), `---\ntype: task\nstatus: ${status}\ntoca: Me\npriority: medium\nnext: Algo\n${Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}\n`).join('')}---\n# ${t}\n`);
 const tarea = (...a) => { const r = spawnSync(process.execPath, [path.join(__dirname, 'tarea.js'), ...a], { env: process.env, encoding: 'utf8' }); ok.equal(r.status, 0, r.stderr); return r.stdout; };
@@ -57,3 +57,19 @@ test('con muchas se van las más viejas, enteras, y nunca la que sigue puesta', 
 });
 test('un historial escrito a mano en varias líneas no impide firmar', () => { nota('A'); fs.writeFileSync(f('A'), txt('A').replace('next: Algo', 'next: Algo\nfirmas:\n  - a')); tarea('empezar', 'Claude', 'A'); ok.equal(campo('A', 'ia'), 'Claude'); ok.match(txt('A'), /firmas:\n  - a\n/); });
 test('en una nota CRLF es una línea más', () => { nota('A'); fs.writeFileSync(f('A'), txt('A').replace(/\n/g, '\r\n')); tarea('empezar', 'Claude', 'A'); ok.equal(hist('A'), 'ahora Claude'); ok.doesNotMatch(txt('A'), /[^\r]\n/); });
+test('el dueño renueva o libera la firma que ve, sin quitar a la IA ni mover la tarea', () => {
+  const t = hora(3.8 * HORA), ms = +new Date(t), H = `${hora(5 * HORA)} renovada ${t} Grok: Uno`, X = { ia: 'Grok', ia_bot: 'Uno', ia_desde: t, puente: 'Claude', equipo: `Cursor@${t} Claude`, firmas: `${H} | ${t} Cursor` };
+  nota('A', X); const antes = txt('A'), otros = () => ['status', 'toca', 'ia', 'ia_bot'].map(k => campo('A', k)), eran = otros(), va = (en, que) => firma({ file: 'A.md', en, hora: ms, que }), vuelve = r => { update({ file: 'A.md', set: r.prev }); ok.deepEqual(parse(txt('A')), parse(antes)); };
+  let r = va('', 'renovar'); ok.equal(hist('A'), `${H.replace(' Grok', ' prorrogada ahora Grok')} | ${t} Cursor`); ok.equal(campo('A', 'puente'), 'Claude'); ok.deepEqual(otros(), eran); vuelve(r);
+  r = va('', 'liberar'); ok.equal(hist('A'), `${H.replace(' Grok', ' liberada ahora Grok')} | ${t} Cursor`); ok.equal(campo('A', 'puente') + campo('A', 'ia_desde'), ''); ok.deepEqual(otros(), eran); vuelve(r);
+  r = va('Cursor', 'renovar'); ok.match(campo('A', 'equipo'), /^Cursor@\S+ Claude$/); ok.equal(campo('A', 'ia_desde'), t); vuelve(r);
+  r = va('Cursor', 'liberar'); ok.equal(campo('A', 'equipo'), 'Cursor Claude'); vuelve(r);
+});
+test('si la firma ya es otra, no la toca', () => {
+  const t = hora(5 * HORA), h = +new Date(t); nota('A', { ia: 'Claude', ia_desde: t, equipo: 'Cursor' }); tarea('empezar', 'Claude', 'A'); const antes = txt('A');
+  for (const x of [{ en: '', hora: h }, { en: 'Cursor', hora: h }, { en: 'Grok', hora: h }, { en: '' }]) ok.throws(() => firma({ file: 'A.md', que: 'liberar', ...x }), e => e.code === 409); ok.throws(() => firma({ file: 'A.md', en: '', hora: h, que: 'x' }), e => e.code === 400); ok.equal(txt('A'), antes);
+});
+test('una firma que renovó el dueño, renovada luego por la IA, es la misma entrada', () => {
+  const t = hora(3.8 * HORA); nota('A', { ia: 'Claude', ia_desde: t, firmas: `${t} Claude` }); firma({ file: 'A.md', en: '', hora: +new Date(t), que: 'renovar' }); ok.equal(hist('A'), `${t} prorrogada ahora Claude`); ok.equal(de('A').firmas.length, 1);
+  nota('B', { ia: 'Claude', ia_desde: hora(HORA), firmas: `${t} prorrogada ${hora(HORA)} Claude` }); tarea('empezar', 'Claude', 'B'); ok.equal(hist('B'), `${t} renovada ahora Claude`);
+});

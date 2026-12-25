@@ -21,7 +21,7 @@ export function crearBorde(alSoltar){
 const FECHADA=/^\s*[-*] \d\d\/\d\d \d\d:\d\d: (.+(?:\n  .+)*)/gm; // la misma línea que lee avances() en server.js
 const llano=s=>String(s).replace(/\s+/g,' ').trim().slice(0,120);
 
-export function crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn,open,tok,orq,link,opt,md,write,addMate,linkChat,estado,asignada,camino,cara,firma}){
+export function crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,mateOn,open,tok,orq,link,opt,md,write,addMate,linkChat,estado,asignada,camino,cara,firma}){
   let elegido=''; // lo marcado en «Añadir o cambiar», hasta que se dice para qué
   const chatDe=t=>t.chat?.ia===iaOf(t)?t.chat:null,enEquipo=(t,v)=>t.team.some(m=>m.id===v);
 
@@ -38,7 +38,7 @@ export function crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn
 
   function principal(t){const w=iaOf(t),c=chatDe(t),antes=t.chat&&!c?t.chat:null,vivo=c&&!c.archived,l=vivo?lvl(c.ctx):'',nuevo=!vivo||l==='full';
     return fila(t,c||{ia:w},c?.orq?'Coordinador':'Principal',ias(t).includes(w),c?ir('id="popen"',c):'',`${!c?`<p>${t.missing&&w==='Claude'?'La nota nombra un chat que ya no está en esta app.':w==='Grok'?'Grok decidirá qué bot la lleva.':'Sin chat de '+w+' vinculado.'}</p>`:c.archived?'<p class="m">Para seguir, abre uno nuevo con relevo.</p>':`${w==='Claude'?`<div class="gauge"><i style="width:${Math.min(100,(c.ctx||0)/2e3)}%;background:${SKIN.LV[l]||'#b9a5c0'}"></i></div>`:''}<p class="m">${w!=='Claude'?'':c.ctx==null?'Contexto sin medir. ':l==='full'?'Contexto casi lleno: conviene renovar. ':''}Última actividad: ${cuando(c.last)}</p>`}
-${t.ia_desde?`<p class="m">${esc(t.ia+(t.ia_bot?' · '+t.ia_bot:''))} firmó el ${esc(t.ia_desde.replace('T',' a las '))}${iaOld(t)?'. Más de 4 h sin señal':''}.</p>`:''}
+${t.ia_desde?`<p class="m">${esc(t.ia+(t.ia_bot?' · '+t.ia_bot:''))} firmó el ${esc(t.ia_desde.replace('T',' a las '))}.</p>`:''}
 ${MOVIL?`<p class="m">${w==='Grok'?'El encargo se le pasa':'Un chat nuevo se abre'} desde tu PC.</p>`:`<div class="row"><button id="prelay"${nuevo?' class="main"':''}>${w==='Grok'?'Pasar encargo':w==='Cursor'?'Chat nuevo en Cursor':c?'Chat nuevo con relevo':'Abrir chat nuevo'}</button></div>`}${antes?`<p class="m antes">Antes la llevó ${esc(antes.ia)}: ${MOVIL?esc(antes.title):`<a href="${esc(link(antes.id))}">${esc(antes.title)}</a>`}</p>`:''}`,firma(t,'')+(w==='Grok'?camino(t,{...c,principal:1}):''))}
 
   function otro(t,m,i){const roto=m.nochat||m.missing,b=(a,l)=>`<button data-m="${a}" data-i="${i}">${l}</button>`;
