@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'copiar',fecha:'2026-12-25',titulo:'Copia el siguiente paso',pasos:[
+    {en:'#pcopia',t:'Un toque copia el siguiente paso entero, tal como está escrito debajo, para pegarlo donde quieras.'}]},
   {id:'buscar',fecha:'2026-12-25',titulo:'Busca también dentro de las notas',pasos:[
     {en:'#q',t:'La búsqueda mira ahora todo el texto de la nota, además del título, el siguiente paso, a quién le toca y los chats. Da igual si escribes las tildes o no.'}]},
   {id:'filtros',fecha:'2026-12-25',titulo:'Junta filtros',pasos:[
