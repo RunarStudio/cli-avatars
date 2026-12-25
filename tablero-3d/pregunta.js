@@ -57,8 +57,8 @@ ${otras.length?`<div class="otras"><p class="m">${otras.length>1?`Otras ${otras.
 ${quita(v)}</section>`}
 
   // Lo que cambia al escribir o al enviar, sin tocar el foco
-  function boton(){for(const v of[vista,...fichas]){const b=v?.el?.isConnected&&v.el.querySelector('.penv');if(!b)continue;b.textContent=rotulo(v);b.disabled=!v.a||yendo.has(id(v))||sending.has(v.a.id)||sinNota(v);
-    v.el.querySelectorAll('[data-op]').forEach(p=>{p.disabled=b.disabled;p.classList.toggle('va',yendo.get(id(v))===v.q.ops[p.dataset.op].t)})}}
+  function boton(){for(const v of[vista,...fichas]){if(!v?.el?.isConnected)continue;const b=v.el.querySelector('.penv'),no=!v.a||yendo.has(id(v))||sending.has(v.a.id)||sinNota(v);if(b){b.textContent=rotulo(v);b.disabled=no}
+    v.el.querySelectorAll('[data-op]').forEach(p=>{p.disabled=no;p.classList.toggle('va',yendo.get(id(v))===v.q.ops[p.dataset.op].t)})}}
   function pinta(foco){const t=tarea(vista.file),e=$('#ppreg');if(!t||!e)return;e.outerHTML=html(t);enlaza();const r=$('#presp');if(foco&&r){r.focus({preventScroll:true});r.setSelectionRange(r.value.length,r.value.length)}}
 
   // op: la respuesta de una pastilla. Sale sola: lo que haya a medias en la caja ni se envía ni se pierde
@@ -82,10 +82,10 @@ ${quita(v)}</section>`}
   function carta(t,q,a,s){if(!a.nochat&&(q?q.de===a.id&&!q.nota:!a.orq))return s;
     return[`Tarea «${t.title}». Nota: ${t.path.replace(/\\/g,'/')}`,q&&`${q.ia?'Pregunta de '+q.ia:'Pregunta abierta'}: «${q.texto}»`,q?'Respuesta: '+s:s,a.orq&&q?.de!==a.id&&'Pásaselo al bot que la lleva; si no hay ninguno, elige tú.',a.nochat&&`Lee antes la nota y ${raiz()}/AGENTS.md. Firma al empezar: node "${raiz()}/tarea.js" empezar ${a.ia} "${t.title}"`].filter(Boolean).join('\n')}
 
-  function enlaza(v=vista,el=$('#ppreg')){const r=el?.querySelector('.presp');v.el=el;if(!r)return;boton();crece(r);
-    r.oninput=()=>{crece(r);escribe(v,r.value);boton()};
+  function enlaza(v=vista,el=$('#ppreg')){const r=el?.querySelector('.presp');v.el=el;if(!el)return;boton();
+    if(r){crece(r);r.oninput=()=>{crece(r);escribe(v,r.value);boton()};
     r.onkeydown=x=>{if(x.key==='Enter'&&!x.shiftKey&&!x.isComposing){x.preventDefault();envia(v)}};
-    el.querySelector('.penv').onclick=()=>Date.now()>listo&&envia(v);
+    el.querySelector('.penv').onclick=()=>Date.now()>listo&&envia(v)}
     el.onclick=x=>{const b=x.target.closest('button')?.dataset,t=tarea(v.file);if(!b||!t||Date.now()<listo)return;
       if(b.op){listo=Date.now()+700;envia(v,v.q.ops[b.op].t)}
       if(b.a){if(v.k==null)fijo[t.file]={k:v.q?.k||'',a:b.a};else{v.elegido=b.a;if(fijo[t.file]?.k===v.k)fijo[t.file].a=b.a}v.pinta(1)}
@@ -94,6 +94,6 @@ ${quita(v)}</section>`}
   setInterval(()=>document.querySelectorAll('.preg [data-hace]').forEach(e=>{if(+e.dataset.hace)e.textContent=' · '+hace(+e.dataset.hace)}),3e4);
   function muda(c,pasa){pasa(fijo);pasa(yendo);for(const v of[vista,...fichas])if(v)v.file=c(v.file)}
   return{muda,html,enlaza,boton,asienta,olvida:f=>{if(!drafts['r:'+f]?.trim())sube(f)},
-    // Para la bandeja. fija: que la columna de esa tarea se abra por esta pregunta; frena: que no cuente un clic si algo se acaba de mover
+    // Para la bandeja y la lista. fija: que la columna de esa tarea se abra por esta pregunta; frena: que no cuente un clic si algo se acaba de mover
     ficha,texto,partes:{firma,pastillas,caja,para,aviso,quita},va:v=>yendo.get(id(v)),suelta:v=>fichas.delete(v),fija:v=>elige(v.file,v.k,v.a?.id),frena(){listo=Date.now()+500}};
 }

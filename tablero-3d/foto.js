@@ -3,7 +3,7 @@ import {MOVIL,telefono} from './movil.js';
 const MAX=16e6,APPLE=MOVIL&&!/Android/.test(navigator.userAgent); // píxeles: con más, un iPhone deja el lienzo en blanco
 
 // limpia() quita lo que solo está por el ratón; dibuja() pinta un fotograma ya
-export function crearFoto({R,vista,say,limpia,dibuja}){
+export function crearFoto({si,R,vista,say,limpia,dibuja}){
   document.querySelector('#cam').insertAdjacentHTML('beforebegin','<button id="foto" class="ancho" title="Guardar el tablero como imagen">Foto</button>');
   let en=false;
   function lienzo(){const cv=R.domElement,g=R.getContext(),antes=R.getPixelRatio(),w=cv.width/antes,h=cv.height/antes,k=Math.max(antes,Math.min(2,Math.sqrt(MAX/w/h),g.getParameter(g.MAX_RENDERBUFFER_SIZE)/Math.max(w,h))),c=document.createElement('canvas');
@@ -16,5 +16,5 @@ export function crearFoto({R,vista,say,limpia,dibuja}){
       const f=new File([b],`tablero-3d-${d.getFullYear()}-${n(d.getMonth()+1)}-${n(d.getDate())}-${n(d.getHours())}${n(d.getMinutes())}${n(d.getSeconds())}.png`,{type:'image/png'});
       if(APPLE&&navigator.canShare?.({files:[f]}))comparte(f);else baja(f)}finally{en=false}}
   document.querySelector('#foto').onclick=haz;
-  vista.suma('mi-foto',{html:()=>telefono()?'<h3>Foto</h3><p>El tablero como se ve ahora, sin botones.</p><button>Hacer la foto</button>':'',clic:haz});
+  vista.suma('mi-foto',{html:()=>telefono()&&si()?'<h3>Foto</h3><p>El tablero como se ve ahora, sin botones.</p><button>Hacer la foto</button>':'',clic:haz});
 }

@@ -17,7 +17,7 @@ export function crearFiltros({FIL,IA,tareas,archivo,verArchivo,pausadas,verPausa
     el.hidden=!hay;const n=l.length-fuera.size,s=!hay?'':(n?n+(n>1?' tareas':' tarea'):'Ninguna tarea')+': '+[...otros.map(f=>FIL[f][0]),...(suyas.length?[suyas.join(' o ')]:[]),...(q?['«'+$('#q').value.trim()+'»']:[])].join(' + ');
     if(s!==dicho)el.firstChild.textContent=el.firstChild.title=dicho=s;coloca();despierta()}
   // Al lado de las IAs, recortado si hace falta; si no queda sitio, debajo
-  function coloca(){if(el.hidden)return;const a=$('#ias'),x=a.offsetLeft+a.offsetWidth+8,w=$('#shuffle').offsetLeft-x-8,cabe=w>280;el.style.left=(cabe?x:a.offsetLeft)+'px';el.style.top=(cabe?a.offsetTop:a.offsetTop+a.offsetHeight+6)+'px';el.style.maxWidth=cabe?w+'px':''}
+  function coloca(){if(el.hidden)return;const a=$('#ias'),x=a.offsetLeft+a.offsetWidth+8,w=($('#modo')||$('#shuffle')).offsetLeft-x-8,cabe=w>280;el.style.left=(cabe?x:a.offsetLeft)+'px';el.style.top=(cabe?a.offsetTop:a.offsetTop+a.offsetHeight+6)+'px';el.style.maxWidth=cabe?w+'px':''}
   $('#enarchivo').onclick=()=>verArchivo();$('#enpausadas').onclick=()=>verPausadas();
   el.lastChild.onclick=()=>{puestos.clear();$('#q').value='';repinta()};
   return{pinta,coloca,cumple:t=>cumple(t),fuera:t=>fuera.has(t.file),tiene:f=>puestos.has(f),get hay(){return !el.hidden},
