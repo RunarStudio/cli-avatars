@@ -2,6 +2,9 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'pausa',fecha:'2026-12-25',titulo:'Oculta lo que está en pausa',pasos:[
+    {en:'#mi-pausa',t:'Un interruptor quita «Aparcado» de la vista. Pon también en pausa una etiqueta, por ejemplo la de un proyecto, y sus tareas se ocultan con él.'},
+    {en:'#abre-vista',t:'Mientras haya algo oculto, aquí al lado pone cuántas son. Un clic las devuelve. Si una te pregunta algo, se ve siempre.'}]},
   {id:'etiquetas',fecha:'2026-12-25',titulo:'Etiquetas',pasos:[
     {en:'#petis',t:'Ponle a una tarea las etiquetas que quieras: escribe y pulsa Intro, o elige una que ya uses. Salen en su caja y la búsqueda las lee.'},
     {en:'#mi-etiquetas',t:'Aquí filtras por ellas. Se suman entre sí y con los demás filtros: con dos puestas ves las tareas que llevan las dos.'}]},
