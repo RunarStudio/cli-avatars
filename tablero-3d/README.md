@@ -10,7 +10,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 |---|---|
 | `server.js` | HTTP server on `127.0.0.1`. Reads task notes, optional chat metadata, serves `/api/state` |
 | `index.html` | 3D scene (three.js from jsDelivr), side panel, drag and drop |
-| `skins.js`, `skins.css`, `mazmorra.js`, `mimic.js`, `forja.js` | The board's three looks, Pradera (meadow, default), Synthwave and Mazmorra (dungeon, with its Mimic): 3D scene and page colours |
+| `skins.js`, `skins.css`, `mazmorra.js`, `mimic.js`, `forja.js`, `cyberpunk.js`, `koi.js`, `ciber.js` | The board's four looks, Pradera (meadow, default), Synthwave, Mazmorra (dungeon, with its Mimic) and Cyberpunk (a wet rooftop at night, with its hologram koi): 3D scene and page colours |
 | `columna.js`, `columna.css` | The side column: left or right (“Ajustes”), as wide as half the screen (drag its edge), and for an open task its zone, priority and date in one row, one list of who works on it, and the folded note |
 | `pregunta.js`, `pregunta.css`, `abiertas.js` | “Última pregunta”: the open question of an AI on top of the task, up to five answers, one box to reply and who gets it |
 | `preguntas.js`, `bandeja.js`, `bandeja.css` | “Por responder”: every open question in one list, the one that has waited longest first, each with its answers and its box |

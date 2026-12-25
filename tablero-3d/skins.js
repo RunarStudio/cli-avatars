@@ -1,7 +1,9 @@
 // Las skins del tablero: Synthwave, Pradera y, en mazmorra.js, Mazmorra. Cada una da sus colores, sus formas y su paisaje; los de la página están en skins.css.
 // SKIN es la puesta y cambia con ponSkin(). index.html, poule.js y lava.js le piden lo suyo cada vez que construyen algo.
 import * as T from 'three';
+import { golpes } from './forja.js';
 import { mazmorra } from './mazmorra.js';
+import { cyberpunk } from './cyberpunk.js';
 const { min, max, abs, sin, cos, hypot, PI, floor, ceil, round } = Math;
 const azar = (i, j = 0) => { const x = sin(i * 127.1 + j * 311.7 + 11.7) * 43758.5453; return x - floor(x); };
 const lim = (x, a = 0, b = 1) => min(b, max(a, x)), sua = (a, b, x) => { x = lim((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -11,8 +13,6 @@ const suelo = (w, d) => new T.PlaneGeometry(w, d).rotateX(-PI / 2);
 const semilla = s => { let n = 7; for (const c of s) n = (n * 31 + c.charCodeAt(0)) % 9973; return n; };
 const pon = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.raycast = () => {}; g.add(m); return m; };
 const suma = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
-// Los golpes de picar.js: x, z, radio del hoyo y segundos desde el golpe. El suelo de cada skin responde a ellos
-export const golpes = { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 99)) };
 
 /* ==================== SYNTHWAVE ==================== */
 const OCASO = ['#ffe66b', '#ff9d4d', '#ff3f8e', '#c026ff', '#5a2bff'];
@@ -195,7 +195,7 @@ function figura(g, w, h) {
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 5200; i++) { g.globalAlpha = .25 + .5 * azar(i, 5); const r = .8 + 3 * azar(i, 3) ** 4; g.beginPath(); g.arc(azar(i) * w, azar(i, 1) * h, r, 0, 7); g.fill(); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 }
 
-export const SKINS = { synthwave, pradera, mazmorra };
+export const SKINS = { synthwave, pradera, mazmorra, cyberpunk };
 const pagina = document.documentElement.dataset; // la pone index.html antes de pintar nada, para que no se vea la otra
 export let SKIN = SKINS[pagina.skin] ?? synthwave;
 export function ponSkin(id) { SKIN = SKINS[id]; pagina.skin = id; document.querySelector('[name=theme-color]').content = SKIN.barra; try { localStorage.skin = id; } catch {} }

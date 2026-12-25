@@ -101,7 +101,8 @@ export class Lava {
     this.obra.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); this.obra.clear(); this.skin = SKIN.id; this.dice = null;
     const F = SKIN.lava ?? LAVA, viva = { value: new T.Color(F.viva) }, pon = (g, m) => { const o = new T.Mesh(g, m); this.obra.add(o); return o; }, piedra = basalto(this.vida, viva), M = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion(), c = new T.Color(), L = []; if (!this.fallos.length) this.vida.value = F.rescoldo;
     const base = pon(this.slab(W + .9, D + .9, .3, 1.3), new T.MeshStandardMaterial({ color: SKIN.losaLava, roughness: .95 })); base.position.y = -.3; base.receiveShadow = true;
-    this.lava = pon(new T.PlaneGeometry(W - .5, D - .5).rotateX(-PI / 2), new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { t: { value: 0 }, vida: this.vida, b: { value: SITIOS.map(() => new T.Vector3()) }, viva, costra: { value: new T.Color(F.costra) }, vino: { value: new T.Color(F.vino) }, blanca: { value: new T.Color(F.blanca) } } })); this.lava.position.y = ALTO;
+    this.lava = pon(new T.PlaneGeometry(W - .5, D - .5).rotateX(-PI / 2), new T.ShaderMaterial({ vertexShader: VS, fragmentShader: SKIN.nucleo ?? FS, uniforms: { t: { value: 0 }, vida: this.vida, b: { value: SITIOS.map(() => new T.Vector3()) }, viva, costra: { value: new T.Color(F.costra) }, vino: { value: new T.Color(F.vino) }, blanca: { value: new T.Color(F.blanca) } } })); this.lava.position.y = ALTO;
+    if (SKIN.reactor) SKIN.reactor(pon, W, D); else {
     // Columnas en panal entre los dos contornos: altas al fondo, bajas delante para no tapar a nadie
     for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) {
       const x = i * .35, z = (j + (i & 1) / 2) * .404, n = i * 31 + j * 7 + 300, dentro = cerco(x, z, 1.2, 1.5), fuera = cerco(x, z, W / 2 + .02, D / 2 + .02); if (dentro < 1 || fuera > 1.1 || fuera > 1 && azar(n) < .6 || z < -1.25 && abs(x + .45) < .6) continue;
@@ -109,6 +110,7 @@ export class Lava {
     }
     const col = new T.InstancedMesh(columna(), piedra, L.length); L.forEach(([x, h, z, k, n], i) => { col.setMatrixAt(i, M.compose(new T.Vector3(x, -.02, z), q.setFromEuler(e.set((azar(n + 1) - .5) * .09, 0, (azar(n + 6) - .5) * .09)), new T.Vector3(.99, h, .99))); col.setColorAt(i, c.setRGB(k, k * .97, k)); }); col.castShadow = col.receiveShadow = true; this.obra.add(col);
     const t = pon(toma().translate(-.45, -.26, -1.62), piedra); t.castShadow = t.receiveShadow = true;
+    }
     // Clavija y cable: metida si todo conecta, tirada en el borde si algo falla
     const gC = clavija(), mC = material(), mCable = new T.MeshStandardMaterial({ color: SKIN.cable, roughness: .6 }), cable = (...p) => new T.TubeGeometry(new T.CatmullRomCurve3(p.map(v => new T.Vector3(...v))), 28, .062, 7);
     [this.puesta, this.suelta] = [[[-.45, .48, -1], [0, PI, 0], cable([-.45, .48, -.74], [-.3, .42, -.52], [.1, .34, -.68], [.5, .58, -1.2], [1.05, .58, -1.6], [1.7, .2, -1.75], [2.1, .02, -1.5])], [[1.02, .8, -1.42], [-.35, -.95, .25], cable([1.24, .7, -1.6], [1.45, .62, -1.72], [1.75, .3, -1.6], [1.9, .05, -1.2], [2.1, .02, -1.5])]].map(([p, r, tubo]) => { const g = new T.Group(), a = new T.Mesh(gC, mC), b = new T.Mesh(tubo, mCable); a.position.set(...p); a.rotation.set(...r); a.castShadow = b.castShadow = true; g.add(a, b); this.obra.add(g); return g; });
@@ -116,7 +118,7 @@ export class Lava {
     this.halo = pon(new T.PlaneGeometry(W * 2.1, D * 2.05).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: luz, ...suma })); this.halo.position.y = .012;
     this.bruma = new T.Sprite(new T.SpriteMaterial({ map: luz, ...suma })); this.bruma.position.set(0, .7, 0); this.bruma.scale.set(4.4, 3.4, 1); this.obra.add(this.bruma);
     this.brasas = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(66), 3)), new T.PointsMaterial({ map: redondo(F.brasa), size: .17, ...suma })); this.brasas.frustumCulled = false; this.obra.add(this.brasas);
-    this.cartel = pon(new T.PlaneGeometry(4.1, 1.7).rotateX(-PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false })); this.cartel.renderOrder = 2; this.cartel.position.set(4.1 / 2 - W / 2 - .1, SKIN.yRotulo, -D / 2 - 1.35);
+    this.cartel = pon(new T.PlaneGeometry(4.1, 1.7).rotateX(-PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false })); this.cartel.renderOrder = 2; this.cartel.position.set(4.1 / 2 - W / 2 - .1, SKIN.yRotulo, -D / 2 - 1.35 - (SKIN.atras ?? 0));
     this.obra.traverse(o => { if (o !== this.lava) o.raycast = () => {}; });
   }
   // El título y, debajo, qué IA falla

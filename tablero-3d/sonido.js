@@ -43,6 +43,22 @@ export const SONIDOS={
     // La losa que cede y cuatro campanas que suben, con la sala detrás
     hecho(_,{tono,ruido}){tono(0,{de:98,a:49,dura:.3,v:.5});ruido(0,{de:420,a:120,dura:.22,v:.25});for(const[eco,v]of[[0,.3],[.21,.1],[.42,.04]])[293.66,440,587.33,739.99].forEach((n,i)=>{const t=.06+eco+i*.115,l=i===3;tono(t,{de:n,dura:l?.8:.34,v});tono(t,{de:n*2.76,dura:l?.3:.12,v:v*.28})})},
   },
+  cyberpunk:{
+    // Chapa, rejilla, circuito y agua: seco y metálico, con chispas detrás
+    pico({de,n},{tono,ruido}){const k=azar(.96,1.05),q=n??de,chapa=(l,v=1)=>{for(const[f,d,a]of l)tono(0,{de:f*k,a:f*k*.985,dura:d,v:a*v})},bajo=(f,v)=>tono(0,{de:f*k,a:f*.4,dura:.13,v}),
+      chispas=(m,v=.14)=>caen(m,.03,.3,t=>ruido(t,{tipo:'highpass',de:azar(4200,7000),dura:azar(.008,.02),v:azar(v*.5,v)}));
+      if(q==='agua'||q==='charco'){const c=q==='charco';tono(0,{de:(c?330:200)*k,a:(c?1100:700)*k,dura:c?.07:.11,v:c?.35:.5});ruido(.005,{tipo:'bandpass',de:c?3000:1300,a:c?1200:450,dura:c?.17:.28,v:.35});return caen(c?6:4,.08,.4,t=>c?ruido(t,{tipo:'bandpass',de:azar(2400,4200),q:3,dura:.02,v:azar(.08,.18)}):tono(t,{de:azar(420,700),a:azar(900,1300),dura:.06,v:.13}))}
+      if(q==='koi'){for(const[t,f]of[[0,1],[.07,.75],[.14,1.5],[.2,1]])tono(t,{forma:'square',de:740*f*k,a:740*f*k*azar(.7,1.4),dura:.05,v:.11,filtro:3000});tono(.04,{de:196,a:587,dura:.5,v:.34});return tono(.1,{de:294,a:880,dura:.42,v:.18})}
+      if(q==='piedra'){chapa([[690,.3,.24],[1130,.24,.18],[1790,.16,.12],[2870,.09,.08]]);bajo(150,.5);return chispas(6)}
+      if(q==='mine'){chapa([[820,.15,.22],[1390,.12,.17],[2310,.08,.1]]);bajo(145,.6);return chispas(6)}
+      if(q==='wait'){chapa([[1240,.3,.17],[1870,.24,.13],[3120,.14,.07]]);bajo(120,.35);return caen(4,.05,.22,t=>tono(t,{de:azar(1100,1900),dura:.05,v:azar(.05,.1)}))}
+      if(q==='claude'){bajo(135,.5);ruido(0,{tipo:'bandpass',de:2600,q:2,dura:.04,v:.4});chispas(9,.2);return[1,.5,1.5].forEach((m,i)=>tono(.05+i*.05,{forma:'square',de:880*m*k,dura:.028,v:.05,filtro:3600}))}
+      if(q==='parked'){chapa([[410,.08,.24],[660,.06,.14]]);bajo(120,.6);ruido(0,{de:1500,a:260,dura:.2,v:.45});return caen(7,.08,.4,t=>ruido(t,{tipo:'bandpass',de:azar(900,1900),q:3,dura:.03,v:azar(.1,.22)}))}
+      if(q==='done'){chapa([[2050,.07,.18],[3380,.05,.11]]);bajo(170,.5);ruido(0,{tipo:'highpass',de:2400,dura:.03,v:.35});return caen(6,.07,.34,t=>tono(t,{de:azar(2400,4300),dura:.022,v:azar(.05,.12)}))}
+      bajo(130,.75);ruido(0,{de:1900,a:300,dura:.12,v:.5});chispas(4);caen(6,.08,.36,t=>ruido(t,{tipo:'bandpass',de:azar(700,1700),q:2.5,dura:.024,v:azar(.12,.28)}))},
+    // Cuatro notas en menor sobre un bajo que se abre, con el eco de la calle
+    hecho(_,{tono}){tono(0,{forma:'sawtooth',de:73.42,a:73.8,dura:.9,v:.36,filtro:420});for(const[eco,v]of[[0,.22],[.24,.08],[.48,.03]])[587.33,440,698.46,880].forEach((n,i)=>{const l=i===3,t=.02+eco+i*.12;tono(t,{forma:'triangle',de:n,dura:l?.6:.18,v:v*1.5});tono(t,{forma:'square',de:n*1.004,dura:l?.4:.1,v:v*.35,filtro:2400})})},
+  },
 };
 
 /* ---------- la mesa: donde se mezcla. Vale también para un OfflineAudioContext, y así se mide sin altavoces ---------- */

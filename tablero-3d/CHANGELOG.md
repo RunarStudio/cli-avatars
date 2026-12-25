@@ -2,6 +2,12 @@
 
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
+## 0.3.0
+2026-12-25
+
+- Una skin nueva, Cyberpunk: una azotea mojada de noche, neones, cajas como servidores y un koi holográfico. Se elige en «Ajustes».
+- Al picar saltan chispas, asfalto o chapa, los charcos salpican y el koi colea. Tiene sus propios sonidos.
+
 ## 0.2.0
 2026-12-25
 

@@ -27,3 +27,13 @@ h1{font-style:italic;font-weight:800;letter-spacing:.01em;padding-right:.12em;ba
 [data-skin=mazmorra] .chip{background:linear-gradient(#332b25,#2a2420);box-shadow:inset 0 0 0 1px #54472f,0 2px 0 #0a0807}[data-skin=mazmorra] .chip.on{box-shadow:inset 0 0 0 2px var(--c),0 0 12px -2px var(--c)}[data-skin=mazmorra] .chip:hover{background:#3b322a}
 [data-skin=mazmorra] #tray h2{color:#e6cf95}[data-skin=mazmorra] #tray{border-right:1px solid #3d3428}
 [data-skin=mazmorra] :is(#legend,#ias){background:#14110fec;box-shadow:inset 0 0 0 1px #4a3e2c}[data-skin=mazmorra] #ir button{box-shadow:inset 0 0 0 1px #4a3e2c}[data-skin=mazmorra] #tip{background:#0c0a09f5;box-shadow:0 0 0 1px #a8874a,0 8px 24px #000a}
+
+[data-skin=cyberpunk]{--bg:#0d1215;--slab:#182025;--line:#2f3f46;--ink:#eef6f6;--mute:#93a9b1;--rose:#e9ff3b;--ok:#2fc98a;--mid:#ffb81f;--full:#ff5247;
+  --hondo:#0a0e11;--campo:#070a0c;--borde:#3a4d55;--alza:#26343b;--tinta:#0d1215;--velo:#06090bc0;--papel:#cfdde0;--letra:#0d1215;--si:#b9e34a;--si-borde:#70882f;--duda:#ffb81f}
+[data-skin=cyberpunk] body{background:linear-gradient(180deg,#11181c,#0a0e11)}
+[data-skin=cyberpunk] :is(button.main,#dock .hot){background:#e9ff3b;color:#0d1215;border-radius:0;clip-path:polygon(11px 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%,0 11px)}[data-skin=cyberpunk] button.main:hover{background:#f4ff8c}
+[data-skin=cyberpunk] header{background:linear-gradient(#11181c,#0d1215)}[data-skin=cyberpunk] header::after{height:7px;background:repeating-linear-gradient(135deg,#e9ff3b 0 11px,#0a0d0f 11px 22px);box-shadow:0 1px 0 #000,0 3px 10px #000a}
+[data-skin=cyberpunk] h1{font-style:normal;font-weight:700;letter-spacing:.01em;background:none;color:#e9ff3b;filter:none}
+[data-skin=cyberpunk] .chip{background:linear-gradient(90deg,#1b252a,#151c20);border-radius:4px;box-shadow:inset 3px 0 0 #3a4d55,inset 0 0 0 1px #26343b}[data-skin=cyberpunk] .chip.on{box-shadow:inset 3px 0 0 var(--c),inset 0 0 0 1px var(--c),0 0 12px -2px var(--c)}[data-skin=cyberpunk] .chip:hover{background:#222e34}
+[data-skin=cyberpunk] #tray h2{color:#e9ff3b}[data-skin=cyberpunk] #tray{border-right:1px solid #26343b}
+[data-skin=cyberpunk] :is(#legend,#ias){background:#0d1215ee;border-radius:4px;box-shadow:inset 0 0 0 1px #2f3f46}[data-skin=cyberpunk] #ir button{box-shadow:inset 0 0 0 1px #2f3f46}[data-skin=cyberpunk] #tip{background:#0a0e11f5;box-shadow:0 0 0 1px #19d3c5,0 8px 24px #000a}

@@ -1,10 +1,12 @@
-// Las herramientas de la Mazmorra: la luz de las antorchas, las piezas, los sillares, el fuego y el pincel. Las usan mazmorra.js y mimic.js.
+// Las herramientas de la Mazmorra: la luz de las antorchas, las piezas, los sillares, el fuego y el pincel. Las usan mazmorra.js y mimic.js; el reloj, las piezas y el pincel, también la Cyberpunk.
 import * as T from 'three';
 const { min, max, abs, sin, cos, PI, floor, round } = Math;
 export const azar = (i, j = 0) => { const x = sin(i * 127.1 + j * 311.7 + 11.7) * 43758.5453; return x - floor(x); };
 export const semilla = s => { let n = 7; for (const c of s) n = (n * 31 + c.charCodeAt(0)) % 9973; return n; };
 export const lienzo = (w, h, f) => { const c = document.createElement('canvas'); c.width = round(w); c.height = round(h); f(c.getContext('2d'), c.width, c.height); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-const RUIDO = 'float hh(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}float nn(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}';
+// Los golpes de picar.js: x, z, radio del hoyo y segundos desde el golpe. El suelo de cada skin responde a ellos
+export const golpes = { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 99)) };
+export const RUIDO = 'float hh(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}float nn(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}';
 
 /* ---------- el reloj: avanza solo con los fotogramas que el tablero ya pinta, y se para sin animaciones ---------- */
 export const RELOJ = { value: 20 }; let ultimo = 0;
