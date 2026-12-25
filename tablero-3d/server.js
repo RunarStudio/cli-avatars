@@ -294,8 +294,8 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|escultor|cuerpos1|cuerpos2|taller|skins|columna|pregunta|invocar|franja|visor|movil)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
-    if (/^\/(skins|columna|pregunta|visor|movil)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
+    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|escultor|cuerpos1|cuerpos2|taller|skins|columna|pregunta|invocar|franja|visor|movil|filtros)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(skins|columna|pregunta|visor|movil|filtros)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (/^\/(elenco|skins)\.webp$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/webp');
     if (q.url === '/api/state') return run(state);
     if (q.url.startsWith('/api/avances?')) return run(() => avances(new URL(q.url, 'http://x').searchParams.get('file')));
