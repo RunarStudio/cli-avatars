@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'cerrar',fecha:'2026-12-25',titulo:'«Hecho» te pregunta si queda algo',pasos:[
+    {en:'#pzone',t:'Si pasas a «Hecho» una tarea con casillas sin marcar, o con una IA trabajando en ella, te lo dice y te deja cancelar. También al arrastrar su caja. Si no queda nada, no pregunta.'}]},
   {id:'fuera',fecha:'2026-12-25',titulo:'Nada de otro se pisa sin que lo veas',pasos:[
     {en:'#pnext',t:'Si otro programa cambia la nota mientras escribes aquí, en «Editar» o en el nombre, sale una línea con lo nuevo. Tú eliges: quedarte con ello o «Guardar igual».'}]},
   {id:'rotas',fecha:'2026-12-25',titulo:'Te digo qué nota no se lee bien',pasos:[

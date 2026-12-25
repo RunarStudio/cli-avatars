@@ -109,6 +109,7 @@ import {crearVisor} from './visor.js';
 import {crearFiltros} from './filtros.js';
 import {crearVista} from './vista.js';
 import {crearRotas} from './rotas.js';
+import {crearCierre} from './cerrar.js';
 import {crearMedio,crearAviso,crearPaso} from './medio.js';
 import {etiquetas,dibuja,crearEtiquetas} from './etiquetas.js';
 import {porFijada,puesto,chincheta,fija} from './fijar.js';
@@ -455,7 +456,9 @@ async function write(t,set,noUndo,was=slots[t.file]){ // se mueve ya; si la nota
   try{const r=await post('/api/task',{file,set,expect});if(!noUndo){undo.push({file,set:r.prev,was});$('#undo').disabled=false}return true}
   catch(e){const n=byF(file);if(n)Object.assign(n,old);const b=boxes.get(n?.file);if(b)b.shake=.6;say('No se guardó: '+e.message+'.');return false}
   finally{busy--;await load()}}
+const alCerrar=crearCierre({esc,tarea:f=>byF(f),ias,load,say});
 async function moveTo(t,z,p,slot,ia){ // ia: a cuál de las suyas le toca, si se elige
+  if(z==='done'&&t.status!=='done'){plan();place();t=await alCerrar(t);if(!t)return repinta()}
   const was=slots[t.file];if(slot)slots[t.file]=slot;
   const from=zoneOf(t),want={...ZONES[z].set};if(p)want.priority=p;if(from===z)delete want.status,delete want.toca;if(z==='claude'&&(ia||from!==z))want.toca=ia||iaOf(t);
   const set=Object.fromEntries(Object.entries(want).filter(([x,v])=>t[F[x]]!==v));if(!Object.keys(set).length){plan();place();return}
