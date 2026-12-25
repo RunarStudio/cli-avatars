@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'version',fecha:'2026-12-25',titulo:'El tablero dice qué versión es',pasos:[
+    {en:'#version',t:'Esta es la que tienes. Lo que trae cada una está en CHANGELOG.md, con palabras sencillas.'}]},
   {id:'por-entregar',fecha:'2026-12-25',titulo:'Contesta a Cursor y a Grok desde el móvil',pasos:[
     MOVIL?{en:'#ppreg',t:'Lo que les contestes aquí se guarda y la pregunta se cierra. Lo recogen al volver a la tarea, o lo abres tú en tu PC. En la tarea ves si espera, quién lo recogió y cuándo.'}
       :{en:'#abre-bandeja',t:'Lo que contestes desde el móvil a una IA que solo se abre aquí espera en «Respuestas desde el móvil». Un clic lo abre en su chat; si la IA lo recoge antes, lo dice.'}]},
@@ -163,8 +165,8 @@ const NOVEDADES=[
     {en:'#conexiones',t:'Cada IA dice si está conectada. Si falla, te explica por qué y, si sirve, te da un texto para que firme aquí su trabajo.'}]},
   {id:'libres',fecha:'2026-12-23',titulo:'El estanque de los libres',pasos:[
     {en:'libres',t:'Aquí esperan los bots sin trabajo. Un clic en uno dice su nombre; cuando empieza una tarea, va a su caja.'}]},
-  {id:'duende',fecha:'2026-12-23',titulo:'PR Simulator, en 3D',pasos:[
-    {en:'duende',t:'Tiene su propia figura. Si trabaja, lleva las gafas puestas y su matraz burbujea.'}]},
+  {id:'duende',fecha:'2026-12-23',titulo:'Un bot con su propia figura',pasos:[
+    {en:'duende',t:'El duende verde es de un bot concreto. Si trabaja, lleva las gafas puestas y su matraz burbujea.'}]},
 ];
 const $=s=>document.querySelector(s),lim=(x,a,b)=>Math.max(a,Math.min(b,x));
 document.head.insertAdjacentHTML('beforeend',`<style>

@@ -7,7 +7,7 @@ function coordina(nombres, coordinator) {
   fs.writeFileSync(C, JSON.stringify({ coordinator }));
   return JSON.parse(execFileSync(process.execPath, ['-e', `console.log(JSON.stringify(require(${JSON.stringify(path.join(__dirname, 'otras-ias.js'))}).grok().filter(b => b.orq).map(b => b.title)))`], { env: { ...process.env, APPDATA: D, TABLERO_CONFIG: C } }));
 }
-test('el coordinador se llama Grok Bot o Grok', () => { ok.deepEqual(coordina(['PR Simulator', 'Grok Bot']), ['Grok Bot']); ok.deepEqual(coordina(['PR Simulator', 'Grok']), ['Grok']); });
+test('el coordinador se llama Grok Bot o Grok', () => { ok.deepEqual(coordina(['Otro Bot', 'Grok Bot']), ['Grok Bot']); ok.deepEqual(coordina(['Otro Bot', 'Grok']), ['Grok']); });
 test('solo hay un coordinador', () => ok.deepEqual(coordina(['Grok', 'Grok Bot', 'Grok Bot 2']), ['Grok Bot']));
 test('config.json manda sobre el nombre', () => ok.deepEqual(coordina(['Grok Bot', 'Jefe'], 'jefe'), ['Jefe']));
-test('sin ninguno, nadie coordina', () => ok.deepEqual(coordina(['PR Simulator']), []));
+test('sin ninguno, nadie coordina', () => ok.deepEqual(coordina(['Otro Bot']), []));

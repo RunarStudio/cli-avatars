@@ -1,0 +1,3 @@
+# Lo que no puede salir en el repositorio público: una por línea. Esta lista no se copia.
+# Añade nombres de personas, empresas, clientes, bots y proyectos. Vale con o sin tildes, guiones y mayúsculas.
+PR Simulator

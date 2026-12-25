@@ -21,6 +21,7 @@ Copia `config.example.json` a `config.json` (este último no se versiona) y ajus
 | `defaultArea` | Texto opcional que se escribe en `area:` al crear una nota |
 | `coordinator` | Nombre del bot de Grok que reparte las tareas. Si falta, es «Grok Bot» o, si no existe, «Grok» |
 | `claudeBin` | Ruta opcional al CLI de Claude. Si falta, se usa `CLAUDE_BIN` o `claude` en el `PATH` |
+| `goblinBots` | Lista de nombres de los bots de Grok que llevan el duende verde, su propia figura. Vacía, ninguno |
 | `claudeFolder` | Carpeta en la que se abre un chat nuevo de Claude: la de tu proyecto, por ejemplo. Vacía, la del tablero. Si no existe, lo dice la consola del servidor y se usa la del tablero. Solo cambia eso: los textos siguen dando la ruta entera de `AGENTS.md` y `tarea.js` |
 | `trackers` | Prefijos de ticket y plantilla de URL (`{id}`, `{prefix}`, `{n}`) |
 | `prs.urlTemplate` | Plantilla de URL de PR (`{n}`) |
@@ -109,7 +110,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `clasicos1.js`, `clasicos2.js`, `clasicos.js` | Los nueve cuerpos clásicos y sus herramientas: pelo, telas, colas y llamas trazados como mallas sueltas |
 | `taller.js` | El hilo aparte que esculpe los cuerpos, para que la página no se pare |
 | `vestidor.js` | Elegir el avatar de cada IA, el retrato de su fila y el botón Shuffle. También la rejilla de retratos de «Ajustes» |
-| `elenco.webp` | Los retratos: una columna por cuerpo, en el orden de `ELENCO`, y una fila por color: Claude, Cursor, Grok y, solo el duende, el verde de PR Simulator |
+| `elenco.webp` | Los retratos: una columna por cuerpo, en el orden de `ELENCO`, y una fila por color: Claude, Cursor, Grok y, solo el duende, el verde de los `goblinBots` |
 | `paseo.js` | Por dónde andan: los pasillos y el camino más corto entre dos puntos |
 | `poule.js` | La poule: el estanque donde esperan los bots y chats libres. Tamaño, sitios, piedra, agua y turnos |
 | `puente.js` | La luz naranja y morada de un Grok que dirige a Claude: el filo del cuerpo y las dos llamas |
@@ -120,7 +121,8 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `server.js` | Servidor en 127.0.0.1. Lee y escribe las notas, y une chats, bots y refs en `/api/state` |
 | `actualizar.js` | Buscar y traer actualizaciones, lado servidor: git y relevo del proceso |
 | `boton-actualizar.js` | Los dos botones de actualizar, lado página: avisos y recarga |
-| `ajustes.js` | Ventana «Ajustes»: actualizaciones, conexión de cada IA, si se puede entrar desde el móvil, skins, lado de la columna, avatares, avisos, animaciones y repaso de novedades |
+| `VERSION`, `CHANGELOG.md` | La versión, que sale en «Ajustes», y lo que trae cada una en palabras sencillas. Un cambio visible se apunta aquí, además de en `novedades.js` |
+| `ajustes.js` | Ventana «Ajustes»: versión, actualizaciones, conexión de cada IA, si se puede entrar desde el móvil, skins, lado de la columna, avatares, avisos, animaciones y repaso de novedades |
 | `respaldo.js` | «Tus notas a salvo», en «Ajustes»: el botón que baja todas las notas y cómo van las copias automáticas |
 | `guardado.js` | Dónde se guarda lo de respaldo: una carpeta por carpeta de tareas, nunca dentro de ella, y escribir un archivo entero o nada |
 | `copias.js` | Las copias automáticas, lado servidor: cuándo se hace una y cuáles se quedan |
@@ -427,3 +429,15 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 3. Al probar botones, intercepta los enlaces para no abrir chats ni enviar mensajes de verdad.
 4. Reinicia el servidor si cambiaste un `.js`, y comprueba que `/api/state` devuelve JSON con `tasks`.
 5. Actualiza esta guía si cambia un campo, un archivo o una regla.
+
+## Publicar
+El repositorio público lleva una copia de esta carpeta. Lo hace una persona, no una IA, con `tools/publicar-tablero/publicar.js`, que está fuera de aquí y no se copia:
+```bash
+node tools/publicar-tablero/publicar.js "<tu clon del repositorio público>"
+node tools/publicar-tablero/publicar.js "<tu clon del repositorio público>" --copiar
+```
+- La primera solo dice qué cambiaría. La segunda copia los archivos a ese clon y da los comandos de git, con su versión. No hace commit, ni tag, ni push.
+- Antes: sube `VERSION`, cuenta lo nuevo en `CHANGELOG.md` y haz commit. Solo se lleva lo que está en un commit.
+- Lo que es del público y no se toca está en `PROPIOS`, en el script: `README.md`, este archivo, `.gitignore`, `config.example.json`, `LICENSE` y `tasks/`. Si aquí han cambiado, lo avisa para llevarlo a mano.
+- Se niega si el clon tiene cambios sin guardar, si no es ese repositorio, si la versión ya está publicada o si algo lleva una palabra de `palabras.txt`, una ruta de un PC, un correo o una clave.
+- La línea «Origen:» del commit dice de dónde salió. Déjala: la siguiente vez se compara con ella.

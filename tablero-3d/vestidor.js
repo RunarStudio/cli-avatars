@@ -4,7 +4,7 @@ import {muda,baraja,lleva,rol,donde} from './avatares.js';
 const $=s=>document.querySelector(s),L=Object.keys(ELENCO),IAS=['Claude','Cursor','Grok'];
 // Con qué avatar empieza cada grupo del selector: [id, título]
 const GRUPOS={cinder:['fantasia','Fantasía'],vektor:['neon','Neón'],kosmo:['clasicos','Clásicos']};
-// elenco.webp: una columna por cuerpo y una fila por IA; en la cuarta, el duende de PR Simulator
+// elenco.webp: una columna por cuerpo y una fila por IA; en la cuarta, el duende verde
 export const retrato=(c,fila)=>`--n:${L.indexOf(c)/(L.length-1)};--f:${fila}`;
 export const rejilla=(pieza,id)=>L.map((c,i)=>`${GRUPOS[c]?`${i?'</div>':''}<div class="elenco"${id?` id="${GRUPOS[c][0]}"`:''}><h4>${GRUPOS[c][1]}</h4>`:''}${pieza(c,ELENCO[c],i)}`).join('')+'</div>';
 document.head.insertAdjacentHTML('beforeend',`<style>

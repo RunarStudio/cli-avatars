@@ -34,6 +34,7 @@ function load() {
   const respaldoDir = file.respaldoDir ? resolveFrom(DIR, String(file.respaldoDir)) : '';
   const claudeFolder = resolveFrom(DIR, String(file.claudeFolder || '').trim());
   const soloLectura = process.argv.includes('--solo-lectura') || file.soloLectura === true;
+  const goblinBots = (Array.isArray(file.goblinBots) ? file.goblinBots : []).map(s => String(s).trim()).filter(Boolean);
   const trackers = Array.isArray(file.trackers) ? file.trackers.filter(t => t && Array.isArray(t.prefixes) && t.urlTemplate) : [];
   const prs = file.prs && typeof file.prs === 'object' ? {
     urlTemplate: String(file.prs.urlTemplate || '').trim(),
@@ -42,7 +43,7 @@ function load() {
   return {
     dir: DIR, configPath, tasksDir, defaultTasksDir: path.resolve(DIR, './tasks'),
     port: Number.isFinite(port) && port > 0 ? port : 8770,
-    owner, vaultName, chatRegisterPath, respaldoDir, soloLectura, defaultArea, coordinator, origin, claudeBin, claudeFolder, trackers, prs,
+    owner, vaultName, chatRegisterPath, respaldoDir, soloLectura, defaultArea, coordinator, origin, claudeBin, claudeFolder, goblinBots, trackers, prs,
   };
 }
 

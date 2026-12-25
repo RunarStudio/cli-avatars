@@ -11,6 +11,7 @@
   "coordinator": "",
   "claudeBin": "",
   "claudeFolder": "",
+  "goblinBots": [],
   "trackers": [
     {
       "prefixes": ["PROJ"],

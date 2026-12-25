@@ -31,10 +31,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 :is(#animaciones,#avisos,#sonido,#solo-lectura,#crean) input:checked{background:var(--ok);border-color:var(--ok)}:is(#animaciones,#avisos,#sonido,#solo-lectura,#crean) input:checked::before{left:19px}#crean label+label{margin-top:9px}.movil #crean label{min-height:44px;margin:0}
 </style>`);
 
-export function crearAjustes({say,post,aMedias,esc,conexiones,origen,animaciones,avisos,viste,parar,repasar,partes}){
+export function crearAjustes({say,post,aMedias,esc,conexiones,origen,version,animaciones,avisos,viste,parar,repasar,partes}){
   const d=$('#ajustes');let visto='';
   d.innerHTML=`<button class="x" aria-label="Cerrar">✕</button><h2 id="ajustes-t">Ajustes</h2>
-<section id="actualizaciones"><h3>Actualizaciones</h3><div class="row"><button id="buscar" class="main">Buscar actualizaciones</button><button id="upd" disabled>Actualizar</button></div><p id="updt" role="status">Aún no has buscado desde que abriste el tablero.</p>${MOVIL?'<p class="pc">Se actualiza el tablero de tu PC. Si no volviera a arrancar, tendrías que abrirlo allí.</p>':''}</section>
+<section id="actualizaciones"><h3>Actualizaciones</h3><p class="pc" id="version"></p><div class="row"><button id="buscar" class="main">Buscar actualizaciones</button><button id="upd" disabled>Actualizar</button></div><p id="updt" role="status">Aún no has buscado desde que abriste el tablero.</p>${MOVIL?'<p class="pc">Se actualiza el tablero de tu PC. Si no volviera a arrancar, tendrías que abrirlo allí.</p>':''}</section>
 <section id="conexiones"><h3>Conexión con tus IAs</h3><ul class="cx"></ul></section>
 ${partes.map(p=>p.html).join('')}
 <section id="movil"><h3>Desde el móvil</h3><p></p></section>
@@ -53,7 +53,7 @@ ${MOVIL?'':`<section id="teclas"><h3>Teclado</h3><p>${TECLAS.map(([k,q])=>`<span
     d.querySelector('#animaciones p').textContent=!a.sistema?'Tu sistema tiene apagadas las animaciones.'+(on?' Aquí manda lo que has elegido.':a.elegida?'':' Por eso el tablero está quieto; aquí puedes encenderlas.'):a.elegida?'Elegido por ti, solo para este tablero.':'Ahora siguen lo que diga tu sistema.'}
   function diceAvisos(){const e=d.querySelector('#avisos');e.querySelector('label').hidden=!avisos.puede;e.querySelector('input').checked=avisos.si;e.querySelector('p').textContent=avisos.texto}
   const saca=(no='')=>{for(const x of d.querySelectorAll('.elenco input'))x.checked=elenco.sale(x.value);d.querySelector('#avatares p').textContent=no||'Los marcados salen solos y en Shuffle. El que elijas a mano para una IA, desde su retrato en la tarea o tocándola en «Libres», se queda aunque lo desmarques. El color dice qué IA es.'};saca();
-  function pinta(){mueve();diceAvisos();const o=origen();d.querySelector('#movil p').textContent=o?`Encendido: abre ${o} en un móvil que esté en tu red de Tailscale. Quien entre en esa red puede abrir el tablero y escribir a tus IAs.`:'Apagado: el tablero solo se abre en este PC. El README explica cómo verlo desde tu iPhone por tu red privada de Tailscale, sin abrirlo a internet.';
+  function pinta(){mueve();diceAvisos();const v=d.querySelector('#version');v.textContent=version()?`Tienes la versión ${version()}. Lo que trae, en CHANGELOG.md.`:'';v.hidden=!version();const o=origen();d.querySelector('#movil p').textContent=o?`Encendido: abre ${o} en un móvil que esté en tu red de Tailscale. Quien entre en esa red puede abrir el tablero y escribir a tus IAs.`:'Apagado: el tablero solo se abre en este PC. El README explica cómo verlo desde tu iPhone por tu red privada de Tailscale, sin abrirlo a internet.';
     const c=conexiones()||{},h=Object.entries(c).map(([ia,x])=>`<li data-ia="${esc(ia)}" class="${x.conectada?'':'no'}" style="--c:${COLOR[ia]}"><i></i><div><b>${esc(ia)}</b><p>${esc(x.linea)}</p>${x.nota?`<p>${esc(x.nota)}</p>`:''}${x.prompt?`<p>Pega este texto en ${esc(ia)} para que firme aquí su trabajo:</p><textarea readonly rows="4" aria-label="Texto para ${esc(ia)}">${esc(x.prompt)}</textarea><button data-copia>Copiar texto</button>`:''}</div></li>`).join('');
     if(h!==visto){visto=h;d.querySelector('.cx').innerHTML=h}}
   d.querySelector('.skins').onchange=e=>viste(e.target.value);

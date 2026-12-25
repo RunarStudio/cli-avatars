@@ -1,0 +1,47 @@
+# Cambios
+
+Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
+
+## 0.2.0
+2026-12-25
+
+**Desde el móvil**
+- Contesta a Cursor y a Grok: la respuesta espera en la tarea hasta que la IA la recoge o tú la abres en tu PC con un clic. Ves cuál de las dos pasó y cuándo.
+- Las tareas en una lista, además del 3D. Un toque abre siempre su tarea, y hay atajos a cada columna y a la siguiente pregunta.
+- El tablero se instala en la pantalla de inicio, con su icono y a pantalla completa.
+
+**Preguntas**
+- «Por responder»: todas las preguntas abiertas juntas, la que más espera primero. Su número sale también en el título de la pestaña.
+- Un aviso, si lo enciendes, cuando llega una pregunta y no estás mirando.
+
+**Tareas**
+- Renombrar, duplicar, fijar, archivar y reabrir. Etiquetas, plantillas y «Copiar enlace».
+- Papelera: lo eliminado vuelve tal como era.
+- Una tarea puede esperar a otra, y el tablero te dice cuándo queda libre.
+- Comparar dos tareas, y un resumen de cada día para leer o copiar.
+- Las casillas hechas se ven en su caja. Pasar a «Hecho» pregunta si queda algo a medias.
+- Ocultar lo que está en pausa.
+
+**Tus IAs**
+- Quién ha tenido cada tarea, desde cuándo, y qué firmas van a caducar.
+- Llamar a varias a la vez, y elegir cuáles pueden crear tareas.
+- Cada una lleva el avatar que elijas. Hay nueve más, los «Clásicos», y un Grok que dirige a Claude arde en naranja y morado.
+- `claudeFolder`, en `config.json`: la carpeta en la que se abre un chat nuevo de Claude.
+- `goblinBots`, en `config.json`: los bots de Grok que llevan el duende verde. Antes iba en el código.
+
+**El tablero**
+- Pradera amanece y anochece con tu reloj, o se queda como prefieras.
+- Picar el suelo suena, y terminar una tarea también. Un altavoz lo calla.
+- Minimapa, foto del tablero en PNG, y la columna se ensancha o se pliega.
+- Los filtros se suman, y la búsqueda mira también el texto de las notas.
+- Atajos de teclado: N, P y M.
+
+**Tus notas, a salvo**
+- Copias automáticas, versiones anteriores de cada nota y todas las notas en un ZIP.
+- Nada se pisa si otro cambia una nota mientras la editas, y se avisa de una nota con la cabecera rota.
+- «Solo lectura», para enseñar el tablero sin miedo.
+
+## 0.1.0
+2026-12-24
+
+La primera versión pública: el tablero en 3D con tus tareas y las IAs que las trabajan, dos skins (Pradera y Synthwave), la columna con cada tarea y sus archivos, contestar preguntas, invocar IAs, elegir avatares y abrirlo desde el móvil por tu red privada de Tailscale.

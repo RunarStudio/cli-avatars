@@ -15,6 +15,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `pregunta.js`, `pregunta.css`, `abiertas.js` | “Última pregunta”: the open question of an AI on top of the task, up to five answers, one box to reply and who gets it |
 | `preguntas.js`, `bandeja.js`, `bandeja.css` | “Por responder”: every open question in one list, the one that has waited longest first, each with its answers and its box |
 | `entregas.js`, `por-entregar.js`, `por-entregar.css`, `entregas.test.js` | Answers from the phone to an AI that only opens on the PC. They wait in the note until the AI picks them up or you open them on the PC with one click, whichever comes first, and only once |
+| `VERSION`, `CHANGELOG.md` | The version you have, also shown in “Ajustes”, and what each one brings |
 | `avisos.js` | The number in the tab title and, if you turn it on in “Ajustes”, a silent notification when a question arrives and you are not looking. The board has to stay open; phones only get a line when you come back |
 | `casillas.js` | The count of ticked boxes of a note (`3/5`) on its task box |
 | `invocar.js` | “+ Invocar IA”: the only place that wakes an AI. Assigning one only writes the note |
@@ -89,6 +90,7 @@ Copy it to `config.json` and fill only what you need. Generic placeholders:
 - `origin`: the one https address, besides this PC, that may open the board. See “From your phone”
 - `vaultName`, `chatRegisterPath`, `defaultArea`: optional note integrations
 - `coordinator`: name of the Grok bot that hands out tasks, if it is not called `Grok Bot` or `Grok`
+- `goblinBots`: names of the Grok bots that wear the green goblin, a figure of their own. Empty: none does
 - `claudeFolder`: the folder a new Claude chat opens in, such as your project's. Empty: the board's own folder. If it does not exist, the server console says so and the board's folder is used
 - `respaldoDir`: where to keep the automatic copies. See “Your notes, safe”
 - `soloLectura`: `true` opens the board read-only for everyone. See “Your notes, safe”

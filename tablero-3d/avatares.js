@@ -5,10 +5,10 @@ import { ELENCO, elenco, adapta } from './elenco.js';
 import { DUO, FILO, aura } from './puente.js';
 
 /* ---------- pieles: los datos que cambian de un bot a otro ---------- */
-// piel y tela van de sombra a luz. bots: nombres con los que firma, sin emojis y en minúsculas.
+// piel y tela van de sombra a luz. bots: nombres con los que firma, sin emojis y en minúsculas; los del duende verde salen de «goblinBots», en config.json.
 const PIELES = {
   'simulador-matraz': {
-    bots: ['pr simulator', 'pr simulator oca'], cuerpo: 'goblin', gafas: true, accesorio: 'matraz',
+    bots: [], cuerpo: 'goblin', gafas: true, accesorio: 'matraz',
     piel: ['#22300a', '#47600f', '#7c9e1b', '#a9cd31', '#dcf47a'], tela: ['#2a2c3c', '#50526a', '#83869c', '#c3c6d6'],
     cuero: '#6b3f26', metal: '#c08a45', ojo: '#ffe27a', liquido: '#6fe9ff', pelo: '#3a2a1c',
   },
@@ -22,6 +22,7 @@ Object.assign(PIELES, {
 });
 const nombre = s => String(s || '').toLowerCase().replace(/[^\p{L}\d ]+/gu, '').replace(/\s+/g, ' ').trim();
 export const pielDe = s => { const n = nombre(s); return Object.keys(PIELES).find(k => PIELES[k].bots.includes(n)); };
+export const conDuende = l => { PIELES['simulador-matraz'].bots = (l || []).map(nombre); };
 // Identidad de un avatar: con piel propia es el mismo bot en todas partes; si no, cada chat es uno
 export const quien = c => { const p = c.ia === 'Grok' && pielDe(c.title); return { id: p || c.id, piel: p || c.ia, ia: c.ia, nombre: c.title }; };
 
