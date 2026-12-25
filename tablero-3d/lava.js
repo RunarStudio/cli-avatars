@@ -127,7 +127,7 @@ export class Lava {
     m.map = lienzo(902, 374, g => {
       g.scale(2, 2); SKIN.rotulo(g, 'Mantenimiento', 12, 55, 54, { letra: this.letra }); g.font = `600 54px ${this.letra}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.shadowColor = 'rgba(8,10,4,.95)'; g.shadowBlur = 10; let x = 12;
       const l = this.fallos.length ? this.fallos.flatMap((ia, i) => [...i ? [[' · ', '#cdb9d4']] : [], [ia, COLOR[ia]]]) : [['Todo conecta', '#efe6f2']], k = min(1, 420 / g.measureText(l.map(q => q[0]).join('')).width); g.font = `600 ${54 * k}px ${this.letra}`;
-      for (const [s, c] of l) { g.fillStyle = c; g.fillText(s, x, 115); g.fillText(s, x, 115); x += g.measureText(s).width; }
+      for (const [s, c] of l) { if (SKIN.claro) { g.lineJoin = 'round'; g.lineWidth = 17; g.strokeStyle = '#14283a'; g.shadowBlur = 0; g.strokeText(s, x, 115); } g.fillStyle = c; g.fillText(s, x, 115); g.fillText(s, x, 115); x += g.measureText(s).width; }
     }); m.needsUpdate = true;
   }
   // Igual que Avatar.tick(). Encendida late a ~12 fps; fría no pide nada

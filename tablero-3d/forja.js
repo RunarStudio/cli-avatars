@@ -7,6 +7,10 @@ export const lienzo = (w, h, f) => { const c = document.createElement('canvas');
 // Los golpes de picar.js: x, z, radio del hoyo y segundos desde el golpe. El suelo de cada skin responde a ellos
 export const golpes = { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 99)) };
 export const RUIDO = 'float hh(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}float nn(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}';
+// El mismo ruido aquí (nc) y en la gráfica (FIJO), sin seno, para que el agua esté donde se ve en cualquier aparato
+const fr = x => x - floor(x), hc = (x, y) => { let a = fr(x * .1031), b = fr(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
+export const nc = (x, y) => { const i = floor(x), j = floor(y), s = t => t * t * (3 - 2 * t), u = s(x - i), v = s(y - j), m = (a, b, k) => a + (b - a) * k; return m(m(hc(i, j), hc(i + 1, j), u), m(hc(i, j + 1), hc(i + 1, j + 1), u), v); };
+export const FIJO = 'float hc(vec2 q){vec3 p=fract(q.xyx*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}float nc(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hc(i),hc(i+vec2(1,0)),f.x),mix(hc(i+vec2(0,1)),hc(i+vec2(1,1)),f.x),f.y);}';
 
 /* ---------- el reloj: avanza solo con los fotogramas que el tablero ya pinta, y se para sin animaciones ---------- */
 export const RELOJ = { value: 20 }; let ultimo = 0;

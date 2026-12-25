@@ -2,6 +2,13 @@
 
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
+## 0.4.0
+2026-12-25
+
+- Una skin nueva, Playa: toallas a rayas, una tarima, el mar con sus olas, una poza y un castillo de arena que la marea se está comiendo. Se elige en «Ajustes».
+- Amanece, atardece y anochece con el reloj de tu aparato, como en Pradera.
+- Al picar vuela arena que luego resbala al hoyo, la tarima suelta astillas y el agua salpica. Si picas el castillo, cae un hilo de arena; nunca se rompe. Tiene sus propios sonidos.
+
 ## 0.3.0
 2026-12-25
 

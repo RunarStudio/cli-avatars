@@ -59,6 +59,20 @@ export const SONIDOS={
     // Cuatro notas en menor sobre un bajo que se abre, con el eco de la calle
     hecho(_,{tono}){tono(0,{forma:'sawtooth',de:73.42,a:73.8,dura:.9,v:.36,filtro:420});for(const[eco,v]of[[0,.22],[.24,.08],[.48,.03]])[587.33,440,698.46,880].forEach((n,i)=>{const l=i===3,t=.02+eco+i*.12;tono(t,{forma:'triangle',de:n,dura:l?.6:.18,v:v*1.5});tono(t,{forma:'square',de:n*1.004,dura:l?.4:.1,v:v*.35,filtro:2400})})},
   },
+  playa:{
+    // Arena que se hunde y vuelve a caer; más sorda si está mojada, y madera hueca en la tarima
+    pico({de,n},{tono,ruido}){const k=azar(.95,1.06),q=n??de,granos=(m,hasta,v,f=4200)=>caen(m,.06,hasta,t=>ruido(t,{tipo:'bandpass',de:azar(f*.7,f*1.4),q:1.6,dura:azar(.02,.05),v:azar(v*.4,v)})),
+      golpe=(f,g,v=.7)=>{tono(0,{de:f*k,a:f*.4,dura:.13,v});ruido(0,{de:g*k,a:190,dura:.17,v:.6})};
+      if(q==='agua'||q==='charco'){const c=q==='charco';tono(0,{de:(c?190:250)*k,a:(c?620:900)*k,dura:.1,v:.45});ruido(.005,{tipo:'bandpass',de:c?1100:1700,a:c?380:560,dura:c?.42:.28,v:.36});if(c)ruido(.12,{tipo:'bandpass',de:3400,a:1500,q:.6,dura:.5,v:.12});return caen(5,.12,.45,t=>tono(t,{de:azar(560,900),a:azar(1200,1800),dura:.045,v:.12}))}
+      if(q==='piedra'){for(const[f,d,v]of[[1420,.09,.18],[2230,.06,.12]])tono(0,{de:f*k,a:f*k*.98,dura:d,v});tono(0,{forma:'triangle',de:230*k,a:130,dura:.08,v:.45});return granos(4,.3,.2,3000)}
+      if(q==='parked'){for(const[f,d,v]of[[240,.13,.55],[610,.07,.22]])tono(0,{forma:'triangle',de:f*k,a:f*k*.82,dura:d,v});ruido(0,{tipo:'bandpass',de:1500*k,q:1.5,dura:.05,v:.5});return caen(5,.08,.34,t=>tono(t,{forma:'triangle',de:azar(700,1300),a:560,dura:.022,v:azar(.05,.13)}))}
+      if(q==='castillo'){golpe(105,700,.45);ruido(.05,{tipo:'bandpass',de:4600,a:2300,q:.7,dura:1.1,v:.26});return granos(12,1.2,.16,3600)}
+      if(q==='mojada'){golpe(150,620);ruido(.02,{tipo:'bandpass',de:950*k,a:280,q:2.2,dura:.16,v:.4});return granos(3,.3,.12,1300)}
+      if(q==='ceniza'){golpe(115,800,.6);return granos(6,.4,.14,1500)}
+      golpe(q==='campo'?118:128,q==='campo'?1100:800);ruido(.02,{tipo:'bandpass',de:5200*k,a:2600,q:.7,dura:.3,v:.2});granos(9,.5,.15)},
+    // Cinco notas de tambor metálico, con la ola que se retira
+    hecho(_,{tono,ruido}){ruido(0,{tipo:'bandpass',de:700,a:2600,q:.6,dura:1.1,v:.16});[587.33,739.99,880,739.99,1174.66].forEach((n,i)=>{const t=[0,.14,.21,.35,.46][i],l=i===4;for(const[m,v,d]of[[1,.36,1],[2.01,.17,.6],[3.02,.07,.35]])tono(t,{de:n*m*1.012,a:n*m,dura:(l?.7:.26)*d,v})})},
+  },
 };
 
 /* ---------- la mesa: donde se mezcla. Vale también para un OfflineAudioContext, y así se mide sin altavoces ---------- */

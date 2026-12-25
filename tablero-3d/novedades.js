@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'playa',fecha:'2026-12-25',titulo:'Baja a la Playa',pasos:[
+    {en:'#skins',t:'Una skin nueva: toallas a rayas, olas, una poza y un castillo de arena. Elige «Playa» y el tablero cambia al momento. Anochece con tu reloj. Pica la arena, el mar y el castillo.'}]},
   {id:'cyberpunk',fecha:'2026-12-25',titulo:'Sube a la azotea Cyberpunk',pasos:[
     {en:'#skins',t:'Una skin nueva: una azotea mojada de noche, neones, cajas como servidores y un koi de luz. Elige «Cyberpunk» y el tablero cambia al momento. Pica el suelo y el koi, y verás.'}]},
   {id:'mazmorra',fecha:'2026-12-25',titulo:'Baja a la Mazmorra',pasos:[

@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><title>Tablero 3D</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b2d20"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tablero 3D"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icono-180.png">
-<script>{const d=document.documentElement.dataset;d.skin='pradera';d.lado='izq';try{d.skin=localStorage.skin||'pradera';if(d.skin!=='pradera')document.querySelector('[name=theme-color]').content=d.skin==='mazmorra'?'#14110f':d.skin==='cyberpunk'?'#0d1215':'#0f0529';d.lado=localStorage.lado||'izq';if(localStorage.solo==='1')document.documentElement.classList.add('solo');if(localStorage.plegada)d.plegada=1;if(+localStorage.ancho)document.documentElement.style.setProperty('--ancho',+localStorage.ancho+'px')}catch{}
+<script>{const d=document.documentElement.dataset;d.skin='pradera';d.lado='izq';try{d.skin=localStorage.skin||'pradera';if(d.skin!=='pradera')document.querySelector('[name=theme-color]').content=d.skin==='mazmorra'?'#14110f':d.skin==='cyberpunk'?'#0d1215':d.skin==='playa'?'#0d2536':'#0f0529';d.lado=localStorage.lado||'izq';if(localStorage.solo==='1')document.documentElement.classList.add('solo');if(localStorage.plegada)d.plegada=1;if(+localStorage.ancho)document.documentElement.style.setProperty('--ancho',+localStorage.ancho+'px')}catch{}
 if(/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||/^Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1){document.documentElement.classList.add('movil');try{if(localStorage.lista==='true')document.documentElement.classList.add('lista')}catch{}}}</script>
 <style>
 :root{color-scheme:dark;--col:clamp(300px,var(--ancho,clamp(300px,22vw,380px)),50vw);--claude:#ff8a1f;--cursor:#3d9bff;--grok:#b768ff;--disp:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
@@ -310,7 +310,7 @@ function plan(){
     if(pm){const x=cols>1?W/2+PG:-(pm.w+PASO)/2,z=cols>1?HD-D/2:-D/2-pm.d-.7;poule.coloca({x,z,...pm,letras:cols>1?82:54});lava.coloca(x+pm.w+HUECO,z);pasillos(x,z,pm);lay.x1=Math.max(W/2,x+pm.w+PASO+.4);lay.z0=Math.min(-D/2,z-PH+.7);lay.todo.push([lay.x1,Math.max(z-PH+.7,lay.z0)],[lay.x1,z+pm.d],[x,lay.z0])}
     const hay=pm&&{estanque:{x:poule.obra.position.x+pm.w/2,z:poule.obra.position.z+pm.d/2,...pm},fosa:{x:lava.obra.position.x,z:lava.obra.position.z,...FOSA}};
     SKIN.entorno(ground,{zs,W,D,z2,cols,LM:lay.lm,x1:lay.x1,z0:lay.z0,...hay,sillar:sillar()});
-    const s=sun.shadow.camera,m=Math.max(W,D)*.75;s.left=s.bottom=-m;s.right=s.top=m;s.top=Math.max(m,lay.x1*.66-lay.z0*.54+1);s.near=1;s.far=70;s.updateProjectionMatrix();
+    const s=sun.shadow.camera,m=Math.max(W,D)*(SKIN.alcance??.75);s.left=s.bottom=-m;s.right=s.top=m;s.top=Math.max(m,lay.x1*.66-lay.z0*.54+1);s.near=1;s.far=70;s.updateProjectionMatrix();
   }
   if(cuentas!==lay.cuentas){lay.cuentas=cuentas;vacia(rotulos);
     top.forEach((n,j)=>flat(ZW,1,x0+j*(ZW+ZG)+ZW/2,.6-D/2,ZONES[n].t+'  '+cnt(n),cols>1?82:54));

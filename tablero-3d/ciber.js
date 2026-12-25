@@ -1,6 +1,6 @@
 // Las herramientas de la Cyberpunk: el ruido, los charcos, los focos de color, el neón y los glifos inventados. Las usan cyberpunk.js y koi.js.
 import * as T from 'three';
-import { RELOJ, RUIDO, azar, malla } from './forja.js';
+import { RELOJ, RUIDO, FIJO, nc, azar, malla } from './forja.js';
 const { min, max, sin, cos, PI, floor } = Math;
 export const lin = (c, k = 1) => { const q = new T.Color(c); return new T.Vector3(q.r * k, q.g * k, q.b * k); };
 export const suma = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
@@ -8,12 +8,8 @@ export const PALETA = { acido: '#e9ff3b', turquesa: '#19d3c5', rosa: '#ff3fa0', 
 
 /* ---------- los charcos: dónde hay agua y las ondas de las gotas. Los leen el suelo, el reflejo del koi y, con charcoEn(), el pico ---------- */
 export const POZA = { value: new T.Vector4(0, 0, 1, 0) }; // el charco grande, bajo el koi: x, z, radio
-// El mismo ruido aquí y en la gráfica, sin seno, para que un charco esté donde se ve en cualquier aparato
-const fr = x => x - floor(x), hc = (x, y) => { let a = fr(x * .1031), b = fr(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
-const nc = (x, y) => { const i = floor(x), j = floor(y), s = t => t * t * (3 - 2 * t), u = s(x - i), v = s(y - j), m = (a, b, k) => a + (b - a) * k; return m(m(hc(i, j), hc(i + 1, j), u), m(hc(i, j + 1), hc(i + 1, j + 1), u), v); };
 export const charcoEn = (x, z) => { const { x: a, y: b, z: r } = POZA.value, d = Math.hypot(x - a, (z - b) * 1.12) / r, k = min(1, max(0, (1.25 - d) / .7)); return nc(x * .29 + 219.4, z * .29 + 137.4) * .6 + nc(x * .83 + 2.6, z * .83 + 3.9) * .27 + nc(x * 2.6, z * 2.6) * .13 + .5 * k * k * (3 - 2 * k) > .588; };
-export const CHARCO = RUIDO + `uniform vec4 poza;uniform float reloj;
-float hc(vec2 q){vec3 p=fract(q.xyx*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}float nc(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hc(i),hc(i+vec2(1,0)),f.x),mix(hc(i+vec2(0,1)),hc(i+vec2(1,1)),f.x),f.y);}
+export const CHARCO = RUIDO + FIJO + `uniform vec4 poza;uniform float reloj;
 float charco(vec2 p){float n=nc(p*.29+vec2(219.4,137.4))*.6+nc(p*.83+vec2(2.6,3.9))*.27+nc(p*2.6)*.13,d=length((p-poza.xy)*vec2(1.,1.12))/poza.z;return smoothstep(.565,.61,n+.5*smoothstep(1.25,.55,d));}
 vec2 gotas(vec2 p){vec2 s=vec2(0.);for(int k=0;k<2;k++){float e=k==0?.8:1.35;vec2 q=p*e+float(k)*17.3,g=floor(q);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=g+vec2(i,j);float h=hh(c+float(k)*5.),t=reloj*.75+h*9.,u=fract(t);vec2 o=c+.5+.3*(vec2(hh(c+floor(t)),hh(c.yx+floor(t)+3.))-.5)-q;float d=length(o),r=u*.95;s+=step(.45,h)*(o/max(d,.01))*sin((d-r)*34.)*exp(-pow((d-r)*9.,2.))*(1.-u)*(1.-u);}}return s;}`;
 

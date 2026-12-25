@@ -4,6 +4,7 @@ import * as T from 'three';
 import { golpes } from './forja.js';
 import { mazmorra } from './mazmorra.js';
 import { cyberpunk } from './cyberpunk.js';
+import { playaSkin as playa } from './playa.js';
 const { min, max, abs, sin, cos, hypot, PI, floor, ceil, round } = Math;
 const azar = (i, j = 0) => { const x = sin(i * 127.1 + j * 311.7 + 11.7) * 43758.5453; return x - floor(x); };
 const lim = (x, a = 0, b = 1) => min(b, max(a, x)), sua = (a, b, x) => { x = lim((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -195,7 +196,7 @@ function figura(g, w, h) {
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 5200; i++) { g.globalAlpha = .25 + .5 * azar(i, 5); const r = .8 + 3 * azar(i, 3) ** 4; g.beginPath(); g.arc(azar(i) * w, azar(i, 1) * h, r, 0, 7); g.fill(); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 }
 
-export const SKINS = { synthwave, pradera, mazmorra, cyberpunk };
+export const SKINS = { synthwave, pradera, mazmorra, cyberpunk, playa };
 const pagina = document.documentElement.dataset; // la pone index.html antes de pintar nada, para que no se vea la otra
 export let SKIN = SKINS[pagina.skin] ?? synthwave;
 export function ponSkin(id) { SKIN = SKINS[id]; pagina.skin = id; document.querySelector('[name=theme-color]').content = SKIN.barra; try { localStorage.skin = id; } catch {} }

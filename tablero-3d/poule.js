@@ -62,7 +62,7 @@ export class Poule {
       const pon = (g, m, propio = 1) => { const o = new T.Mesh(g, m); o.userData.propio = propio; o.receiveShadow = true; this.obra.add(o); return o; };
       pon(this.slab(w + 1.15, d + 1.15, .3, 1.1), new T.MeshStandardMaterial({ color: SKIN.losaPoule, roughness: .95 })).position.set(w / 2, -.3, d / 2);
       this.agua = pon(new T.PlaneGeometry(w - .5, d - .5).rotateX(-PI / 2), SKIN.matAgua ? SKIN.matAgua(w - .5, d - .5) : new T.MeshStandardMaterial({ map: lienzo(ceil(w * 110), ceil(d * 110), g => pinta(g)(w - .5, d - .5)), roughness: .4, alphaTest: .5 })); this.agua.position.set(w / 2, AGUA, d / 2);
-      if (SKIN.tanque) SKIN.tanque(pon, w, d); else { this.muro(w, d); const c = pon(cano(), this.piedra, 0); c.castShadow = true; c.position.set(w / 2, .02, .3); c.scale.setScalar(.8);
+      if (SKIN.tanque) SKIN.tanque(pon, w, d, this.obra); else { this.muro(w, d); const c = pon(cano(), this.piedra, 0); c.castShadow = true; c.position.set(w / 2, .02, .3); c.scale.setScalar(.8);
       const caida = new T.CatmullRomCurve3([[0, .32, .3], [0, .33, .46], [0, .27, .6], [0, .08, .66]].map(p => new T.Vector3(...p))); pon(new T.TubeGeometry(caida, 10, .075, 7), new T.MeshStandardMaterial({ color: SKIN.espuma, roughness: .25 })).position.set(w / 2, 0, .3); }
       const o = pon(this.gAro, this.mAro, 0); o.position.set(w / 2, AGUA + .012, 1); o.scale.setScalar(.62); o.receiveShadow = false;
       this.vapor = Array.from({ length: Math.round(w * d / 4) }, (_, i) => { const s = new T.Sprite(new T.SpriteMaterial({ map: this.niebla, transparent: true, depthWrite: false })); s.raycast = () => {}; s.userData = { x: .8 + azar(i + 60) * (w - 1.6), z: .9 + azar(i + 80) * (d - 1.6), f: azar(i + 90) }; this.obra.add(s); return s; });
