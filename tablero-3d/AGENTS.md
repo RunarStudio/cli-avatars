@@ -23,6 +23,7 @@ Copia `config.example.json` a `config.json` (este último no se versiona) y ajus
 | `claudeBin` | Ruta opcional al CLI de Claude. Si falta, se usa `CLAUDE_BIN` o `claude` en el `PATH` |
 | `trackers` | Prefijos de ticket y plantilla de URL (`{id}`, `{prefix}`, `{n}`) |
 | `prs.urlTemplate` | Plantilla de URL de PR (`{n}`) |
+| `respaldoDir` | Dónde guardar copias, versiones y eliminadas. Vacío: `.respaldo`, junto a la configuración. Si cae dentro de la carpeta de tareas, no se usa |
 | `prs.prsFile` | JSON local opcional con PRs abiertas. El tablero no llama a ningún tracker |
 
 Prioridad: flags `--tasks`, `--port`, `--origin`, `--config` → variables `TABLERO_TASKS_DIR`, `TABLERO_PORT`, `TABLERO_ORIGIN`, `TABLERO_CONFIG`, `CLAUDE_BIN` → `config.json` → valores por defecto.
@@ -102,7 +103,10 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `actualizar.js` | Buscar y traer actualizaciones, lado servidor: git y relevo del proceso |
 | `boton-actualizar.js` | Los dos botones de actualizar, lado página: avisos y recarga |
 | `ajustes.js` | Ventana «Ajustes»: actualizaciones, conexión de cada IA, si se puede entrar desde el móvil, skins, lado de la columna, avatares, avisos, animaciones y repaso de novedades |
-| `respaldo.js` | «Tus notas a salvo», en «Ajustes»: el botón que baja todas las notas |
+| `respaldo.js` | «Tus notas a salvo», en «Ajustes»: el botón que baja todas las notas y cómo van las copias automáticas |
+| `guardado.js` | Dónde se guarda lo de respaldo: una carpeta por carpeta de tareas, nunca dentro de ella, y escribir un archivo entero o nada |
+| `copias.js` | Las copias automáticas, lado servidor: cuándo se hace una y cuáles se quedan |
+| `copias.test.js` | `node --test`: la carpeta, la rotación, y que una carpeta de tareas vacía o borrada no eche copias buenas. Pásalo si tocas `guardado.js` o `copias.js` |
 | `bajar.js` | Dar un archivo hecho en la página: descarga o, en un iPhone, su hoja de compartir. Lo usan la foto y el ZIP |
 | `zip.js` | El ZIP de las notas, lado servidor y sin dependencias: `notas()` lee la carpeta y `zip()` lo escribe |
 | `zip.test.js` | `node --test`: que otro programa (Python) lo abra con los mismos bytes, y 403 a otra dirección. Pásalo si tocas `zip.js` o `/api/exportar` |

@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'copias',fecha:'2026-12-25',titulo:'El tablero guarda copias solo',pasos:[
+    {en:'#copias',t:'Una copia de todas tus notas al abrirlo y, si algo cambia, otra cada hora. Quedan las 24 últimas y una por día de dos semanas. Aquí ves la última y en qué carpeta están.'}]},
   {id:'zip',fecha:'2026-12-25',titulo:'Todas tus notas, en un ZIP',pasos:[
     {en:'#respaldo',t:'Un clic y te bajas la carpeta de tareas entera, con las archivadas. Cada nota sale tal cual y el ZIP se abre con doble clic en Windows. También desde el móvil.'}]},
   {id:'app',fecha:'2026-12-25',titulo:'El tablero, con su propio icono',pasos:[

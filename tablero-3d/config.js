@@ -31,6 +31,7 @@ function load() {
   const coordinator = String(file.coordinator || '').replace(/\s+/g, ' ').trim().slice(0, 60);
   const origin = argv('origin') || process.env.TABLERO_ORIGIN || file.origin || '';
   const claudeBin = String(process.env.CLAUDE_BIN || file.claudeBin || '').trim();
+  const respaldoDir = file.respaldoDir ? resolveFrom(DIR, String(file.respaldoDir)) : '';
   const trackers = Array.isArray(file.trackers) ? file.trackers.filter(t => t && Array.isArray(t.prefixes) && t.urlTemplate) : [];
   const prs = file.prs && typeof file.prs === 'object' ? {
     urlTemplate: String(file.prs.urlTemplate || '').trim(),
@@ -39,7 +40,7 @@ function load() {
   return {
     dir: DIR, configPath, tasksDir, defaultTasksDir: path.resolve(DIR, './tasks'),
     port: Number.isFinite(port) && port > 0 ? port : 8770,
-    owner, vaultName, chatRegisterPath, defaultArea, coordinator, origin, claudeBin, trackers, prs,
+    owner, vaultName, chatRegisterPath, respaldoDir, defaultArea, coordinator, origin, claudeBin, trackers, prs,
   };
 }
 

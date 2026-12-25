@@ -15,6 +15,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #ajustes .x{float:right;background:none;font-size:18px;margin:-7px -8px 0 0}#ajustes h3{font:600 16px/1.2 var(--disp);margin:0 0 10px}
 #ajustes section{padding:16px 0;border-top:1px solid var(--line)}#ajustes section:last-of-type{padding-bottom:0}
 #updt,.pc,#movil p,#app p,#teclas p{margin:10px 0 0;color:var(--mute);font-size:14px}
+#ajustes h4{font:600 14px/1.3 var(--disp);margin:16px 0 -4px}#ajustes code{overflow-wrap:anywhere;user-select:all}
 #teclas kbd{padding:1px 7px;border-radius:5px;background:var(--bg);color:var(--ink);font:600 13px/1.5 var(--disp)}#teclas span{white-space:nowrap;margin-right:14px}
 .cx{list-style:none;margin:0;padding:0}.cx li{display:grid;grid-template-columns:12px 1fr;gap:0 11px;padding:9px 0}.cx i{width:12px;height:12px;border-radius:50%;margin-top:5px;background:var(--c)}
 .cx .no i{background:none;box-shadow:inset 0 0 0 2px var(--full)}.cx p{margin:1px 0 0;font-size:14px;color:var(--mute)}.cx .no p:first-of-type{color:var(--ink)}

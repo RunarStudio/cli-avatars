@@ -80,6 +80,7 @@ Copy it to `config.json` and fill only what you need. Generic placeholders:
 - `origin`: the one https address, besides this PC, that may open the board. See “From your phone”
 - `vaultName`, `chatRegisterPath`, `defaultArea`: optional note integrations
 - `coordinator`: name of the Grok bot that hands out tasks, if it is not called `Grok Bot` or `Grok`
+- `respaldoDir`: where to keep the automatic copies. See “Your notes, safe”
 - `trackers`: ticket prefixes and a URL template such as `https://tracker.example.com/browse/{id}`
 - `prs.urlTemplate`: PR URL template such as `https://git.example.com/org/repo/pull/{n}`
 - `prs.prsFile`: optional local JSON list of open PRs (`PROJ-42`, `#123`)
@@ -122,6 +123,12 @@ node tarea.js preguntar Claude "Write the README" "Which license?" --recomendada
 ## Your notes, safe
 
 **All of them in a ZIP**: “Descargar todas las notas”, in “Ajustes”. It holds every `.md` at the top of the tasks folder exactly as it is on disk, archived and broken ones too. It works from the phone.
+
+**Automatic copies**: when the board starts, and then once an hour if any note changed, the server writes a ZIP of the whole tasks folder. It keeps the last 24 and, for the last 14 days with copies, the one of each day with the most notes. An empty, missing or unreadable tasks folder never pushes out a good copy. “Ajustes” shows the last one, how many there are, their size and where they are, and says so if a copy could not be made.
+
+They live in `.respaldo/<tasks folder>-<id>/copias/`, beside your config file, outside the tasks folder and out of git. Set `respaldoDir` to put them elsewhere, best **on another disk or a synced folder**: by default they are on the same PC as the notes. If you move or rename the tasks folder it starts a new `<id>`; the old one stays, and its `carpeta.txt` says whose it was.
+
+To recover from a copy, by hand: close the board, open the ZIP with a double click, and copy the notes you want into the tasks folder. Nothing in the ZIP needs the board.
 
 ## Local security model
 

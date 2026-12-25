@@ -3,6 +3,7 @@
   "port": 8770,
   "origin": "",
   "tasksDir": "./tasks",
+  "respaldoDir": "",
   "vaultName": "",
   "chatRegisterPath": "",
   "defaultArea": "",

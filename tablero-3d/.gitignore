@@ -2,6 +2,7 @@ config.json
 prs.json
 lecturas.json
 tasks/*.md
+.respaldo/
 *.tmp-tablero
 *.log
 node_modules/
