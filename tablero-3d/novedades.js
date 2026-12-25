@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'te-tocan',fecha:'2026-12-25',titulo:'Lo que te toca, siempre a la vista',pasos:[
+    {en:'#tocan',t:'Cuántas tareas esperan algo de ti. El número no se mueve aunque filtres o deslices los demás, también en el móvil. Púlsalo para verlas.'}]},
   {id:'copiar',fecha:'2026-12-25',titulo:'Copia el siguiente paso',pasos:[
     {en:'#pcopia',t:'Un toque copia el siguiente paso entero, tal como está escrito debajo, para pegarlo donde quieras.'}]},
   {id:'buscar',fecha:'2026-12-25',titulo:'Busca también dentro de las notas',pasos:[

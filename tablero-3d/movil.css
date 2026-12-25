@@ -11,7 +11,7 @@
 .movil dialog:not(#tour){bottom:var(--kb);max-height:calc(100% - var(--kb) - 24px);overflow-y:auto}.movil #big textarea{height:calc((100dvh - var(--kb))*.5)}
 @media(max-width:860px),(max-height:500px){
  .movil header{gap:6px 8px;padding:calc(8px + var(--st)) calc(12px + var(--sr)) 12px calc(12px + var(--sl))}.movil h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .movil #q{flex:1 1 90px;width:90px}.movil #counts button{min-height:40px}
+ .movil #q{flex:1 1 90px;width:90px}.movil #cuentas button{min-height:40px}
  .movil #nov{width:44px;padding:0;font-size:0}.movil #nov::before{content:'★';font-size:18px}.movil #nov:not([hidden])~#undo:disabled,.movil header:has(#undo:enabled) #nov{display:none}.movil #undo{width:44px;padding:0;font-size:0}.movil #undo::before{content:'↶';font-size:22px}
  .movil #ir{position:absolute;display:flex;gap:5px;left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:calc(12px + var(--sb))}.movil #ir button{position:static;display:block;flex:1 1 auto;max-width:130px;padding:4px 7px;background:var(--slab);font-size:14.5px;white-space:nowrap;box-shadow:0 2px 8px #0006}.movil #ir [hidden]{display:none}
  .movil.chats #verchats,.movil #ir [aria-pressed=true]{background:var(--rose);color:var(--tinta)}.movil #ir [data-z="?"]{background:#b3203a;color:#fff;font-weight:600}.movil #cam{margin-left:auto}
@@ -23,6 +23,6 @@
 @media(max-height:500px){
  .movil #ir{flex-direction:column;left:auto;top:8px;bottom:calc(8px + var(--sb));width:84px;justify-content:space-between}.movil #ir button{flex:0 1 42px;min-height:0;padding:0 6px}.movil #cam{margin:0}
  .movil #stage:is(.todo,:has(#ir [aria-pressed=true])) #ias{visibility:hidden} /* en una columna y en «Ver todo», el alto es para las tareas */
- .movil header{flex-wrap:nowrap}.movil #counts{order:0;flex:1 1 200px}.movil #q{flex:0 1 110px}.movil #tray{max-height:120px}
+ .movil header{flex-wrap:nowrap}.movil #cuentas{order:0;flex:1 1 200px}.movil #q{flex:0 1 110px}.movil #tray{max-height:120px}
  .movil #panel{top:0;left:auto;width:calc(min(440px,58%) + var(--sr));max-height:none;padding-right:calc(18px + var(--sr));border-radius:16px 0 0 16px}
 }

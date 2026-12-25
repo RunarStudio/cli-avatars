@@ -16,11 +16,11 @@ button.main{background:var(--rose);color:var(--tinta);font-weight:600}
 input,select,textarea{background:var(--campo);border:1px solid var(--borde);border-radius:7px;padding:8px 10px;width:100%;min-height:38px}
 header{grid-column:1/-1;display:flex;gap:8px 18px;align-items:center;padding:12px 18px;flex-wrap:wrap}
 h1{font:600 25px/1 var(--disp);margin:0}
-#counts{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}#counts button{flex:none}
-#counts button{background:none;padding:4px 10px;color:var(--mute);display:flex;gap:7px;align-items:baseline}
-#counts b{font:600 21px/1 var(--disp);color:var(--ink)}
-#counts button:hover,#counts [aria-pressed=true]{background:var(--slab);color:var(--ink)}
-#counts [aria-pressed=true]{box-shadow:inset 0 -2px var(--rose)}
+#cuentas{display:flex;gap:4px;flex:1}#counts{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}#counts button{flex:none}
+#cuentas button{background:none;padding:4px 10px;color:var(--mute);display:flex;gap:7px;align-items:baseline}
+#cuentas b{font:600 21px/1 var(--disp);color:var(--ink)}
+#cuentas button:hover,#cuentas [aria-pressed=true]{background:var(--slab);color:var(--ink)}
+#cuentas [aria-pressed=true]{box-shadow:inset 0 -2px var(--rose)}
 #q{width:170px}
 #tray,#panel{grid-area:2/1}#stage{grid-area:2/2}
 #tray{padding:4px 10px 14px 18px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -65,14 +65,14 @@ dialog{background:var(--slab);color:var(--ink);border:0;border-radius:14px;paddi
 dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:block;margin-bottom:11px;font-size:14px;color:var(--mute)}dialog label>*{color:var(--ink);margin-top:3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [hidden]{display:none!important}
-@media(max-width:1500px){#counts{flex-basis:100%;order:5}#q{flex:1}}
+@media(max-width:1500px){#cuentas{flex-basis:100%;order:5}#q{flex:1}}
 @media(max-width:860px),(max-height:500px) and (pointer:coarse){body{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}#stage{grid-area:3/1}
  #tray{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:0 14px 8px;align-items:stretch}#tray h2,#tray p{flex:none;width:100px;font-size:14px}#tray p{display:none}#list{display:flex;gap:8px;align-items:flex-start}#tray{max-height:200px;overflow:auto}#list details{flex:none;width:230px;margin:0}#list details details{width:auto;margin-left:6px}#list details .chip{width:auto;margin-bottom:7px}.chip{width:190px;flex:none;margin:0}
  #panel{position:fixed;inset:auto 0 0 0;width:auto;max-height:62%;border-radius:16px 16px 0 0;z-index:6;box-shadow:0 -10px 40px #000a}
  header{padding:10px 14px}#legend{display:none}}
 html.quieto #dock{transition:none}
 </style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="movil.css"></head><body>
-<header><h1>Mis tareas</h1><div id="counts"></div>
+<header><h1>Mis tareas</h1><div id="cuentas"><button id="tocan" data-f="mine"></button><div id="counts"></div></div>
 <input id="q" type="search" placeholder="Buscar" aria-label="Buscar en tareas, notas y chats"><button id="nov" class="main" hidden></button><button id="abrir-ajustes">Ajustes</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main">Nueva tarea</button></header>
 <aside id="tray"><h2>Chats y bots</h2><p>Arrastra uno sobre una caja para sumarlo a esa tarea, o al suelo para crear una tarea nueva con él.</p><div id="list"></div></aside>
 <main id="stage"><div id="legend"><span>Cada piso = 50k de contexto</span><span><i style="background:var(--ok)"></i>bien</span><span><i style="background:var(--mid)"></i>desde 100k</span><span><i style="background:var(--full)"></i>desde 150k, renovar</span><span>Brilla = trabajando ahora</span><span>Mayús + clic amplía la nota, rueda acerca, botón derecho mueve, Mayús + botón derecho gira</span></div>
@@ -600,7 +600,7 @@ let psig='',trayHtml='';const folds=store.get('grupos',{});
 $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.target.isConnected&&(folds[g]??(g==='chats'||g==='grok'))!==e.target.open){folds[g]=e.target.open;store.set('grupos',folds);trayHtml=''}},true);
 function refresh(){
   filtros.limpia();
-  atajos.cuenta();$('#counts').innerHTML=TOP.map(id=>[id,FIL[id][0],S.tasks.filter(FIL[id][1]).length]).map(([id,l,n])=>`<button${n?'':' disabled'} data-f="${id}" aria-pressed="${filtros.tiene(id)}"><b>${n}</b>${l}</button>`).join('');
+  atajos.cuenta();const mias=S.tasks.filter(FIL.mine[1]).length,toc=$('#tocan');toc.innerHTML=`<b>${mias}</b>${mias===1?'te toca':'te tocan'}`;toc.disabled=!mias;toc.setAttribute('aria-pressed',filtros.tiene('mine'));$('#counts').innerHTML=TOP.filter(id=>id!=='mine').map(id=>[id,FIL[id][0],S.tasks.filter(FIL[id][1]).length]).map(([id,l,n])=>`<button${n?'':' disabled'} data-f="${id}" aria-pressed="${filtros.tiene(id)}"><b>${n}</b>${l}</button>`).join('');
   $('#ias').innerHTML='<span>Por IA</span>'+Object.keys(IA).map(n=>{const c=S.tasks.filter(FIL[n][1]).length,w=S.tasks.filter(t=>ias(t).includes(n)).length;const u=[...S.chats,...S.bots.filter(b=>!S.tasks.some(t=>t.status!=='done'&&[t.chat,...t.team].some(c=>c?.id===b.id)))].filter(x=>x.working&&x.ia===n).length;return`<button data-f="${n}" aria-pressed="${filtros.tiene(n)}"${c?'':' disabled'}><i style="background:${IA[n]}"></i>${n} <b>${c}</b>${w||u?`<small>${w?w+' trabajando'+(u?`, +${u} sin tarea`:''):u+' trabajando sin tarea'}</small>`:''}</button>`}).join('');filtros.pinta();
   if(!ghost){const nt={};for(const t of S.tasks)if(t.status!=='done')for(const c of open(t))nt[c.id]=(nt[c.id]||0)+1;
   const chip=c=>`<div class="chip${c.working?' on':''}" style="--c:${IA[c.ia]}" data-id="${esc(c.id)}">${esc(c.title)}<small><i class="dot" style="background:${IA[c.ia]}"></i>${c.ia}${c.ctx==null?'':` <i class="dot ${lvl(c.ctx)}"></i>${k(c.ctx)}`}${c.working?' · trabajando':c.asks?' · te pregunta':''}${nt[c.id]?` · ${nt[c.id]} tarea${nt[c.id]>1?'s':''}`:''}</small></div>`;
@@ -612,7 +612,7 @@ function refresh(){
   ajustes.pinta();visor.pinta();
   const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus({preventScroll:true})}
 }
-$('#ias').onclick=$('#counts').onclick=e=>{const b=e.target.closest('button');if(b)filtros.pulsa(b.dataset.f)};
+$('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b)filtros.pulsa(b.dataset.f)};
 $('#keys').onclick=e=>{if(e.target.dataset.k){select(e.target.dataset.k);$('#panel button,#panel textarea')?.focus()}};
 $('#q').oninput=()=>filtros.pinta();
 let last='',marca='',cuerpo='',fallos=0; // marca: si nada ha cambiado, el servidor no lo manda otra vez
