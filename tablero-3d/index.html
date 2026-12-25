@@ -102,6 +102,7 @@ import {crearPreguntas} from './preguntas.js';
 import {crearPregunta} from './pregunta.js';
 import {crearBandeja} from './bandeja.js';
 import {crearAvisos} from './avisos.js';
+import {ITEM,vallas,cuenta,dibujaPasos} from './casillas.js';
 import {crearInvocar} from './invocar.js';
 import {crearFranja} from './franja.js';
 import {crearVisor} from './visor.js';
@@ -176,8 +177,8 @@ function cut(g,s,w){if(g.measureText(s).width<=w)return s;while(s&&g.measureText
 function wrap(g,s,w,max,menos=[]){const out=[],W=i=>w-(menos[Math.min(i,max-1)]||0);let l='';for(const x of s.split(' ')){const n=l?l+' '+x:x;if(g.measureText(n).width>W(out.length)&&l){out.push(l);l=x}else l=n}out.push(l);if(out.length>max){out[max-1]=out.slice(max-1).join(' ');out.length=max}return out.map((l,i)=>cut(g,l,W(i)))}
 const legible=c=>{const{r,g,b}=new T.Color(c);return .2126*r+.7152*g+.0722*b>.18?'#1a0c20':'#fff'};
 const face=t=>tex(1024,640,(g,w,h)=>{
-  const cuantos=enCaja(t).length,av=cuantos===1?1:0,varios=cuantos>1,duda=open(t).some(c=>c.asks),hueco=!cuantos?[]:varios?[0,duda?340:0]:duda?[250,500,330]:[200,420,420],c=t.chat,old=c&&c.archived,et=etiquetas(t),{tinta,sombra}=SKIN.cara(g,w,h,t);
-  g.fillStyle=tinta;let z=varios?90:duda?108:126,L;do{g.font=`600 ${z}px ${FD}`;L=wrap(g,t.title,w-90,varios?2:3,hueco);z-=8}while(z>(cuantos?70:94)&&(L.some(l=>l.endsWith('…'))||et.length&&L.length>2));
+  const cuantos=enCaja(t).length,av=cuantos===1?1:0,varios=cuantos>1,duda=open(t).some(c=>c.asks),hueco=!cuantos?[]:varios?[0,duda?340:0]:duda?[250,500,330]:[200,420,420],c=t.chat,old=c&&c.archived,et=etiquetas(t),pasos=cuenta(t.body),{tinta,sombra}=SKIN.cara(g,w,h,t);
+  g.fillStyle=tinta;let z=varios?90:duda?108:126,L;do{g.font=`600 ${z}px ${FD}`;L=wrap(g,t.title,w-90,varios?2:3,hueco);z-=8}while(z>(cuantos?70:94)&&(L.some(l=>l.endsWith('…'))||(et.length||pasos.total)&&L.length>2));
   if(sombra)[g.shadowColor,g.shadowBlur,g.shadowOffsetY]=sombra;L.forEach((l,i)=>g.fillText(l,45,(varios?96:118)+i*(z+14)));g.shadowColor='transparent';
   if(t.team.length&&t.status!=='done'){const L=[{ia:iaOf(t),title:c?.orq?t.ia_bot||'Grok':c&&!old?c.title:iaOf(t)},...t.team],n=Math.min(L.length,3),sw=w/n;
     for(let i=0;i<n;i++){const m=L[i],more=i===2&&L.length>3,fr=more?SKIN.gris:IA[m.ia];g.fillStyle=fr;g.fillRect(i*sw,h-160,sw-(i<n-1?10:0),160);g.fillStyle=legible(fr);g.font=`600 76px ${FD}`;g.fillText(more?'+'+(L.length-2):cut(g,m.title.replace(/^(Pipeline|Release|Bug|Other) · /,''),sw-60-(i===n-1?av*150:0)),i*sw+30,h-54)}
@@ -187,7 +188,8 @@ const face=t=>tex(1024,640,(g,w,h)=>{
   g.font=`600 84px ${FD}`;g.fillText(cut(g,W?W+(bot?' · '+bot:''):!c?(t.missing?'Chat no encontrado':'Sin chat'):old?'Chat archivado':c.title.replace(/^(Pipeline|Release|Bug|Other) · /,''),w-90-rw-av*150),45,h-52)}
   let libre=w-90-av*290;
   if(late(t)||(t.status!=='done'&&duda)){const s=late(t)?'Vencida':'Te pregunta';g.font=`600 58px ${FD}`;const q=g.measureText(s).width+44,x=varios?28:w-q-28-av*290;libre=x-65;g.fillStyle='#b3203a';g.beginPath();g.roundRect(x,h-248,q,80,14);g.fill();g.fillStyle='#fff';g.fillText(s,x+22,h-188)}
-  if(et.length)varios?dibuja(g,et,45,L.length>1?214:112,cuantos>2?270:485,56,{tinta,letra:FD}):dibuja(g,et,45,h-246,libre,76,{tinta,letra:FD});
+  const pw=pasos.total&&dibujaPasos(g,pasos,45,varios?(L.length>1?214:112)+(et.length?68:0):h-272,cuantos>2?270:varios?400:Math.min(libre,400),{tinta,papel:legible(tinta),letra:FD}); // en un hueco suyo: ni título, ni etiquetas, ni aviso, ni avatares
+  if(et.length){if(varios)dibuja(g,et,45,L.length>1?214:112,cuantos>2?270:485,56,{tinta,letra:FD});else if(!pw)dibuja(g,et,45,h-246,libre,76,{tinta,letra:FD});else if(L.length<3)dibuja(g,et,45,h-342,w-90-av*420,58,{tinta,letra:FD});else if(libre-pw>190)dibuja(g,et,61+pw,h-246,libre-pw-16,76,{tinta,letra:FD})}
   SKIN.remate(g,w,h,t);
 },MOVIL?.625:1); // en el móvil, menos memoria
 const gHalo=new T.PlaneGeometry(BW+2.2,BD+2.2).rotateX(-Math.PI/2),tHalo=tex(520,410,(g,w,h)=>{g.shadowColor='#fff';g.fillStyle='#fff';for(const b of[70,40,18]){g.shadowBlur=b;g.beginPath();g.roundRect(105,105,w-210,h-210,16);g.fill()}}),gRim=slab(BW+.13,BD+.13,.1,.17,.02);
@@ -206,7 +208,7 @@ function build(t){
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.05;halo.raycast=()=>{};g.add(halo,rim);glow={halo,rim}}
   return{g,h:H+LID,lid,top,glow,pin}
 }
-const sig=t=>JSON.stringify([t.title,t.etiquetas,!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,t.team.map(c=>[c.id,c.title,!!c.asks]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks]]);
+const sig=t=>JSON.stringify([t.title,t.etiquetas,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,t.team.map(c=>[c.id,c.title,!!c.asks]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks]]);
 function drop3d(b){scene.remove(b.v.g);b.v.lid.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
 // Avatares de una caja: uno por cada IA que brilla, en el orden del brillo, y los chats que preguntan. Caben tres
 function enCaja(t){if(t.status==='done')return[];const l=curran(t),m=new Map();
@@ -545,16 +547,16 @@ function inline(t){const keep=[],put=h=>'\u0001'+(keep.push(h)-1)+'\u0002';
   if(prefs.length)t=t.replace(new RegExp('(?<![A-Za-z0-9])(?:'+prefs.join('|')+')-\\d{1,6}(?!\\d)','gi'),k=>put(ext(ticketUrl(k.toUpperCase()),k)));
   if(S.refs&&S.refs.prs)t=t.replace(/(?:#|\bPRs?\s*#?)(\d{1,6})\b/g,(l,n)=>put(ext(prUrl(n),l)));
   return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\u0001(\d+)\u0002/g,(_,i)=>keep[i])}
-function md(src,title){const L=src.split(/\r?\n/),out=[];let i=0;
+function md(src,title){const L=src.split(/\r?\n/),V=vallas(L),out=[];let i=0;
   while(i<L.length){const l=L[i];let m;
     if(!l.trim()){i++;continue}
-    if(/^\s*```/.test(l)){const b=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))b.push(L[i++]);i++;out.push('<pre><code>'+esc(b.join('\n'))+'</code></pre>');continue}
+    if(V[i]){const f=V[i].fin??L.length;out.push('<pre><code>'+esc(L.slice(i+1,f).join('\n'))+'</code></pre>');i=f+1;continue}
     if(m=/^#{1,6}\s+(.*)/.exec(l)){i++;if(m[1].trim()!==title)out.push('<h4>'+inline(m[1])+'</h4>');continue}
     if(/^\s*\|/.test(l)){const b=[];while(i<L.length&&/^\s*\|/.test(L[i]))b.push(L[i++]);const row=(x,t)=>'<tr>'+x.trim().replace(/^\||\|$/g,'').split(/(?<!\\)\|/).map(c=>'<'+t+'>'+inline(c.trim().replace(/\\\|/g,'|'))+'</'+t+'>').join('')+'</tr>',hd=/^[\s|:-]+$/.test(b[1]||'');out.push('<div class="tw"><table>'+b.map((x,n)=>hd&&n===1?'':row(x,hd&&!n?'th':'td')).join('')+'</table></div>');continue}
-    if(/^\s*([-*+]|\d+[.)])\s/.test(l)){let h='<ul>';while(i<L.length&&(m=/^(\s*)([-*+]|\d+[.)])\s+(?:\[([ xX])\]\s+)?(.*)/.exec(L[i]))){const at=i;i++;let t=m[4];while(i<L.length&&/^\s{2,}\S/.test(L[i])&&!/^\s*([-*+]|\d+[.)])\s/.test(L[i]))t+=' '+L[i++].trim();const n=/\d/.test(m[2]),done=m[3]&&m[3]!==' ';h+='<li class="'+(n?'num':'')+(done?' off':'')+'" data-m="'+(m[3]?'':n?m[2]:'•')+'" style="margin-left:'+Math.min(4,m[1].replace(/\t/g,'  ').length/2|0)*16+'px">'+(m[3]?'<button class="ck" data-l="'+at+'" aria-pressed="'+!!done+'" aria-label="Marcar paso">'+(done?'☑':'☐')+'</button>':'')+inline(t)+'</li>'}out.push(h+'</ul>');continue}
+    if(/^\s*([-*+]|\d+[.)])\s/.test(l)){let h='<ul>';while(i<L.length&&!V[i]&&(m=ITEM.exec(L[i]))){const at=i;i++;let t=m[4];while(i<L.length&&!V[i]&&/^\s{2,}\S/.test(L[i])&&!/^\s*([-*+]|\d+[.)])\s/.test(L[i]))t+=' '+L[i++].trim();const n=/\d/.test(m[2]),done=m[3]&&m[3]!==' ';h+='<li class="'+(n?'num':'')+(done?' off':'')+'" data-m="'+(m[3]?'':n?m[2]:'•')+'" style="margin-left:'+Math.min(4,m[1].replace(/\t/g,'  ').length/2|0)*16+'px">'+(m[3]?'<button class="ck" data-l="'+at+'" aria-pressed="'+!!done+'" aria-label="Marcar paso">'+(done?'☑':'☐')+'</button>':'')+inline(t)+'</li>'}out.push(h+'</ul>');continue}
     if(/^>/.test(l)){const b=[];while(i<L.length&&/^>/.test(L[i]))b.push(inline(L[i++].replace(/^>\s?/,'')));out.push('<blockquote>'+b.join('<br>')+'</blockquote>');continue}
     if(/^\s*([-*_])\1{2,}\s*$/.test(l)){i++;continue}
-    const b=[];do b.push(inline(L[i++]));while(i<L.length&&L[i].trim()&&!/^(#{1,6}\s|\s*\||>|\s*```|\s*([-*+]|\d+[.)])\s)/.test(L[i]));out.push('<p>'+b.join('<br>')+'</p>')}
+    const b=[];do b.push(inline(L[i++]));while(i<L.length&&L[i].trim()&&!V[i]&&!/^(#{1,6}\s|\s*\||>|\s*([-*+]|\d+[.)])\s)/.test(L[i]));out.push('<p>'+b.join('<br>')+'</p>')}
   return out.join('')||'<p style="color:var(--mute)">La nota está vacía.</p>'}
 const byFile=byF;
 async function saveText(file,data){const r=await post('/api/text',{file,...data});undo.push({file,text:r});$('#undo').disabled=false;await load();psig='';if(sel===file)panel();return r}
@@ -688,6 +690,7 @@ const SITIOS={suelo:()=>{const[x,z]=hueco();return cubo({x:x-1.5,y:0,z:z-1},{x:x
   ias:()=>{const l=lay.zones.filter(q=>q.n==='claude'),a=l[0],b=l.at(-1),m=lay.d/2;return a&&cubo({x:a.x,y:0,z:a.z-m-2.2},{x:a.x+a.w,y:.3,z:b.z+b.d-m})},
   lava:()=>{const{x,z}=lava.obra.position;return lava.obra.visible&&cubo({x:x-2.1,y:0,z:z-4},{x:x+2.2,y:1,z:z+2.5})},
   trabaja:()=>{const l=[...boxes.values()].filter(b=>curran(b.t).length),b=l.find(b=>b.avs.some(a=>a.bot.piel===a.bot.ia))||l[0];return b&&cubo({x:b.p.x-BW/2,y:0,z:b.p.z-BD/2},{x:b.p.x+BW/2+.2,y:b.v.h+1.2,z:b.p.z+BD/2})},
+  pasos:()=>{const b=[...boxes.values()].find(b=>b.t.status!=='done'&&cuenta(b.t.body).total)||[...boxes.values()].find(b=>cuenta(b.t.body).total);return b&&cubo({x:b.p.x-BW/2,y:b.v.h,z:b.p.z-BD/2},{x:b.p.x+BW/2,y:b.v.h+.05,z:b.p.z+BD/2})},
   duende:()=>{const a=[...[...boxes.values()].flatMap(b=>b.avs),...[...poule.plazas.values()].map(s=>s.av)].find(a=>a.bot.piel!==a.bot.ia);return a&&deAvatar(a)},
   puente:()=>{const a=[...boxes.values()].flatMap(b=>b.avs).find(a=>a.puente);return a&&deAvatar(a)}};
 // La tarea que enseña un paso de la columna (#p…) o del visor (#v…)

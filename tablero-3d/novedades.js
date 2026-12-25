@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'pasos',fecha:'2026-12-25',titulo:'Cuánto queda, en la caja',pasos:[
+    {en:'pasos',t:'Si la nota tiene casillas, su caja dice cuántas van: 3/5, con una barra. Al marcar una en la nota cambia al momento, y con todas hechas sale ✓.'}]},
   {id:'sin-paso',fecha:'2026-12-25',titulo:'Encuentra las que no tienen siguiente paso',pasos:[
     {en:'#counts [data-f=vacia]',t:'Púlsalo y quedan solo las tareas en marcha sin nada apuntado en «Siguiente paso». Se suma a los demás filtros, como todos.'}]},
   {id:'avisos',fecha:'2026-12-25',titulo:'Te aviso si no estás mirando',pasos:[
