@@ -1,4 +1,4 @@
-// Cuándo se cerró una tarea («cerrada»). La pone el servidor cuando pasa a «done», venga de donde venga, y se va si sale de ahí.
+// Cuándo se cerró una tarea («cerrada») y si está archivada. Lo escribe el servidor, venga de donde venga, y se va si deja de estar hecha.
 const fs = require('fs');
 const FECHA = /^(~?)(\d{4}-\d\d-\d\d)(T\d\d:\d\d(?::\d\d)?)?$/;
 const sello = (d = new Date()) => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 19);
@@ -16,8 +16,8 @@ module.exports = { FECHA, sello, crear({ parse, patch }) {
   }
   // Lo que cambia con el estado, para sumarlo a lo que se va a escribir
   function alCambiar(o, set) {
-    if ((set.status ?? o.status) === 'done') return o.status === 'done' || 'cerrada' in set ? {} : { cerrada: sello() };
-    return o.cerrada || 'cerrada' in set ? { cerrada: '' } : {};
+    if ((set.status ?? o.status) !== 'done') return Object.fromEntries(['cerrada', 'archivada'].filter(k => o[k] || k in set).map(k => [k, '']));
+    return { ...(o.status !== 'done' && { ...(!('cerrada' in set) && { cerrada: sello() }), ...(o.archivada && !('archivada' in set) && { archivada: '' }) }), ...(set.archivada === '1' && { archivada: sello() }) };
   }
   return { cuando, sella, alCambiar };
 } };

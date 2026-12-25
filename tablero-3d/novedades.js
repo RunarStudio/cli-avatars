@@ -2,6 +2,9 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'archivar',fecha:'2026-12-25',titulo:'Archiva lo que ya está hecho',pasos:[
+    {en:'#parchiva',t:'Archivar saca del tablero una tarea hecha sin borrar nada. Si una IA vuelve a trabajar en ella, regresa sola.'},
+    {en:'#mi-archivo',t:'En «Vista» archivas de una vez las cerradas hace más de 14 días, o los que pongas. Debajo está el archivo: abre, desarchiva o reabre. La búsqueda también mira ahí.'}]},
   {id:'por-cierre',fecha:'2026-12-25',titulo:'Lo último que cerraste, primero',pasos:[
     {en:'hecho',t:'«Hecho» va ahora por fecha de cierre, con la más reciente arriba. Al abrir una tarea hecha ves cuándo se cerró; en las de antes, la fecha es aproximada.'}]},
   {id:'duplicar',fecha:'2026-12-25',titulo:'Duplica una tarea',pasos:[
