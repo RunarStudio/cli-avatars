@@ -1,7 +1,9 @@
 // Recorrido por lo nuevo. Cada cambio visible añade aquí su entrada; sale una vez y se puede repetir desde ajustes.
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
-import {MOVIL} from './movil.js';
+import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'foto',fecha:'2026-12-25',titulo:'Foto del tablero',pasos:[
+    {en:telefono()?'#mi-foto':'#foto',t:'Guarda el tablero como lo ves ahora, sin botones ni textos encima, en una imagen PNG. '+(MOVIL?'La puedes guardar o compartir desde aquí.':'Se queda en tu carpeta de descargas.')}]},
   {id:'plegar',fecha:'2026-12-25',titulo:'Todo el ancho para el tablero',pasos:[
     {en:'#pliega',t:'Este botón pliega la columna entera, y en el mismo sitio la devuelve. Plegada, vuelve sola mientras tengas una tarea abierta. Se recuerda.'}]},
   {id:'actividad',fecha:'2026-12-25',titulo:'Lo último de cada IA',pasos:[

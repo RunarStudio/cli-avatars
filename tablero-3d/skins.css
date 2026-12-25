@@ -6,7 +6,7 @@ button.main,#dock .hot{background:linear-gradient(95deg,#ffb04d,#ff4fa0 55%,#c43
 header{position:relative;background:#0f0529}header::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:linear-gradient(90deg,#ffb04d,#ff2fa8 35%,#a63dff 70%,#4a5bff);box-shadow:0 0 14px 1px #ff2fa8}
 h1{font-style:italic;font-weight:800;letter-spacing:.01em;padding-right:.12em;background:linear-gradient(180deg,#fff 20%,#ffc4ee 50%,#ff4fb8 85%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 9px #ff2fa899)}
 .chip{box-shadow:inset 0 0 0 1px var(--line)}.chip:hover{background:#2a1560}#tray h2{color:#ffb9ea}#tray{border-right:1px solid var(--line)}
-#legend,#ias{background:#0d0528e0;box-shadow:inset 0 0 0 1px var(--line)}#cam{box-shadow:inset 0 0 0 1px var(--line)}#tip{background:#0a0320f5;box-shadow:0 0 0 1px #a63dff,0 8px 24px #0008}
+#legend,#ias{background:#0d0528e0;box-shadow:inset 0 0 0 1px var(--line)}#ir button{box-shadow:inset 0 0 0 1px var(--line)}#tip{background:#0a0320f5;box-shadow:0 0 0 1px #a63dff,0 8px 24px #0008}
 
 [data-skin=pradera]{--bg:#15231a;--slab:#22372a;--line:#3f5c43;--ink:#f7f3e1;--mute:#b3c6a3;--rose:#c9e265;--ok:#3fae7c;--mid:#f0a62c;--full:#d63a2e;
   --hondo:#15231a;--campo:#0f1a12;--borde:#4b6a4b;--alza:#51754f;--tinta:#1c2a10;--velo:#0c160fb0;--papel:#e4dfcf;--letra:#26221a;--si:#a8dc4a;--si-borde:#5f8a3c;--duda:#d9a93e}
@@ -16,4 +16,4 @@ h1{font-style:italic;font-weight:800;letter-spacing:.01em;padding-right:.12em;ba
 [data-skin=pradera] h1{font-style:normal;font-weight:600;letter-spacing:0;background:none;color:var(--ink);filter:none}
 [data-skin=pradera] .chip{background:#d8d2c0;color:#26221a;box-shadow:inset 0 -3px #a39c88}[data-skin=pradera] .chip.on{box-shadow:inset 0 0 0 3px var(--c),0 0 12px -2px var(--c)}[data-skin=pradera] .chip:hover{background:#e8e3d3}[data-skin=pradera] .chip small{color:#5d5848}
 [data-skin=pradera] #tray h2{color:#e3efb4}[data-skin=pradera] #tray{border:0}
-[data-skin=pradera] :is(#legend,#ias){background:#15231ae8;box-shadow:none}[data-skin=pradera] #cam{box-shadow:none}[data-skin=pradera] #tip{background:#0f1a12f5;box-shadow:0 8px 24px #0008}
+[data-skin=pradera] :is(#legend,#ias){background:#15231ae8;box-shadow:none}[data-skin=pradera] #ir button{box-shadow:none}[data-skin=pradera] #tip{background:#0f1a12f5;box-shadow:0 8px 24px #0008}

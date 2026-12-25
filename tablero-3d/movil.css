@@ -1,6 +1,6 @@
 /* Móvil y tableta. html.movil la pone index.html según el aparato; las medidas de pantalla estrecha de los demás archivos siguen valiendo. */
 :root{--kb:0px;--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
-#verchats,#ir [data-z]{display:none}#ir{display:contents}
+#verchats,#ir [data-z]{display:none}
 .movil{-webkit-text-size-adjust:100%;touch-action:manipulation;overscroll-behavior:none}
 .movil :is(input,select,textarea){font-size:16px!important} /* con menos, Safari acerca la página al escribir */
 .movil :is(#stage canvas,.chip,summary,button){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -13,7 +13,7 @@
  .movil header{gap:6px 8px;padding:calc(8px + var(--st)) calc(12px + var(--sr)) 12px calc(12px + var(--sl))}.movil h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .movil #q{flex:1 1 90px;width:90px}.movil #cuentas button{min-height:40px}
  .movil #nov{width:44px;padding:0;font-size:0}.movil #nov::before{content:'★';font-size:18px}.movil #nov:not([hidden])~#undo:disabled,.movil header:has(#undo:enabled) #nov{display:none}.movil #undo{width:44px;padding:0;font-size:0}.movil #undo::before{content:'↶';font-size:22px}
- .movil #ir{position:absolute;display:flex;gap:5px;left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:calc(12px + var(--sb))}.movil #ir button{position:static;display:block;flex:1 1 auto;max-width:130px;padding:4px 7px;background:var(--slab);font-size:14.5px;white-space:nowrap;box-shadow:0 2px 8px #0006}.movil #ir [hidden]{display:none}
+ .movil #ir{position:absolute;display:flex;gap:5px;left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:calc(12px + var(--sb))}.movil #ir button{position:static;display:block;flex:1 1 auto;max-width:130px;padding:4px 7px;background:var(--slab);font-size:14.5px;white-space:nowrap;box-shadow:0 2px 8px #0006}.movil #ir :is([hidden],.ancho){display:none}
  .movil.chats #verchats,.movil #ir [aria-pressed=true]{background:var(--rose);color:var(--tinta)}.movil #ir [data-z="?"]{background:#b3203a;color:#fff;font-weight:600}.movil #cam{margin-left:auto}
  .movil #ias{left:calc(8px + var(--sl));max-width:calc(100% - 16px);gap:0;padding:0 5px;font-size:12.5px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}.movil #ias span{padding:0 3px}.movil #ias button{flex:none;gap:5px;padding:4px 6px;min-height:40px}
  .movil:not(.chats) #tray{display:none}.movil #tray{max-height:190px;padding:8px calc(14px + var(--sr)) 8px calc(14px + var(--sl))}.movil #tray h2{display:none}
