@@ -77,7 +77,8 @@ export function crearVisor({esc,estado,sel,md,inline,when,citados,vaultName,marc
   $('#vmin').onclick=$('#velo').onclick=minimiza;$('#vcierra').onclick=cierra;$('#vuelve').onclick=()=>abre(mio().a);
   $('#vresp').onclick=()=>{minimiza();const r=$('#presp');r?.scrollIntoView({block:'center'});r?.focus({preventScroll:true})};
   estrecho.addEventListener('change',()=>pinta());
-  return{abre,pinta,marca,minimiza,cierra,get tapa(){return tapa()},minimizado:t=>de[t.file]?.min?de[t.file].l.length:0,
+  function muda(c,pasa){for(const x of[de,hojas,vistos])pasa(x);for(const h of hojas.values())h.s='';puesta=c(puesta)}
+  return{muda,abre,pinta,marca,minimiza,cierra,get tapa(){return tapa()},minimizado:t=>de[t.file]?.min?de[t.file].l.length:0,
     deja(f){if(de[f])de[f].min=true},vuelve(){if(mio())abre(mio().a)},
     escape(){if(!$('#vmenu').hidden){menu(0);$('#vmas').focus();return true}if(!tapa())return false;minimiza();return true},
     guarda(){const c=JSON.stringify(de);return()=>{for(const k in de)delete de[k];Object.assign(de,JSON.parse(c));cabeza='';pinta()}}};

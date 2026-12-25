@@ -33,6 +33,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `acceso.js`, `acceso.test.js` | Which addresses may talk to the server: this PC, plus one private https origin if you set it |
 | `config.js` | Loads CLI flags, environment variables, and optional `config.json` |
 | `tarea.js` | CLI for AIs to list, claim, release, or create tasks, and to leave a question with answers |
+| `nombres.js`, `nombres.test.js` | Renames a task and keeps finding it by its old names; `node --test` checks that nothing is lost |
 | `refs.js` | Optional ticket / PR link builder. No-op when trackers are not configured |
 | `mensajes.js` | Sends a message to a running Claude chat via the Claude CLI |
 | `otras-ias.js` | Read-only activity from Grok Bot and Cursor, if those apps are present |

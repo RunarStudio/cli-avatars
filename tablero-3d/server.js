@@ -1,7 +1,7 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js');
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const PORT = cfg.port;
@@ -30,7 +30,7 @@ function patch(txt, set) {
   const lines = m[2].split(/\r?\n/);
   for (const k in set) {
     const i = lines.findIndex(l => l.startsWith(k + ':')), line = k + ':' + enc(set[k]);
-    if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
+    if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos|antes)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
     else if (set[k] !== '') lines.push(line);
   }
   return m[1] + lines.join(nl) + m[3] + txt.slice(m[0].length);
@@ -109,18 +109,19 @@ function state(conRuta) {
   let reg = []; if (REGISTER) try { reg = fs.readFileSync(REGISTER, 'utf8').split(/\r?\n/).filter(l => l.startsWith('|')); } catch {}
   const deGrok = otras.grok(), deCursor = otras.cursor(Date.now(), 60), extra = [...deGrok, ...deCursor], firmadas = [];
   const pub = c => c.ia ? c : ({ ia: 'Claude', id: c.sessionId, title: c.title, archived: c.archived, created: c.created, last: c.last, recap: c.recap, ...(x => { const d = x && !c.archived && abiertas.dialogo(x.f, x.m); return { asks: d ? d.texto : c.asks, ...(d && { dialogo: d }), ctx: x ? x.v : null, working: !!x && !c.archived && Date.now() - x.m < 180e3 }; })(ctxTokens(c)) });
-  for (const name of listNotes()) {
+  const notas = listNotes();
+  for (const name of notas) {
     if (!name.endsWith('.md')) continue;
     let p; const file = path.join(TASKS, name);
     try { p = parse(fs.readFileSync(file, 'utf8')); } catch { continue; }
     if (!p || p.o.type !== 'task') continue;
-    const title = name.slice(0, -3); let ids = [], origin = '';
+    const title = name.slice(0, -3); let ids = [], origin = ''; const antes = nombres.antiguos(p.o);
     if (p.o.chat) { ids = [p.o.chat]; origin = 'nota'; }
     else { const l = /^- Chat:.*$/m.exec(p.body); if (l) { ids = l[0].match(/local_[0-9a-f-]{8,}/g) || []; origin = 'nota'; } }
     let found = ids.map(i => /^(grok|cursor)_/.test(i) ? extra.find(c => c.id === i) : all.find(c => c.sessionId.startsWith(i))).filter(Boolean);
     if (p.o.ia === 'Grok' && p.o.ia_bot && !found.some(c => c.ia === 'Grok' && !c.orq)) { const b = extra.find(c => c.ia === 'Grok' && norm(c.title) === norm(p.o.ia_bot)); if (b) { found = [b]; origin = 'firma'; } }
     if (!ids.length && REGISTER) {
-      const row = reg.find(l => l.includes('[[' + title + ']]') || l.includes('[[' + title + '|'));
+      const row = [title, ...antes.filter(n => !notas.includes(n + '.md'))].map(n => reg.find(l => l.includes('[[' + n + ']]') || l.includes('[[' + n + '|'))).find(Boolean);
       const t = row && norm(row.split('|')[2] || '');
       const c = t && all.filter(c => norm(c.title) === t).sort((a, b) => b.last - a.last)[0];
       if (c) { found = [c]; origin = 'Chat Register'; }
@@ -135,7 +136,7 @@ function state(conRuta) {
       used.add(m.id); return { ...pub(x), firma: m.firma, puente: m.puente };
     });
     const texto = title + '\n' + (p.o.next || '') + '\n' + p.body, suyos = archivos.deTarea(texto, p.o.archivos, carpetas(c, team, all));
-    tasks.push({ file: name, title, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '',
+    tasks.push({ file: name, title, antes, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '',
       ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', duda: duda(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file });
   }
   const seen = new Set();
@@ -163,7 +164,7 @@ function claudeAvances(f) {
   return c.l;
 }
 function avances(file) {
-  const t = state().tasks.find(t => t.file === file); if (!t) throw new Bad(404, 'La nota ya no existe');
+  file = actual(file); const t = state().tasks.find(t => t.file === file); if (!t) throw new Bad(404, 'La nota ya no existe');
   const out = [], since = t.created ? +new Date(t.created + 'T00:00') : 0, all = chats();
   for (const [i, c] of [t.chat, ...t.team].entries()) {
     if (!c || c.nochat || c.missing) continue;
@@ -182,7 +183,7 @@ function citas(t, esta) {
   for (const l of t.body.split(/\r?\n/)) if (out.length < 8 && esta(l)) out.push({ en: 'Nota', texto: l.replace(/^\s*(?:[-*+]\s+(?:\[[ xX]\]\s+)?|#{1,6}\s+|>\s?)/, '').slice(0, 400) });
   return out;
 }
-const tareaDe = file => { const t = state(1).tasks.find(t => t.file === file); if (!t) throw new Bad(404, 'La nota ya no existe'); return t; };
+const tareaDe = file => { file = actual(file); const t = state(1).tasks.find(t => t.file === file); if (!t) throw new Bad(404, 'La nota ya no existe'); return t; };
 // Siempre por tarea y elemento: la lista se vuelve a calcular aquí y del navegador nunca llega una ruta
 function archivo(file, id) {
   const t = tareaDe(file), { x, b } = archivos.lee(t.archivos, id);
@@ -200,6 +201,7 @@ async function mensaje({ id, text }) {
 
 /* ---------- escritura ---------- */
 class Bad extends Error { constructor(code, m) { super(m); this.code = code; } }
+const { actual, renombrar } = nombres.crear({ TASKS, FM, Bad, parse, patch, save, listNotes });
 const stamp = (d = new Date()) => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 function clean(set) {
   const o = {};
@@ -224,7 +226,7 @@ function clean(set) {
   return o;
 }
 function update({ file, set, expect }) {
-  if (typeof file !== 'string' || !listNotes().includes(file) || !file.endsWith('.md')) throw new Bad(404, 'La nota ya no existe');
+  file = actual(file);
   set = clean(set || {});
   const f = path.join(TASKS, file), txt = fs.readFileSync(f, 'utf8'), p = parse(txt);
   if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
@@ -239,7 +241,7 @@ const conLinea = (body, s) => {
 };
 // Pregunta contestada: deja su línea con fecha y la quita, en una sola escritura. Si ya hay otra en la nota, esa se queda.
 function contestada({ file, pregunta, linea }) {
-  if (typeof file !== 'string' || !file.endsWith('.md') || !listNotes().includes(file)) throw new Bad(404, 'La nota ya no existe');
+  file = actual(file);
   const f = path.join(TASKS, file), txt = fs.readFileSync(f, 'utf8'), p = parse(txt);
   if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
   const nl = txt.includes('\r\n') ? '\r\n' : '\n', prev = {}, set = {};
@@ -249,7 +251,7 @@ function contestada({ file, pregunta, linea }) {
 }
 // Texto de la nota. "add" añade una línea con fecha al final; "body" sustituye el texto si nadie lo cambió antes (old).
 function text({ file, add, old, body }) {
-  if (typeof file !== 'string' || !file.endsWith('.md') || !listNotes().includes(file)) throw new Bad(404, 'La nota ya no existe');
+  file = actual(file);
   const f = path.join(TASKS, file), txt = fs.readFileSync(f, 'utf8'), p = parse(txt);
   if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
   const nl = txt.includes('\r\n') ? '\r\n' : '\n', lf = x => String(x).replace(/\r\n?/g, '\n');
@@ -265,7 +267,7 @@ function text({ file, add, old, body }) {
   return { old: lf(p.body), body: next };
 }
 function create({ title, set }) {
-  title = String(title || '').replace(/[\\/:*?"<>|#^[\]\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\.+$/, '').slice(0, 110);
+  title = nombres.limpiaTitulo(title);
   if (!title) throw new Bad(400, 'Falta el título');
   ensureTasks();
   const s = { status: 'active', toca: OWNER, priority: 'medium', next: '', ...clean(set || {}) }, d = new Date();
@@ -278,7 +280,7 @@ function create({ title, set }) {
 
 /* ---------- http ---------- */
 let entra; if (require.main === module) try { entra = acceso(PORT, cfg.origin); } catch (e) { console.error(e.message); process.exit(1); }
-module.exports = { equipo, stamp, TASKS, IAS, parse, update, create, OWNER };
+module.exports = { equipo, stamp, TASKS, IAS, parse, update, create, renombrar, state, OWNER };
 if (require.main === module) vigilar(http.createServer((q, r) => {
   const send = (c, b, t = 'application/json') => { const h = { 'Content-Type': t + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }; if (t === 'application/json') b = JSON.stringify(b); if (entra.deFuera(q)) [c, b] = ligero(q, c, h, b); r.writeHead(c, h); r.end(b); };
   const run = async fn => { try { send(200, await fn()); } catch (e) { if (!e.code || typeof e.code !== 'number') console.error(e); send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); } };
@@ -312,5 +314,5 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
   // Escribir solo desde esta misma página
   if (q.method !== 'POST' || !entra.origen(q) || q.headers['content-type'] !== 'application/json') return send(403, { error: 'origen' });
   let b = ''; q.on('data', d => { b += d; if (b.length > 1e6) q.destroy(); });
-  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
+  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
 })).listen(PORT, '127.0.0.1', () => console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})${entra.fuera ? `\nTambién en ${entra.fuera}, a través de tailscale serve` : ''}`));

@@ -1,12 +1,32 @@
-// Lo que se hace con una tarea entera, en los botones bajo su título: reabrirla.
+// Lo que se hace con una tarea entera, en los botones bajo su título: reabrirla y cambiarle el nombre.
 const $=s=>document.querySelector(s);
 
-export function crearAcciones({IA,dueño,write,say}){
-  const html=t=>t.status==='done'?'<div class="row" id="pacc"><button id="preabre" class="main">Reabrir la tarea</button></div>':'';
+// Cambia de «a» a «b» lo que la página guarda por archivo: las claves de un objeto, un Map o un Set, o un valor suelto
+export function mudanza(a,b){
+  const c=k=>typeof k!=='string'?k:k===a?b:k==='r:'+a?'r:'+b:k.startsWith(a+'|')?b+k.slice(a.length):/^(Claude|Cursor|Grok)@/.test(k)&&k.endsWith('@'+a)?k.slice(0,-a.length)+b:k;
+  function pasa(x){const l=x instanceof Set?[...x].map(k=>[k]):x instanceof Map?[...x]:Object.entries(x);if(l.every(([k])=>c(k)===k))return false;
+    const hay=new Set(l.map(([k])=>k)),n=l.filter(([k])=>c(k)===k||!hay.has(c(k))).map(([k,...v])=>[c(k),...v]);
+    if(x.clear){x.clear();for(const[k,v]of n)x instanceof Set?x.add(k):x.set(k,v)}else{for(const k in x)delete x[k];Object.assign(x,Object.fromEntries(n))}return true}
+  return{c,pasa}}
+
+export function crearAcciones({IA,esc,dueño,write,say,post,aparte,apila,repinta}){
+  let edita=null; // el nombre a medio escribir: { file, v, antes }
+  const html=t=>edita?.file===t.file?`<div class="edita" id="pacc"><input id="pnombre" maxlength="110" enterkeyhint="done" autocomplete="off" aria-label="Nombre de la tarea" value="${esc(edita.v)}"><div class="row"><button id="pguarda" class="main">Guardar</button><button id="pdeja">Cancelar</button></div></div>`
+    :`<div class="row" id="pacc">${t.status==='done'?'<button id="preabre" class="main">Reabrir la tarea</button>':''}<button id="prenombra">Renombrar</button></div>`;
   // Vuelve a quien la tenía. Las firmas de antes se quitan: nadie trabaja en ella hasta que alguien firme otra vez
   async function reabre(t){const toca=t.toca||dueño(),sin=t.equipo.replace(/@\S+/g,'');
     if(await write(t,{status:'active',...(!t.toca&&{toca}),...(t.ia_desde&&{ia_desde:''}),...(t.puente&&{puente:''}),...(sin!==t.equipo&&{equipo:sin})}))
       say(toca===dueño()?'Reabierta. Te toca.':IA[toca]?`Reabierta. Le toca a ${toca}, que no lo sabe hasta que la invoques.`:`Reabierta. Le toca a ${toca}.`,[],7000)}
-  function enlaza(cur){const e=$('#preabre');if(e)e.onclick=()=>{const t=cur();e.blur();if(t)reabre(t)}}
-  return{html,enlaza};
+  const renombra=(file,title)=>aparte(()=>post('/api/renombrar',{file,title}));
+  function abre(t){edita={file:t.file,v:t.title,antes:t.title};repinta();const e=$('#pnombre');e?.focus();e?.select()}
+  function cierra(){edita=null;$('#pnombre')?.blur();repinta();$('#prenombra')?.focus({preventScroll:true})}
+  async function guarda(t){const{v,antes}=edita,e=$('#pnombre');if(!v.trim())return e.focus();if(v.trim()===t.title)return cierra();
+    e.readOnly=$('#pguarda').disabled=true;
+    try{const r=await renombra(t.file,v);cierra();if(r.file===antes+'.md')return;apila({file:r.file,titulo:antes});
+      say(`Ahora se llama «${r.file.slice(0,-3)}». Las IAs la encuentran con los dos nombres.${r.enlaces?` Enlaces al día en ${r.enlaces===1?'otra nota':r.enlaces+' notas'}.`:''}${r.sin?` En ${r.sin===1?'una no se pudo':r.sin+' no se pudo'}.`:''}`,[],7000)}
+    catch(x){say('No se cambió: '+x.message+'.');const e=$('#pnombre');if(e){e.readOnly=$('#pguarda').disabled=false;e.focus()}}}
+  function enlaza(cur){const on=(s,fn)=>{const e=$(s);if(e)e.onclick=()=>{const t=cur();e.blur();if(t)fn(t)}},e=$('#pnombre');
+    on('#preabre',reabre);on('#prenombra',abre);on('#pguarda',guarda);on('#pdeja',cierra);
+    if(e){e.oninput=()=>edita.v=e.value;e.onkeydown=x=>{if(x.isComposing||!['Enter','Escape'].includes(x.key))return;x.preventDefault();x.stopPropagation();if(e.readOnly)return;const t=cur();if(x.key==='Escape')cierra();else if(t)guarda(t)}}}
+  return{html,enlaza,renombra,olvida(){edita=null},muda:c=>{if(edita)edita.file=c(edita.file)},aMedias:()=>!!edita&&edita.v!==edita.antes};
 }

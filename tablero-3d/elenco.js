@@ -142,6 +142,8 @@ export const elenco = {
   // Marca o quita uno. Siempre queda alguno
   pon(c, si) { if (!si && TODOS.every(x => x === c || no.has(x))) return false; no[si ? 'delete' : 'add'](c); guarda(); return true; },
   fijo: id => mano.has(id),
+  // Una tarea cambia de nombre: sus IAs sin chat se guardan con él
+  muda(pasa) { if (pasa(de) | pasa(mano)) guarda(); },
   // Da cuerpos: [id, cuerpo, a mano]. Devuelve lo que había, en la misma forma, para deshacerlo
   pone(l) { const antes = l.map(([id]) => [id, de.get(id), mano.has(id)]); for (const [id, c, m] of l) { de.delete(id); if (c) de.set(id, c); mano[m ? 'add' : 'delete'](id); } guarda(); return antes; },
   // Reparte de nuevo entre [id, cuerpo]: solo los marcados, con las menos repeticiones posibles y sin que nadie se quede el suyo si hay otro

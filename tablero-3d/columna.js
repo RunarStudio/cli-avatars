@@ -66,5 +66,5 @@ ${MOVIL?`<p class="m">${w==='Grok'?'El encargo se le pasa':'Un chat nuevo se abr
   // Vacía esas líneas sin quitarlas: las casillas de la nota se marcan por su número de línea
   function nota(t,l=[]){let n=0;const ya=new Set(l.filter(e=>e.who==='Nota').map(e=>e.text)),b=(t.body||'').replace(FECHADA,(s,x)=>ya.has(x)?(n++,s.replace(/[^\r\n]/g,'')):s);
     return(n&&!b.replace(/^#.*$/m,'').trim()?'':md(b,t.title))+(n?'<p class="m">Las líneas con fecha están en «Avances».</p>':'')}
-  return{situacion,quien,mas,enlaza,avances,nota,olvida:()=>elegido=''};
+  return{situacion,quien,mas,enlaza,avances,nota,olvida:()=>elegido='',muda:pasa=>pasa(abiertas)};
 }

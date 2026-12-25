@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'renombrar',fecha:'2026-12-25',titulo:'Cambia el nombre de una tarea',pasos:[
+    {en:'#prenombra',t:'Renombrar cambia el título sin crear otra tarea. Conserva su caja, su nota y sus chats, y una IA que la llame por el nombre de antes también la encuentra.'}]},
   {id:'reabrir',fecha:'2026-12-25',titulo:'Reabre lo que ya estaba hecho',pasos:[
     {en:'#preabre',t:'Una tarea hecha vuelve a estar activa con un clic, con quien la tenía y con todo lo suyo. No avisa a ninguna IA. «Deshacer» la devuelve a «Hecho».'}]},
   {id:'plantillas',fecha:'2026-12-25',titulo:'Empieza con la tarea ya escrita',pasos:[

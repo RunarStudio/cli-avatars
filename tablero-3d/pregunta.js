@@ -81,5 +81,6 @@ ${q?.nota?'<button class="quita" data-quita>Quitar sin contestar</button>':''}</
       if(b.q){fijo[t.file]={k:vista.otras[b.q].k};pinta(1)}
       if('quita'in b)write(t,{pregunta:'',respuestas:'',pregunta_de:''}).then(ok=>ok&&say('Pregunta quitada de la nota. Nadie ha recibido respuesta.',[],6000))}}
   setInterval(()=>document.querySelectorAll('#ppreg [data-hace]').forEach(e=>{if(+e.dataset.hace)e.textContent=' · '+hace(+e.dataset.hace)}),3e4);
-  return{html,enlaza,boton,olvida:f=>{if(!drafts['r:'+f]?.trim())delete fijo[f]}};
+  function muda(c,pasa){pasa(fijo);if(vista)vista.file=c(vista.file)}
+  return{muda,html,enlaza,boton,olvida:f=>{if(!drafts['r:'+f]?.trim())delete fijo[f]}};
 }
