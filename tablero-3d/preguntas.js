@@ -11,11 +11,13 @@ export function crearPreguntas({open,estado,store}){
   const callada=c=>{const x=contestadas[c.id];return!c.dialogo&&!!x&&c.asks===x[1]&&(c.working||c.last<=x[0])};
   function contesta(id){const S=estado(),c=[...S.chats,...S.tasks.flatMap(open)].find(c=>c.id===id);if(!c||c.dialogo)return;
     contestadas=Object.fromEntries([...Object.entries(contestadas).filter(([,x])=>Date.now()-x[0]<SEMANA),[id,[Date.now(),c.asks]]]);store.set('contestadas',contestadas)}
+  // Contestada desde el móvil: espera a que se le entregue (entregas.js)
+  const guardada=(t,c)=>!c.dialogo&&t.entregas?.some(e=>e.para===c.id&&e.q&&(c.working||c.last<=(e.fin?.t||e.t))&&misma(e.q,c.asks));
   // Quien dejó la pregunta en la nota: su chat si solo puede ser uno
   function autor(t,{de,ia}){if(!ia||de!==ia)return ia==='Cursor'?ia:de;const l=open(t).filter(c=>c.ia===ia);return ia==='Cursor'?ia:l.length===1?l[0].id:l.length||ia==='Grok'?'':ia}
   // Las de una tarea, la más nueva primero. k la distingue en su tarea; ids, en todo el tablero
   function de(t){if(t.status==='done')return[];
-    const l=open(t).filter(c=>c.asks&&!callada(c)).map(c=>{const k=c.id+'|'+c.asks;return{k,ids:[k],de:c.id,ia:c.ia,t:c.dialogo?.t||c.last||0,texto:c.asks,ops:c.dialogo?.ops||[],dialogo:c.dialogo}});
+    const l=open(t).filter(c=>c.asks&&!callada(c)&&!guardada(t,c)).map(c=>{const k=c.id+'|'+c.asks;return{k,ids:[k],de:c.id,ia:c.ia,t:c.dialogo?.t||c.last||0,texto:c.asks,ops:c.dialogo?.ops||[],dialogo:c.dialogo}});
     if(t.duda){const{texto,ia,ops}=t.duda,k='nota|'+ia+'|'+texto,n={k,ids:[t.file+'|'+k],de:autor(t,t.duda),ia,t:t.duda.t,texto,ops,nota:texto},i=l.findIndex(q=>q.ia===ia&&(!n.de||n.de===q.de)&&misma(q.texto,texto));
       if(i<0){const suya=l.find(q=>q.de===n.de);l.push({...n,orden:Math.max(n.t,suya&&!suya.dialogo?suya.t+1:0)})} // al acabar, el mismo chat suele repetirla con otras palabras: va antes la de la nota
       else{const[q]=l.splice(i,1);l.push({...n,ids:[...n.ids,...q.ids],de:q.de,t:Math.min(n.t||q.t,q.t||n.t),orden:Math.max(n.t,q.t),texto:q.texto.length>texto.length?q.texto:texto,...(q.dialogo&&{dialogo:q.dialogo,ops:q.ops})})}}

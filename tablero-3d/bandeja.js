@@ -25,7 +25,7 @@ ${!q||!fijo?'':v.a?`<details${v.mas?' open':''}><summary>Responder a otra IA</su
       // Al enviar se pliega en el acto y la siguiente queda a mano
       sale(s,a,escrito){v.va=s;v.dicho='';const i=cartas.indexOf(v),sig=[...cartas.slice(i+1),...cartas.slice(0,i)].find(x=>!linea(x));dibuja(v);if(!sig)return;
         if(sig.el.getBoundingClientRect().top<bajo())sig.el.scrollIntoView({block:'start'});if(escrito){const r=sig.el.querySelector('.presp');alFinal(r);sig.el.scrollIntoView({block:'nearest'})}},
-      llega(ok,s,a){v.hecha=ok?`Contestada: «${s}»`:'';v.a_quien=a.l;v.dicho=ok?'':'No salió. Prueba otra vez.';quieto(()=>dibuja(v))}};
+      llega(ok,s,a,guardada){v.hecha=ok?`${guardada?`Guardada para ${a.ia}, sin entregar`:'Contestada'}: «${s}»`:'';v.a_quien=a.l;v.dicho=ok?'':'No salió. Prueba otra vez.';quieto(()=>dibuja(v))}};
     v.el.addEventListener('toggle',e=>{if(e.target.isConnected)v.mas=e.target.open},true);return v}
 
   function pinta(){const todas=fuente.todas(),n=todas.length;

@@ -2,6 +2,9 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'por-entregar',fecha:'2026-12-25',titulo:'Contesta a Cursor y a Grok desde el móvil',pasos:[
+    MOVIL?{en:'#ppreg',t:'Lo que les contestes aquí se guarda y la pregunta se cierra. Lo recogen al volver a la tarea, o lo abres tú en tu PC. En la tarea ves si espera, quién lo recogió y cuándo.'}
+      :{en:'#abre-bandeja',t:'Lo que contestes desde el móvil a una IA que solo se abre aquí espera en «Respuestas desde el móvil». Un clic lo abre en su chat; si la IA lo recoge antes, lo dice.'}]},
   {id:'hora',fecha:'2026-12-25',titulo:'En el tablero se hace de noche',pasos:[
     {en:'#hora',t:'Pradera amanece, atardece y anochece con el reloj de tu aparato. Si prefieres, déjala siempre de día o siempre de noche. En Synthwave solo cambian un poco el cielo y la luz.'}]},
   {id:'hecho-suena',fecha:'2026-12-25',titulo:'Terminar una tarea se celebra',pasos:[

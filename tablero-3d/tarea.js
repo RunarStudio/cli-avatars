@@ -4,10 +4,12 @@
 //   node tarea.js soltar  <Claude|Cursor|Grok> "<título>" [--toca <persona>] [--status active|waiting|parked|done] [--next "<paso>"]
 //   node tarea.js nueva   <Claude|Cursor|Grok> "<título>" [--bot <nombre>] [--next "<paso>"] [--priority high|medium|low] [--puente Claude]
 //   node tarea.js preguntar <Claude|Cursor|Grok> "<título>" "<pregunta>" [--recomendada "<respuesta>"] [--otras "<respuesta> | <respuesta>"] [--bot <nombre>]
+//   node tarea.js respuestas <Claude|Cursor|Grok> ["<título>"] [--bot <nombre>]
+// «respuestas» te da lo que te contestaron desde el móvil y lo apunta como recogido: sale una sola vez.
 // «lista» con tu nombre apunta que la has leído: el tablero lo enseña. Sin él funciona igual.
 // Repetir "empezar" renueva la señal: a las 4 h sin renovar, la caja deja de brillar.
 // --puente Claude: solo Grok, mientras dirige a un Claude. Dura lo que la firma; repetir "empezar" sin él lo quita.
-const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER, papelera } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js'), { LIMITE } = require('./firmas.js'), { apunta } = require('./lecturas.js'), { crean } = require('./permisos.js'), dependencias = require('./dependencias.js');
+const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER, papelera, entregas } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js'), { LIMITE } = require('./firmas.js'), { apunta } = require('./lecturas.js'), { crean } = require('./permisos.js'), dependencias = require('./dependencias.js'), { espera, suya } = require('./entregas.js');
 const a = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < a.length; i++) a[i].startsWith('--') ? opt[a[i].slice(2)] = a[++i] : pos.push(a[i]);
 const [cmd, who, title, pregunta] = pos, die = m => { console.error('ERROR: ' + m); process.exit(1); };
@@ -37,17 +39,34 @@ function preguntar(x, ia) {
   const [antes] = x.o.pregunta ? equipo(x.o.pregunta_de) : [];
   if (x.o.pregunta && (!antes || antes.id !== de)) die(`ya hay una pregunta sin contestar${antes ? ' de ' + antes.ia : ''}: «${x.o.pregunta}»`);
   update({ file: x.f, set: { pregunta: q, respuestas: l.join(' | '), pregunta_de: de + '@' + stamp() }, expect: { pregunta: x.o.pregunta || '' } });
-  console.log('pregunta en: ' + x.t);
+  console.log(`pregunta en: ${x.t}\nSi te contesta desde el móvil, la respuesta te espera aquí: node tarea.js respuestas ${ia} "${x.t}"${opt.bot ? ` --bot "${opt.bot}"` : ''}`);
+}
+// Las respuestas que te esperan en esas tareas, y con qué orden se recogen
+function avisa(l, ia) {
+  for (const x of l) for (const bot of new Set(espera(x.o, ia).map(e => e.bot || ''))) console.log(`TE ESPERA UNA RESPUESTA en «${x.t}»${bot && ` (para «${bot}»)`}: node tarea.js respuestas ${ia} "${x.t}"${bot && ` --bot "${bot}"`}`);
+}
+function respuestas(ia) {
+  const l = title ? [find(title)] : all(), bot = opt.bot || ''; let n = 0;
+  for (const x of l) {
+    const r = espera(x.o, ia).some(e => suya(e, ia, bot)) ? entregas.recoge(x.f, ia, bot) : []; n += r.length; if (!r.length) continue;
+    console.log(`«${x.t}» · ${path.join(TASKS, x.f)}`);
+    for (const e of r) console.log(`${e.q ? `${e.de ? 'Pregunta de ' + e.de : 'Pregunta'}: «${e.q}»\nRespuesta` : 'Mensaje'} de ${OWNER}, ${stamp(new Date(e.t)).replace('T', ' ')}, para ${e.l}: ${e.s}`);
+    if (r.length > 1) console.log('Van en orden: si dos se contradicen, vale la última.');
+  }
+  if (n) console.log('Recogido: el tablero ya lo dice y no volverá a salir.');
+  const otras = l.map(x => ({ ...x, o: { entregas: JSON.stringify(espera(x.o, ia).filter(e => !suya(e, ia, bot))) } })); avisa(otras, ia);
+  if (!n && !otras.some(x => espera(x.o, ia).length)) console.log(`No hay respuestas esperando a ${ia}.`);
 }
 function main() {
-  if (cmd === 'lista') { const yo = IAS.find(x => x.toLowerCase() === String(who).toLowerCase()); if (yo) apunta(yo); else if (who) console.error(`No conozco a «${who}»: tu lectura no queda apuntada. Usa ${IAS.join(', ')}.`); const l = all(), de = esperas(l); for (const { f, t, o } of l) if (o.status !== 'done') { const e = de({ f, o }); console.log([t, o.status, 'toca: ' + o.toca, o.priority, o.ia ? `IA: ${o.ia}${o.ia_bot ? ' · ' + o.ia_bot : ''} desde ${o.ia_desde}${o.puente ? ', dirige a ' + o.puente : ''}` : 'sin IA', o.equipo ? 'equipo: ' + equipo(o.equipo).map(m => m.ia + (m.puente && ' (dirige a ' + m.puente + ')')).join(', ') : '', ...(e.l.length ? ['espera a: ' + e.l.map(d => `«${d.t}»`).join(', ') + (e.circulo && ' (en círculo)')] : []), o.next || ''].join(' | ')); } return; }
-  if (!['empezar', 'soltar', 'nueva', 'preguntar'].includes(cmd)) die('usa lista, empezar, soltar, nueva o preguntar');
-  const ia = IAS.find(x => x.toLowerCase() === String(who).toLowerCase()); if (!ia) die('la IA debe ser ' + IAS.join(', ')); if (!title) die('falta el título');
+  if (cmd === 'lista') { const yo = IAS.find(x => x.toLowerCase() === String(who).toLowerCase()); if (yo) apunta(yo); else if (who) console.error(`No conozco a «${who}»: tu lectura no queda apuntada. Usa ${IAS.join(', ')}.`); const l = all(), de = esperas(l); for (const { f, t, o } of l) if (o.status !== 'done') { const e = de({ f, o }); console.log([t, o.status, 'toca: ' + o.toca, o.priority, o.ia ? `IA: ${o.ia}${o.ia_bot ? ' · ' + o.ia_bot : ''} desde ${o.ia_desde}${o.puente ? ', dirige a ' + o.puente : ''}` : 'sin IA', o.equipo ? 'equipo: ' + equipo(o.equipo).map(m => m.ia + (m.puente && ' (dirige a ' + m.puente + ')')).join(', ') : '', ...(e.l.length ? ['espera a: ' + e.l.map(d => `«${d.t}»`).join(', ') + (e.circulo && ' (en círculo)')] : []), o.next || ''].join(' | ')); } if (yo) avisa(l, yo); return; }
+  if (!['empezar', 'soltar', 'nueva', 'preguntar', 'respuestas'].includes(cmd)) die('usa lista, empezar, soltar, nueva, preguntar o respuestas');
+  const ia = IAS.find(x => x.toLowerCase() === String(who).toLowerCase()); if (!ia) die('la IA debe ser ' + IAS.join(', ')); if (cmd === 'respuestas') return respuestas(ia); if (!title) die('falta el título');
   const por = { ia, bot: opt.bot || '' }, puente = 'puente' in opt ? 'Claude' : ''; if (puente && (ia !== 'Grok' || String(opt.puente).toLowerCase() !== 'claude')) die('--puente es para un Grok que dirige a Claude: --puente Claude');
   if (cmd === 'nueva' && !crean()[ia]) die(`${ia} no puede crear tareas: ${OWNER} lo ha apagado en «Ajustes». No la crees de otra forma. Puedes pedírsela en tu chat, o en una tarea tuya: node tarea.js preguntar ${ia} "<tu tarea>" "¿Creas la tarea «${title}»?"`);
   if (cmd === 'nueva') { const r = create({ title, set: { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next', 'priority') } }, por); console.log('creada: ' + r.file); return; }
   const x = find(title), pende = cmd === 'empezar' ? esperas()(x) : { l: [] };
   if (pende.l.length) console.log(`OJO: «${x.t}» espera a ${pende.l.map(d => `«${d.t}»` + (d.ia ? ` (la lleva ${d.ia})` : '')).join(', ')}, sin terminar.${pende.circulo ? ` Se esperan en círculo: ${pende.circulo}.` : ''} Firmas igual, pero haz solo lo que no dependa de eso, o pregunta a ${OWNER}.`);
+  if (cmd === 'empezar') avisa([x], ia);
   if (cmd === 'preguntar') return preguntar(x, ia);
   // Si el dueño añadió esta IA al equipo de la tarea, firma su hueco y no toca a la principal.
   const team = equipo(x.o.equipo), bots = ia === 'Grok' ? otras.grok() : [], low = s => String(s || '').toLowerCase().trim(), bot = opt.bot && bots.find(b => low(b.title) === low(opt.bot)), boss = bots.find(b => b.orq);

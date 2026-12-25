@@ -3,7 +3,7 @@ import {MOVIL,llega,crece} from './movil.js';
 const $=s=>document.querySelector(s);
 const hace=ms=>{if(!ms)return'';const m=Math.round((Date.now()-ms)/6e4);return m<1?'ahora mismo':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:m<2880?'hace 1 día':`hace ${Math.round(m/1440)} días`};
 
-export function crearPregunta({esc,IA,open,iaOf,orq,estado,fuente,drafts,sending,deliver,post,write,say,load,openOne,tarea,raiz,espera,apila,apunta,contestada,repinta}){
+export function crearPregunta({esc,IA,open,iaOf,orq,estado,fuente,drafts,sending,deliver,post,write,say,load,openOne,tarea,raiz,espera,apila,apunta,contestada,quitaGuardada,repinta}){
   // Una vista es una pregunta con su caja: la de la columna o una ficha de la bandeja. fijo: a qué pregunta y a quién responde el texto a medias de cada tarea
   const fijo={},yendo=new Map(),fichas=new Set(); // yendo: lo que se está enviando, por pregunta
   const clave=t=>'r:'+t.file,borrador=t=>drafts[clave(t)]||'',id=v=>v.file+'|'+(v.k??v.q?.k??'');
@@ -35,9 +35,10 @@ export function crearPregunta({esc,IA,open,iaOf,orq,estado,fuente,drafts,sending
   const enSuChat=v=>v.a&&v.q?.dialogo&&v.q.de===v.a.id;
   const lejos=v=>MOVIL&&v.a&&(enSuChat(v)||!llega(v.a)); // desde el móvil no se le puede hacer llegar: se deja en la nota
   const sinNota=v=>lejos(v)&&!!tarea(v.file)?.suelto; // un chat sin tarea no tiene nota donde dejarla
-  const alPulsar=v=>!v.a||sinNota(v)?'':lejos(v)?'Al pulsarla se apunta en la nota':enSuChat(v)?'Al pulsarla se abre su chat':v.a.nochat?'Al pulsarla se abre un chat nuevo con ella escrita':v.a.ia==='Grok'?'Al pulsarla se abre Grok con ella escrita':'Se envía al pulsarla';
-  const rotulo=v=>!v.a?'Elige a quién':sending.has(v.a.id)||yendo.has(id(v))?'Enviando…':sinNota(v)?'En tu PC':lejos(v)?'Apuntar en la nota':enSuChat(v)?'Abrir su chat':v.a.nochat?'Abrir chat nuevo':v.a.ia==='Grok'?'Escribir en Grok':'Enviar';
-  const aviso=v=>{const{a,q}=v;return!a?q?.ops.length?'Elige a quién y luego pulsa una respuesta.':'':sinNota(v)?'Es una ventana de opciones: solo se contesta en su chat, en tu PC.':lejos(v)?`${enSuChat(v)?'Es una ventana de opciones: solo se contesta en su chat, en tu PC.':`A ${a.ia} solo se le escribe desde tu PC.`} Aquí queda apuntado en la nota${q?' y la pregunta sigue abierta':''}.`:enSuChat(v)?`Es una ventana de opciones${q.dialogo.mas?` con ${q.dialogo.mas+1} preguntas`:''}: solo se contesta en su chat.${q.dialogo.varias?' Allí puedes marcar varias.':''}`
+  const guarda=v=>lejos(v)&&!enSuChat(v); // queda en su tarea hasta que la IA la recoge o se abre en el PC
+  const alPulsar=v=>!v.a||sinNota(v)?'':guarda(v)?`Al pulsarla se guarda para ${v.a.ia}`:lejos(v)?'Al pulsarla se apunta en la nota':enSuChat(v)?'Al pulsarla se abre su chat':v.a.nochat?'Al pulsarla se abre un chat nuevo con ella escrita':v.a.ia==='Grok'?'Al pulsarla se abre Grok con ella escrita':'Se envía al pulsarla';
+  const rotulo=v=>!v.a?'Elige a quién':sending.has(v.a.id)||yendo.has(id(v))?'Enviando…':sinNota(v)?'En tu PC':guarda(v)?'Guardar para '+v.a.ia:lejos(v)?'Apuntar en la nota':enSuChat(v)?'Abrir su chat':v.a.nochat?'Abrir chat nuevo':v.a.ia==='Grok'?'Escribir en Grok':'Enviar';
+  const aviso=v=>{const{a,q}=v;return!a?q?.ops.length?'Elige a quién y luego pulsa una respuesta.':'':sinNota(v)?'Es una ventana de opciones: solo se contesta en su chat, en tu PC.':guarda(v)?`Desde aquí no puedo ${a.ia==='Claude'?'abrir un chat de Claude':'escribir a '+a.ia}. Se guarda en la tarea${q?' y la pregunta se cierra':''}: ${a.ia} la recoge al volver a ella, o la abres tú en tu PC.`:lejos(v)?`Es una ventana de opciones: solo se contesta en su chat, en tu PC. Aquí queda apuntado en la nota${q?' y la pregunta sigue abierta':''}.`:enSuChat(v)?`Es una ventana de opciones${q.dialogo.mas?` con ${q.dialogo.mas+1} preguntas`:''}: solo se contesta en su chat.${q.dialogo.varias?' Allí puedes marcar varias.':''}`
     :a.nochat?`${a.ia==='Cursor'?'Cursor no deja contestar en un chat suyo: se':'Se'} abre uno nuevo con el texto escrito y tú pulsas Intro allí.`
     :a.ia==='Grok'?`Abre ${a.orq?'Grok':`«${a.title}» en Grok`} con el texto escrito y tú pulsas Intro allí.`:`Le llega a «${a.title}» en 10-30 s, si está en marcha. Tiene un coste pequeño.`};
   const firma=q=>`<span class="de"><i style="background:${IA[q.ia]||'var(--mute)'}"></i>${esc(q.ia||'Nota')}<span data-hace="${q.t}">${q.t?' · '+hace(q.t):''}</span></span>`;
@@ -64,23 +65,30 @@ ${quita(v)}</section>`}
   // op: la respuesta de una pastilla. Sale sola: lo que haya a medias en la caja ni se envía ni se pierde
   async function envia(v,op){let{q}=v;const{a,file}=v,t=tarea(file),r=v.el.querySelector('.presp'),s=op||r.value.trim(),y=id(v);if(!t||!a||yendo.has(y)||sending.has(a.id)||sinNota(v))return;
     const viva=q&&fuente.de(t).find(x=>x.ids.some(i=>q.ids.includes(i)));if(q&&!viva||v.k!=null&&!q){say('Esa pregunta ya no está abierta. Mira qué ha cambiado antes de enviar.');return v.pinta(!op)}
-    q=viva;if(lejos(v)&&s)return anota(v,t,q,a,s,!op);
+    q=viva;if(lejos(v)&&s)return(enSuChat(v)?anota:deja)(v,t,q,a,s,!op);
     if(enSuChat(v)){let ok=!s;if(s)try{await navigator.clipboard.writeText(s);ok=true}catch{}openOne(a);if(ok&&!op)borra(v);v.pinta();return say(s?`Elige allí «${s}»${ok?', o pégalo: está copiado':''}. La pregunta sigue aquí hasta que la contestes.`:'Elige allí tu respuesta. La pregunta sigue aquí hasta que la contestes.')}
     if(!s)return r.focus();
     if(v.k==null)fijo[file]={k:q?.k||'',a:a.id};yendo.set(y,s);boton();if(v.sale){listo=Date.now()+700;v.sale(s,a,!op)}let ok=false;
-    try{ok=await deliver(a,carta(t,q,a,s),t.suelto?[]:[['Apuntar en la nota',()=>anota(v,tarea(v.file),q,a,s,!op),1]]);if(!ok)return;
+    try{ok=await deliver(a,carta(t,q,a,s),t.suelto?[]:[['Guardarla para '+a.ia,()=>deja(v,tarea(v.file),q,a,s,!op),1]]);if(!ok)return;
       if(['',s].includes(texto(v).trim()))borra(v);
       if(q)contestada(q);if(q&&q.de===a.id&&!a.nochat)fuente.contesta(a.id);
       if(a.nochat&&!open(t).some(c=>c.ia===a.ia))espera(t,a.ia);
       if(q?.nota)try{const r=await post('/api/contestada',{file:v.file,pregunta:q.nota,linea:`${q.ia?q.ia+' preguntó':'Pregunta'}: «${q.texto}» Respuesta, a ${a.l}: ${s}`});if(r.prev.pregunta)apila({file:v.file,set:r.prev});await load()}catch(e){say('El mensaje salió, pero la nota no se pudo actualizar: '+e.message+'.')}
     }finally{yendo.delete(y);v.llega?.(ok,s,a);if(ok&&v.k==null)listo=Date.now()+700;if(ok)repinta();else boton()}}
+  // La respuesta espera en su tarea y la pregunta se cierra. nro: el mismo si se repite porque se cortó la conexión
+  const nro=new Map();
+  async function deja(v,t,q,a,s,caja){const y=id(v),k=y+'|'+a.id+'|'+s;if(!t||yendo.has(y))return;if(!nro.has(k))nro.set(k,Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8));const n=nro.get(k);yendo.set(y,s);boton();let ok=false;
+    try{await post('/api/guardada',{file:t.file,id:n,...(q?.nota&&{pregunta:q.nota}),q:q?.texto,de:q?.ia,propia:q?.de===a.id,para:a.id,ia:a.ia,l:a.l,bot:a.ia==='Grok'?a.title:'',s});ok=true;nro.delete(k);if(caja)borra(v);if(q)contestada(q);
+      say(`Guardada. ${a.ia} aún no la ha recibido: la recoge al volver a la tarea, o la abres tú en tu PC.`,[['Deshacer',()=>quitaGuardada(t.file,[n])]],12000);await load()}
+    catch(e){say('No se guardó: '+e.message+'.')}finally{yendo.delete(y);v.llega?.(ok,s,a,1);listo=Date.now()+700;repinta();if(!ok&&v.k!=null)v.pinta()}}
   // Deja la respuesta escrita en la nota, sin quitar la pregunta: la IA aún no la ha recibido
   async function anota(v,t,q,a,s,caja){const y=id(v);if(!t||yendo.has(y))return;yendo.set(y,s);boton();
     try{await apunta(t.file,`Para ${a.l}, desde el móvil y sin enviar${q?`. A «${q.texto}»`:''}: ${s}`);if(caja)borra(v);v.dicho=`Apuntado en la nota para ${a.l}: «${s}». La pregunta sigue abierta.`;say(`Apuntado en la nota. ${a.ia} no lo ha recibido: envíaselo desde tu PC.`)}
     catch(e){say('No se apuntó: '+e.message+'.')}finally{yendo.delete(y);listo=Date.now()+700;repinta();if(v.k!=null)v.pinta()}}
   // Quien preguntó en su chat recibe solo la respuesta; a los demás les hace falta saber de qué se habla
-  function carta(t,q,a,s){if(!a.nochat&&(q?q.de===a.id&&!q.nota:!a.orq))return s;
-    return[`Tarea «${t.title}». Nota: ${t.path.replace(/\\/g,'/')}`,q&&`${q.ia?'Pregunta de '+q.ia:'Pregunta abierta'}: «${q.texto}»`,q?'Respuesta: '+s:s,a.orq&&q?.de!==a.id&&'Pásaselo al bot que la lleva; si no hay ninguno, elige tú.',a.nochat&&`Lee antes la nota y ${raiz()}/AGENTS.md. Firma al empezar: node "${raiz()}/tarea.js" empezar ${a.ia} "${t.title}"`].filter(Boolean).join('\n')}
+  function carta(t,q,a,s,l){if(!l&&!a.nochat&&(q?q.de===a.id&&!q.nota:!a.orq))return s;
+    l??=[{q:q?.texto,de:q?.ia,s,propia:q?.de===a.id}];
+    return[`Tarea «${t.title}». Nota: ${t.path.replace(/\\/g,'/')}`,...l.flatMap(e=>e.q?[`${e.de?'Pregunta de '+e.de:'Pregunta abierta'}: «${e.q}»`,'Respuesta: '+e.s]:[e.s]),l.length>1&&'Si dos se contradicen, vale la última.',a.orq&&!l.some(e=>e.propia)&&'Pásaselo al bot que la lleva; si no hay ninguno, elige tú.',a.nochat&&`Lee antes la nota y ${raiz()}/AGENTS.md. Firma al empezar: node "${raiz()}/tarea.js" empezar ${a.ia} "${t.title}"`].filter(Boolean).join('\n')}
 
   function enlaza(v=vista,el=$('#ppreg')){const r=el?.querySelector('.presp');v.el=el;if(!el)return;boton();
     if(r){crece(r);r.oninput=()=>{crece(r);escribe(v,r.value);boton()};
@@ -93,7 +101,7 @@ ${quita(v)}</section>`}
       if('quita'in b)write(t,{pregunta:'',respuestas:'',pregunta_de:''}).then(ok=>ok&&say('Pregunta quitada de la nota. Nadie ha recibido respuesta.',[],6000))}}
   setInterval(()=>document.querySelectorAll('.preg [data-hace]').forEach(e=>{if(+e.dataset.hace)e.textContent=' · '+hace(+e.dataset.hace)}),3e4);
   function muda(c,pasa){pasa(fijo);pasa(yendo);for(const v of[vista,...fichas])if(v)v.file=c(v.file)}
-  return{muda,html,enlaza,boton,asienta,olvida:f=>{if(!drafts['r:'+f]?.trim())sube(f)},
+  return{muda,html,enlaza,boton,asienta,cartas:(t,l,a)=>carta(t,null,a,'',l),olvida:f=>{if(!drafts['r:'+f]?.trim())sube(f)},
     // Para la bandeja y la lista. fija: que la columna de esa tarea se abra por esta pregunta; frena: que no cuente un clic si algo se acaba de mover
     ficha,texto,partes:{firma,pastillas,caja,para,aviso,quita},va:v=>yendo.get(id(v)),suelta:v=>fichas.delete(v),fija:v=>elige(v.file,v.k,v.a?.id),frena(){listo=Date.now()+500}};
 }

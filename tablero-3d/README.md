@@ -14,6 +14,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `columna.js`, `columna.css` | The side column: left or right (“Ajustes”), as wide as half the screen (drag its edge), and for an open task its zone, priority and date in one row, one list of who works on it, and the folded note |
 | `pregunta.js`, `pregunta.css`, `abiertas.js` | “Última pregunta”: the open question of an AI on top of the task, up to five answers, one box to reply and who gets it |
 | `preguntas.js`, `bandeja.js`, `bandeja.css` | “Por responder”: every open question in one list, the one that has waited longest first, each with its answers and its box |
+| `entregas.js`, `por-entregar.js`, `por-entregar.css`, `entregas.test.js` | Answers from the phone to an AI that only opens on the PC. They wait in the note until the AI picks them up or you open them on the PC with one click, whichever comes first, and only once |
 | `avisos.js` | The number in the tab title and, if you turn it on in “Ajustes”, a silent notification when a question arrives and you are not looking. The board has to stay open; phones only get a line when you come back |
 | `casillas.js` | The count of ticked boxes of a note (`3/5`) on its task box |
 | `invocar.js` | “+ Invocar IA”: the only place that wakes an AI. Assigning one only writes the note |
@@ -44,7 +45,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `manifest.webmanifest`, `icono-*.png`, `app.test.js` | The board as an app on the home screen: name, colours and icon |
 | `acceso.js`, `acceso.test.js` | Which addresses may talk to the server: this PC, plus one private https origin if you set it |
 | `config.js` | Loads CLI flags, environment variables, and optional `config.json` |
-| `tarea.js` | CLI for AIs to list, claim, release, or create tasks, and to leave a question with answers |
+| `tarea.js` | CLI for AIs to list, claim, release, or create tasks, to leave a question with answers, and to pick up what you answered from the phone |
 | `dependencias.js`, `espera.js`, `espera.css`, `hilos.js`, `dependencias.test.js` | "Waits for": which tasks a task depends on, kept in its note as `[[links]]`; refuses circles, marks the box, and draws threads from the open task |
 | `nombres.js`, `nombres.test.js` | Renames a task, keeps finding it by its old names, and duplicates tasks; `node --test` checks that nothing is lost |
 | `refs.js` | Optional ticket / PR link builder. No-op when trackers are not configured |
@@ -111,6 +112,8 @@ The server keeps listening on `127.0.0.1`. [`tailscale serve`](https://tailscale
    - **iPhone or iPad**: in Safari, Share, then “Add to Home Screen”.
    - **Android**: in Chrome, the ⋮ menu, then “Add to Home screen” or “Install app”.
 
+**Answering from the phone.** A Claude with a running chat gets your message at once. Cursor, Grok and new chats can only be opened on the PC, so the answer waits in the task and its question closes. The AI picks it up when it comes back to the task (`tarea.js respuestas`), or you open it on the PC from “Respuestas desde el móvil” with one click. The phone shows which of the two happened, and when.
+
 The installed app has no browser bar; to reload it, use “Recargar el tablero” in “Ajustes”. On an iPhone it may start with its own saved settings (skin, avatars, box positions), apart from Safari's. There is no service worker and no copy of your notes for offline use: with the PC off or Tailscale disconnected it cannot open, and you see the phone's own error page. If it was already open, the board says it cannot reach your PC.
 
 To switch it off: `tailscale serve --https=443 off`, and empty `origin`. `--bg` survives a restart of the PC until you do.
@@ -126,6 +129,7 @@ node tarea.js nueva Claude "Write the README" --next "Draft the security section
 node tarea.js empezar Claude "Write the README"
 node tarea.js soltar Claude "Write the README" --status done
 node tarea.js preguntar Claude "Write the README" "Which license?" --recomendada "MIT" --otras "Apache 2.0 | None yet"
+node tarea.js respuestas Claude
 ```
 
 `lista` with an empty folder exits 0. The name is optional: with it, the board shows when that AI last read the list.

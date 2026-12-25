@@ -26,6 +26,10 @@ test('dos distintas del mismo chat, o la misma de dos IAs, son dos', () => {
 test('con dos chats de esa IA, la que coincide dice cuál preguntó', () => {
   const [q, mas] = con([tarea('A', { chat: chat('c1'), team: [chat('c2', '¿Azul, verde o rojo?')], duda: duda('¿Azul, verde o rojo?') })]).p.todas(); ok.equal(q.de, 'c2'); ok.equal(mas, undefined);
 });
+test('la de un chat, contestada desde el móvil, no sigue abierta mientras se entrega; si vuelve a preguntar, sí', () => {
+  const e = { para: 'c1', q: '¿Uno?', t: hace(1) }, con1 = (e, last) => con([tarea('A', { chat: chat('c1', '¿Uno?', { last }), entregas: [e] })]).p.todas().length;
+  ok.equal(con1(e, hace(2)), 0); ok.equal(con1({ ...e, fin: { t: hace(.1) } }, hace(.5)), 0); ok.equal(con1(e, hace(.5)), 1); ok.equal(con1({ ...e, q: '¿Dos?' }, hace(2)), 1); ok.equal(con1({ ...e, para: 'c2' }, hace(2)), 1);
+});
 test('una ventana de opciones repetida en la nota se contesta en su chat', () => {
   const d = { texto: '¿A quién se lo damos?', t: hace(1), ops: [{ t: 'A todos' }] }, [q, mas] = con([tarea('A', { chat: chat('c1', d.texto, { dialogo: d }), duda: duda(d.texto, { ops: [{ t: 'Otra' }] }) })]).p.todas();
   ok.equal(mas, undefined); ok.equal(q.dialogo, d); ok.equal(q.ops, d.ops);

@@ -1,0 +1,10 @@
+/* «Respuestas desde el móvil», en la columna y en «Por responder». El verde es el de «Enviar» (--si). */
+#cuentas #abre-entregas{flex:none}#cuentas #abre-entregas b{color:var(--si)}#cuentas #abre-entregas[hidden]{display:none}
+#bentrega{scroll-margin-top:58px}#bentrega:not(:empty){margin:0 0 16px}#bentrega h3{margin:0 0 6px;font:600 16px/1.2 var(--disp)}
+.ent{margin:0 0 8px;padding:9px 12px 10px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--si) 5%,var(--hondo))}
+.ent .de{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:13px}.ent .de i{flex:none;width:9px;height:9px;border-radius:50%}
+.ent .tit{display:flex;gap:4px 10px;align-items:baseline;justify-content:space-between;width:100%;min-height:32px;padding:2px 0;background:none;font:600 16px/1.25 var(--disp);text-align:left;overflow-wrap:anywhere}.ent .tit:hover{background:none;text-decoration:underline}.ent .tit small{flex:none;color:var(--mute);font:13px/1.3 "Segoe UI",sans-serif}
+#panel .ent p,#bandeja .ent p{margin:5px 0 0;overflow-wrap:anywhere}.ent .q{color:var(--mute);font-size:13.5px;line-height:1.35}.ent .s{font-size:16px;line-height:1.4;white-space:pre-line}.ent .m{color:var(--mute);font-size:12.5px;line-height:1.35}
+.ent .acc{display:flex;gap:10px;align-items:center;margin-top:8px}.ent button.penv{margin:0;min-height:36px}.ent .quita{min-height:28px;padding:2px 0;background:none;color:var(--mute);font-size:12.5px;text-decoration:underline}
+.ent.ya{padding:7px 12px}#panel .ent.ya .lin,#bandeja .ent.ya .lin{margin:0;color:var(--mute);font-size:13.5px}.ent.ya .lin b{color:var(--ink)}
+.movil .ent .quita{min-height:44px;margin:-6px 0 -10px}
