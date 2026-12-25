@@ -116,6 +116,7 @@ import {crearAvisos} from './avisos.js';
 import {ITEM,vallas,cuenta,dibujaPasos} from './casillas.js';
 import {crearInvocar} from './invocar.js';
 import {crearRelevos} from './relevos.js';
+import {crearCrean} from './crean.js';
 import {crearFranja} from './franja.js';
 import {crearVisor} from './visor.js';
 import {crearFiltros} from './filtros.js';
@@ -733,7 +734,7 @@ async function load(){if(busy||drag)return;const mio=turno;let txt;
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on)endDrag();else if(!document.querySelector('dialog[open]')&&!visor.escape()&&!vestidor.cierra()&&!vista.cierra()&&!bandeja.cierra()&&sel)select(null)}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
 // Lo que se perdería al recargar la página
 const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||nt.falta||acciones.aMedias()||etis.aMedias()||paso.aMedias()?'guarda o borra el texto que tienes a medias':'';
-const ajustes=crearAjustes({partes:[crearRespaldo({esc}),eliminadas.parte,crearSolo({aMedias:()=>aMedias(),cambia(){if(!arrancado)return;repinta();refresh();relevos.mira()}})],say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
+const ajustes=crearAjustes({partes:[crearCrean({post,estado:()=>S}),crearRespaldo({esc}),eliminadas.parte,crearSolo({aMedias:()=>aMedias(),cambia(){if(!arrancado)return;repinta();refresh();relevos.mira()}})],say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
 /* ---------- recorrido de novedades ---------- */
 // Sitios del suelo 3D que puede señalar un paso: puntos en el espacio que encierran la cosa
 const cubo=(a,b)=>[0,1,2,3,4,5,6,7].map(i=>new T.Vector3(i&1?a.x:b.x,i&2?a.y:b.y,i&4?a.z:b.z));

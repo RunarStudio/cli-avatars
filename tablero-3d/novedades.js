@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'crean',fecha:'2026-12-25',titulo:'Tú decides qué IA crea tareas',pasos:[
+    {en:'#crean',t:'Un interruptor por IA. La que apagues no puede crear tareas con «tarea.js»: tiene que pedírtelas. En las que ya hay sigue trabajando igual.'}]},
   ...(MOVIL?[]:[{id:'varias',fecha:'2026-12-25',titulo:'Llama a varias IAs a la vez',pasos:[
     {en:'#pinvoca',t:'«Varias…» te deja marcar a quién llamar. A los Claude con chat les llega ya; las demás salen con un clic cada una, y ves cómo ha quedado cada cual.'}]}]),
   {id:'espera',fecha:'2026-12-25',titulo:'Una tarea puede esperar a otra',pasos:[

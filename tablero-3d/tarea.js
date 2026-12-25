@@ -7,7 +7,7 @@
 // «lista» con tu nombre apunta que la has leído: el tablero lo enseña. Sin él funciona igual.
 // Repetir "empezar" renueva la señal: a las 4 h sin renovar, la caja deja de brillar.
 // --puente Claude: solo Grok, mientras dirige a un Claude. Dura lo que la firma; repetir "empezar" sin él lo quita.
-const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER, papelera } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js'), { LIMITE } = require('./firmas.js'), { apunta } = require('./lecturas.js'), dependencias = require('./dependencias.js');
+const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER, papelera } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js'), { LIMITE } = require('./firmas.js'), { apunta } = require('./lecturas.js'), { crean } = require('./permisos.js'), dependencias = require('./dependencias.js');
 const a = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < a.length; i++) a[i].startsWith('--') ? opt[a[i].slice(2)] = a[++i] : pos.push(a[i]);
 const [cmd, who, title, pregunta] = pos, die = m => { console.error('ERROR: ' + m); process.exit(1); };
@@ -44,6 +44,7 @@ function main() {
   if (!['empezar', 'soltar', 'nueva', 'preguntar'].includes(cmd)) die('usa lista, empezar, soltar, nueva o preguntar');
   const ia = IAS.find(x => x.toLowerCase() === String(who).toLowerCase()); if (!ia) die('la IA debe ser ' + IAS.join(', ')); if (!title) die('falta el título');
   const por = { ia, bot: opt.bot || '' }, puente = 'puente' in opt ? 'Claude' : ''; if (puente && (ia !== 'Grok' || String(opt.puente).toLowerCase() !== 'claude')) die('--puente es para un Grok que dirige a Claude: --puente Claude');
+  if (cmd === 'nueva' && !crean()[ia]) die(`${ia} no puede crear tareas: ${OWNER} lo ha apagado en «Ajustes». No la crees de otra forma. Puedes pedírsela en tu chat, o en una tarea tuya: node tarea.js preguntar ${ia} "<tu tarea>" "¿Creas la tarea «${title}»?"`);
   if (cmd === 'nueva') { const r = create({ title, set: { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next', 'priority') } }, por); console.log('creada: ' + r.file); return; }
   const x = find(title), pende = cmd === 'empezar' ? esperas()(x) : { l: [] };
   if (pende.l.length) console.log(`OJO: «${x.t}» espera a ${pende.l.map(d => `«${d.t}»` + (d.ia ? ` (la lleva ${d.ia})` : '')).join(', ')}, sin terminar.${pende.circulo ? ` Se esperan en círculo: ${pende.circulo}.` : ''} Firmas igual, pero haz solo lo que no dependa de eso, o pregunta a ${OWNER}.`);

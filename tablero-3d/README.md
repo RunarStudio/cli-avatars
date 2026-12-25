@@ -20,6 +20,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `varias.js`, `varias.css`, `relevos.js`, `varias.test.js` | Calls several AIs in one go: reachable Claude chats at once, each other app with its own click, and shows how each one went; offers every new chat for linking |
 | `firmas.js`, `firma.js`, `firma.css` | Who holds each task: since when, a warning before the 4 h run out, and the history of every claim |
 | `actividad.js`, `lecturas.js` | When each AI last did something and last read the list. Readings are kept in `lecturas.json`, next to `config.json` |
+| `permisos.js`, `crean.js`, `permisos.test.js` | One switch per AI in Settings for creating tasks with `tarea.js nueva`. Kept in `permisos.json`, next to `config.json`. It is a house rule, not a lock: an AI with access to the folder could still write a file |
 | `franja.js`, `visor.js`, `visor.css` | “Archivos y datos relacionados”: chips for the files, PRs and tickets a note cites, and a viewer with tabs over the board to read them while you reply |
 | `filtros.js`, `filtros.css` | Filters that add up, the search, and the line that says how many tasks are left and clears it all |
 | `archivos.js`, `archivos.test.js` | Finds and reads those files, read-only and only inside the tasks folder and the folders of the task's Claude chats. Rules in `AGENTS.md`; `node --test` checks them |
@@ -151,4 +152,4 @@ To recover from a copy, by hand: close the board, open the ZIP with a double cli
 - Note, file and chat text is escaped before it is rendered.
 - The process never stores passwords or tokens. Chat folders of other apps are read only.
 
-This folder is meant as a public, generic base. Keep personal `config.json`, `lecturas.json`, task notes, and `prs.json` out of git.
+This folder is meant as a public, generic base. Keep personal `config.json`, `lecturas.json`, `permisos.json`, task notes, and `prs.json` out of git.

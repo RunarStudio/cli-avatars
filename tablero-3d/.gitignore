@@ -1,6 +1,7 @@
 config.json
 prs.json
 lecturas.json
+permisos.json
 tasks/*.md
 .respaldo/
 *.tmp-tablero
