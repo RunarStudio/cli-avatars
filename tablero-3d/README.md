@@ -11,10 +11,11 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `server.js` | HTTP server on `127.0.0.1`. Reads task notes, optional chat metadata, serves `/api/state` |
 | `index.html` | 3D scene (three.js from jsDelivr), side panel, drag and drop |
 | `skins.js`, `skins.css` | The board's two looks, Pradera (meadow, default) and Synthwave: 3D scene and page colours |
-| `columna.js`, `columna.css` | The side column: left or right (“Ajustes”), and for an open task its zone, priority and date in one row, one list of who works on it, and the folded note |
+| `columna.js`, `columna.css` | The side column: left or right (“Ajustes”), as wide as half the screen (drag its edge), and for an open task its zone, priority and date in one row, one list of who works on it, and the folded note |
 | `pregunta.js`, `pregunta.css`, `abiertas.js` | “Última pregunta”: the open question of an AI on top of the task, up to five answers, one box to reply and who gets it |
 | `invocar.js` | “+ Invocar IA”: the only place that wakes an AI. Assigning one only writes the note |
 | `franja.js`, `visor.js`, `visor.css` | “Archivos y datos relacionados”: chips for the files, PRs and tickets a note cites, and a viewer with tabs over the board to read them while you reply |
+| `filtros.js`, `filtros.css` | Filters that add up, the search, and the line that says how many tasks are left and clears it all |
 | `archivos.js`, `archivos.test.js` | Finds and reads those files, read-only and only inside the tasks folder and the folders of the task's Claude chats. Rules in `AGENTS.md`; `node --test` checks them |
 | `avatares.js` | 3D avatars for the bots and for each AI at work: model, skins and gestures, built in code |
 | `elenco.js`, `elenco-neon.js`, `elenco-clasicos.js`, `cuerpos1.js`, `cuerpos2.js`, `neon.js`, `neon1.js`, `neon2.js`, `clasicos.js`, `clasicos1.js`, `clasicos2.js`, `escultor.js`, `taller.js`, `elenco.webp` | The cast: twenty-nine more bodies (ten of them neon, nine from the old 2D sprites) sculpted in a worker, their gestures, and which ones may appear (picked in “Ajustes”) |

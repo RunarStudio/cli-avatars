@@ -2,6 +2,16 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'te-tocan',fecha:'2026-12-25',titulo:'Lo que te toca, siempre a la vista',pasos:[
+    {en:'#tocan',t:'Cuántas tareas esperan algo de ti. El número no se mueve aunque filtres o deslices los demás, también en el móvil. Púlsalo para verlas.'}]},
+  {id:'copiar',fecha:'2026-12-25',titulo:'Copia el siguiente paso',pasos:[
+    {en:'#pcopia',t:'Un toque copia el siguiente paso entero, tal como está escrito debajo, para pegarlo donde quieras.'}]},
+  {id:'buscar',fecha:'2026-12-25',titulo:'Busca también dentro de las notas',pasos:[
+    {en:'#q',t:'La búsqueda mira ahora todo el texto de la nota, además del título, el siguiente paso, a quién le toca y los chats. Da igual si escribes las tildes o no.'}]},
+  {id:'filtros',fecha:'2026-12-25',titulo:'Junta filtros',pasos:[
+    {en:'#ias',t:'Pulsa varios filtros y se suman: «te tocan» más Claude enseña solo las tuyas con Claude. Cada IA cuenta ahora todas sus tareas y en cuántas trabaja. «Quitar todo» los apaga.'}]},
+  {id:'ancho',fecha:'2026-12-25',titulo:'La columna, tan ancha como quieras',pasos:[
+    {en:'#borde',t:'Arrastra este borde y la columna crece hasta media pantalla, para leer con sitio. Este navegador lo recuerda. Con doble clic vuelve a su ancho de siempre.'}]},
   {id:'puente',fecha:'2026-12-24',titulo:'Un Grok al mando de Claude',pasos:[
     {en:'puente',t:'Un Grok que dirige a Claude arde en dos colores: naranja por Claude, morado por Grok. Si trabaja solo, sigue como siempre. Se apaga cuando suelta la tarea.'}]},
   {id:'shuffle',fecha:'2026-12-24',titulo:'Cada IA, con el avatar que quieras',pasos:[

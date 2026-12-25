@@ -1,0 +1,6 @@
+/* Los filtros: el aviso de lo que está puesto y el número de lo que te toca. */
+#filtrado{position:absolute;z-index:1;display:flex;gap:10px;align-items:center;max-width:calc(100% - 24px);min-height:46px;padding:5px 6px 5px 14px;border-radius:9px;background:var(--ink);color:var(--letra);font-size:14.5px;font-weight:600}
+#filtrado span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#filtrado button{flex:none;min-height:34px;padding:4px 11px;background:var(--papel);font-size:14px}#filtrado button:hover{filter:brightness(.93)}
+#ias [aria-pressed=true]{box-shadow:inset 0 -2px var(--rose)}
+/* Lo que te toca va fuera de la tira que se desliza: siempre a la vista. */
+#cuentas #tocan{flex:none;background:var(--slab);color:var(--ink);font-weight:600}#cuentas #tocan b{color:var(--rose)}#tocan:disabled{opacity:.7}

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Tablero 3D</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>{const d=document.documentElement.dataset;d.skin='pradera';d.lado='izq';try{d.skin=localStorage.skin||'pradera';d.lado=localStorage.lado||'izq'}catch{}
+<script>{const d=document.documentElement.dataset;d.skin='pradera';d.lado='izq';try{d.skin=localStorage.skin||'pradera';d.lado=localStorage.lado||'izq';if(+localStorage.ancho)document.documentElement.style.setProperty('--ancho',+localStorage.ancho+'px')}catch{}
 if(/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||/^Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1)document.documentElement.classList.add('movil')}</script>
 <style>
-:root{color-scheme:dark;--col:clamp(300px,22vw,380px);--claude:#ff8a1f;--cursor:#3d9bff;--grok:#b768ff;--disp:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
+:root{color-scheme:dark;--col:clamp(300px,var(--ancho,clamp(300px,22vw,380px)),50vw);--claude:#ff8a1f;--cursor:#3d9bff;--grok:#b768ff;--disp:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/var(--col) minmax(0,1fr);overflow:hidden}
@@ -16,11 +16,11 @@ button.main{background:var(--rose);color:var(--tinta);font-weight:600}
 input,select,textarea{background:var(--campo);border:1px solid var(--borde);border-radius:7px;padding:8px 10px;width:100%;min-height:38px}
 header{grid-column:1/-1;display:flex;gap:8px 18px;align-items:center;padding:12px 18px;flex-wrap:wrap}
 h1{font:600 25px/1 var(--disp);margin:0}
-#counts{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}#counts button{flex:none}
-#counts button{background:none;padding:4px 10px;color:var(--mute);display:flex;gap:7px;align-items:baseline}
-#counts b{font:600 21px/1 var(--disp);color:var(--ink)}
-#counts button:hover,#counts [aria-pressed=true]{background:var(--slab);color:var(--ink)}
-#counts [aria-pressed=true]{box-shadow:inset 0 -2px var(--rose)}
+#cuentas{display:flex;gap:4px;flex:1}#counts{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}#counts button{flex:none}
+#cuentas button{background:none;padding:4px 10px;color:var(--mute);display:flex;gap:7px;align-items:baseline}
+#cuentas b{font:600 21px/1 var(--disp);color:var(--ink)}
+#cuentas button:hover,#cuentas [aria-pressed=true]{background:var(--slab);color:var(--ink)}
+#cuentas [aria-pressed=true]{box-shadow:inset 0 -2px var(--rose)}
 #q{width:170px}
 #tray,#panel{grid-area:2/1}#stage{grid-area:2/2}
 #tray{padding:4px 10px 14px 18px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -65,15 +65,15 @@ dialog{background:var(--slab);color:var(--ink);border:0;border-radius:14px;paddi
 dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:block;margin-bottom:11px;font-size:14px;color:var(--mute)}dialog label>*{color:var(--ink);margin-top:3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [hidden]{display:none!important}
-@media(max-width:1500px){#counts{flex-basis:100%;order:5}#q{flex:1}}
+@media(max-width:1500px){#cuentas{flex-basis:100%;order:5}#q{flex:1}}
 @media(max-width:860px),(max-height:500px) and (pointer:coarse){body{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}#stage{grid-area:3/1}
  #tray{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:0 14px 8px;align-items:stretch}#tray h2,#tray p{flex:none;width:100px;font-size:14px}#tray p{display:none}#list{display:flex;gap:8px;align-items:flex-start}#tray{max-height:200px;overflow:auto}#list details{flex:none;width:230px;margin:0}#list details details{width:auto;margin-left:6px}#list details .chip{width:auto;margin-bottom:7px}.chip{width:190px;flex:none;margin:0}
  #panel{position:fixed;inset:auto 0 0 0;width:auto;max-height:62%;border-radius:16px 16px 0 0;z-index:6;box-shadow:0 -10px 40px #000a}
  header{padding:10px 14px}#legend{display:none}}
 html.quieto #dock{transition:none}
-</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="movil.css"></head><body>
-<header><h1>Mis tareas</h1><div id="counts"></div>
-<input id="q" type="search" placeholder="Buscar" aria-label="Buscar tarea o chat"><button id="nov" class="main" hidden></button><button id="abrir-ajustes">Ajustes</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main">Nueva tarea</button></header>
+</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="movil.css"></head><body>
+<header><h1>Mis tareas</h1><div id="cuentas"><button id="tocan" data-f="mine"></button><div id="counts"></div></div>
+<input id="q" type="search" placeholder="Buscar" aria-label="Buscar en tareas, notas y chats"><button id="nov" class="main" hidden></button><button id="abrir-ajustes">Ajustes</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main">Nueva tarea</button></header>
 <aside id="tray"><h2>Chats y bots</h2><p>Arrastra uno sobre una caja para sumarlo a esa tarea, o al suelo para crear una tarea nueva con él.</p><div id="list"></div></aside>
 <main id="stage"><div id="legend"><span>Cada piso = 50k de contexto</span><span><i style="background:var(--ok)"></i>bien</span><span><i style="background:var(--mid)"></i>desde 100k</span><span><i style="background:var(--full)"></i>desde 150k, renovar</span><span>Brilla = trabajando ahora</span><span>Mayús + clic amplía la nota, rueda acerca, botón derecho mueve, Mayús + botón derecho gira</span></div>
 <div id="ias"></div><button id="shuffle" aria-label="Shuffle: cambiar todos los avatares al azar" title="Cambia todos los avatares al azar"></button><div id="ir"><button id="verchats" aria-expanded="false">Chats</button><button id="cam">Centrar</button></div>
@@ -96,11 +96,12 @@ import {Pico} from './picar.js';
 import {crearAjustes} from './ajustes.js';
 import {crearVestidor} from './vestidor.js';
 import {crearNovedades} from './novedades.js';
-import {crearColumna} from './columna.js';
+import {crearColumna,crearBorde} from './columna.js';
 import {crearPregunta} from './pregunta.js';
 import {crearInvocar} from './invocar.js';
 import {crearFranja} from './franja.js';
 import {crearVisor} from './visor.js';
+import {crearFiltros} from './filtros.js';
 import {MOVIL,telefono,tumbado,CAIDO,enPC,llega,PULSAR,QUIETO,crearDedos,crearPunteria,crearAtajos} from './movil.js';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get:(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},set:(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}}};
@@ -132,14 +133,14 @@ const open=t=>[t.chat,...t.team].filter(c=>c&&!c.archived&&!c.nochat&&!c.missing
 const tok=c=>c.id+(c.firma?'@'+c.firma+(c.puente?'>'+c.puente:''):''),without=(t,c)=>t.team.filter(m=>m.id!==c.id&&!(m.nochat&&m.ia===c.ia)).map(tok);
 // IA asignada: lo que diga la tarea; si no dice nada, la de su chat o a quién le toca. Decide qué app abren los botones.
 const iaOf=t=>t.ia||(t.chat&&!t.chat.archived&&t.chat.ia)||(IA[t.toca]?t.toca:'')||'Claude';
-const FIL={mine:['te tocan',t=>zoneOf(t)==='mine'],full:['con el chat lleno',t=>t.status!=='done'&&open(t).some(c=>lvl(c.ctx)==='full')],none:['activas sin chat abierto',t=>live(t)&&!open(t).length],ask:['te preguntan',t=>t.status!=='done'&&(!!t.duda||open(t).some(c=>c.asks))],late:['vencidas',late]},TOP=Object.keys(FIL);for(const n in IA)FIL[n]=[n,t=>ias(t).includes(n)];
+const FIL={mine:['te tocan',t=>zoneOf(t)==='mine'],full:['con el chat lleno',t=>t.status!=='done'&&open(t).some(c=>lvl(c.ctx)==='full')],none:['activas sin chat abierto',t=>live(t)&&!open(t).length],ask:['te preguntan',t=>t.status!=='done'&&(!!t.duda||open(t).some(c=>c.asks))],late:['vencidas',late]},TOP=Object.keys(FIL);for(const n in IA)FIL[n]=[n,t=>t.status!=='done'&&(ias(t).includes(n)||t.team.some(m=>m.ia===n)||invocar.asignada(t)&&iaOf(t)===n)];
 // Bots de Grok en el orden y los grupos de su barra lateral
 const groups=()=>{const m=new Map();for(const b of S.bots){if(!m.has(b.group))m.set(b.group,[]);m.get(b.group).push(b)}return[...m]};
 // El orquestador de Grok: recibe la tarea y decide qué bot la lleva
 const orq=()=>S.bots.find(b=>b.orq);
 const toOrq=()=>({ia:'Grok',ia_bot:'',ia_desde:'',...(orq()&&{chat:orq().id})});
 const botOpts=()=>groups().map(([g,l])=>[g,l.filter(b=>!b.orq)]).filter(([,l])=>l.length).map(([g,l])=>`<optgroup label="${esc(g||'Sin grupo')}">${l.map(b=>`<option value="${esc(b.id)}">${esc(b.title)}</option>`).join('')}</optgroup>`).join('');
-let S={tasks:[],chats:[],bots:[],owner:'Me',vaultName:'',refs:{enabled:false,prefixes:[],prs:false}},sel=null,filter='',undo=[],pending=store.get('relevo',null),drag=null,busy=0;
+let S={tasks:[],chats:[],bots:[],owner:'Me',vaultName:'',refs:{enabled:false,prefixes:[],prs:false}},sel=null,undo=[],pending=store.get('relevo',null),drag=null,busy=0;
 
 /* ---------- escena ---------- */
 const stage=$('#stage'),R=new T.WebGLRenderer({antialias:true});
@@ -260,7 +261,7 @@ function plan(){
     flat(pw,.9,x0+pw/2,z2-.5-D/2,'Aparcado  '+cnt('parked'),70,1);flat(ZW,.9,x0+2*(ZW+ZG)+ZW/2,z2-.5-D/2,'Hecho  '+cnt('done'),cols>1?70:54,1);
     if(cols>1)PR.forEach((p,i)=>flat(LM,.8,x0-LM/2-.15,zs[i*3].z+zs[i*3].d/2-D/2,PT[p],50,1,'right'));
   }
-  lay.sobre=cols>1?50:Math.max(50,$('#ias').offsetTop+$('#ias').offsetHeight+10);lay.bot=tumbado()?14:telefono()?66:Math.max(52,$('#legend').offsetHeight+16);encuadra();
+  lay.sobre=Math.max(50,$('#ias').offsetTop+$('#ias').offsetHeight+(cols>1?-4:10));lay.bot=tumbado()?14:telefono()?66:Math.max(52,$('#legend').offsetHeight+16);encuadra();
 }
 // Un teléfono empieza cerca, con los títulos arriba y las filas que quepan sin que las cajas dejen de leerse. «Ver todo» lo enseña entero
 const LEGIBLE=30;let entero=false; // píxeles por unidad: una caja mide 3
@@ -285,18 +286,18 @@ function goal(){
   for(let n=0;n<14;n++){let a=9,b=-9,l=9,m=-9;for(const q of pts){const p=q.clone().sub(c),w=best+p.dot(f),X=p.dot(r)/w/tx,Y=p.dot(u)/w/ty;l=Math.min(l,X);m=Math.max(m,X);a=Math.min(a,Y);b=Math.max(b,Y)}
     const k=Math.max((m-l)/1.95,(b-a)/(2-bot-top));best*=1+(k-1)*.8;c.x+=(l+m)/2*best*tx*.8;c.z-=(lay.arriba?b-(1-top):(a+b)/2-(bot-top)/2)*best*ty/Math.sin(V.el)*.8}
   return{dist:best/V.zoom,x:c.x+V.cx,z:c.z+V.cz}}
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();if(lay.key&&!drag&&innerWidth!==winW){winW=innerWidth;pickCols();plan();place()}else if(lay.key)encuadra();wake()}let winW=0;
+const borde=crearBorde(resize);let talla=null; // el lienzo cambia de tamaño en su fotograma: antes, parpadea
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;talla=[w,h];cam.aspect=w/h;cam.updateProjectionMatrix();if(lay.key&&!drag&&!borde.tira&&w!==winW){winW=w;pickCols();plan();place()}else if(lay.key)encuadra();filtros.coloca();wake()}let winW=0;
 new ResizeObserver(resize).observe(stage);
 /* ---------- bucle: solo corre mientras algo se mueve ---------- */
 let slow=0,awake=0,raf=0,prev=0,first=1;
 function wake(ms=1500){const n=performance.now();awake=n+ms;if(!raf||n-prev>1e3){cancelAnimationFrame(raf);prev=n;raf=requestAnimationFrame(frame)}}
 const mira=()=>{cam.position.set(view.x+Math.sin(view.az)*Math.cos(view.el)*view.dist,Math.sin(view.el)*view.dist,view.z+Math.cos(view.az)*Math.cos(view.el)*view.dist);cam.lookAt(view.x,0,view.z)};
 function frame(now){
-  const dt=Math.min(.033,(now-prev)/1e3||.016);prev=now;let moving=false,glowing=false,nap=1/0;const siesta=n=>{if(n)nap=Math.min(nap,n);else moving=true};if(!lay.key){R.render(scene,cam);raf=0;return}const g=goal(),e=first||calm?1:1-Math.exp(-dt*9);first=0;
+  const dt=Math.min(.033,(now-prev)/1e3||.016);prev=now;let moving=false,glowing=false,nap=1/0;const siesta=n=>{if(n)nap=Math.min(nap,n);else moving=true};if(talla){R.setSize(...talla);talla=null}if(!lay.key){R.render(scene,cam);raf=0;return}const g=goal(),e=first||calm?1:1-Math.exp(-dt*9);first=0;
   for(const key of['az','el'])view[key]+=(V[key]-view[key])*e;for(const key of['dist','x','z'])view[key]+=(g[key]-view[key])*e;
   if(Math.abs(g.dist-view.dist)>.01||Math.abs(V.az-view.az)>.001)moving=true;
   mira();if(MOVIL)atajos.marca();
-  const q=$('#q').value.trim().toLowerCase();
   for(const b of boxes.values()){
     const d=drag?.on&&drag.t===b.t,hot=drag?.over===b||(!drag&&hover===b)||sel===b.t.file,to=d?drag.at:b.to,ty=to.y+(hot&&!d?.22:0);
     if(calm){b.p.set(to.x,ty,to.z);b.v3.set(0,0,0)}else{
@@ -306,12 +307,12 @@ function frame(now){
     b.rz+=(T.MathUtils.clamp(-b.v3.x*.022,-.4,.4)-b.rz)*Math.min(1,dt*14);b.rx+=(T.MathUtils.clamp(b.v3.z*.022,-.4,.4)-b.rx)*Math.min(1,dt*14);
     if(b.shake>0){b.shake-=dt;b.rz=Math.sin(b.shake*50)*.08*b.shake*2}
     b.v.g.position.copy(b.p);b.v.g.rotation.set(b.rx,0,b.rz);
-    const dim=(filter&&!FIL[filter][1](b.t))||(q&&!(b.t.title+' '+b.t.next+' '+b.t.toca+' '+[b.t.chat,...b.t.team].map(c=>c?.title||'').join(' ')).toLowerCase().includes(q));
+    const dim=filtros.fuera(b.t);
     const gl=b.v.glow;if(gl){glowing=true;const s=calm?1:.72+.28*Math.sin(now/520);SKIN.pulsa(gl,dim,s)}
     const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.setScalar(dim?.45:1);
     if(b.avs.some(a=>a.adios&&now>a.adios)){b.avs=posar(b.avs,b,b.t.file,[],true);reparte()}for(const a of b.avs)siesta(a.tick(now,b,dim,calm));
     if(b.v3.lengthSq()>.0004||Math.abs(ds-b.s)>.005||d||b.shake>0)moving=true}
-  siesta(poule.tick(now,dt,!!(filter||q),calm));siesta(lava.tick(now,!!(filter||q),calm));siesta(pico.tick(dt,calm));
+  siesta(poule.tick(now,dt,filtros.hay,calm));siesta(lava.tick(now,filtros.hay,calm));siesta(pico.tick(dt,calm));
   for(let i=bits.length;i--;){const m=bits[i];m.life-=dt;m.v.y-=m.gr*dt;m.position.addScaledVector(m.v,dt);if(m.position.y<.05){m.position.y=.05;m.v.set(0,0,0)}m.rotation.x+=dt*m.sp;m.rotation.z+=dt*m.sp;m.scale.setScalar(Math.max(0,Math.min(1,m.life*2)));if(m.life<=0){scene.remove(m);bits.splice(i,1)}moving=true}
   mark.visible=!!(drag?.on&&drag.q&&hole)||!!(drag?.chat&&drag.q&&!drag.over);if(mark.visible&&drag.on&&hole)mark.position.set(hole[0],.01,hole[1]);else if(mark.visible)mark.position.set(drag.pt.x,.01,drag.pt.z);
   for(const z of lay.zones)z.m.material.emissive.set(drag?.q===z?SKIN.sobre:'#000');
@@ -568,7 +569,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${columna.situacion(t)}
 ${pregunta.html(t)}
 <div class="cab"><h3>Quién la trabaja</h3><span class="m">solo se despierta la IA invocada</span></div><div id="pquien">${columna.quien(t)}</div>${invocar.barra(t)}${columna.mas(t)}
-<h3>Siguiente paso anotado</h3><textarea id="pnext" rows="2" aria-label="Siguiente paso">${esc(t.next)}</textarea>
+<div class="cab"><h3>Siguiente paso anotado</h3><button id="pcopia"${t.next?'':' disabled'}>Copiar</button></div><textarea id="pnext" rows="2" aria-label="Siguiente paso">${esc(t.next)}</textarea>
 ${franja.bloque(t)}
 <h3>Avances</h3><div id="pav">${avHtml(t.file)}</div>
 <section id="pnotas"><div class="pie"><button id="pmasl">+ línea</button><button id="pbig">Ampliar</button>${S.vaultName&&!MOVIL?'<button id="pnote">Obsidian</button>':''}</div>
@@ -577,6 +578,7 @@ ${franja.bloque(t)}
   const cur=()=>S.tasks.find(x=>x.file===t.file),on=(id,ev,fn)=>{const e=$('#'+id);if(e)e[ev]=()=>{const x=cur();if(x)fn(x,e.value.trim())}};
   $('#pclose').onclick=()=>select(null);on('popen','onclick',openChat);on('prelay','onclick',relay);
   columna.enlaza(cur);pregunta.enlaza();$('#pinvoca').onclick=e=>{const w=e.target.closest('button')?.dataset.inv,x=cur();if(w&&x){e.target.blur();invocar.invoca(x,w)}};$('#pmasl').onclick=()=>{linea=t.file;const a=$('#padd');a.hidden=false;a.focus()};$('#pver').ontoggle=e=>{if(e.target.isConnected){folds.nota=e.target.open;store.set('grupos',folds)}};
+  $('#pnext').oninput=e=>$('#pcopia').disabled=!e.target.value.trim();$('#pcopia').onclick=async()=>{const e=$('#pnext');try{await navigator.clipboard.writeText(e.value.trim());say('Siguiente paso copiado.',[],3000)}catch{e.focus();e.select();say('El navegador no me deja copiar. Te lo dejo seleccionado: cópialo tú.',[],8000)}};
   on('pnext','onchange',(x,v)=>v!==x.next&&write(x,{next:v}));on('ptoca','onchange',(x,v)=>v&&v!==x.toca&&write(x,{toca:v}));on('pdue','onchange',(x,v)=>v!==x.due&&write(x,{due:v}));
   on('pzone','onchange',(x,v)=>{const[z,ia]=v.split(':');moveTo(x,z,0,0,ia)});on('pprio','onchange',(x,v)=>write(x,{priority:v}));
   el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const x=cur(),m=x?.team.find(m=>m.id===t.team[b.dataset.i].id);if(!m)return;const a=b.dataset.m;b.blur();if(a==='open')openOne(m);if(a==='pass')passTo(x,m);if(a==='main')makeMain(x,m);if(a==='out')write(x,{equipo:x.team.filter(y=>y.id!==m.id).map(tok).join(' ')}).then(ok=>ok&&say('«'+m.title+'» ya no está en esta tarea.',[],5000))});
@@ -591,14 +593,15 @@ ${franja.bloque(t)}
   on('pnote','onclick',x=>go('obsidian://open?path='+encodeURIComponent(x.path)));visor.marca()}
 const franja=crearFranja({esc,estado:()=>S,citados,folds:()=>folds,minimizado:t=>visor.minimizado(t)});
 const visor=crearVisor({esc,estado:()=>S,sel:()=>sel,md,inline,when,citados,vaultName:()=>S.vaultName,marcaFranja:paintRefs,despierta:()=>wake()});
+const filtros=crearFiltros({FIL,IA,tareas:()=>S.tasks,repinta:()=>refresh(),despierta:()=>wake()});
 /* ---------- refresco ---------- */
 $('#panel').addEventListener('change',e=>{if(e.target.matches('select'))e.target.blur()}); // sin foco, el panel se repinta con el cambio
 let psig='',trayHtml='';const folds=store.get('grupos',{});
 $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.target.isConnected&&(folds[g]??(g==='chats'||g==='grok'))!==e.target.open){folds[g]=e.target.open;store.set('grupos',folds);trayHtml=''}},true);
 function refresh(){
-  if(filter&&!S.tasks.some(FIL[filter][1]))filter='';
-  atajos.cuenta();$('#counts').innerHTML=TOP.map(id=>[id,FIL[id][0],S.tasks.filter(FIL[id][1]).length]).map(([id,l,n])=>`<button${n?'':' disabled'} data-f="${id}" aria-pressed="${filter===id}"><b>${n}</b>${l}</button>`).join('');
-  $('#ias').innerHTML='<span>Trabajando ahora</span>'+Object.keys(IA).map(n=>{const c=S.tasks.filter(FIL[n][1]).length;const u=[...S.chats,...S.bots.filter(b=>!S.tasks.some(t=>t.status!=='done'&&[t.chat,...t.team].some(c=>c?.id===b.id)))].filter(x=>x.working&&x.ia===n).length;return`<button data-f="${n}" aria-pressed="${filter===n}"${c?'':' disabled'}><i style="background:${IA[n]}"></i>${n} <b>${c}</b>${u?`<small>+${u} sin tarea</small>`:''}</button>`}).join('');
+  filtros.limpia();
+  atajos.cuenta();const mias=S.tasks.filter(FIL.mine[1]).length,toc=$('#tocan');toc.innerHTML=`<b>${mias}</b>${mias===1?'te toca':'te tocan'}`;toc.disabled=!mias;toc.setAttribute('aria-pressed',filtros.tiene('mine'));$('#counts').innerHTML=TOP.filter(id=>id!=='mine').map(id=>[id,FIL[id][0],S.tasks.filter(FIL[id][1]).length]).map(([id,l,n])=>`<button${n?'':' disabled'} data-f="${id}" aria-pressed="${filtros.tiene(id)}"><b>${n}</b>${l}</button>`).join('');
+  $('#ias').innerHTML='<span>Por IA</span>'+Object.keys(IA).map(n=>{const c=S.tasks.filter(FIL[n][1]).length,w=S.tasks.filter(t=>ias(t).includes(n)).length;const u=[...S.chats,...S.bots.filter(b=>!S.tasks.some(t=>t.status!=='done'&&[t.chat,...t.team].some(c=>c?.id===b.id)))].filter(x=>x.working&&x.ia===n).length;return`<button data-f="${n}" aria-pressed="${filtros.tiene(n)}"${c?'':' disabled'}><i style="background:${IA[n]}"></i>${n} <b>${c}</b>${w||u?`<small>${w?w+' trabajando'+(u?`, +${u} sin tarea`:''):u+' trabajando sin tarea'}</small>`:''}</button>`}).join('');filtros.pinta();
   if(!ghost){const nt={};for(const t of S.tasks)if(t.status!=='done')for(const c of open(t))nt[c.id]=(nt[c.id]||0)+1;
   const chip=c=>`<div class="chip${c.working?' on':''}" style="--c:${IA[c.ia]}" data-id="${esc(c.id)}">${esc(c.title)}<small><i class="dot" style="background:${IA[c.ia]}"></i>${c.ia}${c.ctx==null?'':` <i class="dot ${lvl(c.ctx)}"></i>${k(c.ctx)}`}${c.working?' · trabajando':c.asks?' · te pregunta':''}${nt[c.id]?` · ${nt[c.id]} tarea${nt[c.id]>1?'s':''}`:''}</small></div>`;
   const fold=(id,name,list,body,def)=>{const n=list.filter(c=>c.working).length;return`<details data-g="${esc(id)}"${(folds[id]??def)?' open':''}><summary>${esc(name)} <span>${list.length}</span>${n?`<span class="w">${n} trabajando</span>`:''}</summary>${body}</details>`};
@@ -609,9 +612,9 @@ function refresh(){
   ajustes.pinta();visor.pinta();
   const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus({preventScroll:true})}
 }
-$('#ias').onclick=$('#counts').onclick=e=>{const b=e.target.closest('button');if(b){filter=filter===b.dataset.f?'':b.dataset.f;refresh()}};
+$('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b)filtros.pulsa(b.dataset.f)};
 $('#keys').onclick=e=>{if(e.target.dataset.k){select(e.target.dataset.k);$('#panel button,#panel textarea')?.focus()}};
-$('#q').oninput=()=>wake();
+$('#q').oninput=()=>filtros.pinta();
 let last='',marca='',cuerpo='',fallos=0; // marca: si nada ha cambiado, el servidor no lo manda otra vez
 async function load(){if(busy||drag)return;try{const r=await fetch('/api/state',{headers:marca?{'If-None-Match':marca}:{},signal:AbortSignal.timeout(15000)});if(!r.ok&&r.status!==304)throw 0;const txt=r.status===304?cuerpo:await r.text();if(r.status!==304){cuerpo=txt;marca=r.headers.get('ETag')||''}fallos=0;if(busy||drag)return;if(txt===last&&!load.off){syncBoxes();return}last=txt;S=JSON.parse(txt);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;if(load.off){load.off=0;$('#toast').hidden=true}document.title=(S.test?'PRUEBA · ':'')+'Tablero 3D';refresh();novedades.cuenta();watchRelay()}
   catch{if(++fallos>(MOVIL?1:0)&&!load.off){load.off=1;say(CAIDO,[],6e8)}}}
@@ -634,9 +637,9 @@ const SITIOS={suelo:()=>{const[x,z]=hueco();return cubo({x:x-1.5,y:0,z:z-1},{x:x
   puente:()=>{const a=[...boxes.values()].flatMap(b=>b.avs).find(a=>a.puente);return a&&deAvatar(a)}};
 // La tarea que enseña un paso de la columna (#p…) o del visor (#v…)
 const tareaPara=en=>{const l=[byFile(sel),...(en==='#ppreg'?[...S.tasks.filter(t=>t.status!=='done'&&t.duda?.ops.length),...S.tasks.filter(FIL.ask[1])]:[]),...S.tasks.filter(t=>t.archivos.length&&t.status!=='done'),...S.tasks.filter(t=>t.refs.length&&t.status!=='done'),...S.tasks].filter(Boolean);
-  return l.find(t=>/^#v/.test(en)?t.archivos.some(x=>x.estado==='ok'):en==='#pquien .cara'?t.status!=='done'&&open(t).some(c=>!c.orq):!/^#ppreg/.test(en)||t.status!=='done'||open(t).length)};
+  return l.find(t=>/^#v/.test(en)?t.archivos.some(x=>x.estado==='ok'):en==='#pquien .cara'?t.status!=='done'&&open(t).some(c=>!c.orq):en==='#pcopia'?!!t.next:!/^#ppreg/.test(en)||t.status!=='done'||open(t).length)};
 const novedades=crearNovedades({store,aMedias,ajustes,
-  hay:en=>en==='#ir'?!!$('#ir [data-z]').offsetParent:SITIOS[en]?!!SITIOS[en]():!/^#[pv]/.test(en)||!!tareaPara(en),
+  hay:en=>en==='#ir'?!!$('#ir [data-z]').offsetParent:en==='#borde'?!!$(en).offsetParent:SITIOS[en]?!!SITIOS[en]():!/^#[pv]/.test(en)||!!tareaPara(en),
   prepara(en){vestidor.cierra();if(/^#v/.test(en)){const t=tareaPara(en);if(t){if(t.file!==sel)select(t.file);visor.abre(t.archivos.find(x=>x.estado==='ok').id,0)}return}visor.minimiza();if(/^#p/.test(en)){const t=tareaPara(en);if(t&&t.file!==sel)select(t.file)}else if(sel)select(null);if(SITIOS[en])centra(en!=='dedos');
     if(en==='suelo')setTimeout(()=>{const[x,z]=hueco(),r=new T.Raycaster(),p=new T.Vector3(x,0,z).project(cam);r.setFromCamera(new T.Vector2(p.x,p.y),cam);pico.golpea(r,view.az,view.dist,calm);wake()},900)},
   recuerda(){const s=sel,v={...V},w=visor.guarda(),e=entero;return()=>{if(sel!==s)select(s);w();centra(e);Object.assign(V,v);wake()}},

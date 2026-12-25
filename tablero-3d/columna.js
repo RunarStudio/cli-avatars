@@ -1,10 +1,22 @@
-// La columna: su lado y, con una tarea abierta, en qué zona está, quién la trabaja y la nota sin lo que ya sale en «Avances».
+// La columna: su lado, su ancho y, con una tarea abierta, en qué zona está, quién la trabaja y la nota sin lo que ya sale en «Avances».
 import {SKIN} from './skins.js';
 import {MOVIL,llega} from './movil.js';
 const $=s=>document.querySelector(s);
 // El lado de la columna. index.html lo pone antes de pintar; el resto es CSS
 export const LADOS={izq:'Izquierda',der:'Derecha'};
 export const lado={get es(){return document.documentElement.dataset.lado},pon(l){document.documentElement.dataset.lado=l;try{localStorage.lado=l}catch{}}};
+// Su ancho: se arrastra el borde. index.html lo pone antes de pintar, y --col no lo deja pasar de media pantalla
+export function crearBorde(alSoltar){
+  const r=document.documentElement,b=document.createElement('div'),MIN=300,mide=()=>$('#tray').getBoundingClientRect().width;let tira=null,movido=false;
+  b.id='borde';b.tabIndex=0;b.title='Arrastra para cambiar el ancho. Doble clic: el de fábrica';for(const[k,v]of Object.entries({role:'separator','aria-orientation':'vertical','aria-label':'Ancho de la columna','aria-valuemin':0,'aria-valuemax':50}))b.setAttribute(k,v);
+  const dice=()=>b.setAttribute('aria-valuenow',Math.round(mide()/innerWidth*100)),pon=w=>{r.style.setProperty('--ancho',Math.round(Math.max(MIN,Math.min(w,innerWidth/2)))+'px');dice()};
+  const guarda=()=>{try{localStorage.ancho=parseInt(r.style.getPropertyValue('--ancho'))}catch{}alSoltar()};
+  const suelta=()=>{if(tira===null)return;tira=null;b.classList.remove('tira');if(movido)guarda()},x=e=>lado.es==='der'?innerWidth-e.clientX:e.clientX;
+  b.onpointerdown=e=>{if(e.button)return;e.preventDefault();b.setPointerCapture(e.pointerId);tira=mide()-x(e);movido=false;b.classList.add('tira')};
+  b.onpointermove=e=>{if(tira!==null){movido=true;pon(x(e)+tira)}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=suelta;
+  b.ondblclick=()=>{r.style.removeProperty('--ancho');try{delete localStorage.ancho}catch{}dice();alSoltar()};
+  b.onkeydown=e=>{const m=lado.es==='der'?-24:24,w={ArrowRight:mide()+m,ArrowLeft:mide()-m,Home:MIN,End:innerWidth/2}[e.key];if(w===undefined)return;e.preventDefault();pon(w);guarda()};
+  document.body.append(b);dice();return{get tira(){return tira!==null}}}
 const FECHADA=/^\s*[-*] \d\d\/\d\d \d\d:\d\d: (.+(?:\n  .+)*)/gm; // la misma línea que lee avances() en server.js
 const llano=s=>String(s).replace(/\s+/g,' ').trim().slice(0,120);
 
