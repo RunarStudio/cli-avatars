@@ -72,6 +72,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `sesiones.test.js` | `node --test`: los chats de Claude salen desde cada carpeta, sin repetirse. Pásalo si tocas `sesiones.js` |
 | `otras-ias.test.js` | `node --test`: qué bot de Grok es el coordinador. Pásalo si tocas `otras-ias.js` |
 | `mensajes.js` | Envía un mensaje a un chat de Claude en marcha |
+| `mensajes.test.js` | `node --test`: si no se entrega, sale el motivo real. Pásalo si tocas `mensajes.js` |
 | `refs.js` | Detecta PRs y tickets si hay trackers configurados; si no, no hace nada |
 | `tarea.js` | Comando con el que las IAs firman tareas: `lista`, `empezar`, `soltar`, `nueva`, `preguntar` |
 
@@ -232,7 +233,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Pruébalo con un repositorio desechable (`git init --bare` y un clon), nunca con el real.
 
 ## Mensajes
-- Claude en marcha: `mensajes.js` lanza un ayudante Haiku con la única herramienta `SendMessage`. Tarda 10-30 s y tiene un coste pequeño por envío. Un chat parado no lo recibe.
+- Claude en marcha: `mensajes.js` lanza un ayudante Haiku con la única herramienta `SendMessage`. Tarda 10-30 s y tiene un coste pequeño por envío. Un chat parado no lo recibe. Si falla, el aviso lleva lo que respondió `SendMessage`, y la consola del servidor, la respuesta completa con la versión de Claude Code.
 - Llega como mensaje de otra sesión, no del dueño: no sirve para aprobar permisos. No lo disfraces.
 - Grok (hasta 1000 caracteres), Cursor y chats nuevos: el enlace solo deja el texto escrito; hay que pulsar Intro en esa app. El texto se copia siempre antes de abrirlo, porque en Windows el de Grok puede dejar el chat vacío.
 - El binario de Claude se resuelve con `CLAUDE_BIN`, luego `claudeBin` de la config, luego `claude` en el `PATH`, y en Windows el fallback global de npm si existe.
