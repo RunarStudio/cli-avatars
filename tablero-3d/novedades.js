@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'buscar',fecha:'2026-12-25',titulo:'Busca también dentro de las notas',pasos:[
+    {en:'#q',t:'La búsqueda mira ahora todo el texto de la nota, además del título, el siguiente paso, a quién le toca y los chats. Da igual si escribes las tildes o no.'}]},
   {id:'filtros',fecha:'2026-12-25',titulo:'Junta filtros',pasos:[
     {en:'#ias',t:'Pulsa varios filtros y se suman: «te tocan» más Claude enseña solo las tuyas con Claude. Cada IA cuenta ahora todas sus tareas y en cuántas trabaja. «Quitar todo» los apaga.'}]},
   {id:'ancho',fecha:'2026-12-25',titulo:'La columna, tan ancha como quieras',pasos:[
