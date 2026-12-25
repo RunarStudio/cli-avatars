@@ -1,0 +1,5 @@
+/* El minimapa, sobre los botones de su esquina. En un teléfono, #ir ya lleva a cada columna. */
+#stage #mapa{position:absolute;inset:auto 12px 58px auto;border-radius:9px;background:var(--hondo);box-shadow:0 0 0 1px var(--line),0 4px 14px #0006;opacity:.92;cursor:pointer;touch-action:none}#mapa:hover{opacity:1}#stage #mapa[hidden]{display:none}
+#stage #mapa.alto{inset:54px 12px auto auto} /* sin la poule, el sitio libre es el de arriba */
+#ir #con-mapa[aria-pressed=true]{background:var(--alza)}.movil #stage #mapa:not(.alto){bottom:66px}.movil #stage #mapa.alto{top:62px}
+@media(max-width:760px),(max-height:560px){#stage #mapa,#ir #con-mapa{display:none}}

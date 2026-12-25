@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'mapa',fecha:'2026-12-25',titulo:'Un mapa del tablero',pasos:[
+    {en:'#mapa',t:'Las zonas y las cajas desde arriba, con lo que ves ahora en claro. Un clic te lleva a esa zona y arrastrar mueve la vista. En rojo, las que te preguntan. «Mapa» lo oculta.'}]},
   {id:'foto',fecha:'2026-12-25',titulo:'Foto del tablero',pasos:[
     {en:telefono()?'#mi-foto':'#foto',t:'Guarda el tablero como lo ves ahora, sin botones ni textos encima, en una imagen PNG. '+(MOVIL?'La puedes guardar o compartir desde aquí.':'Se queda en tu carpeta de descargas.')}]},
   {id:'plegar',fecha:'2026-12-25',titulo:'Todo el ancho para el tablero',pasos:[
