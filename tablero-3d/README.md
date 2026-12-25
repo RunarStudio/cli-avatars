@@ -14,6 +14,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `columna.js`, `columna.css` | The side column: left or right (“Ajustes”), as wide as half the screen (drag its edge), and for an open task its zone, priority and date in one row, one list of who works on it, and the folded note |
 | `pregunta.js`, `pregunta.css`, `abiertas.js` | “Última pregunta”: the open question of an AI on top of the task, up to five answers, one box to reply and who gets it |
 | `preguntas.js`, `bandeja.js`, `bandeja.css` | “Por responder”: every open question in one list, the one that has waited longest first, each with its answers and its box |
+| `avisos.js` | The number in the tab title and, if you turn it on in “Ajustes”, a silent notification when a question arrives and you are not looking. The board has to stay open; phones only get a line when you come back |
 | `invocar.js` | “+ Invocar IA”: the only place that wakes an AI. Assigning one only writes the note |
 | `franja.js`, `visor.js`, `visor.css` | “Archivos y datos relacionados”: chips for the files, PRs and tickets a note cites, and a viewer with tabs over the board to read them while you reply |
 | `filtros.js`, `filtros.css` | Filters that add up, the search, and the line that says how many tasks are left and clears it all |

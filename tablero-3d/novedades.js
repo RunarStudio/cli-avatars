@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'avisos',fecha:'2026-12-25',titulo:'Te aviso si no estás mirando',pasos:[
+    {en:'#avisos',t:MOVIL?'Con el tablero detrás, este navegador no puede avisarte. Cuando vuelves, una línea te dice qué preguntas han llegado.':'Enciéndelo y una pregunta nueva te llega como aviso del sistema, sin sonido y solo si no miras el tablero. Al pulsarlo se abre esa pregunta. El tablero tiene que seguir abierto.'}]},
   {id:'titulo',fecha:'2026-12-25',titulo:'El número, también en la pestaña',pasos:[
     {en:'#abre-bandeja',t:'Este mismo número sale en el título de la pestaña del navegador: «(4) Tablero 3D». Así lo ves con el tablero detrás. Sin preguntas, no hay número.'}]},
   {id:'bandeja',fecha:'2026-12-25',titulo:'Contesta a todas de una vez',pasos:[

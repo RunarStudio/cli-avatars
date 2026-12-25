@@ -6,8 +6,8 @@ const chat = (id, asks = '', mas = {}) => ({ id, ia: 'Claude', title: 'Chat ' + 
 const tarea = (title, mas = {}) => ({ file: title + '.md', title, status: 'active', chat: null, team: [], duda: null, ...mas });
 const duda = (texto, mas = {}) => ({ texto, ops: [], de: 'Claude', ia: 'Claude', t: hace(2), ...mas });
 const almacen = (d = {}) => ({ d, get: (k, x) => k in d ? JSON.parse(d[k]) : x, set: (k, v) => { d[k] = JSON.stringify(v); } });
-let crearPreguntas;
-test.before(async () => { ({ crearPreguntas } = await import('./preguntas.js')); });
+let crearPreguntas, crearNuevas;
+test.before(async () => { ({ crearPreguntas, crearNuevas } = await import('./preguntas.js')); });
 const con = (tasks, chats = [], store = almacen()) => { const S = { tasks, chats }; return { S, store, p: crearPreguntas({ open, estado: () => S, store }) }; };
 const textos = l => l.map(q => q.texto);
 
@@ -47,4 +47,25 @@ test('recién contestada no cuenta, tampoco al recargar; si pregunta otra cosa, 
 test('contestar la de la nota no esconde la ventana de opciones que abre después', () => {
   const c = chat('c1'), { p } = con([tarea('A', { chat: c })]); p.contesta('c1');
   Object.assign(c, { working: true, asks: '¿Cuál?', dialogo: { texto: '¿Cuál?', t: Date.now(), ops: [] } }); ok.equal(p.todas().length, 1);
+});
+
+// Lo que decide si hay algo que avisar
+const q = (...ids) => ({ ids }), ids = l => l.map(x => x.ids[0]), MIN = 6e4;
+test('las que ya estaban al abrir no son nuevas; la que llega después lo es una sola vez', () => {
+  const n = crearNuevas();
+  ok.deepEqual(ids(n.mira([q('a'), q('b')])), []); ok.deepEqual(ids(n.mira([q('a'), q('b'), q('c')])), ['c']); ok.deepEqual(ids(n.mira([q('a'), q('b'), q('c')])), []);
+});
+test('abrir sin ninguna también es la primera mirada', () => { const n = crearNuevas(); n.mira([]); ok.deepEqual(ids(n.mira([q('a')])), ['a']); });
+test('si aparece también en su chat o en su nota, es la misma', () => {
+  const n = crearNuevas(); n.mira([]); n.mira([q('nota')]); ok.deepEqual(n.mira([q('nota', 'chat')]), []); ok.deepEqual(n.mira([q('chat')]), []);
+});
+test('un hueco de lectura no la vuelve nueva; pasado un rato sin ella, sí', () => {
+  const n = crearNuevas(); n.mira([q('a')], 0); n.mira([], MIN); ok.deepEqual(n.mira([q('a')], 2 * MIN), []);
+  n.mira([], 3 * MIN); n.mira([], 14 * MIN); ok.deepEqual(ids(n.mira([q('a')], 15 * MIN)), ['a']);
+});
+test('contestada desde aquí y preguntada otra vez, es nueva', () => {
+  const n = crearNuevas(); n.mira([q('a', 'b')]); n.olvida(['a', 'b']); n.mira([]); ok.deepEqual(ids(n.mira([q('a', 'b')])), ['a']);
+});
+test('una tarea con otro nombre no trae preguntas nuevas', () => {
+  const n = crearNuevas(); n.mira([q('A.md|x')]); n.muda(m => { m.set('B.md|x', m.get('A.md|x')); m.delete('A.md|x'); }); ok.deepEqual(n.mira([q('B.md|x')]), []);
 });

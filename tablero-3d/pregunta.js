@@ -3,7 +3,7 @@ import {MOVIL,llega,crece} from './movil.js';
 const $=s=>document.querySelector(s);
 const hace=ms=>{if(!ms)return'';const m=Math.round((Date.now()-ms)/6e4);return m<1?'ahora mismo':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:m<2880?'hace 1 día':`hace ${Math.round(m/1440)} días`};
 
-export function crearPregunta({esc,IA,open,iaOf,orq,estado,fuente,drafts,sending,deliver,post,write,say,load,openOne,tarea,raiz,espera,apila,apunta,repinta}){
+export function crearPregunta({esc,IA,open,iaOf,orq,estado,fuente,drafts,sending,deliver,post,write,say,load,openOne,tarea,raiz,espera,apila,apunta,contestada,repinta}){
   // Una vista es una pregunta con su caja: la de la columna o una ficha de la bandeja. fijo: a qué pregunta y a quién responde el texto a medias de cada tarea
   const fijo={},yendo=new Map(),fichas=new Set(); // yendo: lo que se está enviando, por pregunta
   const clave=t=>'r:'+t.file,borrador=t=>drafts[clave(t)]||'',id=v=>v.file+'|'+(v.k??v.q?.k??'');
@@ -70,7 +70,7 @@ ${quita(v)}</section>`}
     if(v.k==null)fijo[file]={k:q?.k||'',a:a.id};yendo.set(y,s);boton();if(v.sale){listo=Date.now()+700;v.sale(s,a,!op)}let ok=false;
     try{ok=await deliver(a,carta(t,q,a,s),t.suelto?[]:[['Apuntar en la nota',()=>anota(v,tarea(v.file),q,a,s,!op),1]]);if(!ok)return;
       if(['',s].includes(texto(v).trim()))borra(v);
-      if(q&&q.de===a.id&&!a.nochat)fuente.contesta(a.id);
+      if(q)contestada(q);if(q&&q.de===a.id&&!a.nochat)fuente.contesta(a.id);
       if(a.nochat&&!open(t).some(c=>c.ia===a.ia))espera(t,a.ia);
       if(q?.nota)try{const r=await post('/api/contestada',{file:v.file,pregunta:q.nota,linea:`${q.ia?q.ia+' preguntó':'Pregunta'}: «${q.texto}» Respuesta, a ${a.l}: ${s}`});if(r.prev.pregunta)apila({file:v.file,set:r.prev});await load()}catch(e){say('El mensaje salió, pero la nota no se pudo actualizar: '+e.message+'.')}
     }finally{yendo.delete(y);v.llega?.(ok,s,a);if(ok&&v.k==null)listo=Date.now()+700;if(ok)repinta();else boton()}}

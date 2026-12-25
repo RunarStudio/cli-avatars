@@ -29,3 +29,12 @@ export function crearPreguntas({open,estado,store}){
       .filter(q=>{const nueva=!q.ids.some(i=>ya.has(i));q.ids.forEach(i=>ya.add(i));return nueva}).sort((a,b)=>(a.t||1/0)-(b.t||1/0)||a.titulo.localeCompare(b.titulo,'es'))}
   return{de,todas,contesta,deSuelto,atrasadas:()=>estado().chats.filter(c=>c.asks&&!callada(c)&&!reciente(c)).length};
 }
+
+const RECORDAR=6e5;
+// Cuáles han llegado desde la última mirada. Las de la primera ya estaban; una que falta un momento, porque no se pudo leer, no vuelve como nueva
+export function crearNuevas(){
+  let vistas=null; // id → cuándo se vio por última vez
+  return{
+    mira(l,ahora=Date.now()){const n=vistas?l.filter(q=>!q.ids.some(i=>vistas.has(i))):[];vistas??=new Map();for(const q of l)for(const i of q.ids)vistas.set(i,ahora);for(const[i,t]of vistas)if(ahora-t>RECORDAR)vistas.delete(i);return n},
+    olvida(ids){for(const i of ids)vistas?.delete(i)},muda(pasa){if(vistas)pasa(vistas)}};
+}

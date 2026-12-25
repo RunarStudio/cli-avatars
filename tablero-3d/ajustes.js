@@ -1,4 +1,4 @@
-// Ventana de ajustes: actualizaciones, conexión de cada IA, entrada desde el móvil, teclas, skins, lado de la columna, avatares, animaciones y repaso de novedades.
+// Ventana de ajustes: actualizaciones, conexión de cada IA, entrada desde el móvil, teclas, skins, lado de la columna, avatares, avisos, animaciones y repaso de novedades.
 import {botonActualizar} from './boton-actualizar.js';
 import {elenco} from './elenco.js';
 import {rejilla,retrato} from './vestidor.js';
@@ -25,12 +25,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #avatares p{margin:0 0 12px;color:var(--mute);font-size:14px}
 .elenco label:has(input:not(:checked)) i{opacity:.35;filter:grayscale(1)}
 .elenco input{appearance:none;position:absolute;right:7px;top:7px;z-index:1;width:22px;height:22px;min-height:0;margin:0;padding:0;border:2px solid var(--mute);border-radius:50%;background:var(--bg);cursor:pointer;outline:none}.elenco input:checked{border-color:var(--ok);background:var(--ok)}.elenco input:checked::before{content:'';position:absolute;left:6px;top:2px;width:4px;height:9px;border:solid var(--bg);border-width:0 2.5px 2.5px 0;rotate:42deg}
-#animaciones label{display:flex;gap:11px;align-items:center;margin:0;color:var(--ink);font-size:15px;cursor:pointer}#animaciones p{margin:7px 0 0;color:var(--mute);font-size:14px}
-#animaciones input{appearance:none;flex:none;width:42px;height:24px;min-height:0;margin:0;padding:0;border-radius:12px;background:var(--line);position:relative;cursor:pointer}#animaciones input::before{content:'';position:absolute;left:3px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--ink)}
-#animaciones input:checked{background:var(--ok);border-color:var(--ok)}#animaciones input:checked::before{left:19px}
+:is(#animaciones,#avisos) label{display:flex;gap:11px;align-items:center;margin:0;color:var(--ink);font-size:15px;cursor:pointer}:is(#animaciones,#avisos) p{margin:7px 0 0;color:var(--mute);font-size:14px}
+:is(#animaciones,#avisos) input{appearance:none;flex:none;width:42px;height:24px;min-height:0;margin:0;padding:0;border-radius:12px;background:var(--line);position:relative;cursor:pointer}:is(#animaciones,#avisos) input::before{content:'';position:absolute;left:3px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--ink)}
+:is(#animaciones,#avisos) input:checked{background:var(--ok);border-color:var(--ok)}:is(#animaciones,#avisos) input:checked::before{left:19px}
 </style>`);
 
-export function crearAjustes({say,post,aMedias,esc,conexiones,origen,animaciones,viste,parar,repasar}){
+export function crearAjustes({say,post,aMedias,esc,conexiones,origen,animaciones,avisos,viste,parar,repasar}){
   const d=$('#ajustes');let visto='';
   d.innerHTML=`<button class="x" aria-label="Cerrar">✕</button><h2 id="ajustes-t">Ajustes</h2>
 <section id="actualizaciones"><h3>Actualizaciones</h3><div class="row"><button id="buscar" class="main">Buscar actualizaciones</button><button id="upd" disabled>Actualizar</button></div><p id="updt" role="status">Aún no has buscado desde que abriste el tablero.</p>${MOVIL?'<p class="pc">Se actualiza el tablero de tu PC. Si no volviera a arrancar, tendrías que abrirlo allí.</p>':''}</section>
@@ -40,20 +40,23 @@ ${MOVIL?'':`<section id="teclas"><h3>Teclado</h3><p>${TECLAS.map(([k,q])=>`<span
 <section id="skins"><h3 id="skins-t">Skins</h3><div class="skins" role="radiogroup" aria-labelledby="skins-t">${Object.values(SKINS).map((s,i)=>`<label style="--n:${i}"><i></i><input type="radio" name="skin" value="${s.id}"${s===SKIN?' checked':''}><b>${s.nombre}</b><small>${s.que}</small></label>`).join('')}</div></section>
 <section id="lado"><h3 id="lado-t">Columna de tareas y chats</h3><div class="lados" role="radiogroup" aria-labelledby="lado-t">${Object.entries(LADOS).map(([l,n])=>`<label class="${l}"><i></i><input type="radio" name="lado" value="${l}"${l===lado.es?' checked':''}>${n}</label>`).join('')}</div><p>En una pantalla estrecha como esta no cambia: los chats van arriba y la tarea, abajo.</p></section>
 <section id="avatares"><h3>Avatares</h3><p role="status"></p>${rejilla((c,E,i)=>`<label style="${retrato(c,FILAS[i])}"><input type="checkbox" value="${c}"><i></i>${E.nombre}<small>${E.que}</small></label>`,1)}</section>
+<section id="avisos"><h3>Avisos</h3><label><input type="checkbox" role="switch">Avisarme cuando una IA pregunte</label><p role="status"></p></section>
 <section id="animaciones"><h3>Animaciones</h3><label><input type="checkbox" role="switch">Que los avatares y las cajas se muevan</label><p role="status"></p></section>
 <section><button id="repasar">Ver las novedades otra vez</button></section>`;
   const avisa=botonActualizar({say,post,aMedias,parar}),cerrar=()=>d.close(),abrir=ia=>{pinta();if(!d.open)d.showModal();if(!ia)return;const l=d.querySelector(`[data-ia=${ia}]`);l.scrollIntoView({block:'center'});l.classList.add('mira');setTimeout(()=>l.classList.remove('mira'),2600)};
   // Solo repinta si algo cambió, para no perder una selección a medias
-  function mueve(){const a=animaciones,on=a.si;d.querySelector('[role=switch]').checked=on;
+  function mueve(){const a=animaciones,on=a.si;d.querySelector('#animaciones [role=switch]').checked=on;
     d.querySelector('#animaciones p').textContent=!a.sistema?'Tu sistema tiene apagadas las animaciones.'+(on?' Aquí manda lo que has elegido.':a.elegida?'':' Por eso el tablero está quieto; aquí puedes encenderlas.'):a.elegida?'Elegido por ti, solo para este tablero.':'Ahora siguen lo que diga tu sistema.'}
+  function diceAvisos(){const e=d.querySelector('#avisos');e.querySelector('label').hidden=!avisos.puede;e.querySelector('input').checked=avisos.si;e.querySelector('p').textContent=avisos.texto}
   const saca=(no='')=>{for(const x of d.querySelectorAll('.elenco input'))x.checked=elenco.sale(x.value);d.querySelector('#avatares p').textContent=no||'Los marcados salen solos y en Shuffle. El que elijas a mano para una IA, desde su retrato en la tarea o tocándola en «Libres», se queda aunque lo desmarques. El color dice qué IA es.'};saca();
-  function pinta(){mueve();const o=origen();d.querySelector('#movil p').textContent=o?`Encendido: abre ${o} en un móvil que esté en tu red de Tailscale. Quien entre en esa red puede abrir el tablero y escribir a tus IAs.`:'Apagado: el tablero solo se abre en este PC. El README explica cómo verlo desde tu iPhone por tu red privada de Tailscale, sin abrirlo a internet.';
+  function pinta(){mueve();diceAvisos();const o=origen();d.querySelector('#movil p').textContent=o?`Encendido: abre ${o} en un móvil que esté en tu red de Tailscale. Quien entre en esa red puede abrir el tablero y escribir a tus IAs.`:'Apagado: el tablero solo se abre en este PC. El README explica cómo verlo desde tu iPhone por tu red privada de Tailscale, sin abrirlo a internet.';
     const c=conexiones()||{},h=Object.entries(c).map(([ia,x])=>`<li data-ia="${esc(ia)}" class="${x.conectada?'':'no'}" style="--c:${COLOR[ia]}"><i></i><div><b>${esc(ia)}</b><p>${esc(x.linea)}</p>${x.nota?`<p>${esc(x.nota)}</p>`:''}${x.prompt?`<p>Pega este texto en ${esc(ia)} para que firme aquí su trabajo:</p><textarea readonly rows="4" aria-label="Texto para ${esc(ia)}">${esc(x.prompt)}</textarea><button data-copia>Copiar texto</button>`:''}</div></li>`).join('');
     if(h!==visto){visto=h;d.querySelector('.cx').innerHTML=h}}
   d.querySelector('.skins').onchange=e=>viste(e.target.value);
   d.querySelector('.lados').onchange=e=>lado.pon(e.target.value);
   d.querySelector('#avatares').onchange=e=>saca(cambia(e.target.value,e.target.checked)?'':'Tiene que quedar al menos uno. Marca otro antes de quitar este.');
-  d.querySelector('[role=switch]').onchange=e=>{animaciones.pon(e.target.checked);mueve()};
+  d.querySelector('#animaciones [role=switch]').onchange=e=>{animaciones.pon(e.target.checked);mueve()};
+  d.querySelector('#avisos input').onchange=e=>avisos.pon(e.target.checked).then(diceAvisos);
   $('#abrir-ajustes').onclick=()=>abrir();d.querySelector('.x').onclick=cerrar;$('#repasar').onclick=()=>{cerrar();repasar()};
   d.onclick=async e=>{if(e.target===d)return cerrar();const b=e.target.closest('[data-copia]');if(!b)return;const t=b.previousElementSibling;
     try{await navigator.clipboard.writeText(t.value);b.textContent='Copiado'}catch{t.select();b.textContent='Selecciónalo y pulsa Ctrl+C'}setTimeout(()=>b.textContent='Copiar texto',3000)};

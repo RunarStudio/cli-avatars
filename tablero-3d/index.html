@@ -579,11 +579,13 @@ async function aparte(fn){while(busy)await new Promise(r=>setTimeout(r,50));busy
 const acciones=crearAcciones({IA,esc,dueño:()=>OWNER,write,say,post,select,tarea:byF,repinta:()=>repinta(),aparte,archiva:t=>archivo.archiva(t),desarchiva:t=>archivo.desarchiva(t),fija:t=>fija(t,write,say),apila(u){undo.push(u);$('#undo').disabled=false}});
 const drafts={},repinta=()=>{const e=$('#panel'),a=document.activeElement,id=e.contains(a)&&a.id;psig='';panel();if(id)$('#'+id)?.focus({preventScroll:true})};
 const invocar=crearInvocar({esc,IA,store,iaOf,open,orq,toOrq,mateOn,without,write,tarea:byF,say,deliver,openOne,relay,passTo,joinText,relayText,fit,repinta});
-const pregunta=crearPregunta({esc,IA,open,iaOf,orq,estado:()=>S,fuente,drafts,sending,deliver,post,write,say,load,openOne,tarea:f=>byF(f)||fuente.deSuelto(f),raiz:ROOTU,repinta(){repinta();refresh()},
+const pregunta=crearPregunta({esc,IA,open,iaOf,orq,estado:()=>S,fuente,drafts,sending,deliver,post,write,say,load,openOne,tarea:f=>byF(f)||fuente.deSuelto(f),raiz:ROOTU,contestada:q=>avisos.olvida(q.ids),repinta(){repinta();refresh()},
   apunta:(file,add)=>saveText(file,{add}),
   espera(t,ia){pending={file:t.file,at:Date.now(),ia,...(invocar.asignada(t)&&iaOf(t)!==ia&&{join:1})};store.set('relevo',pending)},apila(u){undo.push(u);$('#undo').disabled=false}});
 const bandeja=crearBandeja({esc,fuente,pregunta,tarea:f=>byF(f)||fuente.deSuelto(f),abre:t=>t.suelto?openOne(t.suelto):abreEn(t)});
-const avisos=crearAvisos({fuente,estado:()=>S});
+// La bandeja, y en ella esa pregunta
+function responde(ids){select(null);bandeja.muestra();return!ids||bandeja.ve(ids)}
+const avisos=crearAvisos({fuente,estado:()=>S,store,say,ve:responde});
 addEventListener('storage',e=>e.key==='contestadas'&&refresh()); // contestada en otra pestaña
 function select(f){f=byF(f)?.file??f;vestidor.cierra();if(f)bandeja.cierra();if(f!==sel){acciones.olvida();avAll='';linea='';columna.olvida();pregunta.olvida(sel);visor.deja(sel)}sel=f;panel();visor.pinta();loadAv(f);if(aparta())refresh();wake()}
 const opt=(o,v)=>Object.entries(o).map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('');
@@ -646,7 +648,7 @@ const archivo=crearArchivadas({esc,store,tareas:()=>S.tasks,tarea:byF,cumple:fil
 function muda(a,b){const{c,pasa}=mudanza(a,b),i=store.get('invocadas',{});for(const x of[drafts,avs,avRefs,slots,boxes,prestados])pasa(x);if(pasa(i))store.set('invocadas',i);
   if(pending?.file===a){pending.file=b;store.set('relevo',pending)}sel=c(sel);avAll=c(avAll);linea=c(linea);if(panel.t?.file===a)panel.t.file=b;
   for(const u of undo){u.file=c(u.file);u.avatares=u.avatares?.map(([id,...x])=>[c(id),...x])}for(const v of boxes.get(b)?.avs||[]){v.id=c(v.id);v.rol=c(v.rol);v.bot={...v.bot,id:c(v.bot.id)}}
-  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);columna.muda(pasa);etis.muda(pasa);elenco.muda(pasa);acciones.muda(c)}
+  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);columna.muda(pasa);etis.muda(pasa);elenco.muda(pasa);acciones.muda(c)}
 $('#panel').addEventListener('change',e=>{if(e.target.matches('select'))e.target.blur()}); // sin foco, el panel se repinta con el cambio
 let psig='',trayHtml='';const folds=store.get('grupos',{});
 $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.target.isConnected&&(folds[g]??(g==='chats'||g==='grok'))!==e.target.open){folds[g]=e.target.open;store.set('grupos',folds);trayHtml=''}},true);
@@ -664,16 +666,16 @@ function refresh(){
   ajustes.pinta();visor.pinta();vista.pinta();
   const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus({preventScroll:true})}
 }
-$('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b?.id==='abre-vista')vista.alterna();else if(b?.id==='abre-bandeja'){if(!bandeja.cierra()){select(null);bandeja.muestra()}}else if(b?.id==='enpausa')pausa.muestra();else if(b)filtros.pulsa(b.dataset.f)};
+$('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b?.id==='abre-vista')vista.alterna();else if(b?.id==='abre-bandeja'){if(!bandeja.cierra())responde()}else if(b?.id==='enpausa')pausa.muestra();else if(b)filtros.pulsa(b.dataset.f)};
 $('#keys').onclick=e=>{if(e.target.dataset.k){select(e.target.dataset.k);$('#panel button,#panel textarea')?.focus()}};
 $('#q').oninput=()=>{filtros.pinta();vista.pinta()};
 let last='',marca='',cuerpo='',fallos=0,turno=0; // marca: si nada ha cambiado, el servidor no lo manda otra vez
-async function load(){if(busy||drag)return;const mio=turno;try{const r=await fetch('/api/state',{headers:marca?{'If-None-Match':marca}:{},signal:AbortSignal.timeout(15000)});if(!r.ok&&r.status!==304)throw 0;const txt=r.status===304?cuerpo:await r.text();if(r.status!==304){cuerpo=txt;marca=r.headers.get('ETag')||''}fallos=0;if(busy||drag||mio!==turno)return;if(txt===last&&!load.off){if(aparta())refresh();else syncBoxes();return}last=txt;S=JSON.parse(txt);for(const t of S.tasks)for(const n of t.antes)if(!S.tasks.some(x=>x.file===n+'.md'))muda(n+'.md',t.file);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;if(load.off){load.off=0;$('#toast').hidden=true}refresh();novedades.cuenta();watchRelay()}
+async function load(){if(busy||drag)return;const mio=turno;try{const r=await fetch('/api/state',{headers:marca?{'If-None-Match':marca}:{},signal:AbortSignal.timeout(15000)});if(!r.ok&&r.status!==304)throw 0;const txt=r.status===304?cuerpo:await r.text();if(r.status!==304){cuerpo=txt;marca=r.headers.get('ETag')||''}fallos=0;if(busy||drag||mio!==turno)return;if(txt===last&&!load.off){if(aparta())refresh();else syncBoxes();avisos.alDia();return}last=txt;S=JSON.parse(txt);for(const t of S.tasks)for(const n of t.antes)if(!S.tasks.some(x=>x.file===n+'.md'))muda(n+'.md',t.file);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;if(load.off){load.off=0;$('#toast').hidden=true}refresh();avisos.alDia();novedades.cuenta();watchRelay()}
   catch{if(++fallos>(MOVIL?1:0)&&!load.off){load.off=1;say(CAIDO,[],6e8)}}}
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on)endDrag();else if(!document.querySelector('dialog[open]')&&!visor.escape()&&!vestidor.cierra()&&!vista.cierra()&&!bandeja.cierra()&&sel)select(null)}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
 // Lo que se perdería al recargar la página
 const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||acciones.aMedias()||etis.aMedias()||document.activeElement?.id==='pnext'&&$('#pnext').value!==byFile(sel)?.next?'guarda o borra el texto que tienes a medias':'';
-const ajustes=crearAjustes({say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,animaciones,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
+const ajustes=crearAjustes({say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
 /* ---------- recorrido de novedades ---------- */
 // Sitios del suelo 3D que puede señalar un paso: puntos en el espacio que encierran la cosa
 const cubo=(a,b)=>[0,1,2,3,4,5,6,7].map(i=>new T.Vector3(i&1?a.x:b.x,i&2?a.y:b.y,i&4?a.z:b.z));
