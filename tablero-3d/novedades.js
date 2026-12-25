@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  ...(MOVIL?[]:[{id:'varias',fecha:'2026-12-25',titulo:'Llama a varias IAs a la vez',pasos:[
+    {en:'#pinvoca',t:'«Varias…» te deja marcar a quién llamar. A los Claude con chat les llega ya; las demás salen con un clic cada una, y ves cómo ha quedado cada cual.'}]}]),
   {id:'espera',fecha:'2026-12-25',titulo:'Una tarea puede esperar a otra',pasos:[
     {en:'#pespera',t:'Escribe parte del nombre y elige a cuál espera. En la otra sale en «La esperan». Con la tarea abierta, unos hilos en el tablero van hasta las que espera.'},
     {en:'espera',t:'Esta cinta dice que espera a algo sin terminar. Cuando se hace lo último que faltaba, el tablero te avisa de que ya se puede empezar. No llama a ninguna IA.'}]},

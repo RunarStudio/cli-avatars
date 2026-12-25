@@ -17,6 +17,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `avisos.js` | The number in the tab title and, if you turn it on in “Ajustes”, a silent notification when a question arrives and you are not looking. The board has to stay open; phones only get a line when you come back |
 | `casillas.js` | The count of ticked boxes of a note (`3/5`) on its task box |
 | `invocar.js` | “+ Invocar IA”: the only place that wakes an AI. Assigning one only writes the note |
+| `varias.js`, `varias.css`, `relevos.js`, `varias.test.js` | Calls several AIs in one go: reachable Claude chats at once, each other app with its own click, and shows how each one went; offers every new chat for linking |
 | `firmas.js`, `firma.js`, `firma.css` | Who holds each task: since when, a warning before the 4 h run out, and the history of every claim |
 | `actividad.js`, `lecturas.js` | When each AI last did something and last read the list. Readings are kept in `lecturas.json`, next to `config.json` |
 | `franja.js`, `visor.js`, `visor.css` | “Archivos y datos relacionados”: chips for the files, PRs and tickets a note cites, and a viewer with tabs over the board to read them while you reply |
