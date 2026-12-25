@@ -46,6 +46,7 @@ h1{font:600 25px/1 var(--disp);margin:0}
 #cam{position:absolute;right:12px;bottom:12px;background:var(--slab)}
 #toast{position:absolute;left:50%;bottom:16px;translate:-50% 0;background:var(--ink);color:var(--letra);border-radius:11px;padding:12px 14px;width:min(500px,calc(100% - 24px));box-shadow:0 12px 32px #0009;z-index:5}
 #toast p{margin:0}#toast .row{margin-top:9px}#toast button{background:var(--papel)}#toast button:hover{filter:brightness(.93)}#toast button.main{background:var(--slab);color:#fff}
+#nnext{resize:vertical;font-size:15px}#plantillas{margin-bottom:12px}#plantillas button{border:1px dashed var(--borde);background:none}#plantillas button:hover{background:var(--line)}
 .row{display:flex;gap:7px;flex-wrap:wrap}
 #tip{position:fixed;z-index:9;pointer-events:none;border-radius:9px;padding:10px 12px;max-width:300px;font-size:13.5px}
 #tip b{display:block;font-size:15px;line-height:1.25;margin-bottom:4px}
@@ -82,7 +83,7 @@ html.quieto #dock{transition:none}
 <aside id="panel" hidden></aside><aside id="vestidor" aria-label="Elegir avatar" hidden></aside>
 <div id="tip" hidden></div>
 <dialog id="big"></dialog><dialog id="ajustes" aria-labelledby="ajustes-t"></dialog><dialog id="tour" aria-label="Novedades"></dialog>
-<dialog id="dlg"><form method="dialog"><h2>Nueva tarea</h2><label>Título<input id="ntitle" required maxlength="110" autocomplete="off"></label><label>Siguiente paso<input id="nnext" maxlength="600" autocomplete="off"></label><label>IA que la trabaja<select id="nia"><option value="">Ninguna, es mía</option><option>Claude</option><option>Cursor</option><option>Grok</option></select></label><label id="nbotl" hidden>Bot de Grok<select id="nbot"></select></label><p id="nchat" style="font-size:14px"></p><div class="row"><button class="main" value="ok">Crear</button><button value="no" formnovalidate>Cancelar</button></div></form></dialog>
+<dialog id="dlg"><form method="dialog"><h2>Nueva tarea</h2><label>Título<input id="ntitle" required maxlength="110" autocomplete="off"></label><label>Siguiente paso<textarea id="nnext" maxlength="600" rows="4"></textarea></label><label>IA que la trabaja<select id="nia"><option value="">Ninguna, es mía</option><option>Claude</option><option>Cursor</option><option>Grok</option></select></label><label id="nbotl" hidden>Bot de Grok<select id="nbot"></select></label><p id="nchat" style="font-size:14px"></p><div class="row"><button class="main" value="ok">Crear</button><button value="no" formnovalidate>Cancelar</button></div></form></dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv"}}</script>
 <script type="module">
 import * as T from 'three';
@@ -103,6 +104,7 @@ import {crearFranja} from './franja.js';
 import {crearVisor} from './visor.js';
 import {crearFiltros} from './filtros.js';
 import {crearTeclas} from './teclas.js';
+import {crearPlantillas} from './plantillas.js';
 import {MOVIL,telefono,tumbado,CAIDO,enPC,llega,PULSAR,QUIETO,crearDedos,crearPunteria,crearAtajos} from './movil.js';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get:(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},set:(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}}};
@@ -491,12 +493,12 @@ function watchRelay(){if(!pending)return;const t=S.tasks.find(t=>t.file===pendin
 async function linkChat(t,c){const f=t.file,eq=t.team.some(m=>m.id===c.id)?{equipo:t.team.filter(m=>m.id!==c.id).map(tok).join(' ')}:{};if(await write(t,c.ia==='Grok'?{...toOrq(),chat:c.id,...eq}:{chat:c.id,...(t.ia!==c.ia&&{ia:c.ia}),...eq})){const b=boxes.get(f);if(b){burst(b.p.x,b.v.h+.3,b.p.z,12,[mBits[0]],4,.7);wake()}c.orq?say(`Grok decidirá qué bot lleva «${t.title}». Falta pasarle el encargo${MOVIL?' desde tu PC':''}.`,enPC([['Pasar encargo',()=>relay(S.tasks.find(x=>x.file===f)||t),1]])):say(`«${c.title}» queda vinculado a «${t.title}».`,enPC([['Abrir en '+c.ia,()=>go(link(c.id))]]))}}
 async function doUndo(){const u=undo.pop();$('#undo').disabled=!undo.length;if(!u)return;if(u.avatares){vestidor.deshace(u.avatares);return say('Avatares como estaban.',[],3000)}if(u.text){try{await post('/api/text',{file:u.file,old:u.text.body,body:u.text.old});await load();psig='';panel();say('Texto deshecho.',[],4000)}catch(e){say('No se pudo deshacer: '+e.message+'.')}return}const t=S.tasks.find(t=>t.file===u.file);if(t){slots[u.file]=u.was;if(await write(t,u.set,1))say('Deshecho en «'+t.title+'».',[],4000)}}
 $('#undo').onclick=doUndo;
-let nt={};
+let nt={};crearPlantillas();
 function newTask(o={}){nt=o;$('#ntitle').value=o.chat&&o.chat.ia!=='Grok'?o.chat.title.replace(/\s*\[.*?\]$/,''):'';$('#nnext').value='';$('#nia').value=o.chat?o.chat.ia:o.q?.n==='claude'?'Claude':'';$('#nia').disabled=!!o.chat;$('#nbot').innerHTML=(orq()?`<option value="${esc(orq().id)}">Que lo decida Grok</option>`:'<option value="">Decidir luego</option>')+botOpts();$('#nia').onchange();$('#nchat').textContent=o.chat?(o.chat.ia==='Grok'?'La lleva el bot «':'Con el chat «')+o.chat.title+'».':'';$('#dlg').returnValue='';$('#dlg').showModal();$('#ntitle').select()}
 $('#nia').onchange=()=>$('#nbotl').hidden=$('#nia').value!=='Grok'||!!nt.chat;
 $('#new').onclick=()=>newTask();
 $('#dlg').onclose=async()=>{if($('#dlg').returnValue!=='ok')return;const q=nt.q,set={...(q?ZONES[q.n].set:ZONES.mine.set),next:$('#nnext').value};if(q?.p)set.priority=q.p;const nia=$('#nia').value;if(nia){set.ia=nia;if(!q||q.n==="wait"||q.n==="claude")set.toca=nia}if(nt.chat)set.chat=nt.chat.id;else if(nia==='Grok'&&$('#nbot').value)set.chat=$('#nbot').value;
-  try{const r=await post('/api/new',{title:$('#ntitle').value,set});await load();select(r.file);const n=S.tasks.find(x=>x.file===r.file);say('Tarea creada.',nia&&n&&!MOVIL?[[n.chat?.orq?'Pasar encargo':n.chat?'Abrir en '+nia:'Empezar en '+nia,()=>n.chat&&!n.chat.orq?openChat(n):relay(n),1]]:[])}catch(e){say('No se creó: '+e.message+'.')}};
+  try{const r=await post('/api/new',{title:$('#ntitle').value,set});await load();select(r.file);const n=S.tasks.find(x=>x.file===r.file);say('Tarea creada.',nia&&n&&!MOVIL?[[n.chat?.orq?'Pasar encargo':n.chat?'Abrir en '+nia:'Empezar en '+nia,()=>n.chat&&!n.chat.orq?openChat(n):relay(n),1]]:[])}catch(e){say('No se creó: '+e.message+'.',[['Corregirla',()=>$('#dlg').showModal(),1]])}};
 /* ---------- nota ---------- */
 const obs=n=>S.vaultName&&!MOVIL?'obsidian://open?vault='+encodeURIComponent(S.vaultName)+'&file='+encodeURIComponent(n):'';
 // Markdown básico. Todo se escapa primero; solo se crean estas etiquetas y enlaces http(s) u obsidian.
