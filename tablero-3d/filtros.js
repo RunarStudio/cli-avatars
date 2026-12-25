@@ -1,13 +1,14 @@
 // Los filtros y la búsqueda: qué tareas cumplen todo lo que está puesto, y el aviso que lo cuenta. Qué mira cada filtro lo dice FIL, en index.html.
 const $=s=>document.querySelector(s);
+// Sin tildes, pero la ñ sigue siendo ñ
+export const llano=s=>s.normalize('NFD').replace(/[\u0300-\u0302\u0308]/g,'').toLowerCase();
 
-export function crearFiltros({FIL,IA,tareas,archivo,verArchivo,repinta,despierta}){
+export function crearFiltros({FIL,IA,tareas,archivo,verArchivo,etiquetas,repinta,despierta}){
   $('#ias').insertAdjacentHTML('afterend','<div id="filtrado" hidden><span role="status"></span><button id="enarchivo" hidden></button><button>Quitar todo</button></div>');
   const el=$('#filtrado'),puestos=new Set();let fuera=new Set(),dicho='';
-  // Sin tildes, pero la ñ sigue siendo ñ
-  const llano=s=>s.normalize('NFD').replace(/[\u0300-\u0302\u0308]/g,'').toLowerCase(),busca=()=>llano($('#q').value.trim());
+  const busca=()=>llano($('#q').value.trim());
   // El texto de cada tarea, con su nota, se prepara una vez por cambio de datos
-  let textos=new Map();const texto=t=>textos.get(t.file)??(textos.set(t.file,llano([t.title,t.next,t.toca,...[t.chat,...t.team].map(c=>c?.title),t.body].join('\n'))),textos.get(t.file));
+  let textos=new Map();const texto=t=>textos.get(t.file)??(textos.set(t.file,llano([t.title,t.next,t.toca,...etiquetas(t).map(e=>'#'+e),...[t.chat,...t.team].map(c=>c?.title),t.body].join('\n'))),textos.get(t.file));
   // Se cumplen todos a la vez, salvo las IAs entre sí: con dos vale cualquiera
   const partes=()=>[[...puestos].filter(f=>IA[f]),[...puestos].filter(f=>!IA[f])];
   function cumple(t,q=busca()){const[suyas,otros]=partes();return otros.every(f=>FIL[f][1](t))&&(!suyas.length||suyas.some(f=>FIL[f][1](t)))&&(!q||texto(t).includes(q))}
@@ -21,5 +22,5 @@ export function crearFiltros({FIL,IA,tareas,archivo,verArchivo,repinta,despierta
   el.lastChild.onclick=()=>{puestos.clear();$('#q').value='';repinta()};
   return{pinta,coloca,cumple:t=>cumple(t),fuera:t=>fuera.has(t.file),tiene:f=>puestos.has(f),get hay(){return !el.hidden},
     pulsa(f){puestos.delete(f)||puestos.add(f);repinta()},
-    limpia(){textos=new Map();for(const f of puestos)if(!tareas().some(FIL[f][1]))puestos.delete(f)}};
+    limpia(){textos=new Map();for(const f of puestos)if(!tareas().some(FIL[f][1])&&!(f.startsWith('e:')&&archivo().some(FIL[f][1])))puestos.delete(f)}};
 }

@@ -1,5 +1,5 @@
 /* «Vista», su botón y lo que se elige en ella. */
-#ias .fijo{display:flex;gap:4px;padding:0;margin-right:4px}#ias .fijo button{background:var(--line);font-weight:600}#ias .fijo button:hover,#ias .fijo [aria-expanded=true]{background:var(--rose);color:var(--tinta)}
+#ias>span{flex:none;white-space:nowrap}#ias .fijo{display:flex;gap:4px;padding:0;margin-right:4px}#ias .fijo button{background:var(--line);font-weight:600}#ias .fijo button:hover,#ias .fijo [aria-expanded=true]{background:var(--rose);color:var(--tinta)}
 #mirador{position:absolute;z-index:2;width:min(380px,calc(100% - 24px));padding:0 16px 16px;overflow-y:auto;overscroll-behavior:contain;border-radius:12px;background:var(--slab);box-shadow:0 12px 32px #0009;font-size:14px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #mirador>.x{position:sticky;top:6px;float:right;z-index:1;margin:6px -10px 0 0;min-height:34px;padding:4px 11px;background:var(--slab);font-size:17px}
 #mirador h3{font:600 16px/1.2 var(--disp);margin:16px 0 8px}#mirador p{margin:0 0 8px;color:var(--mute);font-size:13.5px}#mirador section+section{margin-top:16px;border-top:1px solid var(--line)}

@@ -2,6 +2,9 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'etiquetas',fecha:'2026-12-25',titulo:'Etiquetas',pasos:[
+    {en:'#petis',t:'Ponle a una tarea las etiquetas que quieras: escribe y pulsa Intro, o elige una que ya uses. Salen en su caja y la búsqueda las lee.'},
+    {en:'#mi-etiquetas',t:'Aquí filtras por ellas. Se suman entre sí y con los demás filtros: con dos puestas ves las tareas que llevan las dos.'}]},
   {id:'archivar',fecha:'2026-12-25',titulo:'Archiva lo que ya está hecho',pasos:[
     {en:'#parchiva',t:'Archivar saca del tablero una tarea hecha sin borrar nada. Si una IA vuelve a trabajar en ella, regresa sola.'},
     {en:'#mi-archivo',t:'En «Vista» archivas de una vez las cerradas hace más de 14 días, o los que pongas. Debajo está el archivo: abre, desarchiva o reabre. La búsqueda también mira ahí.'}]},
