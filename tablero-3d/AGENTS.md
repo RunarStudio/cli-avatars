@@ -21,6 +21,7 @@ Copia `config.example.json` a `config.json` (este último no se versiona) y ajus
 | `defaultArea` | Texto opcional que se escribe en `area:` al crear una nota |
 | `coordinator` | Nombre del bot de Grok que reparte las tareas. Si falta, es «Grok Bot» o, si no existe, «Grok» |
 | `claudeBin` | Ruta opcional al CLI de Claude. Si falta, se usa `CLAUDE_BIN` o `claude` en el `PATH` |
+| `claudeFolder` | Carpeta en la que se abre un chat nuevo de Claude: la de tu proyecto, por ejemplo. Vacía, la del tablero. Si no existe, lo dice la consola del servidor y se usa la del tablero. Solo cambia eso: los textos siguen dando la ruta entera de `AGENTS.md` y `tarea.js` |
 | `trackers` | Prefijos de ticket y plantilla de URL (`{id}`, `{prefix}`, `{n}`) |
 | `prs.urlTemplate` | Plantilla de URL de PR (`{n}`) |
 | `respaldoDir` | Dónde guardar copias, versiones y eliminadas. Vacío: `.respaldo`, junto a la configuración. Si cae dentro de la carpeta de tareas, no se usa |
@@ -138,6 +139,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `acceso.js` | Desde qué direcciones se puede pedir algo: este PC y, si está puesto, `origin` |
 | `acceso.test.js` | `node --test`: lo que entra y lo que recibe 403. Pásalo si tocas `acceso.js` o la parte http de `server.js` |
 | `config.js` | Carga flags, entorno y `config.json` |
+| `config.test.js` | `node --test`: `claudeFolder` puesta, vacía y mal. Pásalo si tocas `config.js` |
 | `otras-ias.js` | Actividad de Grok Bot y Cursor (solo lectura) |
 | `sesiones.js` | Las carpetas donde la app de Claude guarda sus chats |
 | `sesiones.test.js` | `node --test`: los chats de Claude salen desde cada carpeta, sin repetirse. Pásalo si tocas `sesiones.js` |

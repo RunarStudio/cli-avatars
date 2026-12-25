@@ -86,6 +86,7 @@ Copy it to `config.json` and fill only what you need. Generic placeholders:
 - `origin`: the one https address, besides this PC, that may open the board. See “From your phone”
 - `vaultName`, `chatRegisterPath`, `defaultArea`: optional note integrations
 - `coordinator`: name of the Grok bot that hands out tasks, if it is not called `Grok Bot` or `Grok`
+- `claudeFolder`: the folder a new Claude chat opens in, such as your project's. Empty: the board's own folder. If it does not exist, the server console says so and the board's folder is used
 - `respaldoDir`: where to keep the automatic copies. See “Your notes, safe”
 - `soloLectura`: `true` opens the board read-only for everyone. See “Your notes, safe”
 - `trackers`: ticket prefixes and a URL template such as `https://tracker.example.com/browse/{id}`

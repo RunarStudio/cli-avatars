@@ -10,6 +10,7 @@
   "defaultArea": "",
   "coordinator": "",
   "claudeBin": "",
+  "claudeFolder": "",
   "trackers": [
     {
       "prefixes": ["PROJ"],
