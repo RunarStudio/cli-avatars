@@ -1,6 +1,8 @@
 // El tablero en un móvil o una tableta: qué aparato es, los dedos sobre el suelo 3D y el teclado en pantalla. El aspecto, en movil.css.
 // La clase la pone index.html antes de pintar. Es por aparato, no por ancho: una ventana estrecha en el PC sí abre Cursor
 export const MOVIL=document.documentElement.classList.contains('movil');
+// Instalado en la pantalla de inicio: sin barra del navegador, ni atrás ni recargar
+export const APP=MOVIL&&(navigator.standalone===true||matchMedia('(display-mode:standalone)').matches);
 export const telefono=()=>MOVIL&&Math.min(innerWidth,innerHeight)<=500;
 export const tumbado=()=>telefono()&&innerHeight<=500;
 export const CAIDO=MOVIL?'No llego a tu PC. Mira que esté encendido, con el tablero abierto, y que Tailscale esté conectado aquí. Sigo probando.':'El servidor local no responde. Vuelve a abrir «Abrir Tablero.cmd».';

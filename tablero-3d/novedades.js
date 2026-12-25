@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'app',fecha:'2026-12-25',titulo:'El tablero, con su propio icono',pasos:[
+    {en:'#app',t:'Ponlo en la pantalla de inicio y se abre a pantalla completa, como una aplicación. Aquí tienes los pasos. Una vez instalado, aquí está el botón para recargarlo.'}]},
   {id:'lista',fecha:'2026-12-25',titulo:'Las tareas, en una lista',pasos:[
     {en:'#modo',t:'«Lista» enseña las mismas tareas en tarjetas, primero las que te preguntan, y contestas de un toque. Gasta menos batería. «3D» vuelve al tablero, y se recuerda.'}]},
   {id:'mapa',fecha:'2026-12-25',titulo:'Un mapa del tablero',pasos:[

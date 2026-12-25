@@ -23,7 +23,7 @@ const tubo = (w, d, r, color, fuerza = 1) => { // contorno de neón con su halo
     b(5, 46, .55 * fuerza, color); b(7, 18, .8 * fuerza, color); b(3, 5, 1 * fuerza, '#fff'); }) });
 };
 const synthwave = {
-  id: 'synthwave', nombre: 'Synthwave', que: 'Neón y atardecer', caja: '#8a74d8', plano: q => ['#1d0d48', NEON[q.p || q.n]],
+  id: 'synthwave', nombre: 'Synthwave', que: 'Neón y atardecer', barra: '#0f0529', caja: '#8a74d8', plano: q => ['#1d0d48', NEON[q.p || q.n]],
   fondo: '#0a0320', gris: '#6a50b8', camino: -.32, sobre: '#5a1470', bits: ['#ff4fb8', '#ffd0f4', '#ffc23d', '#2fe0ae'], hemi: ['#c9b4ff', '#3a1478', 1.5], sol: ['#ffd9f2', 2.1], LV: { ok: '#2fe0ae', mid: '#ffc23d', full: '#ff3d55' }, LID: .26, yRotulo: .05, marca: '#ff3fb4', pin: '#ffffff',
   piedra: ['#090320', '#1b0e47', '#372079', '#6340b4', '#b592ff'], basalto: ['#07021a', '#140933', '#29155c', '#48298c', '#8f63dc'], losaPoule: '#120833', losaLava: '#0d0626', vapor: .5, espuma: '#ffd0f4', cable: '#ff3fb4',
   geo({ slab, BW, BD, LH, LID }) { return { tapa: [slab(BW, BD, LID, .13)], piso: [slab(BW - .1, BD - .1, LH - .04, .1)] }; },
@@ -115,7 +115,7 @@ const cede = s => { s.uniforms.golpes = golpes; s.vertexShader = s.vertexShader.
   vec3 raiz=instanceMatrix[3].xyz;vec2 aparta=vec2(0.);float crece=1.;for(int i=0;i<8;i++){vec4 h=golpes[i];if(h.w>90.)continue;vec2 d=raiz.xz-h.xy;float l=length(d)+1e-4,e=l-.2-h.w*6.5;aparta+=d/l*exp(-e*e*4.)*exp(-h.w*3.);if(h.z>0.)crece*=smoothstep(h.z*.8,h.z*1.15,l);}
   mat3 a=mat3(instanceMatrix);transformed*=crece;transformed+=position.y*position.y*(transpose(a)*vec3(aparta.x,-.35*length(aparta),aparta.y))/dot(a[0],a[0])*length(a[1])*.85;`); };
 const pradera = {
-  id: 'pradera', nombre: 'Pradera', que: 'Césped, tierra y piedra', caja: '#d8d2c0', plano: q => [TIERRA[q.p || q.n][0]], hierba: 1,
+  id: 'pradera', nombre: 'Pradera', que: 'Césped, tierra y piedra', barra: '#1b2d20', caja: '#d8d2c0', plano: q => [TIERRA[q.p || q.n][0]], hierba: 1,
   fondo: '#4f8a2b', gris: '#6f6853', camino: ALTO, sobre: '#7a5c10', bits: ['#fffdf4', '#b8966a', '#f0c23c', '#8fc64a'], hemi: ['#e6f3ff', '#66702c', 1.75], sol: ['#fff0cc', 2.9], LV: { ok: '#3fae7c', mid: '#f0a62c', full: '#d63a2e' }, LID: .46, yRotulo: .15, marca: '#fff6cf', pin: '#e0458f',
   piedra: ['#2b2c22', '#57584a', '#8a8b7c', '#b7b6a5', '#e0ddcb'], basalto: ['#141210', '#2a2623', '#494340', '#6d6560', '#a39a92'], losaPoule: '#6d5738', losaLava: '#241d1a', vapor: .12, espuma: '#e4f7f6', cable: '#5b4632',
   geo({ BW, BD, LH, LID }) { return { tapa: [1, 2, 3, 4].map(s => bloque(BW, LID, BD, s * 17)), piso: [5, 6, 7].map(s => hilada(BW - .12, LH - .015, BD - .12, s * 13)) }; },
@@ -197,4 +197,4 @@ function figura(g, w, h) {
 export const SKINS = { synthwave, pradera };
 const pagina = document.documentElement.dataset; // la pone index.html antes de pintar nada, para que no se vea la otra
 export let SKIN = SKINS[pagina.skin] ?? synthwave;
-export function ponSkin(id) { SKIN = SKINS[id]; pagina.skin = id; try { localStorage.skin = id; } catch {} }
+export function ponSkin(id) { SKIN = SKINS[id]; pagina.skin = id; document.querySelector('[name=theme-color]').content = SKIN.barra; try { localStorage.skin = id; } catch {} }

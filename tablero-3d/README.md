@@ -35,6 +35,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `novedades.js` | Short tour of what is new, shown once after an update. Every visible change adds an entry |
 | `actualizar.js`, `boton-actualizar.js` | “Buscar actualizaciones” fetches and counts. “Actualizar” stays grey until there is something, then fast-forwards this copy to the latest of its own branch, on click only, and restarts the server if its code changed. Local changes in the way are left untouched |
 | `movil.js`, `movil.css`, `ligero.js` | The board on a phone: touch gestures, on-screen keyboard, layout, and compressed answers |
+| `manifest.webmanifest`, `icono-*.png`, `app.test.js` | The board as an app on the home screen: name, colours and icon |
 | `acceso.js`, `acceso.test.js` | Which addresses may talk to the server: this PC, plus one private https origin if you set it |
 | `config.js` | Loads CLI flags, environment variables, and optional `config.json` |
 | `tarea.js` | CLI for AIs to list, claim, release, or create tasks, and to leave a question with answers |
@@ -95,6 +96,11 @@ The server keeps listening on `127.0.0.1`. [`tailscale serve`](https://tailscale
 2. On the PC (on Windows, in an Administrator console; on Linux, with `sudo`): `tailscale serve --bg 8770`. It prints the address, and `tailscale serve status` shows it again.
 3. Put that address in `config.json`, as it is, and restart the board: `"origin": "https://<host>.ts.net"`. Only that exact address is let in; `http`, wildcards and paths are refused at start.
 4. Open the address on the phone, with Tailscale connected. The PC has to be on and the board running.
+5. Optional, to open it full screen from its own icon:
+   - **iPhone or iPad**: in Safari, Share, then “Add to Home Screen”.
+   - **Android**: in Chrome, the ⋮ menu, then “Add to Home screen” or “Install app”.
+
+The installed app has no browser bar; to reload it, use “Recargar el tablero” in “Ajustes”. On an iPhone it may start with its own saved settings (skin, avatars, box positions), apart from Safari's. There is no service worker and no copy of your notes for offline use: with the PC off or Tailscale disconnected it cannot open, and you see the phone's own error page. If it was already open, the board says it cannot reach your PC.
 
 To switch it off: `tailscale serve --https=443 off`, and empty `origin`. `--bg` survives a restart of the PC until you do.
 

@@ -1,6 +1,6 @@
 // El visor: los archivos, PRs y tickets de una tarea en pestañas, sobre el tablero y al lado de la columna. Solo lee.
 import {elementos,deRef,icono} from './franja.js';
-import {MOVIL} from './movil.js';
+import {MOVIL,APP} from './movil.js';
 const $=s=>document.querySelector(s),estrecho=matchMedia('(max-width:860px),(max-height:500px) and (pointer:coarse)');
 const peso=n=>n<1024?n+' bytes':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1).replace('.',',')+' MB';
 
@@ -38,7 +38,7 @@ export function crearVisor({esc,estado,sel,md,inline,when,citados,vaultName,marc
     if(!j||j.error)return'';
     const abs=j.abs.replace(/\\/g,'/'),uri=encodeURI(abs).replace(/[?#]/g,encodeURIComponent);
     return`<h3>Datos del archivo</h3>${tarjeta('acento','Última edición',when(j.m))}${tarjeta('ok','Tamaño',peso(j.bytes)+(x.tipo==='imagen'?'<span id="vpx"></span>':j.texto?` · ${j.texto.replace(/\n$/,'').split('\n').length} líneas`:''))}${tarjeta('mute','Dónde está',esc(j.en))}${tarjeta('duda','Citado en',esc([...new Set([...j.citas.map(c=>c.en),j.pin&&'Fijado a mano'].filter(Boolean))].join(' · '))||'Otro archivo fijado')}
-<h3>Abrir fuera</h3>${fuera(dir(t,x.id,'/crudo'),x.tipo==='imagen'?'Imagen completa':'Texto tal cual',1)}${MOVIL?'<p class="m">Para editarlo, en tu PC.</p>':''}${!MOVIL&&x.tipo!=='imagen'&&!['sin-app',undefined].includes(estado().conexiones?.Cursor?.estado)?fuera('cursor://file'+(uri[0]==='/'?'':'/')+uri,'Cursor'):''}${!MOVIL&&x.tipo==='md'&&vaultName()&&j.en==='Carpeta de tareas'?fuera('obsidian://open?path='+encodeURIComponent(j.abs),'Obsidian'):''}`}
+${APP?'':`<h3>Abrir fuera</h3>${fuera(dir(t,x.id,'/crudo'),x.tipo==='imagen'?'Imagen completa':'Texto tal cual',1)}`}${MOVIL?'<p class="m">Para editarlo, en tu PC.</p>':''}${!MOVIL&&x.tipo!=='imagen'&&!['sin-app',undefined].includes(estado().conexiones?.Cursor?.estado)?fuera('cursor://file'+(uri[0]==='/'?'':'/')+uri,'Cursor'):''}${!MOVIL&&x.tipo==='md'&&vaultName()&&j.en==='Carpeta de tareas'?fuera('obsidian://open?path='+encodeURIComponent(j.abs),'Obsidian'):''}`}
 
   let puesta='';
   function hoja(){const t=tarea(),v=mio(),x=dato(t,v.a);lee(t,x);const h=hojas.get(t.file+'|'+x.id),j=h?.j,s=t.file+'|'+x.id,todo=pagina(t,x,j),p=$('#vpag');
