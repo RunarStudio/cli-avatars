@@ -1,6 +1,6 @@
 // node --test : qué cabecera está rota y cuál no, que un archivo a medio escribir no asuste, y que en una nota rota no se escribe.
 const test = require('node:test'), ok = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path');
-const D = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-cab-')); process.env.TABLERO_TASKS_DIR = D; process.env.TABLERO_CONFIG = path.join(D, 'no.json');
+const D = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-cab-')); process.env.HOME = process.env.USERPROFILE = D; process.env.TABLERO_TASKS_DIR = D; process.env.TABLERO_CONFIG = path.join(D, 'no.json');
 const { mira, lee, crearVigia } = require('./cabecera.js'), s = require('./server.js');
 test.after(() => fs.rmSync(D, { recursive: true, force: true }));
 const mal = (txt, linea, que) => { const m = mira(Buffer.from(txt)); ok.ok(m, 'tenía que avisar:\n' + txt); if (linea) ok.equal(m.linea, linea, m.que); if (que) ok.match(m.que, que); };

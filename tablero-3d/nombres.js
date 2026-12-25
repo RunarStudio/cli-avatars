@@ -6,7 +6,9 @@ const limpiaTitulo = s => String(s || '').replace(/[\\/:*?"<>|#^[\]\r\n]+/g, ' '
 const antiguos = o => String(o.antes || '').split('|').map(x => x.trim()).filter(Boolean).reverse();
 const { mira, frase } = require('./cabecera.js'), utf8 = b => { const s = b.toString('utf8'); return Buffer.from(s).equals(b) ? s : null; };
 
-module.exports = { igual, limpiaTitulo, antiguos, crear({ TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp }) {
+const titular = (body, a, b) => body.replace(/^(# +)(.+?)(?=[ \t]*$)/m, (l, c, t) => igual(t) === igual(a) ? c + b : l);
+
+module.exports = { igual, limpiaTitulo, antiguos, titular, crear({ versiones, TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp }) {
   const de = f => path.join(TASKS, f), notas = () => listNotes().filter(f => f.endsWith('.md'));
   // La nota de ese nombre; si no la hay, la única que se llamó así
   function actual(file) {
@@ -37,7 +39,6 @@ module.exports = { igual, limpiaTitulo, antiguos, crear({ TASKS, OWNER, FM, Bad,
     const txt = utf8(buf), p = txt !== null && parse(txt); if (!p) throw new Bad(422, txt === null ? 'La nota no está en UTF-8: hazlo a mano' : 'La nota no tiene frontmatter');
     return { buf, txt, p };
   }
-  const titular = (body, a, b) => body.replace(/^(# +)(.+?)(?=[ \t]*$)/m, (l, c, t) => igual(t) === igual(a) ? c + b : l);
   function renombrar({ file, title, expect }) {
     file = actual(file); title = limpiaTitulo(title); if (!title) throw new Bad(400, 'Falta el título');
     if (expect !== undefined && file.slice(0, -3) !== expect) throw new Bad(409, 'Otro chat le ha cambiado el nombre antes que tú');
@@ -50,6 +51,7 @@ module.exports = { igual, limpiaTitulo, antiguos, crear({ TASKS, OWNER, FM, Bad,
     const listo = enlazar(patch(s.slice(0, s.length - p.body.length) + body, { antes }), viejo, title);
     if (igual(viejo) !== igual(title)) mover(A, B, buf, listo);
     else { save(A, listo); try { fs.renameSync(A, B); } catch (e) { save(A, txt); throw ocupada(e); } }  // solo mayúsculas: en Windows es el mismo archivo
+    versiones.mueve(file, nuevo);
     let enlaces = 0, sin = 0;
     for (const f of notas()) if (f !== nuevo) try {
       const b = fs.readFileSync(de(f)), s = b.toString('utf8'), n = enlazar(s, viejo, title); if (n === s) continue;
@@ -66,13 +68,13 @@ module.exports = { igual, limpiaTitulo, antiguos, crear({ TASKS, OWNER, FM, Bad,
     const nl = txt.includes('\r\n') ? '\r\n' : '\n', body = titular(p.body, viejo, title).replace(/\r\n?/g, '\n').replace(/^[ \t]*[-*] \d\d\/\d\d \d\d:\d\d: .*\n?(?:  .+\n?)*/gm, '').replace(/^- Chat:.*(?:local|grok|cursor)_[0-9a-f-]{8}.*\n?/gm, '').replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[xX]\]/gm, '$1 ]').replace(/\n*$/, '\n');
     const copia = patch(txt.slice(0, txt.length - p.body.length) + body.replace(/\n/g, nl), { status: 'active', toca: OWNER, created: stamp().slice(0, 10), creada_por: OWNER, ...NADA });
     try { fs.writeFileSync(de(title + '.md'), copia, { flag: 'wx' }); } catch (e) { throw e.code === 'EEXIST' ? new Bad(409, 'Ya hay una tarea con ese nombre') : e; }
-    copias.add(copia); return { file: title + '.md' };
+    versiones.nueva(title + '.md', copia); copias.add(copia); return { file: title + '.md' };
   }
   // Quita una copia recién hecha. Si alguien la ha tocado, se queda
   function descopiar({ file }) {
     file = actual(file); const { txt } = abre(de(file)), igualita = patch(txt, { antes: '' });
     if (!copias.has(igualita)) throw new Bad(409, 'La copia ya tiene cambios');
-    try { fs.unlinkSync(de(file)); } catch (e) { throw ocupada(e); } copias.delete(igualita); return {};
+    try { fs.unlinkSync(de(file)); } catch (e) { throw ocupada(e); } copias.delete(igualita); versiones.olvida(file); return {};
   }
   return { actual, renombrar, duplicar, descopiar };
 } };

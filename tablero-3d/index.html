@@ -102,6 +102,7 @@ import {crearColumna,crearBorde} from './columna.js';
 import {crearPliegue} from './plegar.js';
 import {crearFoto} from './foto.js';
 import {crearRespaldo} from './respaldo.js';
+import {crearAnteriores} from './anteriores.js';
 import {crearMapa} from './mapa.js';
 import {crearLista} from './lista.js';
 import {crearActividad} from './actividad.js';
@@ -546,7 +547,7 @@ function watchRelay(){if(!pending)return;const t=S.tasks.find(t=>t.file===pendin
   const c=S.chats.filter(c=>c.ia===(pending.ia||'Claude')&&c.created>pending.at&&!pending.no?.includes(c.id)).sort((a,b)=>a.created-b.created)[0];if(!c||pending.shown===c.id)return;pending.shown=c.id;
   say(`Chat nuevo detectado: «${c.title}». ¿Es el de «${t.title}»?`,[['Vincular',()=>{const n=byF(t.file);if(n)(pending?.join?addMate:linkChat)(n,c);pending=null;store.set('relevo',null)},1],['No',()=>{(pending.no??=[]).push(c.id);store.set('relevo',pending);watchRelay()}]],60000)}
 async function linkChat(t,c){const f=t.file,eq=t.team.some(m=>m.id===c.id)?{equipo:t.team.filter(m=>m.id!==c.id).map(tok).join(' ')}:{};if(await write(t,c.ia==='Grok'?{...toOrq(),chat:c.id,...eq}:{chat:c.id,...(t.ia!==c.ia&&{ia:c.ia}),...eq})){const b=boxes.get(f);if(b){burst(b.p.x,b.v.h+.3,b.p.z,12,[mBits[0]],4,.7);wake()}c.orq?say(`Grok decidirá qué bot lleva «${t.title}». Falta pasarle el encargo${MOVIL?' desde tu PC':''}.`,enPC([['Pasar encargo',()=>relay(byF(f)||t),1]])):say(`«${c.title}» queda vinculado a «${t.title}».`,enPC([['Abrir en '+c.ia,()=>go(link(c.id))]]))}}
-async function doUndo(){const u=undo.pop();$('#undo').disabled=!undo.length;if(!u)return;if(u.avatares){vestidor.deshace(u.avatares);return say('Avatares como estaban.',[],3000)}if(u.text){try{await post('/api/text',{file:u.file,old:u.text.body,body:u.text.old});await load();psig='';panel();say('Texto deshecho.',[],4000)}catch(e){say('No se pudo deshacer: '+e.message+'.')}return}if(u.titulo){try{await acciones.renombra(u.file,u.titulo);say('Vuelve a llamarse «'+u.titulo+'».',[],4000)}catch(e){say('No se pudo deshacer: '+e.message+'.')}return}if(u.copia)return acciones.descopia(u.file);if(u.lote){try{await archivo.devuelve(u.lote)}catch(e){say('No se pudo deshacer: '+e.message+'.')}return}const t=byF(u.file);if(t){slots[t.file]=u.was;if(await write(t,u.set,1))say('Deshecho en «'+t.title+'».',[],4000)}}
+async function doUndo(){const u=undo.pop();$('#undo').disabled=!undo.length;if(!u)return;if(u.avatares){vestidor.deshace(u.avatares);return say('Avatares como estaban.',[],3000)}if(u.text){try{await post('/api/text',{file:u.file,old:u.text.body,body:u.text.old});await load();psig='';panel();say('Texto deshecho.',[],4000)}catch(e){say('No se pudo deshacer: '+e.message+'.')}return}if(u.titulo){try{await acciones.renombra(u.file,u.titulo);say('Vuelve a llamarse «'+u.titulo+'».',[],4000)}catch(e){say('No se pudo deshacer: '+e.message+'.')}return}if(u.copia)return acciones.descopia(u.file);if(u.vuelta){try{await aparte(()=>post('/api/volver',{file:u.file,...u.vuelta}));repinta();say('La nota está otra vez como antes de volver.',[],4000)}catch(e){say('No se pudo deshacer: '+e.message+'.')}return}if(u.lote){try{await archivo.devuelve(u.lote)}catch(e){say('No se pudo deshacer: '+e.message+'.')}return}const t=byF(u.file);if(t){slots[t.file]=u.was;if(await write(t,u.set,1))say('Deshecho en «'+t.title+'».',[],4000)}}
 $('#undo').onclick=doUndo;
 let nt={};crearPlantillas();
 function newTask(o={}){if(nt.falta&&!o.chat&&!o.q)return $('#dlg').showModal();nt=o; // la que no se pudo crear sigue escrita
@@ -649,7 +650,7 @@ ${pregunta.html(t)}
 ${franja.bloque(t)}
 <h3>Avances</h3><div id="pav">${avHtml(t.file)}</div>
 <section id="pnotas"><div class="pie"><button id="pmasl">+ línea</button><button id="pbig">Ampliar</button>${S.vaultName&&!MOVIL?'<button id="pnote">Obsidian</button>':''}</div>
-<details id="pver"${folds.nota?' open':''}><summary>Nota</summary><button id="pedit">Editar</button><div class="md" id="pnota">${columna.nota(t,avs[t.file])}</div></details>
+<details id="pver"${folds.nota?' open':''}><summary>Nota</summary><button id="pedit">Editar</button><button id="pversiones">Versiones</button><div class="md" id="pnota">${columna.nota(t,avs[t.file])}</div></details>
 <textarea id="padd" rows="2" aria-label="Añadir una línea a la nota" placeholder="Añade una línea (Intro la guarda)"${linea===t.file||drafts[t.file]?'':' hidden'}>${esc(drafts[t.file]||'')}</textarea></section>`;el.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;panel.t=t;$('#pnota').cuerpo=t.body;const era={toca:t.toca,due:t.due};
   const cur=()=>byF(t.file),on=(id,ev,fn)=>{const e=$('#'+id);if(e)e[ev]=()=>{const x=cur();if(x)fn(x,e.value.trim())}};
   $('#pclose').onclick=()=>select(null);on('popen','onclick',openChat);on('prelay','onclick',relay);
@@ -665,7 +666,7 @@ ${franja.bloque(t)}
   $('#prefs').addEventListener('toggle',e=>{if(e.target.matches('.cit')&&e.target.isConnected){folds.citados=e.target.open;store.set('grupos',folds)}},true);
   const pref=$('#pref');if(pref)pref.onkeydown=async e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();const v=e.target.value.trim(),id=/\.[a-z]\w{0,8}["'`]?$/i.test(v)&&!/^https?:/i.test(v)?'':toRef(v),x=cur();if(!x)return;if(!id)return fijaArchivo(x,e.target);if(x.refs.some(o=>o.id===id&&!o.de)){e.target.value='';return say('Ya está en la lista.',[],4000)}e.target.blur();if(await pin(x,id))say('Añadido a la tarea.',[],3000)};
   $('#pav').onclick=e=>{if(e.target.id==='pavm'){avAll=avAll===t.file?'':t.file;paintAv(t.file)}};
-  on('pbig','onclick',x=>bigNote(x));on('pedit','onclick',x=>bigNote(x,true));
+  on('pbig','onclick',x=>bigNote(x));on('pversiones','onclick',x=>anteriores.abre(x));on('pedit','onclick',x=>bigNote(x,true));
   $('#padd').oninput=e=>drafts[t.file]=e.target.value;
   $('#padd').onkeydown=async e=>{if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;e.preventDefault();const v=e.target.value.trim();if(!v||e.target.readOnly)return;e.target.readOnly=true;try{delete drafts[t.file];await saveText(t.file,{add:v});say('Línea añadida a la nota.',[],3000);if(sel===t.file)$('#padd')?.focus()}catch(x){drafts[t.file]=v;e.target.readOnly=false;say('No se guardó: '+x.message+'.')}};
   el.querySelector('.md').onclick=e=>{const b=e.target.closest('.ck');if(b)tick(t.file,+b.dataset.l,$('#pnota').cuerpo)};
@@ -678,13 +679,14 @@ const filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardad
 const etis=crearEtiquetas({esc,FIL,todas:()=>S.tasks,vistas:()=>vistas,write,say,filtros:()=>filtros,vista,repinta:()=>repinta()});
 const pausa=crearPausa({esc,store,etis:()=>etis,pregunta:FIL.ask[1],archivada,ocultas:()=>ocultas,refresca:()=>refresh(),say,vista});
 const archivo=crearArchivadas({esc,store,tareas:()=>S.tasks,tarea:byF,cumple:filtros.cumple,filtrando:()=>filtros.hay,write,post,aparte,say,deshace:doUndo,select,reabre:t=>acciones.reabre(t),conTexto,vista,apila(u){undo.push(u);$('#undo').disabled=false}});
+const anteriores=crearAnteriores({esc,dueño:()=>OWNER,tarea:byF,post,aparte,repinta:()=>repinta(),say,deshace:doUndo,apila(u){undo.push(u);$('#undo').disabled=false}});
 const lista=crearLista({esc,store,zonas:ZONES,prioridades:PT,IA,vistas:()=>vistas,zonaDe:zoneOf,puesto:slotOf,asigna:assign,vence:late,dia:s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'}),fuente,pregunta,filtros:()=>filtros,tarea:byF,abre:f=>{select(f);$('#panel').scrollTop=0},marca:()=>atajos.marca(),
   quienes:t=>{if(t.status==='done')return[];const on=curran(t),l=new Map([...on,...open(t)].map(c=>[c.id,c]));return[...l.values()].map(c=>({ia:c.ia,on:on.some(x=>x.id===c.id),l:c.title===c.ia?c.ia:c.ia+' · '+c.title}))},
   cambia(){vista.cierra();$('#toast').hidden=true;refresh();resize();if(!lista.si){first=1;wake();aligera()}}});
 crearFoto({si:()=>!lista.si,R,vista,say,limpia(){hover=null;mark.visible=false;wake()},dibuja:()=>R.render(scene,cam)});
 // Lo que tapa el tablero se cierra. Con un texto a medias pregunta, y si no, se queda todo como está
 function despeja(){novedades.para();if($('#big').open){if(!bigOff())return false;$('#big').close()}if($('#dlg').open){if(($('#ntitle').value+$('#nnext').value).trim()&&!confirm('Tienes una tarea nueva a medias. ¿Descartarla?'))return false;$('#dlg').close('')}
-  $('#cerrar').close();ajustes.cerrar();visor.minimiza();vista.cierra();return true}
+  $('#cerrar').close();anteriores.cierra();ajustes.cerrar();visor.minimiza();vista.cierra();return true}
 const enlace=crearEnlace({esc,estado:()=>S,load,say,select,repinta:()=>repinta(),despeja,rotas,enfoca:t=>{if(lista.si)return lista.ve(t.file);const b=boxes.get(t.file);if(b)enfoca(b.to,$('#panel'),claro()*1.3)},
   porque:t=>!(lista.si?vistas.some(v=>v.file===t.file):boxes.has(t.file))?{fuera:1,dice:archivada(t)?'Su caja no se ve porque está archivada.':'Su caja no se ve porque has ocultado lo que está en pausa.'}:filtros.fuera(t)?{dice:'Su caja se ve apagada porque no cumple los filtros que tienes puestos.'}:null});
 /* ---------- refresco ---------- */

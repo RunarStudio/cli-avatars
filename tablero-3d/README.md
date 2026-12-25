@@ -128,6 +128,8 @@ node tarea.js preguntar Claude "Write the README" "Which license?" --recomendada
 
 They live in `.respaldo/<tasks folder>-<id>/copias/`, beside your config file, outside the tasks folder and out of git. Set `respaldoDir` to put them elsewhere, best **on another disk or a synced folder**: by default they are on the same PC as the notes. If you move or rename the tasks folder it starts a new `<id>`; the old one stays, and its `carpeta.txt` says whose it was.
 
+**Earlier versions of a note**: “Versiones”, beside “Editar” in the task's “Nota”. Every change to its text, next step, priority, due date or labels keeps how the note was, with the date and who left it that way when the board knows. You see what would change before going back, and going back can be undone. It brings back only those fields: never old signatures, AIs, chats, questions, state or name. Up to 30 per note, in `versiones/<note>.md/`; small changes in a row are kept as one, and the text of the note is the last thing to be dropped. A change made outside the board (Obsidian, an editor) is kept the next time the board writes that note. If you rename the file outside the board, its history stays under the old name.
+
 To recover from a copy, by hand: close the board, open the ZIP with a double click, and copy the notes you want into the tasks folder. Nothing in the ZIP needs the board.
 
 ## Local security model

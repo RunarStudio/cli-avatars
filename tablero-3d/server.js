@@ -47,7 +47,7 @@ function patch(txt, set) {
 }
 // Para escribir en ella: con la cabecera rota, no
 function abre(f) { const b = fs.readFileSync(f), mal = cabecera.mira(b); if (mal) throw new Bad(422, cabecera.frase(mal)); return b.toString('utf8'); }
-function save(file, txt) { const t = file + '.tmp-tablero'; fs.writeFileSync(t, txt); fs.renameSync(t, file); }
+function save(file, txt, por) { const t = file + '.tmp-tablero', n = path.basename(file); versiones.previa(n); fs.writeFileSync(t, txt); fs.renameSync(t, file); versiones.luego(n, txt, por); }
 
 /* ---------- chats ---------- */
 const cache = new Map(), ctxCache = new Map();
@@ -230,7 +230,8 @@ const firmas = historial.crear({ IAS, equipo, stamp, bots: otras.grok });
 // Con «firmas» escrito a mano en varias líneas, la firma se guarda igual, sin historial
 const conHistorial = (txt, l) => { if (l === null) return txt; try { return patch(txt, { firmas: l }); } catch (e) { if (e.code !== 422) throw e; return txt; } };
 const { cuando, sella, alCambiar } = hechas.crear({ parse, patch });
-const { actual, renombrar, duplicar, descopiar } = nombres.crear({ TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp });
+const versiones = require('./versiones.js')({ TASKS, OWNER, Bad, guardado, parse, antiguos: nombres.antiguos, titular: nombres.titular });
+const { actual, renombrar, duplicar, descopiar } = nombres.crear({ versiones, TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp });
 function clean(set) {
   const o = {};
   for (const k in set) {
@@ -266,7 +267,7 @@ function update({ file, set, expect }, por) {
   for (const k in expect || {}) if ((p.o[k] || '') !== expect[k]) throw new Bad(409, 'Otro chat cambió esta nota antes que tú');
   txt = sella(f, txt); p = parse(txt); Object.assign(set, alCambiar(p.o, set));
   const prev = {}; for (const k in set) prev[k] = p.o[k] || '';
-  save(f, conHistorial(patch(txt, set), firmas.tras(p.o, { ...p.o, ...set }, por))); return { prev };
+  save(f, conHistorial(patch(txt, set), firmas.tras(p.o, { ...p.o, ...set }, por)), por); return { prev };
 }
 // «Renovar» y «Liberar», del dueño: solo la firma que se le enseñó (su sitio y su hora), y la IA sigue en la tarea
 function firma({ file, en, hora, que }) {
@@ -318,6 +319,15 @@ function text({ file, add, old, body }) {
   save(f, txt.slice(0, txt.length - p.body.length) + next.replace(/\n/g, nl));
   return { old: lf(p.body), body: next };
 }
+// Vuelve a una versión («v»), o deshace esa vuelta («pon»): el texto y los campos del dueño, nada más
+function volver({ file, v, pon, ahora }) {
+  file = actual(file); const m = versiones.una(file, v), que = pon || m.antes || {};
+  if (m.firma !== ahora) throw new Bad(409, 'Otro chat cambió esta nota antes que tú');
+  if (typeof que.body !== 'string') throw new Bad(400, 'Falta el texto');
+  const f = path.join(TASKS, file), txt = sella(f, abre(f)), p = parse(txt), nl = txt.includes('\r\n') ? '\r\n' : '\n', set = {}, sin = [];
+  for (const k of versiones.CAMPOS) if (k in que && que[k] !== m.ahora[k]) try { Object.assign(set, clean({ [k]: que[k] })); } catch { sin.push(k); } // un valor escrito a mano que el tablero no admite
+  save(f, patch(txt.slice(0, txt.length - p.body.length) + que.body.replace(/\r\n?/g, '\n').replace(/\n/g, nl), set)); return { prev: m.ahora, firma: versiones.lista(file).ahora.firma, sin };
+}
 function create({ title, set }, por) {
   title = nombres.limpiaTitulo(title);
   if (!title) throw new Bad(400, 'Falta el título');
@@ -328,12 +338,12 @@ function create({ title, set }, por) {
   const area = cfg.defaultArea ? `\narea: ${JSON.stringify(cfg.defaultArea)}` : '';
   const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'cerrada', 'etiquetas', 'fijada', 'firmas', 'creada_por'].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
   try { fs.writeFileSync(path.join(TASKS, title + '.md'), txt, { flag: 'wx' }); } catch (e) { throw e.code === 'EEXIST' ? new Bad(409, 'Ya hay una tarea con ese nombre') : e; }
-  return { file: title + '.md' };
+  versiones.nueva(title + '.md', txt, por); return { file: title + '.md' };
 }
 
 /* ---------- http ---------- */
 let entra; if (require.main === module) try { entra = acceso(PORT, cfg.origin); } catch (e) { console.error(e.message); process.exit(1); }
-module.exports = { equipo, stamp, TASKS, IAS, parse, update, firma, archivar, text, contestada, create, renombrar, duplicar, descopiar, state, OWNER };
+module.exports = { equipo, stamp, TASKS, IAS, parse, update, firma, archivar, text, contestada, create, renombrar, duplicar, descopiar, versiones, volver, state, OWNER };
 if (require.main === module) vigilar(http.createServer((q, r) => {
   const send = (c, b, t = 'application/json') => { const h = { 'Content-Type': t + (t.startsWith('image/') ? '' : '; charset=utf-8'), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }; if (t === 'application/json') b = JSON.stringify(b); if (entra.deFuera(q)) [c, b] = ligero(q, c, h, b); r.writeHead(c, h); r.end(b); };
   const run = async fn => { try { send(200, await fn()); } catch (e) { if (!e.code || typeof e.code !== 'number') console.error(e); send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); } };
@@ -349,7 +359,7 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|preguntas|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|preguntas|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
     if (/^\/(skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (/^\/icono-(180|192|512|maskable)\.png$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/png');
     if (q.url === '/manifest.webmanifest') return send(200, fs.readFileSync(path.join(__dirname, 'manifest.webmanifest')), 'application/manifest+json');
@@ -360,7 +370,8 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     const u = new URL(q.url, 'http://x'), de = fn => fn(u.searchParams.get('file'), u.searchParams.get('id'));
     if (u.pathname === '/api/archivo') return run(() => de(archivo));
     if (u.pathname === '/api/ref') return run(() => de(ref));
-    if (u.pathname === '/api/respaldo') return run(() => ({ dir: guardado.dir, aviso: guardado.aviso, copias: copias.estado() }));
+    if (u.pathname === '/api/versiones') return run(() => de((f, v) => v ? versiones.una(actual(f), v) : versiones.lista(actual(f))));
+    if (u.pathname === '/api/respaldo') return run(() => ({ dir: guardado.dir, aviso: guardado.aviso, versiones: versiones.error(), copias: copias.estado() }));
     if (u.pathname === '/api/exportar') try { const { b, nombre, n, faltan } = exportar();
       r.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${nombre}"`, 'X-Notas': encodeURIComponent(JSON.stringify({ n, sin: faltan.length, faltan: faltan.slice(0, 5) })), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); return r.end(b);
     } catch (e) { return send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); }
@@ -373,5 +384,5 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
   // Escribir solo desde esta misma página
   if (q.method !== 'POST' || !entra.origen(q) || q.headers['content-type'] !== 'application/json') return send(403, { error: 'origen' });
   let b = ''; q.on('data', d => { b += d; if (b.length > 1e6) q.destroy(); });
-  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/firma') return firma(j); if (q.url === '/api/archivar') return archivar(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/duplicar') return duplicar(j); if (q.url === '/api/descopiar') return descopiar(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
+  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/firma') return firma(j); if (q.url === '/api/archivar') return archivar(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/duplicar') return duplicar(j); if (q.url === '/api/descopiar') return descopiar(j); if (q.url === '/api/volver') return volver(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
 })).listen(PORT, '127.0.0.1', () => { console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})${entra.fuera ? `\nTambién en ${entra.fuera}, a través de tailscale serve` : ''}`); copias.haz(); setInterval(copias.haz, 36e5); });

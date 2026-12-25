@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'versiones',fecha:'2026-12-25',titulo:'Las versiones anteriores de una nota',pasos:[
+    {en:'#pnotas',t:'Abre «Nota» y pulsa «Versiones»: cómo estaba antes de cada cambio, quién la dejó así y qué cambiaría si vuelves. Volver se puede deshacer. Se guardan desde hoy.'}]},
   {id:'copias',fecha:'2026-12-25',titulo:'El tablero guarda copias solo',pasos:[
     {en:'#copias',t:'Una copia de todas tus notas al abrirlo y, si algo cambia, otra cada hora. Quedan las 24 últimas y una por día de dos semanas. Aquí ves la última y en qué carpeta están.'}]},
   {id:'zip',fecha:'2026-12-25',titulo:'Todas tus notas, en un ZIP',pasos:[
