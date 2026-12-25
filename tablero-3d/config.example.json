@@ -4,6 +4,7 @@
   "origin": "",
   "tasksDir": "./tasks",
   "respaldoDir": "",
+  "soloLectura": false,
   "vaultName": "",
   "chatRegisterPath": "",
   "defaultArea": "",

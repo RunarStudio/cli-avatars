@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'solo',fecha:'2026-12-25',titulo:'Enseñar el tablero sin miedo',pasos:[
+    {en:'#solo-lectura',t:'«Solo lectura» quita todo lo que cambia algo: editar, mover, eliminar y escribir a una IA. Vale para este navegador, se recuerda y arriba tienes «Salir».'}]},
   {id:'papelera',fecha:'2026-12-25',titulo:'Eliminar una tarea, con papelera',pasos:[
     {en:'#pelimina',t:'Al final de cada tarea. Sale del tablero y va a la papelera con sus versiones. Ninguna IA se entera, y puedes deshacerlo.'},
     {en:'#eliminadas',t:'Aquí están las eliminadas: vuelven tal como eran. No se borra ninguna sola; para siempre solo si lo pides tú, y te pregunta antes.'}]},
@@ -162,7 +164,8 @@ export function crearNovedades({store,aMedias,ajustes,hay,prepara,sitio,recuerda
   let pasos=[],vistas=[],i=0,reloj=0,volver;
   const cuenta=()=>{const n=nuevas().length;boton.hidden=!n;boton.textContent=`Novedades · ${n}`};
   function coloca(){
-    const r=sitio(pasos[i].en),f=d.querySelector('.foco'),c=d.querySelector('.carta'),W=innerWidth,H=innerHeight,w=c.offsetWidth,h=c.offsetHeight,m=7;let x=(W-w)/2,y=(H-h)/2;
+    const en=pasos[i].en;if(en[0]==='#')$(en)?.scrollIntoView({block:'nearest'}); // la ventana puede crecer después de abrirse
+    const r=sitio(en),f=d.querySelector('.foco'),c=d.querySelector('.carta'),W=innerWidth,H=innerHeight,w=c.offsetWidth,h=c.offsetHeight,m=7;let x=(W-w)/2,y=(H-h)/2;
     if(r?.width>0){const a=lim(r.left-m,3,W-3),b=lim(r.top-m,3,H-3),z=lim(r.right+m,3,W-3),q=lim(r.bottom+m,3,H-3);Object.assign(f.style,{left:a+'px',top:b+'px',width:z-a+'px',height:q-b+'px'});
       x=(a+z-w)/2;if(q+14+h<H)y=q+14;else if(b-14-h>0)y=b-14-h;else{y=(b+q-h)/2;x=z+14+w<W?z+14:a-14-w>0?a-14-w:x;if(x===(a+z-w)/2)y=H-h-12}
     }else Object.assign(f.style,{left:W/2+'px',top:'-99px',width:0,height:0});
@@ -170,7 +173,7 @@ export function crearNovedades({store,aMedias,ajustes,hay,prepara,sitio,recuerda
   }
   function ir(n){
     i=n;const p=pasos[i],fin=i===pasos.length-1,dentro=ajustes.tiene(p.en);d.close();
-    if(dentro)ajustes.abrir();else ajustes.cerrar();prepara(p.en);if(p.en[0]==='#')$(p.en)?.scrollIntoView({block:'nearest'});
+    if(dentro)ajustes.abrir();else ajustes.cerrar();prepara(p.en);
     d.innerHTML=`<div class="foco"></div><div class="carta" role="status"><h2></h2><p></p><div class="row"><small>${i+1} de ${pasos.length}</small>${fin?'':'<button data-a="fin">Saltar</button>'}${i?'<button data-a="-1" aria-label="Anterior">←</button>':''}<button class="main" data-a="1">${fin?'Listo':'Siguiente →'}</button></div></div>`;
     d.querySelector('h2').textContent=p.titulo;d.querySelector('p').textContent=p.t;d.showModal();d.querySelector('.main').focus();coloca();
   }

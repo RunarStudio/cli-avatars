@@ -20,7 +20,7 @@ if(MOVIL&&vv){let antes=0;const mide=()=>{if(vv.scale>1.05)return;const kb=Math.
 
 export const PULSAR=420,QUIETO=9,CERCA=26; // ms para levantar algo; píxeles que un dedo quieto puede moverse; y los que puede fallar
 // Uno mueve la vista, dos la acercan, y una caja se levanta si se mantiene pulsada. press(), drag() y pan() son los de index.html; agarra() para la cámara donde está; pellizca() la mueve sin retraso
-export function crearDedos(cv,{press,drag,coge,mueve,pan,agarra,pellizca,calma}){
+export function crearDedos(cv,{quieto,press,drag,coge,mueve,pan,agarra,pellizca,calma}){
   const l=new Map();let reloj=0,orilla=0,rastro=[],inercia=0,prisa=0;const P=e=>({x:e.clientX,y:e.clientY}),dedo=e=>e.pointerType==='touch',lejos=(e,p)=>Math.hypot(e.clientX-p.x,e.clientY-p.y);
   // Con una caja en la mano, el borde de la pantalla mueve el tablero
   function bordea(){const e=[...l.values()][0];if(!drag()||!e)return clearInterval(orilla);if(press().toque)return;const r=cv.getBoundingClientRect(),v=(p,a,b)=>p<a+40?1:p>b-40?-1:0,x=v(e.x,r.left,r.right)*7,y=v(e.y,r.top+40,r.bottom)*7;if(x||y){pan(e.x,e.y,e.x+x,e.y+y);mueve({clientX:e.x,clientY:e.y,pointerType:'touch'})}}
@@ -30,7 +30,7 @@ export function crearDedos(cv,{press,drag,coge,mueve,pan,agarra,pellizca,calma})
     const paso=n=>{const dt=Math.min(32,Math.max(0,n-antes)),k=Math.exp(-dt/300);antes=n;pan(b.x,b.y,b.x+vx*dt,b.y+vy*dt);vx*=k;vy*=k;prisa=Math.hypot(vx,vy);if(prisa>.02)inercia=requestAnimationFrame(paso);else prisa=0};inercia=requestAnimationFrame(paso)}
   cv.addEventListener('pointerdown',e=>{if(!dedo(e))return;if(e.isPrimary)l.clear();const v=para();l.set(e.pointerId,P(e));rastro=[];clearTimeout(reloj);const p=press();if(l.size>1){if(p){p.corre=1;p.varios=1}return agarra()}if(!p)return;
     p.pan=true;p.t=e.timeStamp;if(v>.6)p.corre=p.varios=1; // un toque que frena un tablero lanzado solo lo frena
-    else if(p.b)reloj=setTimeout(()=>{if(press()!==p||p.corre)return;p.pan=false;p.toque=1;coge();const q=l.get(e.pointerId);mueve({clientX:q.x,clientY:q.y,pointerType:'touch'});navigator.vibrate?.(12);clearInterval(orilla);orilla=setInterval(bordea,30)},PULSAR)});
+    else if(p.b&&!quieto())reloj=setTimeout(()=>{if(press()!==p||p.corre)return;p.pan=false;p.toque=1;coge();const q=l.get(e.pointerId);mueve({clientX:q.x,clientY:q.y,pointerType:'touch'});navigator.vibrate?.(12);clearInterval(orilla);orilla=setInterval(bordea,30)},PULSAR)});
   cv.addEventListener('pointermove',e=>{const a=l.get(e.pointerId),p=press();if(!a)return;if(drag()){if(lejos(e,p)>QUIETO+3)p.toque=0;l.set(e.pointerId,P(e));return}
     if(l.size===1){if(p&&!p.corre){if(lejos(e,a)<QUIETO)return;p.corre=1;clearTimeout(reloj);agarra()}l.set(e.pointerId,P(e));rastro=[...rastro.filter(r=>e.timeStamp-r.at<90),{...P(e),at:e.timeStamp,t:performance.now()}];return pan(a.x,a.y,e.clientX,e.clientY)}
     const [m,n]=[...l.values()];l.set(e.pointerId,P(e));const [o,q]=[...l.values()],d=(a,b)=>Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),x=(o.x+q.x)/2,y=(o.y+q.y)/2;pan((m.x+n.x)/2,(m.y+n.y)/2,x,y);pellizca(d(o,q)/d(m,n),{clientX:x,clientY:y})});

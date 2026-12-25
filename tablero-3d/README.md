@@ -70,6 +70,7 @@ Flags override environment variables, which override `config.json`:
 | `--port` | `TABLERO_PORT` | `8770` |
 | `--config` | `TABLERO_CONFIG` | `./config.json` if the file exists |
 | `--origin` | `TABLERO_ORIGIN` | none: only this PC |
+| `--solo-lectura` | | off: the board can be edited |
 | | `CLAUDE_BIN` | `claude` on `PATH` |
 
 ## `config.example.json`
@@ -81,6 +82,7 @@ Copy it to `config.json` and fill only what you need. Generic placeholders:
 - `vaultName`, `chatRegisterPath`, `defaultArea`: optional note integrations
 - `coordinator`: name of the Grok bot that hands out tasks, if it is not called `Grok Bot` or `Grok`
 - `respaldoDir`: where to keep the automatic copies. See “Your notes, safe”
+- `soloLectura`: `true` opens the board read-only for everyone. See “Your notes, safe”
 - `trackers`: ticket prefixes and a URL template such as `https://tracker.example.com/browse/{id}`
 - `prs.urlTemplate`: PR URL template such as `https://git.example.com/org/repo/pull/{n}`
 - `prs.prsFile`: optional local JSON list of open PRs (`PROJ-42`, `#123`)
@@ -132,6 +134,8 @@ They live in `.respaldo/<tasks folder>-<id>/copias/`, beside your config file, o
 
 **Trash**: “Eliminar tarea”, at the end of each task, takes the note out of the tasks folder at once, with its versions, and can be undone. It asks first only if an AI is on it or it has an open question; no AI is told. “Papelera”, in “Ajustes”, puts a task back exactly as it was (as “Name (2)” if that name is taken), deletes one for ever or empties it. Nothing leaves the trash on its own. `tarea.js` cannot delete, and tells an AI when the task it asks for is in the trash. By hand: the notes are in `papelera/<when>/`.
 
+**Read-only**, to show the board without fear. “Solo lectura”, in “Ajustes”, is for this browser only and is remembered; the sign at the top has the way out. `node server.js --solo-lectura` (or `soloLectura` in the config) is for everyone who opens the board: the server refuses every write from the page, and the page cannot turn it off. Both take away editing, dragging, creating, deleting, restoring and writing to an AI; reading, searching, filters, photo, ZIP, skins and avatars stay. AIs that sign with `tarea.js` go on working, and so do the automatic copies.
+
 To recover from a copy, by hand: close the board, open the ZIP with a double click, and copy the notes you want into the tasks folder. Nothing in the ZIP needs the board.
 
 ## Local security model
@@ -139,6 +143,7 @@ To recover from a copy, by hand: close the board, open the ZIP with a double cli
 - The server binds only to `127.0.0.1`.
 - Requests must send a matching `Host`: `localhost` or `127.0.0.1` plus the port, or the host of `origin` if it is set. Anything else, and anything from Tailscale Funnel, gets HTTP 403. Writes also require the `Origin` that goes with that host, and `Content-Type: application/json`.
 - Responses set `X-Frame-Options: DENY` and `X-Content-Type-Options: nosniff`.
+- With `--solo-lectura`, every write request gets HTTP 403. The switch in “Ajustes” only guards that browser: it is there against slips, not against people.
 - Note writes are atomic and use optimistic locking (`expect`). A stale write gets HTTP 409.
 - Files are read by task and item, never by a path from the browser: text and images only, with a size cap, inside the tasks folder or the folders of the task's Claude chats (links resolved), never hidden files, keys or credentials. They are shown as text, never run.
 - Note, file and chat text is escaped before it is rendered.
