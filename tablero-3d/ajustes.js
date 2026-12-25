@@ -47,7 +47,7 @@ ${MOVIL?'':`<section id="teclas"><h3>Teclado</h3><p>${TECLAS.map(([k,q])=>`<span
 <section id="animaciones"><h3>Animaciones</h3><label><input type="checkbox" role="switch">Que los avatares y las cajas se muevan</label><p role="status"></p></section>
 <section><button id="repasar">Ver las novedades otra vez</button></section>`;
   for(const p of partes)p.lista?.();
-  const avisa=botonActualizar({say,post,aMedias,parar}),cerrar=()=>d.close(),abrir=(ia,sitio)=>{pinta();if(!d.open){d.showModal();for(const p of partes)p.alAbrir?.()}if(!ia&&!sitio)return;const l=d.querySelector(sitio||`[data-ia=${ia}]`);l.scrollIntoView({block:'center'});l.classList.add('mira');setTimeout(()=>l.classList.remove('mira'),2600)};
+  const avisa=botonActualizar({say,post,aMedias,parar}),cerrar=()=>d.close(),abrir=(ia,sitio)=>{pinta();let llenas;if(!d.open){d.showModal();llenas=Promise.all(partes.map(p=>p.alAbrir?.()))}if(!ia&&!sitio)return;const l=d.querySelector(sitio||`[data-ia=${ia}]`);const ve=()=>l.scrollIntoView({block:'center'});ve();llenas?.then(ve);l.classList.add('mira');setTimeout(()=>l.classList.remove('mira'),2600)};
   // Solo repinta si algo cambió, para no perder una selección a medias
   function mueve(){const a=animaciones,on=a.si;d.querySelector('#animaciones [role=switch]').checked=on;
     d.querySelector('#animaciones p').textContent=!a.sistema?'Tu sistema tiene apagadas las animaciones.'+(on?' Aquí manda lo que has elegido.':a.elegida?'':' Por eso el tablero está quieto; aquí puedes encenderlas.'):a.elegida?'Elegido por ti, solo para este tablero.':'Ahora siguen lo que diga tu sistema.'}
