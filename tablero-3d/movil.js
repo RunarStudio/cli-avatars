@@ -52,9 +52,11 @@ export function crearPunteria({cv,cam,boxes,pick,otro,T}){
 
 // La barra de abajo de un teléfono: un toque lleva a una columna, o a la siguiente tarea que pregunta, con las cajas grandes
 export function crearAtajos({zona,preguntan,columna}){
-  const ir=document.querySelector('#ir'),mas=document.querySelector('#cam');let i=-1,puesta='';
+  const ir=document.querySelector('#ir'),mas=document.querySelector('#cam');let i=-1,ult='',puesta='';
   mas.insertAdjacentHTML('beforebegin','<button data-z="mine">Me toca</button><button data-z="claude">IAs</button><button data-z="wait">Otros</button><button data-z="?" aria-label="Ir a la siguiente que te pregunta"></button>');
   const duda=ir.querySelector('[data-z="?"]');
-  ir.addEventListener('click',e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(!z)return;if(z!=='?')return zona(z);const l=preguntan();if(l.length)zona(null,l[i=(i+1)%l.length])});
-  return{cuenta(){const n=preguntan().length;duda.hidden=!n;duda.textContent='? '+n},marca(){const c=columna();if(c===puesta)return;puesta=c;ir.querySelectorAll('[data-z]:not([data-z="?"])').forEach(b=>b.setAttribute('aria-pressed',b.dataset.z===c))}};
+  // Por turno: la que va detrás de «desde» si pregunta, o de la última visitada; si esa ya no pregunta, la que ocupa su sitio
+  function siguiente(desde){const l=preguntan();if(!l.length)return;const de=l.some(t=>t.file===desde)?desde:ult,j=l.findIndex(t=>t.file===de);i=(j<0?Math.max(i,0):j+1)%l.length;ult=l[i].file;return l[i]}
+  ir.addEventListener('click',e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(!z)return;if(z!=='?')return zona(z);const t=siguiente();if(t)zona(null,t)});
+  return{siguiente,cuenta(){const n=preguntan().length;duda.hidden=!n;duda.textContent='? '+n},marca(){const c=columna();if(c===puesta)return;puesta=c;ir.querySelectorAll('[data-z]:not([data-z="?"])').forEach(b=>b.setAttribute('aria-pressed',b.dataset.z===c))}};
 }
