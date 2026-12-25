@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'titulo',fecha:'2026-12-25',titulo:'El número, también en la pestaña',pasos:[
+    {en:'#abre-bandeja',t:'Este mismo número sale en el título de la pestaña del navegador: «(4) Tablero 3D». Así lo ves con el tablero detrás. Sin preguntas, no hay número.'}]},
   {id:'bandeja',fecha:'2026-12-25',titulo:'Contesta a todas de una vez',pasos:[
     {en:'#abre-bandeja',t:'Aquí ves cuántas preguntas te esperan, también las de tareas ocultas y las de chats sin tarea. Púlsalo.'},
     {en:'#bandeja',t:'Salen todas juntas, primero la que más espera, con sus respuestas y su caja. Al contestar una, la siguiente queda a mano. El título abre su tarea.'}]},
