@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'duplicar',fecha:'2026-12-25',titulo:'Duplica una tarea',pasos:[
+    {en:'#pduplica',t:'Duplicar copia el título, la nota, el siguiente paso y la prioridad, con los pasos sin marcar. La copia te toca a ti: ninguna IA la lleva ni la conoce hasta que tú quieras.'}]},
   {id:'renombrar',fecha:'2026-12-25',titulo:'Cambia el nombre de una tarea',pasos:[
     {en:'#prenombra',t:'Renombrar cambia el título sin crear otra tarea. Conserva su caja, su nota y sus chats, y una IA que la llame por el nombre de antes también la encuentra.'}]},
   {id:'reabrir',fecha:'2026-12-25',titulo:'Reabre lo que ya estaba hecho',pasos:[

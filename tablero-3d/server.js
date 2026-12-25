@@ -201,8 +201,8 @@ async function mensaje({ id, text }) {
 
 /* ---------- escritura ---------- */
 class Bad extends Error { constructor(code, m) { super(m); this.code = code; } }
-const { actual, renombrar } = nombres.crear({ TASKS, FM, Bad, parse, patch, save, listNotes });
 const stamp = (d = new Date()) => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+const { actual, renombrar, duplicar, descopiar } = nombres.crear({ TASKS, OWNER, FM, Bad, parse, patch, save, listNotes, stamp });
 function clean(set) {
   const o = {};
   for (const k in set) {
@@ -280,7 +280,7 @@ function create({ title, set }) {
 
 /* ---------- http ---------- */
 let entra; if (require.main === module) try { entra = acceso(PORT, cfg.origin); } catch (e) { console.error(e.message); process.exit(1); }
-module.exports = { equipo, stamp, TASKS, IAS, parse, update, create, renombrar, state, OWNER };
+module.exports = { equipo, stamp, TASKS, IAS, parse, update, create, renombrar, duplicar, descopiar, state, OWNER };
 if (require.main === module) vigilar(http.createServer((q, r) => {
   const send = (c, b, t = 'application/json') => { const h = { 'Content-Type': t + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }; if (t === 'application/json') b = JSON.stringify(b); if (entra.deFuera(q)) [c, b] = ligero(q, c, h, b); r.writeHead(c, h); r.end(b); };
   const run = async fn => { try { send(200, await fn()); } catch (e) { if (!e.code || typeof e.code !== 'number') console.error(e); send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); } };
@@ -314,5 +314,5 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
   // Escribir solo desde esta misma página
   if (q.method !== 'POST' || !entra.origen(q) || q.headers['content-type'] !== 'application/json') return send(403, { error: 'origen' });
   let b = ''; q.on('data', d => { b += d; if (b.length > 1e6) q.destroy(); });
-  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
+  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/duplicar') return duplicar(j); if (q.url === '/api/descopiar') return descopiar(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
 })).listen(PORT, '127.0.0.1', () => console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})${entra.fuera ? `\nTambién en ${entra.fuera}, a través de tailscale serve` : ''}`));

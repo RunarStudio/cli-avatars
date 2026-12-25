@@ -1,10 +1,10 @@
-// node --test : cambiar el nombre de una tarea sin perderla ni pisar otra. Con una carpeta temporal.
+// node --test : cambiar el nombre de una tarea y duplicarla sin perder ni pisar nada. Con una carpeta temporal.
 const test = require('node:test'), ok = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
 const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-'))), T = path.join(D, 'tareas'), REG = path.join(D, 'registro.md');
 test.after(() => fs.rmSync(D, { recursive: true, force: true }));
 Object.assign(process.env, { HOME: D, USERPROFILE: D, APPDATA: D, LOCALAPPDATA: D, TABLERO_TASKS_DIR: T, TABLERO_CONFIG: path.join(D, 'config.json') });
 fs.writeFileSync(process.env.TABLERO_CONFIG, JSON.stringify({ chatRegisterPath: REG }));
-const { renombrar, update, state } = require('./server.js');
+const { renombrar, duplicar, descopiar, update, state } = require('./server.js');
 const f = t => path.join(T, t + '.md'), lee = t => fs.readFileSync(f(t), 'utf8'), hay = () => fs.readdirSync(T).sort();
 const nota = (t, mas = '', cuerpo = `# ${t}\n\nTexto.\n`) => fs.writeFileSync(f(t), `---\ntype: task\nstatus: active\ntoca: Me\npriority: medium\nnext: Algo\n${mas}---\n${cuerpo}`);
 const tarea = (...a) => { const r = spawnSync(process.execPath, [path.join(__dirname, 'tarea.js'), ...a], { env: process.env, encoding: 'utf8' }); return { c: r.status, s: r.stdout + r.stderr }; };
@@ -72,4 +72,19 @@ test('el registro de chats vale con el nombre de antes, salvo que otra tarea se 
   const S = path.join(D, 'Claude', 'claude-code-sessions'); fs.mkdirSync(S, { recursive: true }); fs.writeFileSync(path.join(S, 'local_00000001-aaaa.json'), JSON.stringify({ sessionId: 'local_00000001-aaaa', title: 'Chat de pagos', lastActivityAt: 1 }));
   fs.writeFileSync(REG, '| Tarea | Chat |\n|---|---|\n| [[Vieja]] | Chat de pagos |\n'); const chat = t => state().tasks.find(x => x.title === t).chat?.title; nota('Vieja'); ok.equal(chat('Vieja'), 'Chat de pagos');
   const reg = fs.readFileSync(REG, 'utf8'); renombrar({ file: 'Vieja.md', title: 'Nueva' }); ok.equal(chat('Nueva'), 'Chat de pagos'); ok.equal(fs.readFileSync(REG, 'utf8'), reg); nota('Vieja'); ok.equal(chat('Nueva'), undefined); ok.equal(chat('Vieja'), 'Chat de pagos');
+});
+test('duplicar deja la original igual y copia solo el encargo', () => {
+  const txt = '---\r\ntype: task\r\nstatus: done\r\ntoca: Claude\r\npriority: high\r\narea: "Web"\r\nnext: "Paso: ' + 'n'.repeat(700) + '"\r\ndue: 2026-01-02\r\ncreated: 2025-01-01\r\nia: Claude\r\nia_desde: 2026-12-25T10:00\r\nia_bot: X\r\npuente: Claude\r\nchat: local_00000001-aaaa\r\nequipo: Cursor\r\nrefs: PR:1\r\narchivos: a.md\r\npregunta: "¿Eh?"\r\nrespuestas: Sí\r\npregunta_de: Claude\r\nantes: Antigua\r\n---\r\n# Informe\r\n\r\nTexto con [x] suelto.\r\n\r\n- [x] Uno\r\n  1. [X] Dos\r\n- [ ] Tres\r\n- Chat: local_00000001-aaaa\r\n\r\n- 24/12 07:46: Hecho esto\r\n  y aquello\r\n- 25/12 07:46: Y lo otro\r\n';
+  fs.writeFileSync(f('Informe'), txt); const r = duplicar({ file: 'Informe.md' }), c = lee('Informe (2)'); ok.equal(r.file, 'Informe (2).md'); ok.equal(lee('Informe'), txt);
+  const hoy = /created: (\S+)/.exec(c)[1]; ok.notEqual(hoy, '2025-01-01');
+  ok.equal(c, '---\r\ntype: task\r\nstatus: active\r\ntoca: Me\r\npriority: high\r\narea: "Web"\r\nnext: "Paso: ' + 'n'.repeat(700) + `"\r\ndue:\r\ncreated: ${hoy}\r\n---\r\n# Informe (2)\r\n\r\nTexto con [x] suelto.\r\n\r\n- [ ] Uno\r\n  1. [ ] Dos\r\n- [ ] Tres\r\n`);
+});
+test('cada copia busca un nombre libre, contando los de antes', () => {
+  nota('Tarea'); ok.equal(duplicar({ file: 'Tarea.md' }).file, 'Tarea (2).md'); ok.equal(duplicar({ file: 'Tarea (2).md' }).file, 'Tarea (3).md');
+  renombrar({ file: 'Tarea (3).md', title: 'Otra' }); ok.equal(duplicar({ file: 'Tarea.md' }).file, 'Tarea (4).md');
+  nota('Plan (2026)'); ok.equal(duplicar({ file: 'Plan (2026).md' }).file, 'Plan (2026) (2).md'); const l = 'l'.repeat(110); nota(l); ok.equal(duplicar({ file: l + '.md' }).file, 'l'.repeat(106) + ' (2).md');
+});
+test('deshacer una copia la quita solo si nadie la ha tocado', () => {
+  nota('Tarea'); const { file } = duplicar({ file: 'Tarea.md' }); renombrar({ file, title: 'Mía' }); renombrar({ file: 'Mía.md', title: 'Tarea (2)' }); descopiar({ file }); ok.deepEqual(hay(), ['Tarea.md']);
+  duplicar({ file: 'Tarea.md' }); update({ file, set: { next: 'Mío' } }); falla(() => descopiar({ file }), 409); ok.match(lee('Tarea (2)'), /next: Mío/); falla(() => descopiar({ file: 'Tarea.md' }), 409); ok.deepEqual(hay(), ['Tarea (2).md', 'Tarea.md']);
 });

@@ -42,8 +42,8 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `filtros.js`, `filtros.css` | Los filtros que se suman, la búsqueda y el aviso «N tareas: …» con «Quitar todo» |
 | `teclas.js` | Las teclas de trabajo, N y P, y la lista que enseña «Ajustes» |
 | `plantillas.js` | Las dos plantillas de «Nueva tarea»: «Revisar PR» y «Arreglar bug» |
-| `acciones.js` | Los botones bajo el título de una tarea: reabrirla y cambiarle el nombre; `mudanza()` pasa al nombre nuevo lo que la página guarda por archivo |
-| `nombres.js` | El nombre de una tarea en el servidor y en `tarea.js`: cambiarlo y encontrarla por los de antes |
+| `acciones.js` | Los botones bajo el título de una tarea: reabrirla, cambiarle el nombre y duplicarla; `mudanza()` pasa al nombre nuevo lo que la página guarda por archivo |
+| `nombres.js` | El nombre de una tarea en el servidor y en `tarea.js`: cambiarlo, encontrarla por los de antes y duplicarla |
 | `nombres.test.js` | `node --test`: que no se pierda, ni se pise otra, si algo falla a medias. Pásalo si tocas `nombres.js`, `tarea.js` o la escritura en `server.js` |
 | `archivos.js` | Qué archivos cita una tarea y su lectura, lado servidor. Sus límites, en «Seguridad» |
 | `archivos.test.js` | `node --test`: lo que se puede leer y lo que no. Pásalo si tocas `archivos.js` o sus rutas en `server.js` |
@@ -135,6 +135,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - **Plantillas** (`plantillas.js`): rellenan el título y el siguiente paso de «Nueva tarea» solo si están vacíos o con el texto de otra plantilla. El siguiente paso tiene que bastarle a una IA que no lea nada más, en 600 caracteres.
 - **Reabrir** (`acciones.js`) deja la tarea en `active` con el `toca` que tenía (sin él, el dueño) y quita las firmas: una de menos de 4 h la haría brillar sin que nadie trabaje. No avisa a nadie.
 - **Renombrar** cambia el nombre del archivo y el primer `# título` si era el mismo. La nota vieja no se borra hasta que la nueva está entera. `/api/*` y `tarea.js` la encuentran también por un nombre de `antes`; una tarea que se llame así ahora va siempre primero. Pone al día los `[[enlaces]]` de las otras notas de la carpeta de tareas, no los de fuera de ella. El registro de chats solo se lee, también con los nombres de antes.
+- **Duplicar** copia la nota sin lo que es de quien ya trabajó en ella: firma, chats, equipo, pregunta, fecha, PRs y archivos fijados, y líneas con fecha. Nace en `active`, del dueño. «Deshacer» borra la copia solo si sigue tal como nació; con cambios ofrece aparcarla. Es lo único que borra una nota.
 - **Todo lo que la página guarde por archivo** (cajas, huecos, borradores, pestañas…) tiene que pasar por `muda()` en `index.html`: si no, se pierde al renombrar. Y una función que vive más que un repintado busca su tarea con `byF(archivo)`.
 - Si eres una IA y la ruta de tu nota ya no existe, no la crees otra vez: `tarea.js empezar` con el título que conoces te dice cómo se llama ahora y dónde está.
 - **La columna de una tarea dice cada cosa una vez**, en este orden: botones de la tarea; zona, prioridad y fecha; última pregunta y caja para escribir; quién la trabaja e invocar; siguiente paso; archivos, PRs y tickets; avances; nota plegada. Antes de añadir algo, mira si ya está.
