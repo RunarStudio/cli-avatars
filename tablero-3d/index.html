@@ -109,6 +109,7 @@ import {crearVisor} from './visor.js';
 import {crearFiltros} from './filtros.js';
 import {crearVista} from './vista.js';
 import {crearRotas} from './rotas.js';
+import {crearMedio,crearAviso,crearPaso} from './medio.js';
 import {etiquetas,dibuja,crearEtiquetas} from './etiquetas.js';
 import {porFijada,puesto,chincheta,fija} from './fijar.js';
 import {crearPausa} from './pausa.js';
@@ -240,7 +241,7 @@ function reparte(){const n=vistos.size;for(const c of[...S.tasks.flatMap(t=>[{ia
   if(!calm&&poule.clave)for(const o of sinSitio(new Set([...ids,...prestados.values(),...poule.plazas.keys(),...lava.plazas.keys()])))poule.despide(o,lava.hondo(o.bot.ia))}
 // Lo que está en el tablero. Una caja abierta, en la mano o con texto a medias no se va aunque se archive o esté en pausa
 let vistas=[],ocultas=[],guardado='';
-const conTexto=f=>!!(drafts[f]?.trim()||drafts['r:'+f]?.trim())||etis.conTexto(f),oculta=t=>archivada(t)||pausa.oculta(t);
+const conTexto=f=>!!(drafts[f]?.trim()||drafts['r:'+f]?.trim())||etis.conTexto(f)||paso.conTexto(f),oculta=t=>archivada(t)||pausa.oculta(t);
 // Con lo aparcado oculto su zona no está, salvo que quede alguna a la vista
 const sinAparcado=()=>pausa.si&&!vistas.some(t=>t.status==='parked');
 function aparta(){const fuera=new Set(S.tasks.filter(t=>oculta(t)&&!(boxes.has(t.file)&&(sel===t.file||drag?.t?.file===t.file||conTexto(t.file)))));vistas=S.tasks.filter(t=>!fuera.has(t));ocultas=[...fuera];
@@ -444,7 +445,7 @@ $('#list').addEventListener('touchmove',e=>{if(ghost)e.preventDefault()},{passiv
 let tt=0;
 function say(msg,acts=[],ms=11000){const el=$('#toast');clearTimeout(tt);el.hidden=false;el.innerHTML='<p></p><div class="row"></div>';el.firstChild.textContent=msg;for(const[l,fn,main]of acts){const b=document.createElement('button');b.textContent=l;if(main)b.className='main';b.onclick=()=>{el.hidden=true;fn()};el.lastChild.append(b)}if(!acts.length)el.lastChild.remove();tt=setTimeout(()=>el.hidden=true,ms)}
 const conexion=crearConexion();
-async function post(url,body){let r,j;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});j=await r.json()}catch{conexion.corta();throw new TypeError(MOVIL?'no hay conexión con tu PC':'el servidor local no responde')}if(!r.ok)throw Error(j.error);return j}
+async function post(url,body){let r,j;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});j=await r.json()}catch{conexion.corta();throw new TypeError(MOVIL?'no hay conexión con tu PC':'el servidor local no responde')}if(!r.ok)throw Object.assign(Error(j.error),{status:r.status});return j}
 const F={status:'status',toca:'toca',priority:'priority',next:'next',due:'due',chat:'chatRef',ia:'ia',ia_bot:'ia_bot',ia_desde:'ia_desde',puente:'puente',equipo:'equipo',refs:'pins',pregunta:'pregunta',respuestas:'respuestas',pregunta_de:'pregunta_de',archivos:'fijados',cerrada:'cerrada',archivada:'archivada',etiquetas:'etiquetas',fijada:'fijada'};
 async function write(t,set,noUndo,was=slots[t.file]){ // se mueve ya; si la nota cambió por otro lado, la caja vuelve
   const file=t.file,expect={},old={};if('status'in set||'toca'in set||'priority'in set)for(const x of['status','toca','priority'])expect[x]=t[F[x]]; // compara la posición entera
@@ -564,16 +565,18 @@ function md(src,title){const L=src.split(/\r?\n/),V=vallas(L),out=[];let i=0;
   return out.join('')||'<p style="color:var(--mute)">La nota está vacía.</p>'}
 const byFile=byF;
 async function saveText(file,data){const r=await post('/api/text',{file,...data});undo.push({file,text:r});$('#undo').disabled=false;await load();psig='';if(sel===file)panel();return r}
-async function tick(file,n){const t=byFile(file);if(!t)return;const nl=t.body.includes('\r\n')?'\r\n':'\n',L=t.body.split(/\r?\n/);if(L[n]===undefined)return;L[n]=L[n].replace(/\[([ xX])\]/,(_,c)=>c===' '?'[x]':'[ ]');
-  try{await saveText(file,{old:t.body,body:L.join(nl)})}catch(e){say('No se guardó: '+e.message+'.');await load()}}
-let bigOff=()=>true;
+// base: la nota tal como estaba pintada. El número de línea es el de esa
+async function tick(file,n,base){const nl=base.includes('\r\n')?'\r\n':'\n',L=base.split(/\r?\n/);if(L[n]===undefined)return;L[n]=L[n].replace(/\[([ xX])\]/,(_,c)=>c===' '?'[x]':'[ ]');
+  try{await saveText(file,{old:base,body:L.join(nl)})}catch(e){say('No se guardó: '+e.message+'.');await load()}}
+let bigOff=()=>true,bigMira=()=>{};
 function bigNote(t,edit){const d=$('#big'),file=t.file,base=t.body,top=d.open&&!edit?d.scrollTop:0;
-  d.innerHTML='<button class="x" aria-label="Cerrar">✕</button><h2>'+esc(t.title)+'</h2>'+(edit?'<textarea id="btext" aria-label="Texto de la nota" spellcheck="false"></textarea><p id="berr" role="alert"></p><div class="row" style="margin-top:12px"><button class="main" id="bsave">Guardar</button><button id="bcancel">Cancelar</button></div>':'<div class="row" style="margin-bottom:14px"><button id="bedit">Editar texto</button></div><div class="md">'+md(t.body,t.title)+'</div>');
-  const ta=$('#btext'),was=base.replace(/\r\n/g,'\n');bigOff=()=>!ta||ta.value===was||confirm('Hay cambios sin guardar. ¿Descartarlos?');
+  d.innerHTML='<button class="x" aria-label="Cerrar">✕</button><h2>'+esc(t.title)+'</h2>'+(edit?'<textarea id="btext" aria-label="Texto de la nota" spellcheck="false"></textarea><div id="bfuera" class="fuera" role="status"></div><p id="berr" role="alert"></p><div class="row" style="margin-top:12px"><button class="main" id="bsave">Guardar</button><button id="bcancel">Cancelar</button></div>':'<div class="row" style="margin-bottom:14px"><button id="bedit">Editar texto</button></div><div class="md">'+md(t.body,t.title)+'</div>');
+  const ta=$('#btext'),m=crearMedio(base);let aviso;bigMira=()=>{};bigOff=()=>!ta||ta.value===m.base&&!aviso.aparte||confirm('Hay cambios sin guardar. ¿Descartarlos?');
   const shut=()=>{if(bigOff())d.close()};d.querySelector('.x').onclick=shut;d.onclick=e=>{if(e.target===d&&!ta)d.close()};d.oncancel=e=>{if(!bigOff())e.preventDefault()};
-  if(ta){ta.value=was;const go=async()=>{$('#bsave').disabled=true;try{await saveText(file,{old:base,body:ta.value});bigNote(byFile(file))}catch(e){$('#berr').textContent='No se guardó: '+e.message+'. Tu texto sigue aquí; cópialo antes de cerrar.';$('#bsave').disabled=false}};
-    $('#bsave').onclick=go;ta.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='Enter')){e.preventDefault();go()}};$('#bcancel').onclick=()=>{if(bigOff())bigNote(byFile(file)||t)}}
-  else{$('#bedit').onclick=()=>bigNote(byFile(file)||t,true);d.querySelector('.md').onclick=async e=>{const b=e.target.closest('.ck');if(b){await tick(file,+b.dataset.l);const n=byFile(file);if(n&&d.open)bigNote(n)}}}
+  if(ta){ta.value=m.base;const go=async igual=>{const b=$('#bsave'),old=igual?m.encima():m.sobre();$('#berr').textContent='';if(old===null){if(!m.pide)aviso.pregunta();return}b.disabled=ta.readOnly=true;try{await saveText(file,{old,body:ta.value});return bigNote(byFile(file))}catch(e){if(e.status===409)await load();if(e.status===409&&m.fuera)aviso.pregunta();else $('#berr').textContent='No se guardó: '+e.message+'. Tu texto sigue aquí; cópialo antes de cerrar.'}ta.readOnly=false;b.disabled=m.pide};
+    aviso=crearAviso({m,ta,esc,guarda:go,cambia:()=>$('#bsave').disabled=m.pide});bigMira=()=>d.open&&aviso.mira(byFile(file));
+    $('#bsave').onclick=()=>go();ta.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='Enter')){e.preventDefault();go()}};$('#bcancel').onclick=()=>{if(bigOff())bigNote(byFile(file)||t)}}
+  else{$('#bedit').onclick=()=>bigNote(byFile(file)||t,true);d.querySelector('.md').onclick=async e=>{const b=e.target.closest('.ck');if(b){await tick(file,+b.dataset.l,base);const n=byFile(file);if(n&&d.open)bigNote(n)}}}
   if(!d.open)d.showModal();if(ta){ta.focus();ta.setSelectionRange(0,0)}d.scrollTop=top}
 /* ---------- panel ---------- */
 const columna=crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn,open,tok,orq,link,opt:(o,v)=>opt(o,v),md,write,addMate,linkChat,estado:()=>S,asignada:t=>invocar.asignada(t),camino:(t,c)=>invocar.camino(t,c),cara:(t,c)=>vestidor.cara(deFila(t,c))});
@@ -584,6 +587,7 @@ const vestidor=crearVestidor({esc,IA,say,animaciones,enfoca,apila(u){undo.push(u
 async function aparte(fn){while(busy)await new Promise(r=>setTimeout(r,50));busy++;try{return await fn()}finally{busy--;turno++;await load()}}
 const acciones=crearAcciones({IA,esc,dueño:()=>OWNER,write,say,post,select,tarea:byF,repinta:()=>repinta(),aparte,archiva:t=>archivo.archiva(t),desarchiva:t=>archivo.desarchiva(t),fija:t=>fija(t,write,say),apila(u){undo.push(u);$('#undo').disabled=false}});
 const drafts={},repinta=()=>{const e=$('#panel'),a=document.activeElement,id=e.contains(a)&&a.id;psig='';panel();if(id)$('#'+id)?.focus({preventScroll:true})};
+const paso=crearPaso({esc,tarea:byF,write,say});
 const invocar=crearInvocar({esc,IA,store,iaOf,open,orq,toOrq,mateOn,without,write,tarea:byF,say,deliver,openOne,relay,passTo,joinText,relayText,fit,repinta});
 const pregunta=crearPregunta({esc,IA,open,iaOf,orq,estado:()=>S,fuente,drafts,sending,deliver,post,write,say,load,openOne,tarea:f=>byF(f)||fuente.deSuelto(f),raiz:ROOTU,contestada:q=>avisos.olvida(q.ids),repinta(){repinta();refresh()},
   apunta:(file,add)=>saveText(file,{add}),
@@ -600,7 +604,7 @@ const when=t=>{const d=new Date(t),h=d.toLocaleTimeString('es',{hour:'2-digit',m
 function avHtml(f){const t=byFile(f),l=avs[f]&&columna.avances(t,avs[f]);if(!l)return'<p class="m">Cargando…</p>';if(!l.length)return'<p class="m">Aún no hay avances. Salen de los resúmenes de sus chats y de las líneas con fecha de la nota.</p>';
   const a=avAll===f?l:l.slice(0,5);return'<ol class="av">'+a.map(e=>`<li style="--c:${IA[e.ia]||'#b9a5c0'}"><small>${when(e.t)}</small><p>${inline(e.text)} <span>${esc(e.who)}</span></p></li>`).join('')+'</ol>'+(l.length>5?`<button id="pavm">${avAll===f?'Ver menos':'Ver los '+l.length}</button>`:'')}
 async function loadAv(f){if(!f)return;try{const r=await fetch('/api/avances?file='+encodeURIComponent(f));if(!r.ok)throw 0;const j=await r.json(),l=j.l;if(JSON.stringify(j.refs)!==JSON.stringify(avRefs[f])){avRefs[f]=j.refs;if(sel===f)paintRefs()}if(JSON.stringify(l)===JSON.stringify(avs[f]))return;avs[f]=l}catch{return}paintAv(f)}
-function paintAv(f){const p=$('#pav');if(p&&sel===f){p.innerHTML=avHtml(f);if(!$('#panel').matches(':active'))$('#pnota').innerHTML=columna.nota(byFile(f),avs[f])}}
+function paintAv(f){const p=$('#pav');if(p&&sel===f){p.innerHTML=avHtml(f);if(!$('#panel').matches(':active')){const n=$('#pnota'),t=byFile(f);n.cuerpo=t.body;n.innerHTML=columna.nota(t,avs[f])}}}
 setInterval(()=>!document.hidden&&loadAv(sel),15000);
 const avRefs={};
 const citados=t=>(avRefs[t.file]||[]).filter(x=>!t.refs.some(o=>o.id===x.id));
@@ -620,17 +624,20 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${rotas.html(t)}${acciones.html(t)}${columna.situacion(t)}${etis.html(t)}
 ${pregunta.html(t)}
 <div class="cab"><h3>Quién la trabaja</h3><span class="m">solo se despierta la IA invocada</span></div><div id="pquien">${columna.quien(t)}</div>${invocar.barra(t)}${columna.mas(t)}
-<div class="cab"><h3>Siguiente paso anotado</h3><button id="pcopia"${t.next?'':' disabled'}>Copiar</button></div><textarea id="pnext" rows="2" aria-label="Siguiente paso">${esc(t.next)}</textarea>
+<div class="cab"><h3>Siguiente paso anotado</h3><button id="pcopia"${paso.texto(t)?'':' disabled'}>Copiar</button></div><textarea id="pnext" rows="2" aria-label="Siguiente paso">${esc(paso.texto(t))}</textarea><div id="pnfuera" class="fuera" role="status"></div>
 ${franja.bloque(t)}
 <h3>Avances</h3><div id="pav">${avHtml(t.file)}</div>
 <section id="pnotas"><div class="pie"><button id="pmasl">+ línea</button><button id="pbig">Ampliar</button>${S.vaultName&&!MOVIL?'<button id="pnote">Obsidian</button>':''}</div>
 <details id="pver"${folds.nota?' open':''}><summary>Nota</summary><button id="pedit">Editar</button><div class="md" id="pnota">${columna.nota(t,avs[t.file])}</div></details>
-<textarea id="padd" rows="2" aria-label="Añadir una línea a la nota" placeholder="Añade una línea (Intro la guarda)"${linea===t.file||drafts[t.file]?'':' hidden'}>${esc(drafts[t.file]||'')}</textarea></section>`;el.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;panel.t=t;
+<textarea id="padd" rows="2" aria-label="Añadir una línea a la nota" placeholder="Añade una línea (Intro la guarda)"${linea===t.file||drafts[t.file]?'':' hidden'}>${esc(drafts[t.file]||'')}</textarea></section>`;el.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;panel.t=t;$('#pnota').cuerpo=t.body;const era={toca:t.toca,due:t.due};
   const cur=()=>byF(t.file),on=(id,ev,fn)=>{const e=$('#'+id);if(e)e[ev]=()=>{const x=cur();if(x)fn(x,e.value.trim())}};
   $('#pclose').onclick=()=>select(null);on('popen','onclick',openChat);on('prelay','onclick',relay);
   acciones.enlaza(cur);columna.enlaza(cur);etis.enlaza(cur);pregunta.enlaza();$('#pinvoca').onclick=e=>{const w=e.target.closest('button')?.dataset.inv,x=cur();if(w&&x){e.target.blur();invocar.invoca(x,w)}};$('#pmasl').onclick=()=>{linea=t.file;const a=$('#padd');a.hidden=false;a.focus()};$('#pver').ontoggle=e=>{if(e.target.isConnected){folds.nota=e.target.open;store.set('grupos',folds)}};
   $('#pnext').oninput=e=>$('#pcopia').disabled=!e.target.value.trim();$('#pcopia').onclick=async()=>{const e=$('#pnext');try{await navigator.clipboard.writeText(e.value.trim());say('Siguiente paso copiado.',[],3000)}catch{e.focus();e.select();say('El navegador no me deja copiar. Te lo dejo seleccionado: cópialo tú.',[],8000)}};
-  on('pnext','onchange',(x,v)=>v!==x.next&&write(x,{next:v}));on('ptoca','onchange',(x,v)=>v&&v!==x.toca&&write(x,{toca:v}));on('pdue','onchange',(x,v)=>v!==x.due&&write(x,{due:v}));
+  paso.enlaza(t);
+  // Escritos sobre un valor que ya no es el de la nota: se pregunta
+  const pon=(c,x,v)=>{if(v===x[c])return;const va=()=>write(cur(),{[c]:v}).then(ok=>ok&&(era[c]=v));if(x[c]===era[c])return va();$('#p'+c).value=era[c]=x[c];say(`Lo han cambiado fuera: ahora pone «${x[c]||'nada'}».`,[[`Guardar igual «${v||'nada'}»`,va]])};
+  on('ptoca','onchange',(x,v)=>v&&pon('toca',x,v));on('pdue','onchange',(x,v)=>pon('due',x,v));
   on('pzone','onchange',(x,v)=>{const[z,ia]=v.split(':');moveTo(x,z,0,0,ia)});on('pprio','onchange',(x,v)=>write(x,{priority:v}));
   el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const x=cur(),m=x?.team.find(m=>m.id===t.team[b.dataset.i].id);if(!m)return;const a=b.dataset.m;b.blur();if(a==='open')openOne(m);if(a==='pass')passTo(x,m);if(a==='main')makeMain(x,m);if(a==='out')write(x,{equipo:x.team.filter(y=>y.id!==m.id).map(tok).join(' ')}).then(ok=>ok&&say('«'+m.title+'» ya no está en esta tarea.',[],5000))});
   $('#prefs').onclick=e=>{const b=e.target.closest('button'),x=cur();if(!b||!x)return;if(b.id==='refall')return openAll(x.refs.filter(r=>r.url));b.blur();if(b.dataset.pin)pin(x,b.dataset.pin);if(b.dataset.abre)visor.abre(b.dataset.abre);if(b.id==='pvisor')visor.vuelve();if(b.dataset.fijo)write(x,{archivos:x.fijados.split('|').map(i=>i.trim()).filter(i=>i&&limpia(i)!==b.dataset.fijo).join(' | ')});if(b.dataset.un)write(x,{refs:x.pins.split(/\s+/).filter(i=>i&&i!==b.dataset.un).join(' ')})};
@@ -640,7 +647,7 @@ ${franja.bloque(t)}
   on('pbig','onclick',x=>bigNote(x));on('pedit','onclick',x=>bigNote(x,true));
   $('#padd').oninput=e=>drafts[t.file]=e.target.value;
   $('#padd').onkeydown=async e=>{if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;e.preventDefault();const v=e.target.value.trim();if(!v||e.target.readOnly)return;e.target.readOnly=true;try{delete drafts[t.file];await saveText(t.file,{add:v});say('Línea añadida a la nota.',[],3000);if(sel===t.file)$('#padd')?.focus()}catch(x){drafts[t.file]=v;e.target.readOnly=false;say('No se guardó: '+x.message+'.')}};
-  el.querySelector('.md').onclick=e=>{const b=e.target.closest('.ck');if(b)tick(t.file,+b.dataset.l)};
+  el.querySelector('.md').onclick=e=>{const b=e.target.closest('.ck');if(b)tick(t.file,+b.dataset.l,$('#pnota').cuerpo)};
   on('pnote','onclick',x=>go('obsidian://open?path='+encodeURIComponent(x.path)));visor.marca()}
 const franja=crearFranja({esc,estado:()=>S,citados,folds:()=>folds,minimizado:t=>visor.minimizado(t)});
 const visor=crearVisor({esc,estado:()=>S,sel:()=>sel,md,inline,when,citados,vaultName:()=>S.vaultName,marcaFranja:paintRefs,despierta:()=>wake()});
@@ -655,12 +662,12 @@ const archivo=crearArchivadas({esc,store,tareas:()=>S.tasks,tarea:byF,cumple:fil
 function muda(a,b){const{c,pasa}=mudanza(a,b),i=store.get('invocadas',{});for(const x of[drafts,avs,avRefs,slots,boxes,prestados])pasa(x);if(pasa(i))store.set('invocadas',i);
   if(pending?.file===a){pending.file=b;store.set('relevo',pending)}sel=c(sel);avAll=c(avAll);linea=c(linea);if(panel.t?.file===a)panel.t.file=b;
   for(const u of undo){u.file=c(u.file);u.avatares=u.avatares?.map(([id,...x])=>[c(id),...x])}for(const v of boxes.get(b)?.avs||[]){v.id=c(v.id);v.rol=c(v.rol);v.bot={...v.bot,id:c(v.bot.id)}}
-  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);columna.muda(pasa);etis.muda(pasa);elenco.muda(pasa);acciones.muda(c)}
+  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);columna.muda(pasa);etis.muda(pasa);elenco.muda(pasa);acciones.muda(c);paso.muda(pasa)}
 $('#panel').addEventListener('change',e=>{if(e.target.matches('select'))e.target.blur()}); // sin foco, el panel se repinta con el cambio
 let psig='',trayHtml='';const folds=store.get('grupos',{});
 $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.target.isConnected&&(folds[g]??(g==='chats'||g==='grok'))!==e.target.open){folds[g]=e.target.open;store.set('grupos',folds);trayHtml=''}},true);
 function refresh(){
-  pregunta.asienta();aparta();etis.apunta();filtros.limpia();bandeja.pinta();avisos.mira();
+  pregunta.asienta();aparta();etis.apunta();filtros.limpia();bandeja.pinta();avisos.mira();paso.mira();acciones.mira();bigMira();
   atajos.cuenta();const mias=vistas.filter(FIL.mine[1]).length,toc=$('#tocan');toc.innerHTML=`<b>${mias}</b>${mias===1?'te toca':'te tocan'}`;toc.disabled=!mias;toc.setAttribute('aria-pressed',filtros.tiene('mine'));$('#counts').innerHTML=TOP.filter(id=>id!=='mine').map(id=>[id,FIL[id][0],vistas.filter(FIL[id][1]).length]).map(([id,l,n])=>`<button${n?'':' disabled'} data-f="${id}"${id==='ask'&&!MOVIL?' title="Tecla P: abre la siguiente"':''} aria-pressed="${filtros.tiene(id)}"><b>${n}</b>${l}</button>`).join('');
   $('#ias').innerHTML='<span class="fijo"><button id="abre-vista" aria-expanded="false" aria-controls="mirador">Vista</button>'+rotas.boton()+pausa.boton()+'</span><span>Por IA</span>'+Object.keys(IA).map(n=>{const c=vistas.filter(FIL[n][1]).length,w=S.tasks.filter(t=>ias(t).includes(n)).length;const u=[...S.chats,...S.bots.filter(b=>!S.tasks.some(t=>t.status!=='done'&&[t.chat,...t.team].some(c=>c?.id===b.id)))].filter(x=>x.working&&x.ia===n).length;return`<button data-f="${n}" aria-pressed="${filtros.tiene(n)}"${c?'':' disabled'}><i style="background:${IA[n]}"></i>${n} <b>${c}</b>${w||u?`<small>${w?w+' trabajando'+(u?`, +${u} sin tarea`:''):u+' trabajando sin tarea'}</small>`:''}</button>`}).join('');filtros.pinta();
   if(!ghost){const nt={};for(const t of S.tasks)if(t.status!=='done')for(const c of open(t))nt[c.id]=(nt[c.id]||0)+1;
@@ -684,7 +691,7 @@ async function load(){if(busy||drag)return;const mio=turno;let txt;
   catch(e){console.error(e)}}
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on)endDrag();else if(!document.querySelector('dialog[open]')&&!visor.escape()&&!vestidor.cierra()&&!vista.cierra()&&!bandeja.cierra()&&sel)select(null)}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
 // Lo que se perdería al recargar la página
-const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||nt.falta||acciones.aMedias()||etis.aMedias()||document.activeElement?.id==='pnext'&&$('#pnext').value!==byFile(sel)?.next?'guarda o borra el texto que tienes a medias':'';
+const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||nt.falta||acciones.aMedias()||etis.aMedias()||paso.aMedias()?'guarda o borra el texto que tienes a medias':'';
 const ajustes=crearAjustes({say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
 /* ---------- recorrido de novedades ---------- */
 // Sitios del suelo 3D que puede señalar un paso: puntos en el espacio que encierran la cosa

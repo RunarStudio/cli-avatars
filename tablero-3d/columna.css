@@ -31,3 +31,7 @@
 .lados i{flex:none;width:54px;height:34px;margin:0;border-radius:5px;background:linear-gradient(var(--rose) 0 0) left/15px 100% no-repeat var(--line)}.lados .der i{background-position:right}
 .lados input{appearance:none;order:1;margin:0 0 0 auto;width:22px;height:22px;min-height:0;padding:0;border:2px solid var(--mute);border-radius:50%;background:none;cursor:pointer;outline:none}.lados input:checked{border:7px solid var(--rose)}.lados label:has(:checked){box-shadow:0 0 0 2px var(--rose)}.lados label:has(:focus-visible){outline:2px solid var(--ink);outline-offset:3px}
 #lado p{display:none;margin:10px 0 0;color:var(--mute);font-size:14px}@media(max-width:860px){#lado p{display:block}}@media(max-width:480px){.lados{grid-template-columns:1fr}}
+#pver #pedit{position:relative;z-index:1} /* una lista al principio de la nota lo tapaba */
+/* Lo que ha cambiado fuera mientras se escribe */
+.fuera:empty{display:none}.fuera{margin:8px 0;padding:9px 11px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--rose);font-size:14px}.fuera p{margin:0 0 8px;overflow-wrap:anywhere}.fuera>p:last-child{margin:0}
+.fuera pre{margin:9px 0 0;padding:10px;max-height:30vh;overflow:auto;border-radius:6px;background:var(--bg);font:14px/1.5 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.fuera mark{background:var(--rose);color:var(--tinta)}

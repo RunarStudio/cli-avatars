@@ -38,8 +38,9 @@ module.exports = { igual, limpiaTitulo, antiguos, crear({ TASKS, OWNER, FM, Bad,
     return { buf, txt, p };
   }
   const titular = (body, a, b) => body.replace(/^(# +)(.+?)(?=[ \t]*$)/m, (l, c, t) => igual(t) === igual(a) ? c + b : l);
-  function renombrar({ file, title }) {
+  function renombrar({ file, title, expect }) {
     file = actual(file); title = limpiaTitulo(title); if (!title) throw new Bad(400, 'Falta el título');
+    if (expect !== undefined && file.slice(0, -3) !== expect) throw new Bad(409, 'Otro chat le ha cambiado el nombre antes que tú');
     const viejo = file.slice(0, -3), nuevo = title + '.md', A = de(file), B = de(nuevo);
     if (nuevo === file) return { file, enlaces: 0, sin: 0 };
     if (notas().some(f => f !== file && igual(f.slice(0, -3)) === igual(title))) throw new Bad(409, 'Ya hay una tarea con ese nombre');

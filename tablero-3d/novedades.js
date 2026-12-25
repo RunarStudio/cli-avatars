@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'fuera',fecha:'2026-12-25',titulo:'Nada de otro se pisa sin que lo veas',pasos:[
+    {en:'#pnext',t:'Si otro programa cambia la nota mientras escribes aquí, en «Editar» o en el nombre, sale una línea con lo nuevo. Tú eliges: quedarte con ello o «Guardar igual».'}]},
   {id:'rotas',fecha:'2026-12-25',titulo:'Te digo qué nota no se lee bien',pasos:[
     {en:'#norotas',t:'Esto es una muestra. Si una nota tiene la cabecera mal escrita sale aquí. Púlsalo y verás cuál es, en qué línea y qué le pasa. Las demás tareas siguen igual.'}]},
   {id:'conexion',fecha:'2026-12-25',titulo:'Sabrás si el servidor se cae',pasos:[
