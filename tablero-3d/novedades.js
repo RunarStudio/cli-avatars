@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'plegar',fecha:'2026-12-25',titulo:'Todo el ancho para el tablero',pasos:[
+    {en:'#pliega',t:'Este botón pliega la columna entera, y en el mismo sitio la devuelve. Plegada, vuelve sola mientras tengas una tarea abierta. Se recuerda.'}]},
   {id:'actividad',fecha:'2026-12-25',titulo:'Lo último de cada IA',pasos:[
     {en:'#ias [data-f=Claude]',t:'Debajo de cada IA: cuándo hizo algo por última vez y cuándo leyó la lista de tareas. La lectura sale cuando la IA pide la lista con su nombre: «lista Claude».'}]},
   {id:'creada',fecha:'2026-12-25',titulo:'Quién creó cada tarea',pasos:[
