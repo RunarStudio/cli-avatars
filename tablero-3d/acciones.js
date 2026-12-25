@@ -12,7 +12,7 @@ export function mudanza(a,b){
 export function crearAcciones({IA,esc,dueño,write,say,post,aparte,apila,repinta,select,tarea}){
   let edita=null; // el nombre a medio escribir: { file, v, antes }
   const html=t=>edita?.file===t.file?`<div class="edita" id="pacc"><input id="pnombre" maxlength="110" enterkeyhint="done" autocomplete="off" aria-label="Nombre de la tarea" value="${esc(edita.v)}"><div class="row"><button id="pguarda" class="main">Guardar</button><button id="pdeja">Cancelar</button></div></div>`
-    :`<div class="row" id="pacc">${t.status==='done'?'<button id="preabre" class="main">Reabrir la tarea</button>':''}<button id="prenombra">Renombrar</button><button id="pduplica">Duplicar</button></div>`;
+    :`<div class="row" id="pacc">${t.status==='done'?'<button id="preabre" class="main">Reabrir</button>':''}<button id="prenombra">Renombrar</button><button id="pduplica">Duplicar</button></div>`;
   // Vuelve a quien la tenía. Las firmas de antes se quitan: nadie trabaja en ella hasta que alguien firme otra vez
   async function reabre(t){const toca=t.toca||dueño(),sin=t.equipo.replace(/@\S+/g,'');
     if(await write(t,{status:'active',...(!t.toca&&{toca}),...(t.ia_desde&&{ia_desde:''}),...(t.puente&&{puente:''}),...(sin!==t.equipo&&{equipo:sin})}))

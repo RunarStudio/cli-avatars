@@ -25,4 +25,5 @@
  .movil #stage:is(.todo,:has(#ir [aria-pressed=true])) #ias{visibility:hidden} /* en una columna y en «Ver todo», el alto es para las tareas */
  .movil header{flex-wrap:nowrap}.movil #cuentas{order:0;flex:1 1 200px}.movil #q{flex:0 1 110px}.movil #tray{max-height:120px}
  .movil #panel{top:0;left:auto;width:calc(min(440px,58%) + var(--sr));max-height:none;padding-right:calc(18px + var(--sr));border-radius:16px 0 0 16px}
+ .movil:has(#panel:not([hidden])) #toast{left:calc(8px + var(--sl));right:calc(min(440px,58%) + var(--sr) + 8px);width:auto;translate:none} /* al lado de la tarea, no encima de su nombre */
 }
