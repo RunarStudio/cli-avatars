@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'mazmorra',fecha:'2026-12-25',titulo:'Baja a la Mazmorra',pasos:[
+    {en:'#skins',t:'Una skin nueva: piedra, antorchas, pergaminos y pisos de gemas. Elige «Mazmorra» y el tablero cambia al momento. Hay un cofre que te mira: pícalo y verás.'}]},
   {id:'version',fecha:'2026-12-25',titulo:'El tablero dice qué versión es',pasos:[
     {en:'#version',t:'Esta es la que tienes. Lo que trae cada una está en CHANGELOG.md, con palabras sencillas.'}]},
   {id:'por-entregar',fecha:'2026-12-25',titulo:'Contesta a Cursor y a Grok desde el móvil',pasos:[

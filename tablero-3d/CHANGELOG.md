@@ -30,6 +30,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - `goblinBots`, en `config.json`: los bots de Grok que llevan el duende verde. Antes iba en el código.
 
 **El tablero**
+- Una skin nueva, la Mazmorra: piedra, antorchas, cajas de pergamino con pisos de gemas y un Mimic que vigila su oro. Se elige en «Ajustes».
 - Pradera amanece y anochece con tu reloj, o se queda como prefieras.
 - Picar el suelo suena, y terminar una tarea también. Un altavoz lo calla.
 - Minimapa, foto del tablero en PNG, y la columna se ensancha o se pliega.

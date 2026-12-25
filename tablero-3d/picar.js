@@ -1,6 +1,8 @@
 // Picar el suelo: un clic en un hueco del tablero da un golpe de pico, salta lo que hay ahí y el hoyo se cierra solo. index.html llama a golpea(), tick() y limpia().
 import * as T from 'three';
 import { SKIN, golpes, NEON, TIERRA, VERDE, RUIDO } from './skins.js';
+import { alumbra, piedra, moneda } from './forja.js';
+import { muerde } from './mimic.js';
 
 const { min, max, abs, sin, cos, exp, hypot, PI, random } = Math;
 const G = 17, CAE = .07, C = .2; // gravedad; lo que tarda en caer el pico; lado de un píxel del suelo en Synthwave
@@ -103,10 +105,26 @@ const EQUIPO = {
     const luz = { side: T.DoubleSide, vertexColors: true };
     return { queda: 4.6, terron: new Monton(g, terron(), new T.MeshStandardMaterial({ roughness: 1 }), 260, 1), hoja: new Monton(g, pinta(hoja(), (x, y) => y > .8 ? '#ffffff' : y > .3 ? '#cfd8c4' : '#93a184'), new T.MeshBasicMaterial(luz), 180), tepe: new Monton(g, tepe(), new T.MeshStandardMaterial({ roughness: 1, ...luz }), 24, 1), nube: new Nube(g, 80), hoyo: new Hoyos(g, hoyoTierra(), h => h.r * 4, 1), pico: pico('#5d6266', '#d5d9da', '#94602f', '#3d291a'), mat: new T.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .1 }) };
   },
+  mazmorra(g) {
+    const oro = alumbra(new T.MeshStandardMaterial({ vertexColors: true, roughness: .35, emissive: '#7a4a08', emissiveIntensity: .5 }), { grano: 0 });
+    return { queda: 4.2, terron: new Monton(g, terron(), piedra('#ffffff'), 200, 1), hoja: new Monton(g, pinta(hoja(), () => '#ffffff'), new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true }), 160), astilla: new Monton(g, plana(new T.ConeGeometry(.22, 2.6, 4)), piedra('#ffffff'), 90, 1), moneda: new Monton(g, moneda().scale(10, 10, 10), oro, 60, 1), chispa: new Monton(g, terron(), new T.MeshBasicMaterial(), 80), nube: new Nube(g, 90), hoyo: new Hoyos(g, hoyoTierra(), h => h.r * 4, 1), pico: pico('#565a60', '#c9cdd2', '#5f3d22', '#2a1c12'), mat: new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .15 }) };
+  },
   synthwave(g) {
     return { queda: 1.7, pixel: new Monton(g, pixel(), new T.MeshBasicMaterial({ vertexColors: true }), 260, 1), nube: new Nube(g, 260, 1), hoyo: new Hoyos(g, hoyoPixel(), h => h.r * 3.4, 1), onda: new Hoyos(g, onda(), () => 6, 2), pico: pico('#ff4fb8', '#ffffff', '#6a3dff', '#ffd0f4'), mat: new T.MeshBasicMaterial({ vertexColors: true }) };
   },
 };
+
+// La Mazmorra: el fondo del hoyo, los trozos, el polvo y cuánto salta de cada cosa, según dónde se pica
+const LOSA = {
+  campo: { hoyo: '#82755f', c: ['#5f574b', '#463f36', '#7d7364'], polvo: '#8d8373', terron: 1, chispa: 10 },
+  mine: { hoyo: '#7f293f', c: ['#86182b', '#661525', '#a8323f'], polvo: '#7a4a48', terron: .25, hoja: [26, ['#86182b', '#a8323f', '#5a1020', '#e6c272']] },
+  claude: { hoyo: '#5a6c7e', c: ['#40505c', '#2b333a', '#6d8391'], polvo: '#c3d2da', terron: 1, chispa: 3, tiza: 10 },
+  wait: { hoyo: '#a06e3e', c: ['#7f562f', '#5c3b1f', '#b98a55'], polvo: '#a98358', terron: .2, astilla: 24 },
+  parked: { hoyo: '#a39a8a', c: ['#78746b', '#5a554d', '#a39b8c'], polvo: '#b9b2a4', terron: .8, hoja: [7, ['#e2dcd0', '#c9c2b4']], nube: 20 },
+  done: { hoyo: '#74725a', c: ['#434031', '#35332a', '#2e4418'], polvo: '#6d7a4c', terron: .6, hoja: [20, ['#527628', '#6d9434', '#8db64a', '#3d5a1f']] },
+  agua: { c: ['#ffffff'], moneda: 6 }, mimic: { c: ['#74432a', '#5d331c', '#83502f'], polvo: '#c9a35a', moneda: 16, astilla: 5, chispa: 6 },
+};
+const losa = s => LOSA[s.n ?? s.de] ?? LOSA.campo;
 
 // Cuánta tiza hay cerca de un punto de un lienzo; lee una copia pequeña, una vez por lienzo
 const COPIAS = new WeakMap();
@@ -119,7 +137,7 @@ export class Pico {
   // cuadros(): las zonas, el estanque y la fosa, como rectángulos; cajas(): dónde están y cuánto suben; pintado(): los rótulos; tiembla(p): el golpe se nota cerca; suena(s): a qué da
   constructor(scene, o) { Object.assign(this, o, { scene, equipos: {}, golpe: null, hoyos: [], libres: golpes.value.map((_, i) => i) }); }
   get e() {
-    return this.equipos[SKIN.id] ??= (() => { const g = new T.Group(), e = EQUIPO[SKIN.id](g); this.scene.add(g); e.grupo = g; e.mango = new T.Group(); e.herramienta = new T.Mesh(e.pico, e.mat); e.herramienta.castShadow = true; e.herramienta.position.set(-GIRA[0], -GIRA[1], 0); const b = e.brazo = new T.Group(); b.position.set(...GIRA, 0); b.add(e.herramienta); e.mango.add(b); e.mango.visible = false; g.add(e.mango); e.montones = [e.terron, e.hoja, e.tepe, e.pixel].filter(Boolean); g.traverse(o => { o.raycast = () => {}; }); return e; })();
+    return this.equipos[SKIN.id] ??= (() => { const g = new T.Group(), e = EQUIPO[SKIN.id](g); this.scene.add(g); e.grupo = g; e.mango = new T.Group(); e.herramienta = new T.Mesh(e.pico, e.mat); e.herramienta.castShadow = true; e.herramienta.position.set(-GIRA[0], -GIRA[1], 0); const b = e.brazo = new T.Group(); b.position.set(...GIRA, 0); b.add(e.herramienta); e.mango.add(b); e.mango.visible = false; g.add(e.mango); e.montones = [e.terron, e.hoja, e.tepe, e.pixel, e.astilla, e.moneda, e.chispa].filter(Boolean); g.traverse(o => { o.raycast = () => {}; }); return e; })();
   }
   // Dibuja una vez cada pieza, sin tamaño, para que el primer golpe no espere a la gráfica
   calienta(rayo, dibuja) {
@@ -134,9 +152,9 @@ export class Pico {
   sitio(r) {
     this.R = this.cuadros(); const en = y => r.ray.intersectPlane(new T.Plane(ARRIBA, -y), new T.Vector3()), a = en(0), q = a && this.zonaEn(a), p = q ? a : en(SKIN.camino); if (!p) return;
     const h = r.intersectObjects([this.poule.obra, !q && SKIN.duro].filter(Boolean), true).find(h => h.object !== this.poule.cartel && h.object.geometry !== this.poule.gAro), o = h?.object, prado = SKIN.id === 'pradera';
-    if (h && (h.distance < p.distanceTo(r.ray.origin) - .03 || o !== SKIN.duro && this.pozo(p.x, p.z))) return { p: h.point, de: o === this.poule.agua ? 'agua' : o === SKIN.duro && !prado ? 'valle' : o === this.poule.obra.children[0] && prado ? 'done' : 'piedra' };
+    if (h && (h.distance < p.distanceTo(r.ray.origin) - .03 || o !== SKIN.duro && this.pozo(p.x, p.z))) return { p: h.point, de: o === this.poule.agua ? 'agua' : o === SKIN.duro && !prado ? SKIN.toca ?? 'valle' : o === this.poule.obra.children[0] && prado ? 'done' : 'piedra' };
     let n = 0; if (prado) for (const m of this.pintado()) { const { width: w, height: d } = m.geometry.parameters, i = m.material.map?.image, u = (p.x - m.position.x - (m.parent === this.poule.obra ? m.parent.position.x : 0)) / w + .5, v = (p.z - m.position.z - (m.parent === this.poule.obra ? m.parent.position.z : 0)) / d + .5; if (!i || u < 0 || u > 1 || v < 0 || v > 1) continue; n = max(n, tiza(i, u, v, .12 / w)); }
-    return { p, de: q ? q.de : SKIN.quemado?.(p.x, p.z) ? 'ceniza' : 'campo', hoyo: true, cal: n > .06 };
+    return { p, n: q?.n, de: q ? q.de : SKIN.quemado?.(p.x, p.z) ? 'ceniza' : 'campo', hoyo: true, cal: n > .06 };
   }
   // lejos: a cuánto está la cámara. De lejos el golpe es mayor, para que se vea igual de bien
   golpea(rayo, giro, lejos, calma) {
@@ -145,7 +163,7 @@ export class Pico {
   }
   // El hoyo. Otro golpe en el mismo sitio lo ahonda en vez de sumar otro
   abre(s, quieto) {
-    const now = performance.now(), e = this.e, color = { pradera: () => s.de === 'campo' ? '#5e3d22' : s.de === 'ceniza' ? '#2b231d' : TIERRA[s.de]?.[0] ?? '#5e3d22', synthwave: () => NEON[s.de] ?? '#b03dff' }[SKIN.id]();
+    const now = performance.now(), e = this.e, color = { pradera: () => s.de === 'campo' ? '#5e3d22' : s.de === 'ceniza' ? '#2b231d' : TIERRA[s.de]?.[0] ?? '#5e3d22', synthwave: () => NEON[s.de] ?? '#b03dff', mazmorra: () => losa(s).hoyo ?? LOSA.campo.hoyo }[SKIN.id]();
     let h = s.hoyo && this.hoyos.find(h => h.r && hypot(h.p.x - s.p.x, h.p.z - s.p.z) < h.r * .85);
     if (h) { h.nivel = min(3, h.nivel + 1); s.p.x += (h.p.x - s.p.x) * .5; s.p.z += (h.p.z - s.p.z) * .5; } else { if (!this.libres.length) this.quita(this.hoyos[0]); h = { i: this.libres.pop(), p: s.p.clone(), nivel: 1, semilla: random() * 50, abre: 0, c: new T.Color(color) }; if (SKIN.id === 'synthwave' && s.hoyo) { h.p.x = Math.round(h.p.x / C) * C; h.p.z = Math.round(h.p.z / C) * C; } this.hoyos.push(h); }
     h.r = s.hoyo ? min([0, .38, .46, .54][h.nivel] * s.f, max(.13, this.borde(h.p) / 1.3)) : 0; h.hondo = min(h.r * .72, .46); h.t = 0; h.giro = s.giro; h.cierra = 0; h.hasta = now + (s.hoyo ? e.queda * 1e3 : 900); if (quieto) { h.abre = 1; h.t = 9; }
@@ -155,13 +173,27 @@ export class Pico {
   limpia() { while (this.hoyos.length) this.quita(this.hoyos[0]); this.golpe = null; for (const e of Object.values(this.equipos)) { for (const m of [...e.montones, e.nube]) { m.l = []; m.pinta(); } e.hoyo.pinta([]); e.onda?.pinta([]); e.mango.visible = false; } }
   // El pico toca el suelo
   da(s) {
-    s.dado = true; this.suena(s); if (s.de === 'agua') return this.salpica(s.p, 16); const h = this.abre(s); this.tiembla(s.p); this[SKIN.id === 'pradera' ? 'tierra' : 'pixeles'](s, h);
+    const roca = SKIN.id === 'mazmorra'; s.dado = true; this.suena(s); if (s.de === 'agua') { if (roca) this.astillas(s); return this.salpica(s.p, 16); } if (s.de === 'mimic') muerde(); const h = this.abre(s); this.tiembla(s.p); this[roca ? 'astillas' : SKIN.id === 'pradera' ? 'tierra' : 'pixeles'](s, h);
   }
   // Una dirección: casi todo sale hacia donde empuja el pico
   sale(s, fuera, sube) { const a = s.giro + (random() < .78 ? (random() + random() - 1) * 1.25 : random() * 2 * PI); const k = s.f ** .6; return new T.Vector3(-cos(a) * fuera, sube, sin(a) * fuera).multiplyScalar(k); }
+  // Echa una pieza de un montón, con su tamaño, su empuje y su tono
+  trozo(s, h) { const { e } = this, { p } = s; return (m, talla, v, tono, o) => { talla *= s.f; const g = talla * (m === e.hoja ? 1 : entre(.8, 1.15)); return m.echa({ p: p.clone().add(V.set(entre(-.14, .14), .05, entre(-.14, .14))), v, q: new T.Quaternion().random(), eje: new T.Vector3().randomDirection(), w: entre(6, 17), s: new T.Vector3(g, g * entre(.75, 1.1), g * entre(.8, 1.2)), k: 1, alto: talla * .6, c: new T.Color(tono).multiplyScalar(entre(.75, 1.45)), t: 0, h, ...o }); }; }
+  astillas(s, h) {
+    const { e } = this, q = losa(s), pieza = this.trozo(s, h), n = q.terron ?? 0, moja = s.de === 'agua';
+    for (let i = 0; i < 4 * n; i++) pieza(e.terron, entre(.09, .14), this.sale(s, entre(.7, 2), entre(3.2, 4.8)), uno(q.c));
+    for (let i = 0; i < 10 * n; i++) pieza(e.terron, entre(.045, .08), this.sale(s, entre(1, 3.3), entre(3.4, 6.4)), uno(q.c));
+    for (let i = 0; i < 16 * n; i++) pieza(e.terron, entre(.016, .034), this.sale(s, entre(1.6, 5), entre(3, 8)), uno(q.c), { vida: entre(.5, .95) });
+    for (let i = 0; i < (q.astilla ?? 0); i++) pieza(e.astilla, entre(.04, .13), this.sale(s, entre(1, 4.4), entre(3.2, 7.4)), uno(q.c), { alto: .04 });
+    for (let i = 0; i < (q.hoja?.[0] ?? 0); i++) pieza(e.hoja, entre(.13, .26), this.sale(s, entre(1, 4.2), entre(3, 7)), uno(q.hoja[1]), { hoja: random() * 9, alto: .012 });
+    for (let i = 0; i < (q.tiza ?? 0); i++) pieza(e.terron, entre(.02, .045), this.sale(s, entre(1.2, 4), entre(3, 7)), '#dfeaf0', { vida: entre(.5, .9) });
+    for (let i = 0; i < (q.chispa ?? 0); i++) pieza(e.chispa, entre(.014, .026), this.sale(s, entre(3, 6.5), entre(2, 6)), uno(['#ffd27a', '#ff9a3c']), { vida: entre(.18, .42) });
+    for (let i = 0; i < (q.moneda ?? 0); i++) { const g = .15 * s.f, o = pieza(e.moneda, .15, this.sale(s, entre(moja ? .3 : 1.2, moja ? 1.1 : 3.6), entre(4, 7)), '#f0b93e', { s: new T.Vector3(g, g, g), alto: .04 }); if (moja) o.p.y += .25; }
+    if (moja) return; const polvo = new T.Color(q.polvo); for (let i = 0; i < (q.nube ?? 10); i++) e.nube.echa({ p: s.p.clone().setY(s.p.y + .08), v: this.sale(s, entre(.9, 4), entre(.5, 1.9)), c: polvo, t: 0, vida: entre(.4, .85), g0: s.f * entre(.12, .26), g1: s.f * entre(.5, 1.05), a0: entre(.2, .42), g: .2, a: 0 });
+  }
   tierra(s, h) {
     const { e } = this, { p } = s, c = s.de === 'campo' ? ['#5e3d22', '#432a17', '#7a5230'] : s.de === 'ceniza' ? ['#2b231d', '#171210', '#4a4038'] : s.de === 'piedra' ? SKIN.piedra.slice(2) : TIERRA[s.de], pasto = s.de === 'campo';
-    const pieza = (m, talla, v, tono, o) => { talla *= s.f; const g = talla * (m === e.hoja ? 1 : entre(.8, 1.15)); return m.echa({ p: p.clone().add(V.set(entre(-.14, .14), .05, entre(-.14, .14))), v, q: new T.Quaternion().random(), eje: new T.Vector3().randomDirection(), w: entre(6, 17), s: new T.Vector3(g, g * entre(.75, 1.1), g * entre(.8, 1.2)), k: 1, alto: talla * .6, c: new T.Color(tono).multiplyScalar(entre(.75, 1.45)), t: 0, h, ...o }); };
+    const pieza = this.trozo(s, h);
     for (let i = 0; i < 4; i++) pieza(e.terron, entre(.1, .15), this.sale(s, entre(.7, 2), entre(3.2, 4.8)), uno(c));
     for (let i = 0; i < 9; i++) pieza(e.terron, entre(.05, .085), this.sale(s, entre(1, 3.1), entre(3.4, 6.4)), uno(c));
     for (let i = 0; i < 16; i++) pieza(e.terron, entre(.018, .038), this.sale(s, entre(1.6, 5), entre(3, 8)), uno(c), { vida: entre(.5, .95) });

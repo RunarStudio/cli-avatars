@@ -1,5 +1,5 @@
 // El sonido del tablero, hecho aquí, sin archivos de audio. index.html llama a pico(golpe) y a hecho(); el interruptor y el botón de silencio también son de aquí.
-// Una skin nueva trae su entrada en SONIDOS, y la que no la tenga suena como Pradera. Hueco de la Mazmorra: su clave, debajo de synthwave.
+// Una skin nueva trae su entrada en SONIDOS, y la que no la tenga suena como Pradera.
 import {SKIN} from './skins.js';
 const $=s=>document.querySelector(s),azar=(a,b)=>a+(b-a)*Math.random();
 
@@ -28,6 +28,20 @@ export const SONIDOS={
       [2,3,4,6].forEach((m,i)=>tono(.055+i*.045,{forma:'square',de:n*m,dura:.04,v:.075-i*.012,filtro:4200}))},
     // Un arpegio de sintetizador con su eco
     hecho(_,{tono}){tono(0,{de:110,dura:.5,v:.4});for(const[eco,v]of[[0,.2],[.19,.07],[.38,.03]])[440,554.37,659.25,880,1108.7].forEach((n,i)=>tono(eco+i*.085,{forma:'sawtooth',de:n,dura:i===4?.55:.16,v,filtro:3200,a:n*1.002}))},
+  },
+  mazmorra:{
+    // Cada suelo suena a lo que es, y la sala lo devuelve más bajo
+    pico({de,n},{tono,ruido}){const k=azar(.95,1.05),q=n??de,oro=(m,t0,t1)=>caen(m,t0,t1,t=>{const f=azar(3300,5200);tono(t,{de:f,a:f*.99,dura:azar(.07,.16),v:azar(.05,.11)});tono(t,{de:f*1.52,dura:.05,v:.04})}),
+      eco=f=>[[0,1],[.13,.3],[.25,.12]].forEach(([t,v])=>f(t,v));
+      if(q==='agua'){tono(0,{de:210*k,a:760*k,dura:.1,v:.5});ruido(.01,{tipo:'bandpass',de:1200,a:420,dura:.3,v:.3});return oro(5,.1,.5)}
+      if(q==='mimic'){eco((t,v)=>{tono(t,{forma:'triangle',de:430*k,a:150,dura:.09,v:.6*v});ruido(t,{tipo:'bandpass',de:1100,q:2,dura:.05,v:.6*v})});tono(.1,{forma:'sawtooth',de:82*k,a:50,dura:.42,v:.4,filtro:320});return oro(6,.12,.55)}
+      if(q==='mine'){tono(0,{de:105*k,a:44,dura:.16,v:.8});ruido(0,{de:620,a:160,dura:.16,v:.6});return caen(3,.09,.3,t=>ruido(t,{de:500,dura:.05,v:.14}))}
+      if(q==='wait'){eco((t,v)=>{tono(t,{forma:'triangle',de:300*k,a:170,dura:.1,v:.6*v});ruido(t,{tipo:'bandpass',de:950*k,q:3,dura:.05,v:.6*v})});return caen(5,.08,.34,t=>tono(t,{forma:'triangle',de:azar(500,1100),a:380,dura:.022,v:azar(.06,.15)}))}
+      if(q==='done'){tono(0,{de:120*k,a:55,dura:.13,v:.7});ruido(0,{de:1100,a:180,dura:.2,v:.5});return caen(4,.07,.32,t=>ruido(t,{de:azar(500,900),a:200,dura:.05,v:.2}))}
+      const p=q==='claude',viejo=q==='parked';eco((t,v)=>{for(const[f,d,a]of p?[[2350,.16,.16],[3610,.1,.1]]:viejo?[[920,.06,.14]]:[[1480,.13,.16],[2260,.09,.11]])tono(t,{de:f*k,a:f*k*.99,dura:d,v:a*v});tono(t,{forma:'triangle',de:(viejo?170:215)*k,a:105,dura:.09,v:.45*v})});
+      ruido(0,{tipo:'highpass',de:viejo?1200:2300,dura:viejo?.12:.03,v:viejo?.2:.35});caen(viejo?8:5,.08,.4,t=>ruido(t,{tipo:'bandpass',de:azar(1500,p?4600:3200),q:4,dura:.02,v:azar(.08,.22)}))},
+    // La losa que cede y cuatro campanas que suben, con la sala detrás
+    hecho(_,{tono,ruido}){tono(0,{de:98,a:49,dura:.3,v:.5});ruido(0,{de:420,a:120,dura:.22,v:.25});for(const[eco,v]of[[0,.3],[.21,.1],[.42,.04]])[293.66,440,587.33,739.99].forEach((n,i)=>{const t=.06+eco+i*.115,l=i===3;tono(t,{de:n,dura:l?.8:.34,v});tono(t,{de:n*2.76,dura:l?.3:.12,v:v*.28})})},
   },
 };
 

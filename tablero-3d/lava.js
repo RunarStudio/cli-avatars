@@ -10,6 +10,8 @@ const W = 3.6, D = 4.2, ALTO = .1, HUNDE = .44, MEMORIA = 14e3, IAS = ['Claude',
 export const HUECO = 1.18, PASO = HUECO + W, FOSA = { w: W, d: D };
 const SITIOS = [[-.5, .15], [.6, .5], [.3, -.65], [-.7, -.85], [-.55, 1.05], [.5, 1.35]];
 const COLOR = { Claude: '#ff9e3d', Cursor: '#6bb6ff', Grok: '#c78bff' };
+// Los colores de la lava, si la skin no trae los suyos. gota: lo que salta; rescoldo: cuánto arde con todo conectado
+export const LAVA = { viva: '#ff1f7d', costra: '#241a2a', vino: '#5c1238', blanca: '#ffeadf', luz: '255,45,130', brasa: '255,205,215', gota: '#ff3d8b', rescoldo: 0 };
 // Contorno redondeado: 1 en el borde de media anchura a, b
 const cerco = (x, z, a, b) => ((abs(x) / a) ** 3 + (abs(z) / b) ** 3) ** (1 / 3);
 
@@ -97,9 +99,9 @@ export class Lava {
   sienta() { const o = this.obra.position; for (const s of this.plazas.values()) { const [x, z] = SITIOS[s.i]; s.p.set(o.x + x, ALTO - HUNDE, o.z + z); s.v.g.position.copy(s.p); s.v.g.rotation.y = -x * .3; } }
   levanta() {
     this.obra.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); this.obra.clear(); this.skin = SKIN.id; this.dice = null;
-    const viva = { value: new T.Color('#ff1f7d') }, pon = (g, m) => { const o = new T.Mesh(g, m); this.obra.add(o); return o; }, piedra = basalto(this.vida, viva), M = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion(), c = new T.Color(), L = [];
+    const F = SKIN.lava ?? LAVA, viva = { value: new T.Color(F.viva) }, pon = (g, m) => { const o = new T.Mesh(g, m); this.obra.add(o); return o; }, piedra = basalto(this.vida, viva), M = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion(), c = new T.Color(), L = []; if (!this.fallos.length) this.vida.value = F.rescoldo;
     const base = pon(this.slab(W + .9, D + .9, .3, 1.3), new T.MeshStandardMaterial({ color: SKIN.losaLava, roughness: .95 })); base.position.y = -.3; base.receiveShadow = true;
-    this.lava = pon(new T.PlaneGeometry(W - .5, D - .5).rotateX(-PI / 2), new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { t: { value: 0 }, vida: this.vida, b: { value: SITIOS.map(() => new T.Vector3()) }, viva, costra: { value: new T.Color('#241a2a') }, vino: { value: new T.Color('#5c1238') }, blanca: { value: new T.Color('#ffeadf') } } })); this.lava.position.y = ALTO;
+    this.lava = pon(new T.PlaneGeometry(W - .5, D - .5).rotateX(-PI / 2), new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { t: { value: 0 }, vida: this.vida, b: { value: SITIOS.map(() => new T.Vector3()) }, viva, costra: { value: new T.Color(F.costra) }, vino: { value: new T.Color(F.vino) }, blanca: { value: new T.Color(F.blanca) } } })); this.lava.position.y = ALTO;
     // Columnas en panal entre los dos contornos: altas al fondo, bajas delante para no tapar a nadie
     for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) {
       const x = i * .35, z = (j + (i & 1) / 2) * .404, n = i * 31 + j * 7 + 300, dentro = cerco(x, z, 1.2, 1.5), fuera = cerco(x, z, W / 2 + .02, D / 2 + .02); if (dentro < 1 || fuera > 1.1 || fuera > 1 && azar(n) < .6 || z < -1.25 && abs(x + .45) < .6) continue;
@@ -110,10 +112,10 @@ export class Lava {
     // Clavija y cable: metida si todo conecta, tirada en el borde si algo falla
     const gC = clavija(), mC = material(), mCable = new T.MeshStandardMaterial({ color: SKIN.cable, roughness: .6 }), cable = (...p) => new T.TubeGeometry(new T.CatmullRomCurve3(p.map(v => new T.Vector3(...v))), 28, .062, 7);
     [this.puesta, this.suelta] = [[[-.45, .48, -1], [0, PI, 0], cable([-.45, .48, -.74], [-.3, .42, -.52], [.1, .34, -.68], [.5, .58, -1.2], [1.05, .58, -1.6], [1.7, .2, -1.75], [2.1, .02, -1.5])], [[1.02, .8, -1.42], [-.35, -.95, .25], cable([1.24, .7, -1.6], [1.45, .62, -1.72], [1.75, .3, -1.6], [1.9, .05, -1.2], [2.1, .02, -1.5])]].map(([p, r, tubo]) => { const g = new T.Group(), a = new T.Mesh(gC, mC), b = new T.Mesh(tubo, mCable); a.position.set(...p); a.rotation.set(...r); a.castShadow = b.castShadow = true; g.add(a, b); this.obra.add(g); return g; });
-    const luz = redondo('255,45,130'), suma = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
+    const luz = redondo(F.luz), suma = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
     this.halo = pon(new T.PlaneGeometry(W * 2.1, D * 2.05).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: luz, ...suma })); this.halo.position.y = .012;
     this.bruma = new T.Sprite(new T.SpriteMaterial({ map: luz, ...suma })); this.bruma.position.set(0, .7, 0); this.bruma.scale.set(4.4, 3.4, 1); this.obra.add(this.bruma);
-    this.brasas = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(66), 3)), new T.PointsMaterial({ map: redondo('255,205,215'), size: .17, ...suma })); this.brasas.frustumCulled = false; this.obra.add(this.brasas);
+    this.brasas = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(66), 3)), new T.PointsMaterial({ map: redondo(F.brasa), size: .17, ...suma })); this.brasas.frustumCulled = false; this.obra.add(this.brasas);
     this.cartel = pon(new T.PlaneGeometry(4.1, 1.7).rotateX(-PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false })); this.cartel.renderOrder = 2; this.cartel.position.set(4.1 / 2 - W / 2 - .1, SKIN.yRotulo, -D / 2 - 1.35);
     this.obra.traverse(o => { if (o !== this.lava) o.raycast = () => {}; });
   }
@@ -129,11 +131,11 @@ export class Lava {
   // Igual que Avatar.tick(). Encendida late a ~12 fps; fría no pide nada
   tick(now, tenue, calma) {
     if (!this.obra.visible) return Infinity; const arde = this.fallos.length > 0, dt = min(.12, (now - (this.ult ?? now)) / 1e3), v = this.vida; this.ult = now; let pide = arde ? 83 : Infinity;
-    if (v.value !== +arde) { v.value = calma ? +arde : lim(v.value + (arde ? dt : -dt) / 1.3); pide = 40; } if (!calma) this.t += dt * v.value;
+    const frio = (SKIN.lava ?? LAVA).rescoldo, meta = arde ? 1 : frio; if (v.value !== meta) { v.value = calma ? meta : lim(v.value + (v.value < meta ? dt : -dt) / 1.3, ...(v.value < meta ? [0, meta] : [meta, 1])); pide = 40; } if (!calma) this.t += dt * v.value;
     const u = this.lava.material.uniforms, t = u.t.value = this.t; for (const [i, b] of u.b.value.entries()) b.z = 0;
     const vistas = new Set(); // Un solo letrero por IA
     for (const s of this.plazas.values()) { const { ia } = s.av.bot; pide = min(pide, s.av.tick(now, s, tenue, calma)); s.av.aviso.visible &&= !vistas.has(ia); vistas.add(ia); if (!s.av.viaje) u.b.value[s.i].set(...SITIOS[s.i], 1); }
-    this.puesta.visible = !arde; this.suelta.visible = arde; const late = .86 + .14 * sin(t * 1.7); this.halo.material.opacity = .5 * v.value * late; this.bruma.material.opacity = .2 * v.value * late; this.brasas.visible = v.value > 0; this.brasas.material.opacity = v.value;
+    this.puesta.visible = !arde; this.suelta.visible = arde; const late = .86 + .14 * sin(t * 1.7); this.halo.material.opacity = .5 * v.value * late; this.bruma.material.opacity = .2 * v.value * late; this.brasas.visible = v.value > frio; this.brasas.material.opacity = v.value;
     if (arde) { const a = this.brasas.geometry.attributes.position; for (let i = 0; i < 22; i++) { const q = (t * (.16 + .14 * azar(i)) + azar(i + 30)) % 1; a.setXYZ(i, (azar(i + 60) - .5) * 2.2 + .22 * sin(q * 7 + i), q > .93 ? -9 : ALTO + q * 2.3, (azar(i + 90) - .5) * 2.7 - q * .3); } a.needsUpdate = true; }
     return calma ? Infinity : pide;
   }

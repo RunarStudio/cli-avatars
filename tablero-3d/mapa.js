@@ -12,7 +12,7 @@ export function crearMapa({store,datos,vista,aZona,aPunto}){
     x0=-lay.w/2-1;z0=lay.z0-.4;const w=lay.x1+1-x0,d=lay.d/2+1-z0,r=devicePixelRatio;k=Math.min(ANCHO/w,Math.min(ALTO,el.parentElement.clientHeight*(libres.length?.19:.16))/d);el.classList.toggle('alto',!libres.length);el.style.width=w*k+'px';el.style.height=d*k+'px';el.width=w*k*r;el.height=d*k*r;
     g.setTransform(k*r,0,0,k*r,-x0*k*r,-z0*k*r);const caja=(q,e)=>{g.beginPath();g.roundRect(q.x,q.z,q.w,q.d,e)};
     for(const q of lay.zones){const[suelo,borde]=skin.plano(q);caja({...q,z:q.z-lay.d/2},.4);g.fillStyle=suelo;g.fill();if(borde){g.strokeStyle=borde;g.lineWidth=1/k;g.stroke()}}
-    libres.forEach((q,i)=>{caja(q,2.4);g.fillStyle=i?'#6e3450':'#2f8f9c';g.fill()});
+    libres.forEach((q,i)=>{caja(q,2.4);g.fillStyle=(skin.charcos??['#2f8f9c','#6e3450'])[i];g.fill()});
     for(const q of cajas){g.globalAlpha=q.fuera?.25:1;const n=q.colores.length||1;caja(q,.3);g.save();g.clip();for(let i=0;i<n;i++){g.fillStyle=q.colores[i]||skin.caja;g.fillRect(q.x+q.w/n*i,q.z,q.w/n+.05,q.d)}g.restore();
       if(q.pide){caja({x:q.x-.25,z:q.z-.25,w:q.w+.5,d:q.d+.5},.5);g.strokeStyle='#fff';g.lineWidth=3.6/k;g.stroke();g.strokeStyle=PIDE;g.lineWidth=2.2/k;g.stroke()}}
     g.globalAlpha=1;const traza=()=>v.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.beginPath();g.rect(x0,z0,w,d);traza();g.closePath();g.fillStyle='#0005';g.fill('evenodd');g.beginPath();traza();g.closePath();g.strokeStyle='#fff';g.lineWidth=1.5/k;g.stroke()}

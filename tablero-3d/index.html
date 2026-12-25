@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><title>Tablero 3D</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b2d20"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tablero 3D"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icono-180.png">
-<script>{const d=document.documentElement.dataset;d.skin='pradera';d.lado='izq';try{d.skin=localStorage.skin||'pradera';if(d.skin!=='pradera')document.querySelector('[name=theme-color]').content='#0f0529';d.lado=localStorage.lado||'izq';if(localStorage.solo==='1')document.documentElement.classList.add('solo');if(localStorage.plegada)d.plegada=1;if(+localStorage.ancho)document.documentElement.style.setProperty('--ancho',+localStorage.ancho+'px')}catch{}
+<script>{const d=document.documentElement.dataset;d.skin='pradera';d.lado='izq';try{d.skin=localStorage.skin||'pradera';if(d.skin!=='pradera')document.querySelector('[name=theme-color]').content=d.skin==='mazmorra'?'#14110f':'#0f0529';d.lado=localStorage.lado||'izq';if(localStorage.solo==='1')document.documentElement.classList.add('solo');if(localStorage.plegada)d.plegada=1;if(+localStorage.ancho)document.documentElement.style.setProperty('--ancho',+localStorage.ancho+'px')}catch{}
 if(/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||/^Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1){document.documentElement.classList.add('movil');try{if(localStorage.lista==='true')document.documentElement.classList.add('lista')}catch{}}}</script>
 <style>
 :root{color-scheme:dark;--col:clamp(300px,var(--ancho,clamp(300px,22vw,380px)),50vw);--claude:#ff8a1f;--cursor:#3d9bff;--grok:#b768ff;--disp:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
@@ -92,7 +92,7 @@ import {posar,pielDe,conDuende,quien,sinSitio,alLlegar,alEstallar} from './avata
 import {elenco} from './elenco.js';
 import {SKIN,ponSkin} from './skins.js';
 import {Poule,medir,sillar} from './poule.js';
-import {Lava,HUECO,PASO,FOSA} from './lava.js';
+import {Lava,LAVA,HUECO,PASO,FOSA} from './lava.js';
 import {camino,trazar} from './paseo.js';
 import {Pico} from './picar.js';
 import {crearAjustes} from './ajustes.js';
@@ -244,10 +244,10 @@ function enCaja(t){if(t.status==='done')return[];const l=curran(t),m=new Map();
 const vistos=new Map(store.get('vistos',[])),DIA=864e5;
 const mAgua=mat('#fff');elenco.abre(store);alLlegar(()=>wake());const mIA=Object.fromEntries(Object.entries(IA).map(([ia,c])=>[ia,mat(c)]));alEstallar((p,ia)=>burst(p.x,p.y+.7,p.z,9,[mIA[ia]],4.6,.7));camino.suelo=scene;const poule=new Poule(scene,{slab,letra:FD,salpica:(p,n)=>burst(p.x,.2,p.z,n,[mAgua],3.2,.7)});
 // A su derecha, la fosa: allí están los de una IA que no conecta, y en ningún otro sitio
-const mLava=new T.MeshBasicMaterial({color:'#ff3d8b'}),lava=new Lava(scene,{slab,store,letra:FD,salpica:(p,n)=>burst(p.x,.2,p.z,n,[mLava],3.4,.8)});
+const mLava=new T.MeshBasicMaterial(),lava=new Lava(scene,{slab,store,letra:FD,salpica:(p,n)=>burst(p.x,.2,p.z,n,[mLava],3.4,.8)});
 const sonido=crearSonido({store});
 const pico=new Pico(scene,{poule,suena:sonido.pico,salpica:poule.salpica,despierta:()=>wake(1),pintado:()=>[SKIN.cal,...rotulos.children,poule.cartel].filter(Boolean),cajas:()=>[...boxes.values()].map(b=>({x:b.p.x,z:b.p.z,h:b.v.h})),
-  cuadros:()=>{const c=(o,x,z,w,d,m,de)=>o&&{a:x-m,b:x+w+m,c:z-m,d:z+d+m,de},P=poule.obra.position,L=lava.obra.position;return[...lay.zones.map(q=>c(1,q.x,q.z-lay.d/2,q.w,q.d,0,q.p||q.n)),c(poule.clave,P.x,P.z,poule.w,poule.d,.57),c(lava.obra.visible,L.x-FOSA.w/2,L.z-FOSA.d/2,FOSA.w,FOSA.d,.42)].filter(Boolean)},
+  cuadros:()=>{const c=(o,x,z,w,d,m,de,n)=>o&&{a:x-m,b:x+w+m,c:z-m,d:z+d+m,de,n},P=poule.obra.position,L=lava.obra.position;return[...lay.zones.map(q=>c(1,q.x,q.z-lay.d/2,q.w,q.d,0,q.p||q.n,q.n)),c(poule.clave,P.x,P.z,poule.w,poule.d,.57),c(lava.obra.visible,L.x-FOSA.w/2,L.z-FOSA.d/2,FOSA.w,FOSA.d,.42)].filter(Boolean)},
   tiembla(p){for(const b of boxes.values()){const d=Math.hypot(b.p.x-p.x,b.p.z-p.z);if(d<3.6&&b.p.y<.01)b.v3.y+=(3.6-d)*.4}}});
 // Una firma sin chat no dice cuál es: va un libre cualquiera de esa IA, si lo hay, y mientras tanto falta de la poule
 const prestados=new Map();let arrancado=false;
@@ -385,7 +385,7 @@ const puff=b=>{if(b.dropped){burst(b.p.x,.1,b.p.z+BD/2,7,[mBits[1]],1.6,.4);b.dr
 const hora=crearHora({store,cielo,sol:sun,resto({fondo,piso}){scene.background.set(fondo);floor.material.color.set(fondo);if(piso!==undefined)for(const k of['ok','mid','full']){M[k].emissive.copy(M[k].color);M[k].emissiveIntensity=piso}},despierta:wake});
 function viste(id){
   if(id)ponSkin(id);for(const k in M)M[k].dispose();G=piezas[SKIN.id]??=SKIN.geo({slab,BW,BD,LH,LID:SKIN.LID});M=Object.fromEntries(['ok','mid','full','old','none'].map(k=>[k,SKIN.matPiso(k)]));
-  mark.material.color.set(SKIN.marca);mAgua.color.set(SKIN.espuma);mBits.forEach((m,i)=>m.color.set(SKIN.bits[i]));
+  mark.material.color.set(SKIN.marca);mAgua.color.set(SKIN.espuma);mLava.color.set((SKIN.lava??LAVA).gota);mBits.forEach((m,i)=>m.color.set(SKIN.bits[i]));
   hora.pon();
   clearTimeout(tibio);tibio=setTimeout(()=>{if(lista.si)return;const r=new T.Raycaster();r.setFromCamera(new T.Vector2(-.9,0),cam);pico.calienta(r,()=>R.render(scene,cam))},1500); // que el primer golpe no espere a la gráfica
   if(id){pico.limpia();for(const b of boxes.values())b.sig='';refresh();aligera()}}let tibio=0;
