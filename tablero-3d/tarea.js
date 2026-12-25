@@ -7,13 +7,15 @@
 // «lista» con tu nombre apunta que la has leído: el tablero lo enseña. Sin él funciona igual.
 // Repetir "empezar" renueva la señal: a las 4 h sin renovar, la caja deja de brillar.
 // --puente Claude: solo Grok, mientras dirige a un Claude. Dura lo que la firma; repetir "empezar" sin él lo quita.
-const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js'), { LIMITE } = require('./firmas.js'), { apunta } = require('./lecturas.js');
+const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER, papelera } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js'), { LIMITE } = require('./firmas.js'), { apunta } = require('./lecturas.js');
 const a = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < a.length; i++) a[i].startsWith('--') ? opt[a[i].slice(2)] = a[++i] : pos.push(a[i]);
 const [cmd, who, title, pregunta] = pos, die = m => { console.error('ERROR: ' + m); process.exit(1); };
 const all = () => { try { return fs.readdirSync(TASKS).filter(f => f.endsWith('.md')).map(f => ({ f, t: f.slice(0, -3), ...(parse(fs.readFileSync(path.join(TASKS, f), 'utf8')) || {}) })).filter(x => x.o && x.o.type === 'task'); } catch { return []; } };
 function find(q) {
-  const l = all(), con = f => l.filter(f), son = (x, f) => [x.t, ...antiguos(x.o)].some(f), m = [x => n(x.t) === n(q), x => son(x, t => n(t) === n(q)), x => son(x, t => n(t).includes(n(q)))].map(con).find(r => r.length) || [];
+  const l = all(), con = f => l.filter(f), son = (x, f) => [x.t, ...antiguos(x.o)].some(f), exacta = [x => n(x.t) === n(q), x => son(x, t => n(t) === n(q))].map(con).find(r => r.length);
+  const fuera = !exacta && papelera.busca(q); if (fuera) die(`«${fuera.title}» está en la papelera del tablero: la eliminó ${OWNER}. No la crees otra vez; si hace falta, pregúntale.`);
+  const m = exacta || con(x => son(x, t => n(t).includes(n(q))));
   const rota = !m.length && lee(path.join(TASKS, q.replace(/[\\/]/g, ' ') + '.md')).mal; if (rota) die(`«${q}»: ${frase(rota)}`);
   if (m.length !== 1) die(m.length ? 'hay varias: ' + m.map(x => x.t).join(' | ') : 'no existe «' + q + '». Mira la lista o usa "nueva".');
   if (!n(m[0].t).includes(n(q))) console.log(`«${q}» se llama ahora «${m[0].t}»: ${path.join(TASKS, m[0].f)}`);

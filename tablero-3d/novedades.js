@@ -2,6 +2,9 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'papelera',fecha:'2026-12-25',titulo:'Eliminar una tarea, con papelera',pasos:[
+    {en:'#pelimina',t:'Al final de cada tarea. Sale del tablero y va a la papelera con sus versiones. Ninguna IA se entera, y puedes deshacerlo.'},
+    {en:'#eliminadas',t:'Aquí están las eliminadas: vuelven tal como eran. No se borra ninguna sola; para siempre solo si lo pides tú, y te pregunta antes.'}]},
   {id:'versiones',fecha:'2026-12-25',titulo:'Las versiones anteriores de una nota',pasos:[
     {en:'#pnotas',t:'Abre «Nota» y pulsa «Versiones»: cómo estaba antes de cada cambio, quién la dejó así y qué cambiaría si vuelves. Volver se puede deshacer. Se guardan desde hoy.'}]},
   {id:'copias',fecha:'2026-12-25',titulo:'El tablero guarda copias solo',pasos:[

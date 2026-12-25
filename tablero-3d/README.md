@@ -130,6 +130,8 @@ They live in `.respaldo/<tasks folder>-<id>/copias/`, beside your config file, o
 
 **Earlier versions of a note**: “Versiones”, beside “Editar” in the task's “Nota”. Every change to its text, next step, priority, due date or labels keeps how the note was, with the date and who left it that way when the board knows. You see what would change before going back, and going back can be undone. It brings back only those fields: never old signatures, AIs, chats, questions, state or name. Up to 30 per note, in `versiones/<note>.md/`; small changes in a row are kept as one, and the text of the note is the last thing to be dropped. A change made outside the board (Obsidian, an editor) is kept the next time the board writes that note. If you rename the file outside the board, its history stays under the old name.
 
+**Trash**: “Eliminar tarea”, at the end of each task, takes the note out of the tasks folder at once, with its versions, and can be undone. It asks first only if an AI is on it or it has an open question; no AI is told. “Papelera”, in “Ajustes”, puts a task back exactly as it was (as “Name (2)” if that name is taken), deletes one for ever or empties it. Nothing leaves the trash on its own. `tarea.js` cannot delete, and tells an AI when the task it asks for is in the trash. By hand: the notes are in `papelera/<when>/`.
+
 To recover from a copy, by hand: close the board, open the ZIP with a double click, and copy the notes you want into the tasks folder. Nothing in the ZIP needs the board.
 
 ## Local security model

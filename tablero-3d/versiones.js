@@ -40,6 +40,9 @@ module.exports = function versiones({ TASKS, OWNER, Bad, guardado, parse, antigu
     const esta = fs.existsSync(ruta(a)); if (!esta || !fs.existsSync(ruta(b)) || fs.statSync(ruta(a)).ino !== fs.statSync(ruta(b)).ino) aparta(b);
     if (esta) fs.renameSync(ruta(a), ruta(b));
   });
+  // A la papelera y de vuelta
+  const saca = sinParar((file, d) => { if (fs.existsSync(ruta(file))) fs.renameSync(ruta(file), d); });
+  const trae = sinParar((d, file) => { aparta(file); if (fs.existsSync(d)) { guardado.carpeta('versiones'); fs.renameSync(d, ruta(file)); } });
   const olvida = sinParar(file => fs.rmSync(ruta(file), { recursive: true, force: true }));
 
   // Lo que ve la página: solo las que no son como está ahora, sin repetir, la más nueva primero
@@ -52,5 +55,5 @@ module.exports = function versiones({ TASKS, OWNER, Bad, guardado, parse, antigu
     const { n, e } = abre(file), x = v && hay(file).find(x => x.v === v); if (v && !x) throw new Bad(404, 'Esa versión ya no está');
     return { antes: x && esencia(leeV(file, x), n), ahora: e, firma: firma(e) };
   }
-  return { CAMPOS, previa, luego, nueva, mueve, olvida, lista, una, error: () => error };
+  return { CAMPOS, previa, luego, nueva, mueve, saca, trae, olvida, lista, una, error: () => error };
 };

@@ -16,6 +16,6 @@ export function crearRespaldo({esc}){
     try{const r=await fetch('/api/respaldo'),{dir,aviso,versiones,copias:c}=await r.json();if(!r.ok)return;
       e.innerHTML=[c.error&&`<b>${esc(c.error)}.</b>`,c.faltan.length?`<b>En la última no están</b>, porque no se dejan leer: ${esc(c.faltan.slice(0,5).join(', '))}${c.faltan.length>5?'…':''}.`:'',c.n?`La última, ${hora(c.fecha)}, con ${cuantas(c.notas)}. Hay ${c.n}, ${peso(c.bytes)} en total.`:'Aún no hay ninguna.','Se hace una al abrir el tablero y, si algo cambió, otra cada hora.',aviso&&esc(aviso)+'.',versiones&&`<b>${esc(versiones)}.</b>`,dir&&`Están en tu PC: <code>${esc(dir)}</code>`].filter(Boolean).join(' ');
     }catch{e.textContent='El tablero no responde.'}}
-  return{html:`<section id="respaldo"><h3>Tus notas a salvo</h3><button id="zip" class="main">Descargar todas las notas</button><p class="pc" role="status" id="zip-dice">Un ZIP con todas las notas de la carpeta tal cual, también las archivadas. Las versiones anteriores no van dentro.</p><h4>Copias automáticas</h4><p class="pc" id="copias"></p></section>`,
+  return{html:`<section id="respaldo"><h3>Tus notas a salvo</h3><button id="zip" class="main">Descargar todas las notas</button><p class="pc" role="status" id="zip-dice">Un ZIP con todas las notas de la carpeta tal cual, también las archivadas. Las versiones anteriores y la papelera no van dentro.</p><h4>Copias automáticas</h4><p class="pc" id="copias"></p></section>`,
     lista(){$('#zip').onclick=descarga},alAbrir:mira};
 }
