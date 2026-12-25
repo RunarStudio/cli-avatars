@@ -110,6 +110,7 @@ import {crearFiltros} from './filtros.js';
 import {crearVista} from './vista.js';
 import {crearRotas} from './rotas.js';
 import {crearCierre} from './cerrar.js';
+import {crearEnlace} from './enlace.js';
 import {crearMedio,crearAviso,crearPaso} from './medio.js';
 import {etiquetas,dibuja,crearEtiquetas} from './etiquetas.js';
 import {porFijada,puesto,chincheta,fija} from './fijar.js';
@@ -417,8 +418,8 @@ function vuela(n,t){const b=t&&boxes.get(t.file),q=b?0:lay.zones.find(q=>q.n===n
   const g=goal(),y=(1-(tumbado()?14:lay.top)/stage.clientHeight*2)*Math.tan(cam.fov*Math.PI/360),alto=y*g.dist/(Math.sin(V.el)-y*Math.cos(V.el)),z=b?b.to.z-BD/2-1.2:q.z-lay.d/2-(q.p==='high'&&!tumbado()?2.1:tumbado()?1.1:.3);
   V.cx+=(b?b.to.x:q.x+q.w/2)-g.x;V.cz+=z+alto-g.z;bound();hover=b||null;wake()}
 // Acerca un punto y lo centra en lo que «tapa», la columna o la hoja del móvil, deja a la vista
-function enfoca(p,tapa){const r=stage.getBoundingClientRect(),t=tapa.getBoundingClientRect(),baja=t.top>r.top+60&&t.top<r.bottom,w=!baja&&t.left>r.left+60&&t.left<r.right?t.left-r.left:r.width,h=baja?t.top-r.top:r.height;
-  Object.assign(V,{az:0,el:.8});V.zoom=T.MathUtils.clamp(V.zoom*Math.min(h/3.4,w/3,150)/porUnidad(),.4,9);const g=goal(),y=p.y+.75,u=porUnidad(g.dist-y/Math.sin(V.el));V.cx+=p.x-g.x+(r.width-w)/2/u;V.cz+=p.z-g.z-y/Math.tan(V.el)+(r.height-h)/2/u/Math.sin(V.el);hover=null;wake()}
+function enfoca(p,tapa,tope=150){const r=stage.getBoundingClientRect(),t=tapa.getBoundingClientRect(),baja=t.top>r.top+60&&t.top<r.bottom,w=!baja&&t.left>r.left+60&&t.left<r.right?t.left-r.left:r.width,h=baja?t.top-r.top:r.height;
+  Object.assign(V,{az:0,el:.8});V.zoom=T.MathUtils.clamp(V.zoom*Math.min(h/3.4,w/3,tope)/porUnidad(),.4,9);const g=goal(),y=p.y+.75,u=porUnidad(g.dist-y/Math.sin(V.el));V.cx+=p.x-g.x+(r.width-w)/2/u;V.cz+=p.z-g.z-y/Math.tan(V.el)+(r.height-h)/2/u/Math.sin(V.el);hover=null;wake()}
 const atajos=crearAtajos({zona:vuela,preguntan:()=>vistas.filter(FIL.ask[1]),columna:()=>porUnidad(view.dist)<claro()*.7?'':lay.zones.slice(0,3).reduce((a,q)=>Math.abs(q.x+q.w/2-view.x)<Math.abs(a.x+a.w/2-view.x)?q:a).n});
 // La siguiente que pregunta, con su columna abierta. La cámara solo se mueve si la caja no se ve
 const seVe=t=>{const b=boxes.get(t.file),r=cv.getBoundingClientRect(),p=$('#panel').getBoundingClientRect(),fondo=p.top>r.top+60&&p.top<r.bottom?p.top:r.bottom;
@@ -588,7 +589,7 @@ const deFila=(t,c)=>{const f=!c.id||c.orq?!t.team.includes(c)&&firma(t):c.nochat
 const vestidor=crearVestidor({esc,IA,say,animaciones,enfoca,apila(u){undo.push(u);$('#undo').disabled=false},despierta:()=>wake(),camara(){const v={...V};return()=>{Object.assign(V,v);wake()}}});
 // Espera a que no se esté guardando nada, y no deja que un refresco se cruce
 async function aparte(fn){while(busy)await new Promise(r=>setTimeout(r,50));busy++;try{return await fn()}finally{busy--;turno++;await load()}}
-const acciones=crearAcciones({IA,esc,dueño:()=>OWNER,write,say,post,select,tarea:byF,repinta:()=>repinta(),aparte,archiva:t=>archivo.archiva(t),desarchiva:t=>archivo.desarchiva(t),fija:t=>fija(t,write,say),apila(u){undo.push(u);$('#undo').disabled=false}});
+const acciones=crearAcciones({IA,esc,dueño:()=>OWNER,write,say,post,select,tarea:byF,repinta:()=>repinta(),aparte,archiva:t=>archivo.archiva(t),desarchiva:t=>archivo.desarchiva(t),fija:t=>fija(t,write,say),enlace:t=>enlace.copia(t),apila(u){undo.push(u);$('#undo').disabled=false}});
 const drafts={},repinta=()=>{const e=$('#panel'),a=document.activeElement,id=e.contains(a)&&a.id;psig='';panel();if(id)$('#'+id)?.focus({preventScroll:true})};
 const paso=crearPaso({esc,tarea:byF,write,say});
 const invocar=crearInvocar({esc,IA,store,iaOf,open,orq,toOrq,mateOn,without,write,tarea:byF,say,deliver,openOne,relay,passTo,joinText,relayText,fit,repinta});
@@ -624,7 +625,7 @@ function openAll(l){while(l.length){const w=window.open(l[0].url,'_blank');if(!w
   if(l.length)say(`El navegador solo deja abrir uno por clic. ${l.length>1?'Quedan '+l.length:'Queda 1'}. Para abrirlos todos de una vez, permite las ventanas emergentes de ${location.host}.`,[['Abrir '+l[0].label,()=>openAll(l),1]],6e4)}
 function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.hidden=true;sel=null;visor.pinta();return}
   const top=el.scrollTop;el.hidden=false;
-  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${rotas.html(t)}${acciones.html(t)}${columna.situacion(t)}${etis.html(t)}
+  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${rotas.html(t)}${acciones.html(t)}${enlace.html(t)}${columna.situacion(t)}${etis.html(t)}
 ${pregunta.html(t)}
 <div class="cab"><h3>Quién la trabaja</h3><span class="m">solo se despierta la IA invocada</span></div><div id="pquien">${columna.quien(t)}</div>${invocar.barra(t)}${columna.mas(t)}
 <div class="cab"><h3>Siguiente paso anotado</h3><button id="pcopia"${paso.texto(t)?'':' disabled'}>Copiar</button></div><textarea id="pnext" rows="2" aria-label="Siguiente paso">${esc(paso.texto(t))}</textarea><div id="pnfuera" class="fuera" role="status"></div>
@@ -660,12 +661,17 @@ const filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardad
 const etis=crearEtiquetas({esc,FIL,todas:()=>S.tasks,vistas:()=>vistas,write,say,filtros:()=>filtros,vista,repinta:()=>repinta()});
 const pausa=crearPausa({esc,store,etis:()=>etis,pregunta:FIL.ask[1],archivada,ocultas:()=>ocultas,refresca:()=>refresh(),say,vista});
 const archivo=crearArchivadas({esc,store,tareas:()=>S.tasks,tarea:byF,cumple:filtros.cumple,filtrando:()=>filtros.hay,write,post,aparte,say,deshace:doUndo,select,reabre:t=>acciones.reabre(t),conTexto,vista,apila(u){undo.push(u);$('#undo').disabled=false}});
+// Lo que tapa el tablero se cierra. Con un texto a medias pregunta, y si no, se queda todo como está
+function despeja(){novedades.para();if($('#big').open){if(!bigOff())return false;$('#big').close()}if($('#dlg').open){if(($('#ntitle').value+$('#nnext').value).trim()&&!confirm('Tienes una tarea nueva a medias. ¿Descartarla?'))return false;$('#dlg').close('')}
+  $('#cerrar').close();ajustes.cerrar();visor.minimiza();vista.cierra();return true}
+const enlace=crearEnlace({esc,estado:()=>S,load,say,select,repinta:()=>repinta(),despeja,rotas,enfoca:t=>{const b=boxes.get(t.file);if(b)enfoca(b.to,$('#panel'),claro()*1.3)},
+  porque:t=>!boxes.has(t.file)?{fuera:1,dice:archivada(t)?'Su caja no se ve porque está archivada.':'Su caja no se ve porque has ocultado lo que está en pausa.'}:filtros.fuera(t)?{dice:'Su caja se ve apagada porque no cumple los filtros que tienes puestos.'}:null});
 /* ---------- refresco ---------- */
 // Una tarea con otro nombre es la misma: conserva su caja, su sitio, sus borradores y sus pestañas
 function muda(a,b){const{c,pasa}=mudanza(a,b),i=store.get('invocadas',{});for(const x of[drafts,avs,avRefs,slots,boxes,prestados])pasa(x);if(pasa(i))store.set('invocadas',i);
   if(pending?.file===a){pending.file=b;store.set('relevo',pending)}sel=c(sel);avAll=c(avAll);linea=c(linea);if(panel.t?.file===a)panel.t.file=b;
   for(const u of undo){u.file=c(u.file);u.avatares=u.avatares?.map(([id,...x])=>[c(id),...x])}for(const v of boxes.get(b)?.avs||[]){v.id=c(v.id);v.rol=c(v.rol);v.bot={...v.bot,id:c(v.bot.id)}}
-  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);columna.muda(pasa);etis.muda(pasa);elenco.muda(pasa);acciones.muda(c);paso.muda(pasa)}
+  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);columna.muda(pasa);etis.muda(pasa);elenco.muda(pasa);acciones.muda(c);paso.muda(pasa);enlace.muda(c)}
 $('#panel').addEventListener('change',e=>{if(e.target.matches('select'))e.target.blur()}); // sin foco, el panel se repinta con el cambio
 let psig='',trayHtml='';const folds=store.get('grupos',{});
 $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.target.isConnected&&(folds[g]??(g==='chats'||g==='grok'))!==e.target.open){folds[g]=e.target.open;store.set('grupos',folds);trayHtml=''}},true);
@@ -680,12 +686,12 @@ function refresh(){
   if(html!==trayHtml){trayHtml=html;$('#list').innerHTML=html}}
   const ks=vistas.map(t=>t.file).join('|');if($('#keys').dataset.k!==ks){$('#keys').dataset.k=ks;$('#keys').innerHTML=vistas.map(t=>`<button data-k="${esc(t.file)}">${esc(t.title)}</button>`).join('')}
   syncBoxes();if(!drag){plan();place()}
-  ajustes.pinta();visor.pinta();vista.pinta();
+  ajustes.pinta();visor.pinta();vista.pinta();enlace.pinta();
   const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),sel&&rotas.de({file:sel}),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus({preventScroll:true})}
 }
 $('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b?.id==='abre-vista')vista.alterna();else if(b?.id==='abre-bandeja'){if(!bandeja.cierra())responde()}else if(b?.id==='enpausa')pausa.muestra();else if(b?.id==='norotas')rotas.abre();else if(b)filtros.pulsa(b.dataset.f)};
 $('#keys').onclick=e=>{if(e.target.dataset.k){select(e.target.dataset.k);$('#panel button,#panel textarea')?.focus()}};
-$('#q').oninput=()=>{filtros.pinta();vista.pinta()};
+$('#q').oninput=()=>{filtros.pinta();vista.pinta();enlace.pinta()};
 let last='',marca='',cuerpo='',turno=0; // marca: si nada ha cambiado, el servidor no lo manda otra vez
 async function load(){if(busy||drag)return;const mio=turno;let txt;
   try{const r=await fetch('/api/state',{headers:marca?{'If-None-Match':marca}:{},signal:AbortSignal.timeout(15000)});if(!r.ok&&r.status!==304)return conexion.falla(esSuya(r));txt=r.status===304?cuerpo:await r.text();if(r.status!==304){cuerpo=txt;marca=r.headers.get('ETag')||''}}catch{return conexion.falla()}
@@ -722,7 +728,7 @@ const novedades=crearNovedades({store,aMedias,ajustes,
   sitio(en){const f=SITIOS[en];if(!f)return $(en)?.getBoundingClientRect();const l=f();if(!l)return;const r=cv.getBoundingClientRect(),p=l.map(q=>q.project(cam)),X=p.map(q=>r.left+(q.x+1)/2*r.width),Y=p.map(q=>r.top+(1-q.y)/2*r.height);
     const x=Math.max(r.left,Math.min(...X)),y=Math.max(r.top,Math.min(...Y));return new DOMRect(x,y,Math.min(r.right,Math.max(...X))-x,Math.min(r.bottom,Math.max(...Y))-y)}});
 sistema.onchange=()=>{mideCalma();ajustes.pinta();wake()};
-await document.fonts.ready;resize();await load();arrancado=true;aligera();ajustes.avisa();novedades.alAbrir();setInterval(load,4000);addEventListener('focus',load);addEventListener('online',load);
+await document.fonts.ready;resize();await load();arrancado=true;aligera();ajustes.avisa();if(await enlace.llega())novedades.cuenta();else novedades.alAbrir();setInterval(load,4000);addEventListener('focus',load);addEventListener('online',load);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();loadAv(sel);wake()}});cv.addEventListener('webglcontextrestored',()=>wake()); // al volver de otra app o de la pantalla apagada
 $('#toast').addEventListener('click',e=>{if(MOVIL&&!e.target.closest('button'))$('#toast').hidden=true});
 </script></body></html>

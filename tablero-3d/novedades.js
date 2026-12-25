@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'enlace',fecha:'2026-12-25',titulo:'Un enlace directo a cada tarea',pasos:[
+    {en:'#penlace',t:'Cópialo y pégalo donde quieras. Al abrirlo sale el tablero con esta tarea abierta y su caja en el centro. Vale en los aparatos que ya entran en este tablero.'}]},
   {id:'cerrar',fecha:'2026-12-25',titulo:'«Hecho» te pregunta si queda algo',pasos:[
     {en:'#pzone',t:'Si pasas a «Hecho» una tarea con casillas sin marcar, o con una IA trabajando en ella, te lo dice y te deja cancelar. También al arrastrar su caja. Si no queda nada, no pregunta.'}]},
   {id:'fuera',fecha:'2026-12-25',titulo:'Nada de otro se pisa sin que lo veas',pasos:[
@@ -152,5 +154,7 @@ export function crearNovedades({store,aMedias,ajustes,hay,prepara,sitio,recuerda
   // Sale solo una vez por novedad, y nunca encima de otra ventana, un arrastre o un texto a medias
   function alAbrir(){cuenta();const l=nuevas().map(n=>n.id),ya=store.get('novedades-ofrecidas',[]);if(l.every(x=>ya.includes(x)))return;
     setTimeout(()=>{if(aMedias()||document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;suma('novedades-ofrecidas',nuevas().map(n=>n.id));ver()},1200)}
-  return{ver,alAbrir,cuenta};
+  // Se quita de en medio sin darlo por visto
+  function para(){if(!d.open)return;clearInterval(reloj);d.close();volver();cuenta()}
+  return{ver,alAbrir,cuenta,para};
 }

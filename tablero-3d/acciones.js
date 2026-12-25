@@ -10,10 +10,10 @@ export function mudanza(a,b){
     if(x.clear){x.clear();for(const[k,v]of n)x instanceof Set?x.add(k):x.set(k,v)}else{for(const k in x)delete x[k];Object.assign(x,Object.fromEntries(n))}return true}
   return{c,pasa}}
 
-export function crearAcciones({IA,esc,dueño,write,say,post,aparte,apila,repinta,select,tarea,archiva,desarchiva,fija}){
+export function crearAcciones({IA,esc,dueño,write,say,post,aparte,apila,repinta,select,tarea,archiva,desarchiva,fija,enlace}){
   let edita=null; // el nombre a medio escribir: { file, v, antes, m }
   const html=t=>edita?.file===t.file?`<div class="edita" id="pacc"><input id="pnombre" maxlength="110" enterkeyhint="done" autocomplete="off" aria-label="Nombre de la tarea" value="${esc(edita.v)}"><div class="row"><button id="pguarda" class="main">Guardar</button><button id="pdeja">Cancelar</button></div><div id="pnombref" class="fuera" role="status"></div></div>`
-    :`<div class="row" id="pacc">${t.status==='done'?'<button id="preabre" class="main">Reabrir</button>'+(t.archivada?'<button id="pdesarchiva">Desarchivar</button>':'<button id="parchiva">Archivar</button>'):''}<button id="pfija" aria-pressed="${!!t.fijada}">${t.fijada?'Desfijar':'Fijar'}</button><button id="prenombra">Renombrar</button><button id="pduplica">Duplicar</button></div>`;
+    :`<div class="row" id="pacc">${t.status==='done'?'<button id="preabre" class="main">Reabrir</button>'+(t.archivada?'<button id="pdesarchiva">Desarchivar</button>':'<button id="parchiva">Archivar</button>'):''}<button id="pfija" aria-pressed="${!!t.fijada}">${t.fijada?'Desfijar':'Fijar'}</button><button id="prenombra">Renombrar</button><button id="pduplica">Duplicar</button><button id="penlace">Copiar enlace</button></div>`;
   // Vuelve a quien la tenía. Las firmas de antes se quitan: nadie trabaja en ella hasta que alguien firme otra vez
   async function reabre(t){const toca=t.toca||dueño(),sin=t.equipo.replace(/@\S+/g,'');
     if(await write(t,{status:'active',...(!t.toca&&{toca}),...(t.ia_desde&&{ia_desde:''}),...(t.puente&&{puente:''}),...(sin!==t.equipo&&{equipo:sin})}))
@@ -34,7 +34,7 @@ export function crearAcciones({IA,esc,dueño,write,say,post,aparte,apila,repinta
   async function descopia(file){try{await aparte(()=>post('/api/descopiar',{file}));edita=null;say('Copia quitada.',[],4000)}
     catch(x){say(`No se quitó: ${x.message}.`,[['Aparcarla',()=>{const t=tarea(file);if(t)write(t,{status:'parked'})},1]])}}
   function enlaza(cur){const on=(s,fn)=>{const e=$(s);if(e)e.onclick=()=>{const t=cur();e.blur();if(t)fn(t)}},e=$('#pnombre');
-    on('#preabre',reabre);on('#parchiva',archiva);on('#pdesarchiva',desarchiva);on('#pfija',fija);on('#prenombra',abre);on('#pduplica',duplica);on('#pguarda',guarda);on('#pdeja',cierra);mira();const f=$('#pnombref');if(f)f.onclick=x=>{const n=x.target.closest('button')?.dataset.n,t=cur();if(n==='nuevo')cierra();if(n==='igual'&&t)guarda(t,true)};
+    on('#preabre',reabre);on('#parchiva',archiva);on('#pdesarchiva',desarchiva);on('#pfija',fija);on('#prenombra',abre);on('#pduplica',duplica);on('#penlace',enlace);on('#pguarda',guarda);on('#pdeja',cierra);mira();const f=$('#pnombref');if(f)f.onclick=x=>{const n=x.target.closest('button')?.dataset.n,t=cur();if(n==='nuevo')cierra();if(n==='igual'&&t)guarda(t,true)};
     if(e){e.oninput=()=>edita.v=e.value;e.onkeydown=x=>{if(x.isComposing||!['Enter','Escape'].includes(x.key))return;x.preventDefault();x.stopPropagation();if(e.readOnly)return;const t=cur();if(x.key==='Escape')cierra();else if(t)guarda(t)}}}
-  return{html,enlaza,mira,reabre,renombra,descopia,olvida(){edita=null},muda:c=>{if(edita)edita.file=c(edita.file)},aMedias:()=>!!edita&&edita.v!==edita.antes};
+  return{html,enlaza,mira,reabre,renombra,descopia,olvida(){if(!this.aMedias())edita=null},muda:c=>{if(edita)edita.file=c(edita.file)},aMedias:()=>!!edita&&edita.v!==edita.antes};
 }
