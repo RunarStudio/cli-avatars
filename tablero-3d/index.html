@@ -73,7 +73,7 @@ dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:blo
  #panel{position:fixed;inset:auto 0 0 0;width:auto;max-height:62%;border-radius:16px 16px 0 0;z-index:6;box-shadow:0 -10px 40px #000a}
  header{padding:10px 14px}#legend{display:none}}
 html.quieto #dock{transition:none}
-</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="plegar.css"><link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="firma.css"><link rel="stylesheet" href="espera.css"><link rel="stylesheet" href="varias.css"><link rel="stylesheet" href="dia.css"><link rel="stylesheet" href="movil.css"><link rel="stylesheet" href="lista.css"></head><body>
+</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="plegar.css"><link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="firma.css"><link rel="stylesheet" href="espera.css"><link rel="stylesheet" href="varias.css"><link rel="stylesheet" href="dia.css"><link rel="stylesheet" href="comparar.css"><link rel="stylesheet" href="movil.css"><link rel="stylesheet" href="lista.css"></head><body>
 <header><h1>Mis tareas</h1><div id="cuentas"><button id="tocan" data-f="mine"></button><div id="counts"></div></div>
 <input id="q" type="search" placeholder="Buscar" aria-label="Buscar en tareas, notas y chats"><button id="nov" class="main" hidden></button><button id="abrir-ajustes">Ajustes</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main" title="Tecla N">Nueva tarea</button></header>
 <aside id="tray"><h2>Chats y bots</h2><p>Arrastra uno sobre una caja para sumarlo a esa tarea, o al suelo para crear una tarea nueva con él.</p><div id="list"></div></aside>
@@ -118,9 +118,10 @@ import {crearInvocar} from './invocar.js';
 import {crearRelevos} from './relevos.js';
 import {crearCrean} from './crean.js';
 import {crearDia} from './dia.js';
+import {crearComparar} from './comparar.js';
 import {crearFranja} from './franja.js';
 import {crearVisor} from './visor.js';
-import {crearFiltros} from './filtros.js';
+import {crearFiltros,llano} from './filtros.js';
 import {crearVista} from './vista.js';
 import {crearRotas} from './rotas.js';
 import {crearCierre} from './cerrar.js';
@@ -615,7 +616,7 @@ const deFila=(t,c)=>{const f=!c.id||c.orq?!t.team.includes(c)&&firma(t):c.nochat
 const vestidor=crearVestidor({esc,IA,say,animaciones,enfoca,apila(u){undo.push(u);$('#undo').disabled=false},despierta:()=>wake(),camara(){const v={...V};return()=>{Object.assign(V,v);wake()}}});
 // Espera a que no se esté guardando nada, y no deja que un refresco se cruce
 async function aparte(fn){while(busy)await new Promise(r=>setTimeout(r,50));busy++;try{return await fn()}finally{busy--;turno++;await load()}}
-const acciones=crearAcciones({IA,esc,dueño:()=>OWNER,write,say,post,select,tarea:byF,repinta:()=>repinta(),aparte,archiva:t=>archivo.archiva(t),desarchiva:t=>archivo.desarchiva(t),fija:t=>fija(t,write,say),enlace:t=>enlace.copia(t),apila(u){undo.push(u);$('#undo').disabled=false}});
+const acciones=crearAcciones({IA,esc,dueño:()=>OWNER,write,say,post,select,tarea:byF,repinta:()=>repinta(),aparte,archiva:t=>archivo.archiva(t),desarchiva:t=>archivo.desarchiva(t),fija:t=>fija(t,write,say),enlace:t=>enlace.copia(t),compara:t=>comparar.abre(t),apila(u){undo.push(u);$('#undo').disabled=false}});
 const drafts={},repinta=()=>{const e=$('#panel'),a=document.activeElement,id=e.contains(a)&&a.id;psig='';panel();if(id)$('#'+id)?.focus({preventScroll:true})};
 const paso=crearPaso({esc,tarea:byF,write,say});
 const relevos=crearRelevos({store,estado:()=>S,tarea:byF,say,viendo:()=>$('#toast').hidden?'':$('#toast p').textContent,vincula:linkChat,suma:addMate,quieto:()=>solo.si});
@@ -688,6 +689,8 @@ const rotas=crearRotas({esc,estado:()=>S,tarea:byF,select:f=>select(f),vista});
 const filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(t=>!archivada(t)),verPausadas:()=>pausa.muestra(),etiquetas,repinta:()=>refresh(),despierta:()=>wake()});
 const etis=crearEtiquetas({esc,FIL,todas:()=>S.tasks,vistas:()=>vistas,write,say,filtros:()=>filtros,vista,repinta:()=>repinta()});
 const espera=crearEspera({esc,todas:()=>S.tasks,tarea:byF,write,say,abre:t=>abreEn(t),repinta:()=>repinta()});
+const comparar=crearComparar({esc,llano,tareas:()=>S.tasks,tarea:byF,abre:t=>abreEn(t),campos(t){const c=cuenta(t.body),en=ias(t);return[['Zona',ZONES[zoneOf(t)].t+(zoneOf(t)==='wait'&&t.toca?`, toca a ${t.toca}`:'')+(t.archivada?', archivada':'')],['Prioridad',PT[t.priority]||t.priority],['Fecha límite',t.due.split('-').reverse().join('/')],['Etiquetas',etiquetas(t).join(', ')],
+  ['Quién la trabaja',invocar.asignada(t)||t.team.length?others(t)+(en.length?`. Ahora: ${en.join(', ')}`:''):''],['Siguiente paso',t.next],['Progreso',c.total?`${c.hechas} de ${c.total}`:''],['Espera a',espera.nombres(t)],['La esperan',espera.esperan(t).map(x=>x.title).join(', ')]]}});
 const pausa=crearPausa({esc,store,etis:()=>etis,pregunta:FIL.ask[1],archivada,ocultas:()=>ocultas,refresca:()=>refresh(),say,vista});
 const archivo=crearArchivadas({esc,store,tareas:()=>S.tasks,tarea:byF,cumple:filtros.cumple,filtrando:()=>filtros.hay,write,post,aparte,say,deshace:doUndo,select,reabre:t=>acciones.reabre(t),conTexto,vista,apila(u){undo.push(u);$('#undo').disabled=false}});
 const anteriores=crearAnteriores({esc,dueño:()=>OWNER,tarea:byF,post,aparte,repinta:()=>repinta(),say,deshace:doUndo,apila(u){undo.push(u);$('#undo').disabled=false}});
@@ -698,7 +701,7 @@ const lista=crearLista({esc,store,zonas:ZONES,prioridades:PT,IA,vistas:()=>vista
 crearFoto({si:()=>!lista.si,R,vista,say,limpia(){hover=null;mark.visible=false;wake()},dibuja:()=>R.render(scene,cam)});
 // Lo que tapa el tablero se cierra. Con un texto a medias pregunta, y si no, se queda todo como está
 function despeja(){novedades.para();if($('#big').open){if(!bigOff())return false;$('#big').close()}if($('#dlg').open){if(($('#ntitle').value+$('#nnext').value).trim()&&!confirm('Tienes una tarea nueva a medias. ¿Descartarla?'))return false;$('#dlg').close('')}
-  $('#cerrar').close();anteriores.cierra();dia.cierra();eliminadas.cierra();ajustes.cerrar();visor.minimiza();vista.cierra();return true}
+  $('#cerrar').close();anteriores.cierra();dia.cierra();comparar.cierra();eliminadas.cierra();ajustes.cerrar();visor.minimiza();vista.cierra();return true}
 const enlace=crearEnlace({esc,estado:()=>S,load,say,select,repinta:()=>repinta(),despeja,rotas,enfoca:t=>{if(lista.si)return lista.ve(t.file);const b=boxes.get(t.file);if(b)enfoca(b.to,$('#panel'),claro()*1.3)},
   porque:t=>!(lista.si?vistas.some(v=>v.file===t.file):boxes.has(t.file))?{fuera:1,dice:archivada(t)?'Su caja no se ve porque está archivada.':'Su caja no se ve porque has ocultado lo que está en pausa.'}:filtros.fuera(t)?{dice:'Su caja se ve apagada porque no cumple los filtros que tienes puestos.'}:null});
 /* ---------- refresco ---------- */
@@ -706,7 +709,7 @@ const enlace=crearEnlace({esc,estado:()=>S,load,say,select,repinta:()=>repinta()
 function muda(a,b){const{c,pasa}=mudanza(a,b),i=store.get('invocadas',{});for(const x of[drafts,avs,avRefs,slots,boxes,prestados])pasa(x);if(pasa(i))store.set('invocadas',i);
   relevos.muda(c);invocar.muda(pasa);sel=c(sel);avAll=c(avAll);linea=c(linea);if(panel.t?.file===a)panel.t.file=b;
   for(const u of undo){u.file=c(u.file);u.avatares=u.avatares?.map(([id,...x])=>[c(id),...x])}for(const v of boxes.get(b)?.avs||[]){v.id=c(v.id);v.rol=c(v.rol);v.bot={...v.bot,id:c(v.bot.id)}}
-  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);columna.muda(pasa);etis.muda(pasa);espera.muda(c,pasa);elenco.muda(pasa);acciones.muda(c);paso.muda(pasa);enlace.muda(c);if(MOVIL)lista.muda(pasa)}
+  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);columna.muda(pasa);etis.muda(pasa);espera.muda(c,pasa);comparar.muda(c);elenco.muda(pasa);acciones.muda(c);paso.muda(pasa);enlace.muda(c);if(MOVIL)lista.muda(pasa)}
 $('#panel').addEventListener('change',e=>{if(e.target.matches('select'))e.target.blur()}); // sin foco, el panel se repinta con el cambio
 let psig='',trayHtml='';const folds=store.get('grupos',{});
 $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.target.isConnected&&(folds[g]??(g==='chats'||g==='grok'))!==e.target.open){folds[g]=e.target.open;store.set('grupos',folds);trayHtml=''}},true);

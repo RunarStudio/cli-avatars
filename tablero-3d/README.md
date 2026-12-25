@@ -22,6 +22,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `actividad.js`, `lecturas.js` | When each AI last did something and last read the list. Readings are kept in `lecturas.json`, next to `config.json` |
 | `permisos.js`, `crean.js`, `permisos.test.js` | One switch per AI in Settings for creating tasks with `tarea.js nueva`. Kept in `permisos.json`, next to `config.json`. It is a house rule, not a lock: an AI with access to the folder could still write a file |
 | `resumen.js`, `dia.js`, `dia.css`, `resumen.test.js` | "Resumen del día": what was closed, created, worked on, answered and still open on any day, built from the notes by code, with no AI. Copies as plain text |
+| `comparar.js`, `comparar.css`, `comparar.test.js` | "Comparar con…": two tasks side by side, fields and text, with the differences marked. Read-only |
 | `franja.js`, `visor.js`, `visor.css` | “Archivos y datos relacionados”: chips for the files, PRs and tickets a note cites, and a viewer with tabs over the board to read them while you reply |
 | `filtros.js`, `filtros.css` | Filters that add up, the search, and the line that says how many tasks are left and clears it all |
 | `archivos.js`, `archivos.test.js` | Finds and reads those files, read-only and only inside the tasks folder and the folders of the task's Claude chats. Rules in `AGENTS.md`; `node --test` checks them |

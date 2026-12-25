@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'comparar',fecha:'2026-12-25',titulo:'Compara dos tareas',pasos:[
+    {en:'#pcompara',t:'Elige otra tarea y las ves en paralelo: zona, fecha, quién la trabaja, progreso y el texto con lo distinto marcado. Solo se mira: no cambia nada en ninguna.'}]},
   {id:'dia',fecha:'2026-12-25',titulo:'El resumen del día',pasos:[
     {en:MOVIL?'#mi-dia':'#abre-dia',t:'Qué se cerró y se creó, quién trabajó en qué, qué se respondió y qué queda. Puedes ir a otros días, abrir cada tarea y copiarlo. Sale de tus notas, sin gastar IA.'}]},
   {id:'crean',fecha:'2026-12-25',titulo:'Tú decides qué IA crea tareas',pasos:[

@@ -47,6 +47,6 @@ ${s.length?`<p class="m">La esperan</p><ul>${s.map(x=>`<li class="${x.status==='
   function avisa(){if(!$('#toast').hidden){reloj=setTimeout(avisa,1500);return}const{dice,acts}=toma();if(dice)say(dice,acts,20000)}
 
   const aviso=t=>{const l=lista(t);return l.length?`<br>Espera a: ${l.map(d=>esc(d.title)).join(', ')}`:''};
-  return{html,enlaza,lista,corto,mira,hilos:t=>t.esperas.map(de).filter(d=>d&&d.file!==t.file).map(d=>[d,d.status==='done'?'hecha':t.circulo?.includes(d.title)?'mal':'falta']),toma,aviso,sig:t=>t&&esperan(t).map(x=>[x.file,x.status==='done']),
+  return{html,enlaza,lista,corto,mira,esperan,nombres:t=>t.esperas.map(e=>{const d=de(e);return d?d.title+(d.status==='done'?' (hecha)':''):`${e.n} (${e.como==='papelera'?'en la papelera':'no está'})`}).join(', '),hilos:t=>t.esperas.map(de).filter(d=>d&&d.file!==t.file).map(d=>[d,d.status==='done'?'hecha':t.circulo?.includes(d.title)?'mal':'falta']),toma,aviso,sig:t=>t&&esperan(t).map(x=>[x.file,x.status==='done']),
     muda(c,pasa){pasa(medio);if(antes){pasa(antes);for(const[k,l]of antes)antes.set(k,l.map(c))}libres=libres.map(c)}};
 }
