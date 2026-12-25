@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'por-cierre',fecha:'2026-12-25',titulo:'Lo último que cerraste, primero',pasos:[
+    {en:'hecho',t:'«Hecho» va ahora por fecha de cierre, con la más reciente arriba. Al abrir una tarea hecha ves cuándo se cerró; en las de antes, la fecha es aproximada.'}]},
   {id:'duplicar',fecha:'2026-12-25',titulo:'Duplica una tarea',pasos:[
     {en:'#pduplica',t:'Duplicar copia el título, la nota, el siguiente paso y la prioridad, con los pasos sin marcar. La copia te toca a ti: ninguna IA la lleva ni la conoce hasta que tú quieras.'}]},
   {id:'renombrar',fecha:'2026-12-25',titulo:'Cambia el nombre de una tarea',pasos:[

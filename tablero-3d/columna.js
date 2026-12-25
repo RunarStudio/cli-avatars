@@ -27,9 +27,9 @@ export function crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,iaOld,mateOn
   // «Zona» dice también a quién le toca; el nombre solo se escribe cuando la zona no lo dice
   function situacion(t){const z=zoneOf(t),suyas=[...new Set([iaOf(t),...t.team.map(m=>m.ia),t.toca])].filter(a=>IA[a]);
     const zonas=Object.fromEntries(Object.entries(ZONES).flatMap(([a,b])=>a==='claude'?suyas.map(i=>['claude:'+i,suyas.length>1?b.t+' · '+i:b.t]):[[a,b.t]]));
-    return`<div class="sitio" id="psitio"><label>Zona<select id="pzone">${opt(zonas,z==='claude'?'claude:'+t.toca:z)}</select></label><label>Prioridad<select id="pprio">${opt(PT,t.priority)}</select></label><label>Fecha<input id="pdue" type="date" value="${esc(t.due)}"${t.due?'':' class="sin"'}></label></div>${z==='mine'||z==='claude'?'':`<label class="toca">Le toca a<input id="ptoca" value="${esc(t.toca)}"></label>`}`}
+    return`<div class="sitio" id="psitio"><label>Zona<select id="pzone">${opt(zonas,z==='claude'?'claude:'+t.toca:z)}</select></label><label>Prioridad<select id="pprio">${opt(PT,t.priority)}</select></label><label>Fecha<input id="pdue" type="date" value="${esc(t.due)}"${t.due?'':' class="sin"'}></label></div>${z==='mine'||z==='claude'?'':`<label class="toca">Le toca a<input id="ptoca" value="${esc(t.toca)}"></label>`}${z==='done'?`<p class="cierre">${t.aprox?'Cerrada hacia el':'Cerrada el'} ${cuando(t.cierre)}</p>`:''}`}
 
-  const cuando=ms=>{const d=new Date(ms);return d.toLocaleDateString('es',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})};
+  const cuando=ms=>{const d=new Date(ms);return d.toLocaleDateString('es',{day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()&&{year:'numeric'})})+', '+d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})};
   // Una fila por IA: quién, papel y estado. Al abrirla, lo demás. c: su chat, o solo { ia }
   const abiertas=new Set();
   function fila(t,c,papel,on,abre,dentro,extra=''){const id=t.file+'|'+(c.id||c.ia),l=c.archived?'':lvl(c.ctx),e=c.missing?'no está':c.archived?'archivado':on?'trabajando':!c.id||c.nochat?'sin despertar':c.asks?'te pregunta':c.orq?'':'en reposo';

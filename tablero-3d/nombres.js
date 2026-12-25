@@ -6,7 +6,7 @@ const limpiaTitulo = s => String(s || '').replace(/[\\/:*?"<>|#^[\]\r\n]+/g, ' '
 const antiguos = o => String(o.antes || '').split('|').map(x => x.trim()).filter(Boolean).reverse();
 const utf8 = b => { const s = b.toString('utf8'); return Buffer.from(s).equals(b) ? s : null; };
 
-module.exports = { igual, limpiaTitulo, antiguos, crear({ TASKS, OWNER, FM, Bad, parse, patch, save, listNotes, stamp }) {
+module.exports = { igual, limpiaTitulo, antiguos, crear({ TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp }) {
   const de = f => path.join(TASKS, f), notas = () => listNotes().filter(f => f.endsWith('.md'));
   // La nota de ese nombre; si no la hay, la única que se llamó así
   function actual(file) {
@@ -42,21 +42,21 @@ module.exports = { igual, limpiaTitulo, antiguos, crear({ TASKS, OWNER, FM, Bad,
     const viejo = file.slice(0, -3), nuevo = title + '.md', A = de(file), B = de(nuevo);
     if (nuevo === file) return { file, enlaces: 0, sin: 0 };
     if (notas().some(f => f !== file && igual(f.slice(0, -3)) === igual(title))) throw new Bad(409, 'Ya hay una tarea con ese nombre');
-    const { buf, txt, p } = abre(A);
+    const { buf, txt } = abre(A), s = sella(A, txt), p = parse(s);
     const antes = [...antiguos(p.o).reverse(), viejo].filter((x, i, l) => x !== title && l.lastIndexOf(x) === i).join(' | ');
     const body = titular(p.body, viejo, title);
-    const listo = enlazar(patch(txt.slice(0, txt.length - p.body.length) + body, { antes }), viejo, title);
+    const listo = enlazar(patch(s.slice(0, s.length - p.body.length) + body, { antes }), viejo, title);
     if (igual(viejo) !== igual(title)) mover(A, B, buf, listo);
     else { save(A, listo); try { fs.renameSync(A, B); } catch (e) { save(A, txt); throw ocupada(e); } }  // solo mayúsculas: en Windows es el mismo archivo
     let enlaces = 0, sin = 0;
     for (const f of notas()) if (f !== nuevo) try {
       const b = fs.readFileSync(de(f)), s = b.toString('utf8'), n = enlazar(s, viejo, title); if (n === s) continue;
-      if (utf8(b) === null) sin++; else { save(de(f), n); enlaces++; }
+      if (utf8(b) === null) sin++; else { save(de(f), sella(de(f), n)); enlaces++; }
     } catch { sin++; }
     return { file: nuevo, enlaces, sin };
   }
   // Una copia es el encargo sin lo ya hecho: ni firmas, ni chats, ni pregunta, ni líneas con fecha, y los pasos sin marcar
-  const NADA = Object.fromEntries(['due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'archivos', 'pregunta', 'respuestas', 'pregunta_de', 'antes'].map(k => [k, ''])), copias = new Set();
+  const NADA = Object.fromEntries(['due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'archivos', 'pregunta', 'respuestas', 'pregunta_de', 'antes', 'cerrada'].map(k => [k, ''])), copias = new Set();
   function duplicar({ file }) {
     file = actual(file); const { txt, p } = abre(de(file)), viejo = file.slice(0, -3), base = viejo.replace(/ \(\d{1,2}\)$/, '');
     const usados = new Set(notas().flatMap(f => { let a = []; try { a = antiguos(parse(fs.readFileSync(de(f), 'utf8'))?.o || {}); } catch {} return [f.slice(0, -3), ...a].map(igual); }));

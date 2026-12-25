@@ -1,14 +1,14 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js');
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const PORT = cfg.port;
 const REGISTER = cfg.chatRegisterPath;
 const OWNER = cfg.owner;
 const PROJ = path.join(os.homedir(), '.claude', 'projects');
-const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos'];
+const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos', 'cerrada'];
 const IAS = ['Claude', 'Cursor', 'Grok'];
 const ALLOWED = { status: ['active', 'waiting', 'parked', 'done'], priority: ['high', 'medium', 'low'], ia: ['', ...IAS], puente: ['', 'Claude'] };
 
@@ -30,7 +30,7 @@ function patch(txt, set) {
   const lines = m[2].split(/\r?\n/);
   for (const k in set) {
     const i = lines.findIndex(l => l.startsWith(k + ':')), line = k + ':' + enc(set[k]);
-    if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos|antes)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
+    if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos|antes|cerrada)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
     else if (set[k] !== '') lines.push(line);
   }
   return m[1] + lines.join(nl) + m[3] + txt.slice(m[0].length);
@@ -136,7 +136,7 @@ function state(conRuta) {
       used.add(m.id); return { ...pub(x), firma: m.firma, puente: m.puente };
     });
     const texto = title + '\n' + (p.o.next || '') + '\n' + p.body, suyos = archivos.deTarea(texto, p.o.archivos, carpetas(c, team, all));
-    tasks.push({ file: name, title, antes, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '',
+    tasks.push({ file: name, title, antes, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '', cerrada: p.o.cerrada || '', ...(p.o.status === 'done' ? cuando(file, p.o) : { cierre: 0, aprox: false }),
       ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', duda: duda(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file });
   }
   const seen = new Set();
@@ -202,7 +202,8 @@ async function mensaje({ id, text }) {
 /* ---------- escritura ---------- */
 class Bad extends Error { constructor(code, m) { super(m); this.code = code; } }
 const stamp = (d = new Date()) => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
-const { actual, renombrar, duplicar, descopiar } = nombres.crear({ TASKS, OWNER, FM, Bad, parse, patch, save, listNotes, stamp });
+const { cuando, sella, alCambiar } = hechas.crear({ parse, patch });
+const { actual, renombrar, duplicar, descopiar } = nombres.crear({ TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp });
 function clean(set) {
   const o = {};
   for (const k in set) {
@@ -218,6 +219,7 @@ function clean(set) {
     if (k === 'archivos' && v && (String(set[k]).length > 600 || v.split('|').length > archivos.MAX || v.split('|').some(x => !archivos.valido(x.trim())))) throw new Bad(400, 'Archivo no válido: solo texto e imágenes');
     if (k === 'due' && v && !/^\d{4}-\d\d-\d\d$/.test(v)) throw new Bad(400, 'Fecha no válida');
     if (k === 'ia_desde' && v && !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v)) throw new Bad(400, 'Hora no válida');
+    if (k === 'cerrada' && v && !hechas.FECHA.test(v)) throw new Bad(400, 'Fecha de cierre no válida');
     if (k === 'ia_bot' && v.length > 40) throw new Bad(400, 'Nombre de bot demasiado largo');
     o[k] = v;
   }
@@ -228,9 +230,10 @@ function clean(set) {
 function update({ file, set, expect }) {
   file = actual(file);
   set = clean(set || {});
-  const f = path.join(TASKS, file), txt = fs.readFileSync(f, 'utf8'), p = parse(txt);
+  const f = path.join(TASKS, file); let txt = fs.readFileSync(f, 'utf8'), p = parse(txt);
   if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
   for (const k in expect || {}) if ((p.o[k] || '') !== expect[k]) throw new Bad(409, 'Otro chat cambió esta nota antes que tú');
+  txt = sella(f, txt); p = parse(txt); Object.assign(set, alCambiar(p.o, set));
   const prev = {}; for (const k in set) prev[k] = p.o[k] || '';
   save(f, patch(txt, set)); return { prev };
 }
@@ -242,7 +245,7 @@ const conLinea = (body, s) => {
 // Pregunta contestada: deja su línea con fecha y la quita, en una sola escritura. Si ya hay otra en la nota, esa se queda.
 function contestada({ file, pregunta, linea }) {
   file = actual(file);
-  const f = path.join(TASKS, file), txt = fs.readFileSync(f, 'utf8'), p = parse(txt);
+  const f = path.join(TASKS, file), txt = sella(f, fs.readFileSync(f, 'utf8')), p = parse(txt);
   if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
   const nl = txt.includes('\r\n') ? '\r\n' : '\n', prev = {}, set = {};
   if (p.o.pregunta === pregunta) for (const k of ['pregunta', 'respuestas', 'pregunta_de']) { prev[k] = p.o[k] || ''; set[k] = ''; }
@@ -252,7 +255,7 @@ function contestada({ file, pregunta, linea }) {
 // Texto de la nota. "add" añade una línea con fecha al final; "body" sustituye el texto si nadie lo cambió antes (old).
 function text({ file, add, old, body }) {
   file = actual(file);
-  const f = path.join(TASKS, file), txt = fs.readFileSync(f, 'utf8'), p = parse(txt);
+  const f = path.join(TASKS, file), txt = sella(f, fs.readFileSync(f, 'utf8')), p = parse(txt);
   if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
   const nl = txt.includes('\r\n') ? '\r\n' : '\n', lf = x => String(x).replace(/\r\n?/g, '\n');
   let next;
@@ -271,16 +274,17 @@ function create({ title, set }) {
   if (!title) throw new Bad(400, 'Falta el título');
   ensureTasks();
   const s = { status: 'active', toca: OWNER, priority: 'medium', next: '', ...clean(set || {}) }, d = new Date();
+  Object.assign(s, alCambiar({}, s));
   const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const area = cfg.defaultArea ? `\narea: ${JSON.stringify(cfg.defaultArea)}` : '';
-  const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo'].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
+  const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'cerrada'].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
   try { fs.writeFileSync(path.join(TASKS, title + '.md'), txt, { flag: 'wx' }); } catch (e) { throw e.code === 'EEXIST' ? new Bad(409, 'Ya hay una tarea con ese nombre') : e; }
   return { file: title + '.md' };
 }
 
 /* ---------- http ---------- */
 let entra; if (require.main === module) try { entra = acceso(PORT, cfg.origin); } catch (e) { console.error(e.message); process.exit(1); }
-module.exports = { equipo, stamp, TASKS, IAS, parse, update, create, renombrar, duplicar, descopiar, state, OWNER };
+module.exports = { equipo, stamp, TASKS, IAS, parse, update, text, contestada, create, renombrar, duplicar, descopiar, state, OWNER };
 if (require.main === module) vigilar(http.createServer((q, r) => {
   const send = (c, b, t = 'application/json') => { const h = { 'Content-Type': t + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }; if (t === 'application/json') b = JSON.stringify(b); if (entra.deFuera(q)) [c, b] = ligero(q, c, h, b); r.writeHead(c, h); r.end(b); };
   const run = async fn => { try { send(200, await fn()); } catch (e) { if (!e.code || typeof e.code !== 'number') console.error(e); send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); } };

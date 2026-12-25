@@ -12,7 +12,7 @@
 .sitio [type=date]{position:relative}.sitio .sin:not(:focus){color:var(--mute)!important;font-weight:400!important;font-size:13px!important}
 .sitio ::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;opacity:0;cursor:pointer}
 @media(max-width:1500px) and (min-width:861px){.sitio{grid-template-columns:minmax(0,1fr) 70px 89px;gap:4px}#panel .sitio label{padding:6px 7px 5px}#panel .sitio :is(select,input){font-size:13px}}
-#panel .toca{display:flex;gap:9px;align-items:center;white-space:nowrap}#panel .toca input{margin:0}
+#panel .toca{display:flex;gap:9px;align-items:center;white-space:nowrap}#panel .toca input{margin:0}#panel .cierre{margin:0;color:var(--mute);font-size:13.5px}
 #panel h3{margin:18px 0 7px;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}#panel .cab{display:flex;gap:4px 10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;margin:18px 0 7px}#panel .cab h3{margin:0}#pcopia{min-height:30px;padding:3px 10px;font-size:13px}.cab .m{color:var(--mute);font-size:12.5px}#panel .toca{margin-top:9px}#panel textarea{display:block}
 .mate{background:var(--hondo);border-radius:9px;margin:0 0 5px;box-shadow:inset 4px 0 0 var(--c)}
 .mate summary{display:flex;gap:6px;align-items:center;min-height:38px;padding:4px 4px 4px 13px;cursor:pointer;list-style:none;border-radius:9px;font-size:13px}.mate summary::-webkit-details-marker{display:none}.mate summary:hover{background:color-mix(in srgb,var(--c) 10%,transparent)}

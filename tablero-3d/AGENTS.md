@@ -45,6 +45,8 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `acciones.js` | Los botones bajo el título de una tarea: reabrirla, cambiarle el nombre y duplicarla; `mudanza()` pasa al nombre nuevo lo que la página guarda por archivo |
 | `nombres.js` | El nombre de una tarea en el servidor y en `tarea.js`: cambiarlo, encontrarla por los de antes y duplicarla |
 | `nombres.test.js` | `node --test`: que no se pierda, ni se pise otra, si algo falla a medias. Pásalo si tocas `nombres.js`, `tarea.js` o la escritura en `server.js` |
+| `hechas.js` | Cuándo se cerró una tarea, lado servidor: ponerlo, quitarlo y no perderlo |
+| `hechas.test.js` | `node --test`: la fecha de cierre desde la página y desde `tarea.js`, las notas sin ella y las CRLF. Pásalo si tocas `hechas.js` o la escritura en `server.js` |
 | `archivos.js` | Qué archivos cita una tarea y su lectura, lado servidor. Sus límites, en «Seguridad» |
 | `archivos.test.js` | `node --test`: lo que se puede leer y lo que no. Pásalo si tocas `archivos.js` o sus rutas en `server.js` |
 | `abiertas.js` | Preguntas sin contestar, lado servidor: las respuestas de la nota y la ventana de opciones de un chat de Claude |
@@ -100,6 +102,7 @@ La fuente de verdad son las notas `tasksDir/*.md` con `type: task`. No hay base 
 | `equipo` | Otras IAs, separadas por espacios: id de chat o nombre de la IA, con `@hora` si ha firmado y `>Claude` detrás si es un Grok que lo dirige. Máximo 6 |
 | `pregunta`, `respuestas`, `pregunta_de` | Pregunta abierta para el dueño, hasta 5 respuestas separadas por ` | ` (la recomendada acaba en «(recomendada)») y quién la hizo, con `@hora`. Las pone `tarea.js preguntar` |
 | `antes` | Los nombres que tuvo la tarea, separados por ` | `, el último al final. Lo pone el servidor al cambiarlo; no lo escribas a mano |
+| `cerrada` | Cuándo pasó a `done`. La pone y la quita el servidor, venga de la página o de `tarea.js`; no la escribas a mano. Con `~` delante es aproximada |
 | `refs` | PRs y tickets fijados a mano, si hay trackers: `pr:123`, `PROJ-42` o la dirección de una PR de otro repositorio |
 | `archivos` | Archivos fijados a mano, separados por ` | `: `docs/plan.md` |
 
@@ -146,7 +149,8 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - En los selectores del panel, de Grok solo sale el orquestador (el bot llamado «Grok Bot» o «Grok», o el de `coordinator`), que elige bot. Un bot concreto se asigna al arrastrarlo o en «Nueva tarea».
 - Arrastrar un chat a una caja lo suma al equipo. Si no hay chat principal, o Grok está por repartir, queda como principal.
 - La columna del centro, «IAs», es de las tres: ahí va toda tarea `active` cuyo `toca` es una IA. En la nota se escribe el nombre de la IA, nunca «IAs». Al soltar una tarea ahí sigue con la que tenía (`iaOf`); sin ninguna, Claude. `waiting` va siempre a «Otros / espera».
-- Las cajas no cambian de sitio solas. No recolocar al refrescar.
+- Las cajas no cambian de sitio solas. No recolocar al refrescar. La excepción es «Hecho», que va por fecha de cierre (`porCierre`), la última primero: ahí el hueco no se elige.
+- **La fecha de cierre** (`hechas.js`) se escribe dentro de `update()`: así vale para todos, y «Deshacer» la devuelve porque va en `prev`. Una tarea cerrada a mano, o antes de existir el campo, usa la del último cambio de su nota y sale como «hacia el». Leerla no toca la nota; lo que escriba en ella pasa antes por `sella()`, que le apunta esa fecha con `~`. Sin eso, un cambio cualquiera la haría parecer recién cerrada.
 - Cada ticket usa la plantilla de su propio tracker. Una PR de otro repositorio conserva su dirección. Una plantilla sin `https://` lo recibe; si aun así no es una dirección web, la ref sale sin enlace: nunca un `href` vacío, que abriría el propio tablero.
 - El navegador solo deja abrir una pestaña por clic: «Abrir los N» abre la primera y ofrece las demás una a una.
 - El panel no se repinta con el ratón pulsado: se perdería el clic en un enlace.
