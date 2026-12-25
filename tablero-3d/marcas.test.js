@@ -1,4 +1,4 @@
-// node --test : las etiquetas de una nota. Con una carpeta temporal.
+// node --test : las etiquetas de una nota, y fijarla. Con una carpeta temporal.
 const test = require('node:test'), ok = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path');
 const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-'))), T = path.join(D, 'tareas');
 test.after(() => fs.rmSync(D, { recursive: true, force: true }));
@@ -27,3 +27,10 @@ test('escritas a mano como lista también valen, y al cambiarlas no quedan resto
   nota('B', 'etiquetas:\n- ui\n- web\n'); pon('B', ''); ok.doesNotMatch(lee('B'), /etiquetas|- ui|- web/); ok.match(lee('B'), /toca: Me\nnext/);
 });
 test('una copia se queda las etiquetas', () => { nota('A', 'etiquetas: "ui | año"\n'); duplicar({ file: 'A.md' }); ok.match(lee('A (2)'), /\netiquetas: "ui \| año"\n/); });
+test('fijar apunta cuándo, desfijar la deja como estaba, y una copia nace sin fijar', () => {
+  const pin = t => state().tasks.find(x => x.title === t).fijada; nota('A', '', '\r\n'); const antes = lee('A'), { prev } = update({ file: 'A.md', set: { fijada: '1' }, expect: { fijada: '' } });
+  ok.match(pin('A'), /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/); ok.equal(lee('A').replace(/fijada: .*\r\n/, ''), antes);
+  update({ file: 'A.md', set: { status: 'done' } }); ok.ok(pin('A')); update({ file: 'A.md', set: { archivada: '1' } }); ok.ok(pin('A')); update({ file: 'A.md', set: { status: 'active' } });
+  duplicar({ file: 'A.md' }); ok.doesNotMatch(lee('A (2)'), /fijada/); update({ file: 'A.md', set: prev }); ok.equal(lee('A'), antes);
+  ok.throws(() => update({ file: 'A.md', set: { fijada: 'sí' } }), e => e.code === 400);
+});

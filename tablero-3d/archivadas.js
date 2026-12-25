@@ -6,7 +6,7 @@ export const archivada=t=>t.status==='done'&&!!t.archivada;
 export function crearArchivadas({esc,store,tareas,tarea,cumple,filtrando,write,post,aparte,apila,say,deshace,select,reabre,conTexto,vista}){
   let dias=store.get('archivar',14);
   const n=(x,una,varias)=>x+' '+(x===1?una:varias),dia=ms=>{const d=new Date(ms);return d.toLocaleDateString('es',{day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()&&{year:'numeric'})})};
-  const hechas=()=>tareas().filter(t=>t.status==='done'&&!t.archivada),viejas=()=>hechas().filter(t=>Date.now()-t.cierre>dias*DIA),guardadas=()=>tareas().filter(archivada).sort((a,b)=>b.cierre-a.cierre);
+  const hechas=()=>tareas().filter(t=>t.status==='done'&&!t.archivada&&!t.fijada),viejas=()=>hechas().filter(t=>Date.now()-t.cierre>dias*DIA),guardadas=()=>tareas().filter(archivada).sort((a,b)=>b.cierre-a.cierre);
   const rotulo=v=>v?'Archivar '+v:'Ninguna';
   function html(){const v=viejas().length,todas=guardadas(),l=todas.filter(cumple),f=filtrando();
     return`<h3>Archivar las cerradas</h3><div class="viejas"><label>Hace más de <input type="number" data-k="dias" min="0" max="3650" inputmode="numeric" value="${dias}"> días</label><button data-k="viejas"${v?'':' disabled'}>${rotulo(v)}</button></div>

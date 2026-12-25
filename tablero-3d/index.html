@@ -105,6 +105,7 @@ import {crearVisor} from './visor.js';
 import {crearFiltros} from './filtros.js';
 import {crearVista} from './vista.js';
 import {etiquetas,dibuja,crearEtiquetas} from './etiquetas.js';
+import {porFijada,puesto,chincheta,fija} from './fijar.js';
 import {crearPausa} from './pausa.js';
 import {archivada,crearArchivadas} from './archivadas.js';
 import {crearTeclas} from './teclas.js';
@@ -197,10 +198,11 @@ function build(t){
   const H=Math.min(n,10)*LH,lid=new T.Mesh(G.tapa[t.title.length%G.tapa.length],SKIN.matTapa(t)),LID=SKIN.LID;lid.position.y=H;
   const top=new T.Mesh(gTop,new T.MeshBasicMaterial({map:face(t),transparent:true}));top.position.y=H+LID+.004;
   g.add(lay,lid,top);g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top;o.receiveShadow=o!==top}});
+  let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.1,H+LID-.03,-BD/2+.42);g.add(pin)}
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.05;halo.raycast=()=>{};g.add(halo,rim);glow={halo,rim}}
-  return{g,h:H+LID,lid,top,glow}
+  return{g,h:H+LID,lid,top,glow,pin}
 }
-const sig=t=>JSON.stringify([t.title,t.etiquetas,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,t.team.map(c=>[c.id,c.title,!!c.asks]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks]]);
+const sig=t=>JSON.stringify([t.title,t.etiquetas,!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,t.team.map(c=>[c.id,c.title,!!c.asks]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks]]);
 function drop3d(b){scene.remove(b.v.g);b.v.lid.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
 // Avatares de una caja: uno por cada IA que brilla, en el orden del brillo, y los chats que preguntan. Caben tres
 function enCaja(t){if(t.status==='done')return[];const l=curran(t),m=new Map();
@@ -244,12 +246,12 @@ function syncBoxes(){
 /* ---------- disposición del suelo ---------- */
 let lay={zones:[],w:1,d:1,cols:2,lm:1.35,x1:.5,z0:-.5,top:50,bot:52,pts:[[0,0]]};
 const cellTasks=(z,p,skip)=>vistas.filter(t=>t!==skip&&zoneOf(t)===z&&(z==='parked'||z==='done'||t.priority===p));
-// Cada caja recuerda su hueco: las demás no se recolocan cuando una entra o sale. «Hecho» no: va por fecha de cierre, la última primero.
-const porCierre=(a,b)=>b.cierre-a.cierre||a.title.localeCompare(b.title,'es');
+// Cada caja recuerda su hueco: las demás no se recolocan cuando una entra o sale. «Hecho» no: va por fecha de cierre, la última primero. Las fijadas van siempre delante.
+const porCierre=(a,b)=>porFijada(a,b)||b.cierre-a.cierre||a.title.localeCompare(b.title,'es');
 let slots=store.get('huecos',{});const cellKey=(z,p)=>z==='parked'||z==='done'?z:z+'|'+p,slotOf=t=>slots[t.file]?.i??0;
 function assign(){const cells={},nueva=t=>+!!boxes.get(t.file)?.fresh; // quien vuelve a verse no le quita el sitio a nadie
   for(const t of vistas)(cells[cellKey(zoneOf(t),t.priority)]??=[]).push(t);
-  for(const c in cells){if(c==='done'){cells[c].sort(porCierre).forEach((t,i)=>slots[t.file]={c,i});continue}cells[c].sort((a,b)=>nueva(a)-nueva(b));const taken=new Set(),rest=[];for(const t of cells[c]){const q=slots[t.file];if(q&&q.c===c&&!taken.has(q.i))taken.add(q.i);else rest.push(t)}
+  for(const c in cells){if(c==='done'){cells[c].sort(porCierre).forEach((t,i)=>slots[t.file]={c,i});continue}cells[c].sort((a,b)=>nueva(a)-nueva(b));const taken=new Set(),rest=[];cells[c].filter(t=>t.fijada).sort(porFijada).forEach((t,i)=>{slots[t.file]={c,i};taken.add(i)});for(const t of cells[c]){if(t.fijada)continue;const q=slots[t.file];if(q&&q.c===c&&!taken.has(q.i))taken.add(q.i);else rest.push(t)}
     rest.sort((x,y)=>(x.due||'9').localeCompare(y.due||'9')||x.title.localeCompare(y.title,'es'));for(const t of rest){let i=0;while(taken.has(i))i++;taken.add(i);slots[t.file]={c,i}}}
   store.set('huecos',slots)}
 const need=(z,p,c)=>Math.ceil((Math.max(-1,...cellTasks(z,p).map(slotOf))+1)/c);
@@ -296,7 +298,7 @@ const slotPos=(q,i)=>[q.x+.3+BW/2+(i%q.cols)*(BW+GAP),q.z-lay.d/2+.3+BD/2+Math.f
 const slotsIn=q=>Math.round((q.d-.6+GAP)/(BD+GAP))*q.cols;
 function freeSlot(q,pt,skip){const used=new Set(cellTasks(q.n,q.p,skip).map(slotOf));let b=-1,m=1e9;for(let i=0;i<slotsIn(q);i++){if(used.has(i))continue;const[x,z]=slotPos(q,i),d=Math.hypot(x-pt.x,z-pt.z);if(d<m){m=d;b=i}}if(b<0){b=0;while(used.has(b))b++}return b}
 // Dónde caería una caja si se suelta ahí
-const caeEn=(q,pt,t)=>q.n!=='done'?freeSlot(q,pt,t):t.status==='done'?slotOf(t):0;
+const caeEn=(q,pt,t)=>t.fijada||q.n==='done'&&t.status!=='done'?puesto(t,cellTasks(q.n,q.p,t)):q.n!=='done'?freeSlot(q,pt,t):slotOf(t);
 function place(){for(const q of lay.zones)for(const t of cellTasks(q.n,q.p)){const b=boxes.get(t.file),[x,z]=slotPos(q,slotOf(t));b.to.set(x,0,z);if(b.fresh){b.p.x=x;b.p.z=z;b.fresh=0}}wake()}
 let hole=null;
 const mark=new T.Mesh(slab(BW,BD,.06,.13,.02),new T.MeshBasicMaterial({transparent:true,opacity:.75}));mark.visible=false;scene.add(mark);
@@ -332,7 +334,7 @@ function frame(now){
     b.v.g.position.copy(b.p);b.v.g.rotation.set(b.rx,0,b.rz);
     const dim=filtros.fuera(b.t);
     const gl=b.v.glow;if(gl){glowing=true;const s=calm?1:.72+.28*Math.sin(now/520);SKIN.pulsa(gl,dim,s)}
-    const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.setScalar(dim?.45:1);
+    const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.setScalar(dim?.45:1);if(b.v.pin)b.v.pin.visible=!dim;
     if(b.avs.some(a=>a.adios&&now>a.adios)){b.avs=posar(b.avs,b,b.t.file,[],true);reparte()}for(const a of b.avs)siesta(a.tick(now,b,dim,calm));
     if(b.v3.lengthSq()>.0004||Math.abs(ds-b.s)>.005||d||b.shake>0)moving=true}
   siesta(poule.tick(now,dt,filtros.hay,calm));siesta(lava.tick(now,filtros.hay,calm));siesta(pico.tick(dt,calm));
@@ -432,7 +434,7 @@ $('#list').addEventListener('touchmove',e=>{if(ghost)e.preventDefault()},{passiv
 let tt=0;
 function say(msg,acts=[],ms=11000){const el=$('#toast');clearTimeout(tt);el.hidden=false;el.innerHTML='<p></p><div class="row"></div>';el.firstChild.textContent=msg;for(const[l,fn,main]of acts){const b=document.createElement('button');b.textContent=l;if(main)b.className='main';b.onclick=()=>{el.hidden=true;fn()};el.lastChild.append(b)}if(!acts.length)el.lastChild.remove();tt=setTimeout(()=>el.hidden=true,ms)}
 async function post(url,body){let r,j;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});j=await r.json()}catch{throw new TypeError(MOVIL?'no hay conexión con tu PC':'el servidor local no responde')}if(!r.ok)throw Error(j.error);return j}
-const F={status:'status',toca:'toca',priority:'priority',next:'next',due:'due',chat:'chatRef',ia:'ia',ia_bot:'ia_bot',ia_desde:'ia_desde',puente:'puente',equipo:'equipo',refs:'pins',pregunta:'pregunta',respuestas:'respuestas',pregunta_de:'pregunta_de',archivos:'fijados',cerrada:'cerrada',archivada:'archivada',etiquetas:'etiquetas'};
+const F={status:'status',toca:'toca',priority:'priority',next:'next',due:'due',chat:'chatRef',ia:'ia',ia_bot:'ia_bot',ia_desde:'ia_desde',puente:'puente',equipo:'equipo',refs:'pins',pregunta:'pregunta',respuestas:'respuestas',pregunta_de:'pregunta_de',archivos:'fijados',cerrada:'cerrada',archivada:'archivada',etiquetas:'etiquetas',fijada:'fijada'};
 async function write(t,set,noUndo,was=slots[t.file]){ // se mueve ya; si la nota cambió por otro lado, la caja vuelve
   const file=t.file,expect={},old={};if('status'in set||'toca'in set||'priority'in set)for(const x of['status','toca','priority'])expect[x]=t[F[x]]; // compara la posición entera
   old.cierre=t.cierre;if(set.status==='done'&&t.status!=='done')t.cierre=Date.now();
@@ -568,7 +570,7 @@ const deFila=(t,c)=>{const f=!c.id||c.orq?!t.team.includes(c)&&firma(t):c.nochat
 const vestidor=crearVestidor({esc,IA,say,animaciones,enfoca,apila(u){undo.push(u);$('#undo').disabled=false},despierta:()=>wake(),camara(){const v={...V};return()=>{Object.assign(V,v);wake()}}});
 // Espera a que no se esté guardando nada, y no deja que un refresco se cruce
 async function aparte(fn){while(busy)await new Promise(r=>setTimeout(r,50));busy++;try{return await fn()}finally{busy--;turno++;await load()}}
-const acciones=crearAcciones({IA,esc,dueño:()=>OWNER,write,say,post,select,tarea:byF,repinta:()=>repinta(),aparte,archiva:t=>archivo.archiva(t),desarchiva:t=>archivo.desarchiva(t),apila(u){undo.push(u);$('#undo').disabled=false}});
+const acciones=crearAcciones({IA,esc,dueño:()=>OWNER,write,say,post,select,tarea:byF,repinta:()=>repinta(),aparte,archiva:t=>archivo.archiva(t),desarchiva:t=>archivo.desarchiva(t),fija:t=>fija(t,write,say),apila(u){undo.push(u);$('#undo').disabled=false}});
 const drafts={},repinta=()=>{const e=$('#panel'),a=document.activeElement,id=e.contains(a)&&a.id;psig='';panel();if(id)$('#'+id)?.focus({preventScroll:true})};
 const invocar=crearInvocar({esc,IA,store,iaOf,open,orq,toOrq,mateOn,without,write,tarea:byF,say,deliver,openOne,relay,passTo,joinText,relayText,fit,repinta});
 const pregunta=crearPregunta({esc,IA,open,iaOf,orq,estado:()=>S,drafts,sending,deliver,post,write,say,load,openOne,tarea:byF,raiz:ROOTU,repinta,

@@ -56,7 +56,7 @@ module.exports = { igual, limpiaTitulo, antiguos, crear({ TASKS, OWNER, FM, Bad,
     return { file: nuevo, enlaces, sin };
   }
   // Una copia es el encargo sin lo ya hecho: ni firmas, ni chats, ni pregunta, ni líneas con fecha, y los pasos sin marcar
-  const NADA = Object.fromEntries(['due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'archivos', 'pregunta', 'respuestas', 'pregunta_de', 'antes', 'cerrada', 'archivada'].map(k => [k, ''])), copias = new Set();
+  const NADA = Object.fromEntries(['due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'archivos', 'pregunta', 'respuestas', 'pregunta_de', 'antes', 'cerrada', 'archivada', 'fijada'].map(k => [k, ''])), copias = new Set();
   function duplicar({ file }) {
     file = actual(file); const { txt, p } = abre(de(file)), viejo = file.slice(0, -3), base = viejo.replace(/ \(\d{1,2}\)$/, '');
     const usados = new Set(notas().flatMap(f => { let a = []; try { a = antiguos(parse(fs.readFileSync(de(f), 'utf8'))?.o || {}); } catch {} return [f.slice(0, -3), ...a].map(igual); }));
