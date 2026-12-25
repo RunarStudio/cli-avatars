@@ -7,7 +7,7 @@
 .movil .chip{touch-action:pan-x pan-y}.movil :is(#panel,#bandeja,#tray,#vpag,.vcuerpo,dialog){overscroll-behavior:contain}
 .movil button{min-height:44px}.movil :is(.para,.invoca,.dentro,.pie) button{min-height:40px}.movil :is(#pvisor,#refall,#vmas,:is(#panel,#bandeja) .x){min-height:44px}.movil .ficha .q{min-width:44px}.movil :is(.preg .quita,#panel #pver #pedit){min-height:40px}.movil summary{padding-block:10px!important}.movil .ck::after{content:'';position:absolute;inset:-9px -12px -9px -10px}.movil :is(#panel,#bandeja) .x{min-width:44px;margin-right:-8px}
 .movil .sitio{grid-template-columns:minmax(0,1fr) 88px 122px}.movil #panel .sitio label{padding:5px 9px 2px}.movil #panel .sitio :is(select,input){min-height:32px}.movil .sitio .sin:not(:focus){font-size:16px!important}.movil #dock{display:none}
-.movil #toast{top:8px;bottom:auto!important}.movil:has(:is(#panel,#bandeja):not([hidden])) #toast{position:fixed;top:calc(8px + var(--st))} /* con una tarea abierta, sobre la cabecera: no tapa la caja de escribir */
+.movil #toast{top:8px;bottom:auto!important}.movil:has(:is(#panel,#bandeja):not([hidden])) #toast{position:fixed;top:calc(8px + var(--st) + var(--caida,0px))} /* con una tarea abierta, sobre la cabecera: no tapa la caja de escribir */
 .movil dialog:not(#tour){bottom:var(--kb);max-height:calc(100% - var(--kb) - 24px);overflow-y:auto}.movil #big textarea{height:calc((100dvh - var(--kb))*.5)}
 @media(max-width:860px),(max-height:500px){
  .movil header{gap:6px 8px;padding:calc(8px + var(--st)) calc(12px + var(--sr)) 12px calc(12px + var(--sl))}.movil h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

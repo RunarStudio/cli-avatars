@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL} from './movil.js';
 const NOVEDADES=[
+  {id:'conexion',fecha:'2026-12-25',titulo:'Sabrás si el servidor se cae',pasos:[
+    {en:'#caida',t:'Esto es una muestra. Si el tablero deja de hablar con el servidor sale esta franja, con qué hacer, y se va sola al volver. Lo que estés escribiendo se queda.'}]},
   {id:'pasos',fecha:'2026-12-25',titulo:'Cuánto queda, en la caja',pasos:[
     {en:'pasos',t:'Si la nota tiene casillas, su caja dice cuántas van: 3/5, con una barra. Al marcar una en la nota cambia al momento, y con todas hechas sale ✓.'}]},
   {id:'sin-paso',fecha:'2026-12-25',titulo:'Encuentra las que no tienen siguiente paso',pasos:[
