@@ -3,6 +3,7 @@ prs.json
 lecturas.json
 permisos.json
 tasks/*.md
+adjuntos/
 .respaldo/
 *.tmp-tablero
 *.log

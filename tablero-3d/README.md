@@ -25,6 +25,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `permisos.js`, `crean.js`, `permisos.test.js` | One switch per AI in Settings for creating tasks with `tarea.js nueva`. Kept in `permisos.json`, next to `config.json`. It is a house rule, not a lock: an AI with access to the folder could still write a file |
 | `resumen.js`, `dia.js`, `dia.css`, `resumen.test.js` | "Resumen del día": what was closed, created, worked on, answered and still open on any day, built from the notes by code, with no AI. Copies as plain text |
 | `comparar.js`, `comparar.css`, `comparar.test.js` | "Comparar con…": two tasks side by side, fields and text, with the differences marked. Read-only |
+| `fotos.js`, `fotos.css`, `adjuntos.js` | Photos in a task: paste, drop or the “Foto” button. They are made smaller in the browser, saved in `adjuntos/` inside the tasks folder (gitignored) and linked from the note |
 | `franja.js`, `visor.js`, `visor.css` | “Archivos y datos relacionados”: chips for the files, PRs and tickets a note cites, and a viewer with tabs over the board to read them while you reply |
 | `filtros.js`, `filtros.css` | Filters that add up, the search, and the line that says how many tasks are left and clears it all |
 | `archivos.js`, `archivos.test.js` | Finds and reads those files, read-only and only inside the tasks folder and the folders of the task's Claude chats. Rules in `AGENTS.md`; `node --test` checks them |
@@ -138,9 +139,9 @@ node tarea.js respuestas Claude
 
 ## Your notes, safe
 
-**All of them in a ZIP**: “Descargar todas las notas”, in “Ajustes”. It holds every `.md` at the top of the tasks folder exactly as it is on disk, archived and broken ones too. It works from the phone.
+**All of them in a ZIP**: “Descargar todas las notas”, in “Ajustes”. It holds every `.md` at the top of the tasks folder exactly as it is on disk, archived and broken ones too, and the photos in `adjuntos/`. It works from the phone.
 
-**Automatic copies**: when the board starts, and then once an hour if any note changed, the server writes a ZIP of the whole tasks folder. It keeps the last 24 and, for the last 14 days with copies, the one of each day with the most notes. An empty, missing or unreadable tasks folder never pushes out a good copy. “Ajustes” shows the last one, how many there are, their size and where they are, and says so if a copy could not be made.
+**Automatic copies**: when the board starts, and then once an hour if any note changed, the server writes a ZIP of the notes in the tasks folder. **Photos are not in these copies**: dozens of copies full of them would fill the disk. It keeps the last 24 and, for the last 14 days with copies, the one of each day with the most notes. An empty, missing or unreadable tasks folder never pushes out a good copy. “Ajustes” shows the last one, how many there are, their size and where they are, and says so if a copy could not be made.
 
 They live in `.respaldo/<tasks folder>-<id>/copias/`, beside your config file, outside the tasks folder and out of git. Set `respaldoDir` to put them elsewhere, best **on another disk or a synced folder**: by default they are on the same PC as the notes. If you move or rename the tasks folder it starts a new `<id>`; the old one stays, and its `carpeta.txt` says whose it was.
 

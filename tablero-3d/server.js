@@ -1,7 +1,7 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js'), dependencias = require('./dependencias.js'), historial = require('./firmas.js'), lecturas = require('./lecturas.js'), permisos = require('./permisos.js'), entregas = require('./entregas.js'), { zip, notas: todas } = require('./zip.js'), guardado = require('./guardado.js')(cfg);
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js'), dependencias = require('./dependencias.js'), historial = require('./firmas.js'), lecturas = require('./lecturas.js'), permisos = require('./permisos.js'), entregas = require('./entregas.js'), { zip, notas: todas, adjuntos: conFotos } = require('./zip.js'), guardado = require('./guardado.js')(cfg);
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const VERSION = (() => { try { return fs.readFileSync(path.join(__dirname, 'VERSION'), 'utf8').trim(); } catch { return ''; } })();
@@ -224,8 +224,8 @@ function ref(file, id) {
   return { citas: [...citas(t, dice), ...avances(file).l.filter(e => e.who !== 'Nota' && dice(e.text)).slice(0, 6).map(e => ({ en: e.who, t: e.t, texto: e.text }))] };
 }
 function exportar() {
-  ensureTasks(); const { l, faltan } = todas(TASKS); if (!l.length) throw new Bad(404, faltan.length ? 'No he podido leer ninguna nota' : 'No hay notas en la carpeta de tareas');
-  return { b: zip(l), nombre: `tablero-3d-notas-${hechas.sello().replace('T', '-').replace(/:/g, '')}.zip`, n: l.length, faltan };
+  ensureTasks(); const { l, faltan } = todas(TASKS), a = conFotos(TASKS); faltan.push(...a.faltan); if (!l.length) throw new Bad(404, faltan.length ? 'No he podido leer ninguna nota' : 'No hay notas en la carpeta de tareas');
+  return { b: zip([...l, ...a.l]), adjuntos: a.l.length, nombre: `tablero-3d-notas-${hechas.sello().replace('T', '-').replace(/:/g, '')}.zip`, n: l.length, faltan };
 }
 async function mensaje({ id, text }) {
   text = String(text || '').trim(); if (!text) throw new Bad(400, 'No hay texto'); if (text.length > 4000) throw new Bad(400, 'Máximo 4000 caracteres');
@@ -239,6 +239,7 @@ const stamp = (d = new Date()) => new Date(d - d.getTimezoneOffset() * 6e4).toIS
 const firmas = historial.crear({ IAS, equipo, stamp, bots: otras.grok });
 // Con «firmas» escrito a mano en varias líneas, la firma se guarda igual, sin historial
 const conHistorial = (txt, l) => { if (l === null) return txt; try { return patch(txt, { firmas: l }); } catch (e) { if (e.code !== 422) throw e; return txt; } };
+const adjuntos = require('./adjuntos.js').crear({ TASKS, Bad, stamp });
 const { cuando, sella, alCambiar } = hechas.crear({ parse, patch });
 const versiones = require('./versiones.js')({ TASKS, OWNER, Bad, guardado, parse, antiguos: nombres.antiguos, titular: nombres.titular });
 const { actual, renombrar, duplicar, descopiar } = nombres.crear({ versiones, TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp });
@@ -322,8 +323,8 @@ const respuestas = entregas.crear({ IAS, Bad, conLinea, abrir(file) {
   const f = path.join(TASKS, actual(file)), txt = sella(f, abre(f)), p = parse(txt), nl = txt.includes('\r\n') ? '\r\n' : '\n'; if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
   return { o: p.o, body: p.body.replace(/\r\n?/g, '\n'), guarda: (set, body, por) => save(f, patch(body === undefined ? txt : txt.slice(0, txt.length - p.body.length) + body.replace(/\n/g, nl), set), por) };
 } });
-// Texto de la nota. "add" añade una línea con fecha al final; "body" sustituye el texto si nadie lo cambió antes (old).
-function text({ file, add, old, body }) {
+// Texto de la nota. "add" añade una línea con fecha al final; "cola", un párrafo tal cual; "body" sustituye el texto si nadie lo cambió antes (old).
+function text({ file, add, cola, old, body }) {
   file = actual(file);
   const f = path.join(TASKS, file), txt = sella(f, abre(f)), p = parse(txt);
   if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
@@ -331,6 +332,8 @@ function text({ file, add, old, body }) {
   let next;
   if (add !== undefined) {
     next = conLinea(lf(p.body), lf(add));
+  } else if (typeof cola === 'string' && cola.trim()) {
+    next = lf(p.body).replace(/\n*$/, '\n\n').replace(/^\n+/, '') + lf(cola).trim() + '\n';
   } else {
     if (typeof body !== 'string' || typeof old !== 'string') throw new Bad(400, 'Falta el texto');
     if (lf(p.body) !== lf(old)) throw new Bad(409, 'Otro chat cambió esta nota mientras la editabas');
@@ -382,8 +385,8 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|preguntas|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
-    if (/^\/(skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma|espera|varias|dia|comparar|por-entregar)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
+    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|preguntas|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma|espera|varias|dia|comparar|por-entregar|fotos)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (/^\/icono-(180|192|512|maskable)\.png$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/png');
     if (q.url === '/manifest.webmanifest') return send(200, fs.readFileSync(path.join(__dirname, 'manifest.webmanifest')), 'application/manifest+json');
     if (/^\/(elenco|skins)\.webp$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/webp');
@@ -396,8 +399,8 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (u.pathname === '/api/versiones') return run(() => de((f, v) => v ? versiones.una(actual(f), v) : versiones.lista(actual(f))));
     if (u.pathname === '/api/papelera') return run(() => papelera.lista());
     if (u.pathname === '/api/respaldo') return run(() => ({ dir: guardado.dir, aviso: guardado.aviso, versiones: versiones.error(), copias: copias.estado() }));
-    if (u.pathname === '/api/exportar') try { const { b, nombre, n, faltan } = exportar();
-      r.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${nombre}"`, 'X-Notas': encodeURIComponent(JSON.stringify({ n, sin: faltan.length, faltan: faltan.slice(0, 5) })), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); return r.end(b);
+    if (u.pathname === '/api/exportar') try { const { b, nombre, n, adjuntos, faltan } = exportar();
+      r.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${nombre}"`, 'X-Notas': encodeURIComponent(JSON.stringify({ n, adjuntos, sin: faltan.length, faltan: faltan.slice(0, 5) })), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); return r.end(b);
     } catch (e) { return send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); }
     // El archivo tal cual, para verlo en su propia pestaña: imagen o texto plano, nunca una página que se ejecute
     if (u.pathname === '/api/archivo/crudo') try { const { b, mime } = de((f, i) => archivos.lee(tareaDe(f).archivos, i));
@@ -406,8 +409,9 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     return send(404, { error: 'no existe' });
   }
   // Escribir solo desde esta misma página
-  if (q.method !== 'POST' || !entra.origen(q) || q.headers['content-type'] !== 'application/json') return send(403, { error: 'origen' });
+  const foto = q.url === '/api/foto'; if (q.method !== 'POST' || !entra.origen(q) || q.headers['content-type'] !== (foto ? 'application/octet-stream' : 'application/json')) return send(403, { error: 'origen' });
   if (cfg.soloLectura) return send(403, { error: 'el tablero está en solo lectura' });
+  if (foto) return run(async () => adjuntos.foto(await adjuntos.recibe(q)));
   let b = ''; q.on('data', d => { b += d; if (b.length > 1e6) q.destroy(); });
   q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/firma') return firma(j); if (q.url === '/api/archivar') return archivar(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/guardada') return respuestas.guarda(j); if (q.url === '/api/entrega') return respuestas.cambia(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/duplicar') return duplicar(j); if (q.url === '/api/descopiar') return descopiar(j); if (q.url === '/api/volver') return volver(j); if (q.url === '/api/eliminar') return papelera.elimina(j); if (q.url === '/api/restaurar') return papelera.restaura(j); if (q.url === '/api/borrar') return papelera.borra(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/permiso') return permisos.pon(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
 })).listen(PORT, '127.0.0.1', () => { console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})${entra.fuera ? `\nTambién en ${entra.fuera}, a través de tailscale serve` : ''}`); copias.haz(); setInterval(copias.haz, 36e5); });

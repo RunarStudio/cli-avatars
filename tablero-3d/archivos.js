@@ -9,7 +9,7 @@ const TIPOS = {
 };
 const POR = new Map(Object.entries(TIPOS).flatMap(([t, l]) => l.map(e => [e, t])));
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif' };
-const TOPE = { texto: 1 << 20, imagen: 12 << 20 }, MAX = 24;
+const TOPE = { texto: 1 << 20, imagen: 12 << 20 }, MAX = 24, MAX_ADJUNTOS = 200, adjunto = s => s.startsWith('adjuntos/');
 const ext = s => path.extname(s).slice(1).toLowerCase(), tipo = s => POR.get(ext(s)) || '';
 const SECRETO = /secret|credential|credencial|passw|contrase|api[-_ ]?key|private[-_ ]?key|service[-_ ]?account|^id_(rsa|dsa|ecdsa|ed25519)/i, SECRETO_DATOS = /token|clave|auth|cookie|session/i;
 const vetado = rel => { const p = rel.split(/[\\/]/).filter(Boolean); return p.some(x => x[0] === '.' || SECRETO.test(x)) || ['datos', 'texto'].includes(tipo(rel)) && SECRETO_DATOS.test(p.at(-1)); };
@@ -65,10 +65,10 @@ const idDe = s => 'f-' + crypto.createHash('sha1').update(s).digest('hex').slice
 const fijos = s => String(s || '').split('|').map(limpia).filter(valido);
 // Los archivos de una tarea: primero los fijados a mano. q (la ruta real) no sale del servidor.
 function deTarea(texto, pins, rs) {
-  const out = [], ya = new Set(), pin = new Set(fijos(pins));
+  const out = [], ya = new Set(), pin = new Set(fijos(pins)), queda = { true: MAX_ADJUNTOS, false: MAX };
   for (const { s, flojo } of [...[...pin].map(s => ({ s })), ...buscar(texto)]) {
-    const x = resuelve(s, rs), k = x.q || s; if (ya.has(k) || flojo && x.estado !== 'ok') continue; ya.add(k);
-    out.push({ id: idDe(s), cita: s, nombre: s.split(/[\\/]/).pop(), tipo: tipo(s), pin: pin.has(s) ? s : '', ...x }); if (out.length >= MAX) break;
+    const x = resuelve(s, rs), k = x.q || s; if (ya.has(k) || flojo && x.estado !== 'ok' || !queda[adjunto(s)]) continue; ya.add(k); queda[adjunto(s)]--;
+    out.push({ id: idDe(s), cita: s, nombre: s.split(/[\\/]/).pop(), tipo: tipo(s), pin: pin.has(s) ? s : '', ...x });
   }
   return out;
 }

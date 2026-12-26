@@ -2,7 +2,7 @@
 const test = require('node:test'), ok = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), { spawn, spawnSync } = require('child_process');
 const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-'))), H = 'demo.example.ts.net', port = 42000 + (process.pid + 11003) % 20000;
 test.after(() => fs.rmSync(D, { recursive: true, force: true }));
-const { zip, notas } = require('./zip.js');
+const { zip, notas, adjuntos } = require('./zip.js');
 const LEE = 'import zipfile,sys,json,base64\nz=zipfile.ZipFile(sys.argv[1])\nassert z.testzip() is None\nprint(json.dumps({i.filename:base64.b64encode(z.read(i)).decode() for i in z.infolist()}))';
 const python = ['python3', 'python'].find(p => spawnSync(p, ['--version']).status === 0);
 function abre(b) { const f = path.join(D, 'x.zip'); fs.writeFileSync(f, b); const r = spawnSync(python, ['-I', '-c', LEE, f], { encoding: 'utf8' }); ok.equal(r.status, 0, r.stderr); return new Map(Object.entries(JSON.parse(r.stdout)).map(([k, v]) => [k, Buffer.from(v, 'base64')])); }
@@ -30,4 +30,9 @@ test('por la web: se baja con su nombre, y a otro Host no', async t => {
   for (const h of ['localhost:' + port, H]) { const r = await pide(h); ok.equal(r.c, 200); ok.match(r.h['content-disposition'], /^attachment; filename="tablero-3d-notas-\d{4}-\d\d-\d\d-\d{6}\.zip"$/); ok.equal(r.h['content-type'], 'application/zip'); ok.equal(r.h['cache-control'], 'no-store'); if (python) iguales(abre(r.b)); }
   for (const h of ['malo.example', H + '.malo.example', 'localhost:1']) { const r = await pide(h); ok.equal(r.c, 403); ok.ok(!r.b.includes('PK')); }
   for (const f of fs.readdirSync(T)) fs.rmSync(path.join(T, f), { recursive: true }); const v = await pide('localhost:' + port); ok.equal(v.c, 404); ok.match(v.b.toString(), /No hay notas/);
+});
+test('las fotos van en su carpeta, y las copias de cada hora no las llevan', { skip: !python && 'sin Python' }, () => {
+  const T = path.join(D, 'fotos'), A = path.join(T, 'adjuntos'); fs.mkdirSync(path.join(A, 'dentro'), { recursive: true }); fs.writeFileSync(path.join(T, 'A.md'), '![Foto](adjuntos/a.png)'); fs.writeFileSync(path.join(A, 'a.png'), Buffer.alloc(9000, 1)); fs.writeFileSync(path.join(A, 'A.md'), 'otra'); fs.writeFileSync(path.join(A, 'b.md.tmp-tablero'), 'x'); fs.writeFileSync(path.join(A, '.oculto'), 'x');
+  const m = abre(zip([...notas(T).l, ...adjuntos(T).l])); ok.deepEqual([...m.keys()].sort(), ['A.md', 'adjuntos/A.md', 'adjuntos/a.png']); ok.equal(m.get('adjuntos/a.png').length, 9000);
+  ok.ok(!notas(T).l.some(x => /png/.test(x.nombre))); ok.deepEqual(adjuntos(path.join(D, 'no-hay')), { l: [], faltan: [] });
 });

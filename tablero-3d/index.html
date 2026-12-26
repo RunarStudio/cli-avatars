@@ -73,7 +73,7 @@ dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:blo
  #panel{position:fixed;inset:auto 0 0 0;width:auto;max-height:62%;border-radius:16px 16px 0 0;z-index:6;box-shadow:0 -10px 40px #000a}
  header{padding:10px 14px}#legend{display:none}}
 html.quieto #dock{transition:none}
-</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="plegar.css"><link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="por-entregar.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="firma.css"><link rel="stylesheet" href="espera.css"><link rel="stylesheet" href="varias.css"><link rel="stylesheet" href="dia.css"><link rel="stylesheet" href="comparar.css"><link rel="stylesheet" href="movil.css"><link rel="stylesheet" href="lista.css"></head><body>
+</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="plegar.css"><link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="por-entregar.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="firma.css"><link rel="stylesheet" href="espera.css"><link rel="stylesheet" href="varias.css"><link rel="stylesheet" href="dia.css"><link rel="stylesheet" href="comparar.css"><link rel="stylesheet" href="fotos.css"><link rel="stylesheet" href="movil.css"><link rel="stylesheet" href="lista.css"></head><body>
 <header><h1>Mis tareas</h1><div id="cuentas"><button id="tocan" data-f="mine"></button><div id="counts"></div></div>
 <input id="q" type="search" placeholder="Buscar" aria-label="Buscar en tareas, notas y chats"><button id="nov" class="main" hidden></button><button id="abrir-ajustes">Ajustes</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main" title="Tecla N">Nueva tarea</button></header>
 <aside id="tray"><h2>Chats y bots</h2><p>Arrastra uno sobre una caja para sumarlo a esa tarea, o al suelo para crear una tarea nueva con él.</p><div id="list"></div></aside>
@@ -120,8 +120,9 @@ import {crearRelevos} from './relevos.js';
 import {crearCrean} from './crean.js';
 import {crearDia} from './dia.js';
 import {crearComparar} from './comparar.js';
-import {crearFranja} from './franja.js';
+import {crearFranja,icono} from './franja.js';
 import {crearVisor} from './visor.js';
+import {crearFotos} from './fotos.js';
 import {crearFiltros,llano} from './filtros.js';
 import {crearVista} from './vista.js';
 import {crearRotas} from './rotas.js';
@@ -581,6 +582,7 @@ const ext=(u,l)=>u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferre
 function inline(t){const keep=[],put=h=>'\u0001'+(keep.push(h)-1)+'\u0002';
   t=t.replace(/[\u0001\u0002]/g,'').replace(/`([^`]+)`/g,(_,c)=>put('<code>'+esc(c)+'</code>'))
     .replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,f,l)=>{const u=obs(f);return put(u?'<a href="'+esc(u)+'">'+esc(l||f)+'</a>':esc(l||f))})
+    .replace(/!\[([^\]]*)\]\((adjuntos\/[^\s)]+)\)/g,(_,l,r)=>put(fotos.html(r,l)))
     .replace(/\[([^\]]+)\]\((https?:[^\s)]+)\)/g,(_,l,u)=>put('<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(l)+'</a>'))
     .replace(/https?:\/\/[^\s<>")]*[^\s<>")\].,;:!?'*»”]/g,u=>put('<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(u)+'</a>'));
   const prefs=((S.refs&&S.refs.prefixes)||[]).map(p=>String(p).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).filter(Boolean);
@@ -603,14 +605,19 @@ async function saveText(file,data){const r=await post('/api/text',{file,...data}
 // base: la nota tal como estaba pintada. El número de línea es el de esa
 async function tick(file,n,base){if(quieto())return;const nl=base.includes('\r\n')?'\r\n':'\n',L=base.split(/\r?\n/);if(L[n]===undefined)return;L[n]=L[n].replace(/\[([ xX])\]/,(_,c)=>c===' '?'[x]':'[ ]');
   try{await saveText(file,{old:base,body:L.join(nl)})}catch(e){say('No se guardó: '+e.message+'.');await load()}}
-let bigOff=()=>true,bigMira=()=>{};
+let bigOff=()=>true,bigMira=()=>{},bigEd=null;
+// El texto que se está escribiendo, para lo que se mete en él desde fuera
+function editorDe(ta,file){const d=$('#bdice');return{file,vive:()=>ta.isConnected&&$('#big').open,
+  dice(t,acts=[]){d.textContent=t;for(const[l,fn]of acts){const b=document.createElement('button');b.textContent=l;b.onclick=fn;d.append(' ',b)}},
+  mete(t,l=[]){ta.focus();if(!ta.selectionEnd)ta.setSelectionRange(1e9,1e9);const a=ta.value.slice(0,ta.selectionStart),s=(!a||a.endsWith('\n\n')?'':a.endsWith('\n')?'\n':'\n\n')+t+'\n\n';if(!document.execCommand('insertText',false,s))ta.setRangeText(s,ta.selectionStart,ta.selectionEnd,'end');
+    for(const f of l){const i=new Image();i.src=URL.createObjectURL(f);i.className='mini';i.alt='';d.before(i)}}}}
 function bigNote(t,edit){const d=$('#big'),file=t.file,base=t.body,top=d.open&&!edit?d.scrollTop:0;
-  d.innerHTML='<button class="x" aria-label="Cerrar">✕</button><h2>'+esc(t.title)+'</h2>'+(edit?'<textarea id="btext" aria-label="Texto de la nota" spellcheck="false"></textarea><div id="bfuera" class="fuera" role="status"></div><p id="berr" role="alert"></p><div class="row" style="margin-top:12px"><button class="main" id="bsave">Guardar</button><button id="bcancel">Cancelar</button></div>':'<div class="row" style="margin-bottom:14px"><button id="bedit">Editar texto</button></div><div class="md">'+md(t.body,t.title)+'</div>');
-  const ta=$('#btext'),m=crearMedio(base);let aviso;bigMira=()=>{};bigOff=()=>!ta||ta.value===m.base&&!aviso.aparte||confirm('Hay cambios sin guardar. ¿Descartarlos?');
+  d.innerHTML='<button class="x" aria-label="Cerrar">✕</button><h2>'+esc(t.title)+'</h2>'+(edit?'<textarea id="btext" aria-label="Texto de la nota" spellcheck="false"></textarea><div id="bfuera" class="fuera" role="status"></div><p id="berr" role="alert"></p><div id="bdice" role="status"></div><div class="row" style="margin-top:12px"><button class="main" id="bsave">Guardar</button><button id="bfoto">Foto</button><button id="bcancel">Cancelar</button></div>':'<div class="row" style="margin-bottom:14px"><button id="bedit">Editar texto</button></div><div class="md">'+md(t.body,t.title)+'</div>');
+  const ta=$('#btext'),m=crearMedio(base);let aviso;bigMira=()=>{};bigEd=ta&&editorDe(ta,file);bigOff=()=>!ta||ta.value===m.base&&!aviso.aparte||confirm('Hay cambios sin guardar. ¿Descartarlos?');
   const shut=()=>{if(bigOff())d.close()};d.querySelector('.x').onclick=shut;d.onclick=e=>{if(e.target===d&&!ta)d.close()};d.oncancel=e=>{if(!bigOff())e.preventDefault()};
   if(ta){ta.value=m.base;const go=async igual=>{const b=$('#bsave'),old=igual?m.encima():m.sobre();$('#berr').textContent='';if(old===null){if(!m.pide)aviso.pregunta();return}b.disabled=ta.readOnly=true;try{await saveText(file,{old,body:ta.value});return bigNote(byFile(file))}catch(e){if(e.status===409)await load();if(e.status===409&&m.fuera)aviso.pregunta();else $('#berr').textContent='No se guardó: '+e.message+'. Tu texto sigue aquí; cópialo antes de cerrar.'}ta.readOnly=false;b.disabled=m.pide};
     aviso=crearAviso({m,ta,esc,guarda:go,cambia:()=>$('#bsave').disabled=m.pide});bigMira=()=>d.open&&aviso.mira(byFile(file));
-    $('#bsave').onclick=()=>go();ta.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='Enter')){e.preventDefault();go()}};$('#bcancel').onclick=()=>{if(bigOff())bigNote(byFile(file)||t)}}
+    $('#bsave').onclick=()=>go();$('#bfoto').onclick=()=>fotos.elige(file,bigEd);ta.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='Enter')){e.preventDefault();go()}};$('#bcancel').onclick=()=>{if(bigOff())bigNote(byFile(file)||t)}}
   else{$('#bedit').onclick=()=>bigNote(byFile(file)||t,true);d.querySelector('.md').onclick=async e=>{const b=e.target.closest('.ck');if(b){await tick(file,+b.dataset.l,base);const n=byFile(file);if(n&&d.open)bigNote(n)}}}
   if(!d.open)d.showModal();if(ta){ta.focus();ta.setSelectionRange(0,0)}d.scrollTop=top}
 /* ---------- panel ---------- */
@@ -660,7 +667,7 @@ function openAll(l){while(l.length){const w=window.open(l[0].url,'_blank');if(!w
   if(l.length)say(`El navegador solo deja abrir uno por clic. ${l.length>1?'Quedan '+l.length:'Queda 1'}. Para abrirlos todos de una vez, permite las ventanas emergentes de ${location.host}.`,[['Abrir '+l[0].label,()=>openAll(l),1]],6e4)}
 function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.hidden=true;sel=null;visor.pinta();return}
   const top=el.scrollTop;el.hidden=false;
-  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${rotas.html(t)}${acciones.html(t)}${enlace.html(t)}${columna.situacion(t)}${etis.html(t)}${espera.html(t)}
+  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${rotas.html(t)}${acciones.html(t)}${enlace.html(t)}<div id="pmano"><button id="pfoto">${icono('imagen')}Foto</button></div>${columna.situacion(t)}${etis.html(t)}${espera.html(t)}
 ${pregunta.html(t)}${entregas.html(t)}
 <div class="cab"><h3>Quién la trabaja</h3><span class="m">solo se despierta la IA invocada</span></div><div id="pquien">${columna.quien(t)}</div>${invocar.barra(t)}${columna.mas(t)}${firmas.historial(t,folds.firmas)}
 <div class="cab"><h3>Siguiente paso anotado</h3><button id="pcopia"${paso.texto(t)?'':' disabled'}>Copiar</button></div><textarea id="pnext" rows="2" aria-label="Siguiente paso">${esc(paso.texto(t))}</textarea><div id="pnfuera" class="fuera" role="status"></div>
@@ -670,7 +677,7 @@ ${franja.bloque(t)}
 <details id="pver"${folds.nota?' open':''}><summary>Nota</summary><button id="pedit">Editar</button><button id="pversiones">Versiones</button><div class="md" id="pnota">${columna.nota(t,avs[t.file])}</div></details>
 <textarea id="padd" rows="2" aria-label="Añadir una línea a la nota" placeholder="Añade una línea (Intro la guarda)"${linea===t.file||drafts[t.file]?'':' hidden'}>${esc(drafts[t.file]||'')}</textarea></section>${eliminadas.boton}`;el.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;panel.t=t;$('#pnota').cuerpo=t.body;const era={toca:t.toca,due:t.due};
   const cur=()=>byF(t.file),on=(id,ev,fn)=>{const e=$('#'+id);if(e)e[ev]=()=>{const x=cur();if(x)fn(x,e.value.trim())}};
-  $('#pclose').onclick=()=>select(null);on('popen','onclick',openChat);on('prelay','onclick',relay);
+  $('#pclose').onclick=()=>select(null);for(const id of['pfoto','pfoto2'])on(id,'onclick',x=>fotos.elige(x.file));on('popen','onclick',openChat);on('prelay','onclick',relay);
   acciones.enlaza(cur);columna.enlaza(cur);$('#pquien').addEventListener('click',firmas.pulsa);etis.enlaza(cur);espera.enlaza(cur);pregunta.enlaza();$('#pinvoca').onclick=e=>{const b=e.target.closest('button'),x=cur();if(b&&x){if(b.dataset.inv)b.blur();invocar.pulsa(x,b,e.detail)}};$('#pmasl').onclick=()=>{linea=t.file;const a=$('#padd');a.hidden=false;a.focus()};for(const[id,k]of[['pver','nota'],['pfirmas','firmas']]){const d=$('#'+id);if(d)d.ontoggle=()=>{if(d.isConnected){folds[k]=d.open;store.set('grupos',folds)}}}
   $('#pnext').oninput=e=>$('#pcopia').disabled=!e.target.value.trim();$('#pcopia').onclick=async()=>{const e=$('#pnext');try{await navigator.clipboard.writeText(e.value.trim());say('Siguiente paso copiado.',[],3000)}catch{e.focus();e.select();say('El navegador no me deja copiar. Te lo dejo seleccionado: cópialo tú.',[],8000)}};
   paso.enlaza(t);
@@ -690,6 +697,9 @@ ${franja.bloque(t)}
   on('pnote','onclick',x=>go('obsidian://open?path='+encodeURIComponent(x.path)));visor.marca();solo.apaga()}
 const franja=crearFranja({esc,estado:()=>S,citados,folds:()=>folds,minimizado:t=>visor.minimizado(t)});
 const visor=crearVisor({esc,estado:()=>S,sel:()=>sel,md,inline,when,citados,vaultName:()=>S.vaultName,marcaFranja:paintRefs,despierta:()=>wake()});
+// La foto de esa ruta, en el visor de la tarea que la cita
+function verFoto(r){const cita=t=>t?.archivos.find(x=>x.cita===r),t=[byF(sel),...S.tasks].find(cita);if(!t||$('#big').open&&!bigOff())return;$('#big').close();if(t.file!==sel)select(t.file);visor.abre(cita(t).id)}
+const fotos=crearFotos({esc,say,corta:()=>conexion.corta(),tareas:()=>[byF(sel),...S.tasks].filter(Boolean),sel:()=>sel,editor:()=>$('#big').open&&bigEd?.vive()?bigEd:null,ve:verFoto,alFinal:(f,cola)=>saveText(f,{cola})});
 const vista=crearVista();vista.suma('mi-sonido',{html:sonido.enVista,clic(){sonido.alterna();vista.pinta()}});
 const dia=crearDia({esc,estado:()=>S,dueño:()=>OWNER,abiertas:t=>fuente.de(t),tarea:byF,abre:t=>abreEn(t),vista});
 const rotas=crearRotas({esc,estado:()=>S,tarea:byF,select:f=>select(f),vista});
@@ -745,7 +755,7 @@ async function load(){if(busy||drag)return;const mio=turno;let txt;
   catch(e){console.error(e)}}
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on)endDrag();else if(!document.querySelector('dialog[open]')&&!visor.escape()&&!vestidor.cierra()&&!vista.cierra()&&!bandeja.cierra()&&sel)select(null)}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
 // Lo que se perdería al recargar la página
-const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||nt.falta||acciones.aMedias()||etis.aMedias()||paso.aMedias()?'guarda o borra el texto que tienes a medias':'';
+const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':fotos.va?'espera a que suba la foto':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||nt.falta||acciones.aMedias()||etis.aMedias()||paso.aMedias()?'guarda o borra el texto que tienes a medias':'';
 const ajustes=crearAjustes({partes:[crearCrean({post,estado:()=>S}),crearRespaldo({esc}),eliminadas.parte,crearSolo({aMedias:()=>aMedias(),cambia(){if(!arrancado)return;repinta();refresh();relevos.mira()}}),hora.parte,sonido.parte],say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,version:()=>S.version,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
 /* ---------- recorrido de novedades ---------- */
 // Sitios del suelo 3D que puede señalar un paso: puntos en el espacio que encierran la cosa

@@ -14,7 +14,7 @@ export function crearVisor({esc,estado,sel,md,inline,when,citados,vaultName,marc
   const dir=(t,id,crudo='')=>`/api/${crudo||id.startsWith('f-')?'archivo'+crudo:'ref'}?file=${encodeURIComponent(t.file)}&id=${encodeURIComponent(id)}`;
 
   /* ---------- la hoja ---------- */
-  const sinRutas=s=>s.replace(/(```[\s\S]*?```|`[^`\n]*`)|!?\[([^\]\n]*)\]\((?!https?:)[^)\n]*\)/g,(m,c,l)=>c||l); // un enlace a otro archivo no lleva a ninguna parte desde aquí
+  const sinRutas=s=>s.replace(/(```[\s\S]*?```|`[^`\n]*`)|!?\[([^\]\n]*)\]\((?!https?:)[^)\n]*\)/g,(m,c,l)=>c||(/^!\[[^\]\n]*\]\(adjuntos\//.test(m)?m:l)); // un enlace a otro archivo no lleva a ninguna parte desde aquí
   const senala=(t,x)=>x.archivo?[x.estado,x.m,x.bytes,x.ido].join():[t.body,t.next,x.url,x.ido].join('|');
   async function lee(t,x){const k=t.file+'|'+x.id,s=senala(t,x),h=hojas.get(k);if(h?.s===s)return;hojas.set(k,{...h,s});let j;
     try{const r=await fetch(dir(t,x.id));j=await r.json()}catch{j={error:MOVIL?'No hay conexión con tu PC':'El servidor local no responde',caido:1}}
