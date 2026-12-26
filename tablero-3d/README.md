@@ -14,6 +14,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `columna.js`, `columna.css` | The side column: left or right (“Ajustes”), as wide as half the screen (drag its edge), and for an open task its zone, priority and date in one row, one list of who works on it, and the folded note |
 | `pregunta.js`, `pregunta.css`, `abiertas.js` | “Última pregunta”: the open question of an AI on top of the task, up to five answers, one box to reply and who gets it |
 | `preguntas.js`, `bandeja.js`, `bandeja.css` | “Por responder”: every open question in one list, the one that has waited longest first, each with its answers and its box |
+| `turno.js`, `marca-turno.js`, `turno.css`, `turno.test.js` | “Te toca a ti”: what waits for you, your turn or a question, as one tag on the box, in the panel, the list, the minimap and the phone button |
 | `entregas.js`, `por-entregar.js`, `por-entregar.css`, `entregas.test.js` | Answers from the phone to an AI that only opens on the PC. They wait in the note until the AI picks them up or you open them on the PC with one click, whichever comes first, and only once |
 | `VERSION`, `CHANGELOG.md` | The version you have, also shown in “Ajustes”, and what each one brings |
 | `avisos.js` | The number in the tab title and, if you turn it on in “Ajustes”, a silent notification when a question arrives and you are not looking. The board has to stay open; phones only get a line when you come back |

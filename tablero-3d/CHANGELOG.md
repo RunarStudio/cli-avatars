@@ -2,6 +2,23 @@
 
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
+## 0.5.0
+2026-12-26
+
+**Fotos en una tarea**
+- Pega una foto, suéltala en la columna o elígela con «Foto», también desde el móvil. Se ve en la nota y se abre en grande.
+- «Descargar todas las notas» se lleva las fotos. Las copias de cada hora, no: llenarían el disco.
+
+**Escribir sin buscar**
+- «Escribir», «Nota nueva» y «Foto», arriba en cada tarea. Una nota nueva empieza en blanco y se vuelve a editar cuando quieras.
+- «Guardar» junto a «Añadir una línea» y «Añadir» en «Archivos y datos relacionados»: en el móvil ya no hace falta Intro.
+
+**Te toca a ti**
+- Una etiqueta clara sobre cada caja que te espera: «TÚ» si es tu turno, «?» si una IA te pregunta. Se ve con el tablero entero y desde el móvil.
+- Al abrir la tarea, la primera línea lo dice, y un clic te lleva a contestar.
+- En el móvil, «Te toca» va de una a la siguiente, las preguntas primero.
+- «Te tocan» cuenta ahora también las preguntas de las tareas que lleva una IA.
+
 ## 0.4.0
 2026-12-25
 

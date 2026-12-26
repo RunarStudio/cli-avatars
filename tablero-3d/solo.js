@@ -11,7 +11,7 @@ export const solo={get si(){return mio||servidor},
   servidor(v){if(v!==servidor){servidor=v;mira()}},
   acciones:l=>solo.si?l.filter(([t])=>!ABREN.test(t)):l,
   // El paso del recorrido que enseña algo que ahora no está
-  tapa:en=>solo.si&&/^#(new|actualizaciones|petis|crean|pespera|pinvoca|psitio|pzone|pnext|pfija|prenombra|pduplica|preabre|parchiva|pelimina|ppreg \.para|pquien \.pfirma:not\(\[)/.test(en),
+  tapa:en=>solo.si&&/^#(new|actualizaciones|petis|crean|pespera|pinvoca|psitio|pzone|pnext|pfija|prenombra|pduplica|preabre|parchiva|pelimina|pmano|pref|ppreg \.para|pquien \.pfirma:not\(\[)/.test(en),
   // Lo que se elige en la columna se ve, pero no se cambia
   apaga(){if(solo.si){for(const e of document.querySelectorAll('#psitio :is(select,input),#ptoca'))e.disabled=true;const p=$('#pnext');if(p)p.readOnly=true}}};
 

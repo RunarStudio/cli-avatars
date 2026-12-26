@@ -1,5 +1,6 @@
 // El minimapa: las zonas, las cajas y lo que ve la cámara, plano y desde arriba. Se vuelve a dibujar solo si algo de eso cambia.
-const ANCHO=210,ALTO=150,PIDE='#ff3b5c';
+import {enMapa} from './marca-turno.js';
+const ANCHO=210,ALTO=150;
 
 // datos(): {lay,skin,libres,cajas:[{x,z,w,d,colores,pide,fuera}]}; vista(): las cuatro esquinas de la pantalla sobre el suelo
 export function crearMapa({store,datos,vista,aZona,aPunto}){
@@ -13,8 +14,8 @@ export function crearMapa({store,datos,vista,aZona,aPunto}){
     g.setTransform(k*r,0,0,k*r,-x0*k*r,-z0*k*r);const caja=(q,e)=>{g.beginPath();g.roundRect(q.x,q.z,q.w,q.d,e)};
     for(const q of lay.zones){const[suelo,borde]=skin.plano(q);caja({...q,z:q.z-lay.d/2},.4);g.fillStyle=suelo;g.fill();if(borde){g.strokeStyle=borde;g.lineWidth=1/k;g.stroke()}}
     libres.forEach((q,i)=>{caja(q,2.4);g.fillStyle=(skin.charcos??['#2f8f9c','#6e3450'])[i];g.fill()});
-    for(const q of cajas){g.globalAlpha=q.fuera?.25:1;const n=q.colores.length||1;caja(q,.3);g.save();g.clip();for(let i=0;i<n;i++){g.fillStyle=q.colores[i]||skin.caja;g.fillRect(q.x+q.w/n*i,q.z,q.w/n+.05,q.d)}g.restore();
-      if(q.pide){caja({x:q.x-.25,z:q.z-.25,w:q.w+.5,d:q.d+.5},.5);g.strokeStyle='#fff';g.lineWidth=3.6/k;g.stroke();g.strokeStyle=PIDE;g.lineWidth=2.2/k;g.stroke()}}
+    for(const q of cajas){g.globalAlpha=q.fuera?.25:1;const n=q.colores.length||1;caja(q,.3);g.save();g.clip();for(let i=0;i<n;i++){g.fillStyle=q.colores[i]||skin.caja;g.fillRect(q.x+q.w/n*i,q.z,q.w/n+.05,q.d)}g.restore();}
+    for(const q of cajas)if(q.pide){g.globalAlpha=q.fuera?.25:1;enMapa(g,q.pide,q.x+q.w/2,q.z+q.d/2+(q.pide==='pregunta'?10:8)/2/k,q.pide==='pregunta'?10:8,k)}
     g.globalAlpha=1;const traza=()=>v.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.beginPath();g.rect(x0,z0,w,d);traza();g.closePath();g.fillStyle='#0005';g.fill('evenodd');g.beginPath();traza();g.closePath();g.strokeStyle='#fff';g.lineWidth=1.5/k;g.stroke()}
   const en=e=>{const r=el.getBoundingClientRect();return[(e.clientX-r.left)/k+x0,(e.clientY-r.top)/k+z0]};
   el.onpointerdown=e=>{if(e.button)return;el.setPointerCapture(e.pointerId);toque={x:e.clientX,y:e.clientY}};

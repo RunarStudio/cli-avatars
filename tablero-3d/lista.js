@@ -1,8 +1,9 @@
 // La lista de un móvil: las mismas tareas del tablero en tarjetas, sin dibujar el 3D. Qué se ve, su orden y sus preguntas los dicen index.html, preguntas.js y pregunta.js.
 import {MOVIL} from './movil.js';
+import {marca as marcaTurno} from './marca-turno.js';
 const $=s=>document.querySelector(s),d=document.documentElement,PR=['high','medium','low'],HECHAS=6;
 
-export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,puesto,asigna,quienes,vence,espera,dia,fuente,pregunta,entrega,filtros,tarea,abre,cambia,marca}){
+export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,puesto,asigna,quienes,vence,espera,dia,fuente,pregunta,entrega,filtros,tarea,abre,cambia,marca,turno}){
   if(!MOVIL)return{si:false};
   $('#ir').insertAdjacentHTML('beforebegin','<section id="lista" aria-label="Lista de tareas"></section><div id="modo" role="group" aria-label="Cómo ver las tareas"><button data-lista="">3D</button><button data-lista="1">Lista</button></div>');
   const el=$('#lista'),{firma,pastillas,para,aviso}=pregunta.partes,cartas=new Map();let si=d.classList.contains('lista'),pedido=0,pulsa=false,todas=false,orden='',cab='';
@@ -14,7 +15,7 @@ export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,puesto,
     if(!q&&c.v&&!pregunta.va(c.v)){pregunta.suelta(c.v);c.v=null}else if(q&&(!c.v||!v&&!pregunta.va(c.v))){if(c.v)pregunta.suelta(c.v);c.v={file:t.file,k:q.k,pinta(){c.visto='';pinta()},llega(ok,s){if(ok)c.hecha=s;c.v.dicho=ok?'':'No salió. Prueba otra vez.'}}}
     if(c.v)pregunta.ficha(c.v);return l.length}
   function html(t,c){const n=linea(t,c),{v}=c,z=zonaDe(t),q=v?.q,quien=quienes(t),viva=z!=='done'&&z!=='parked';
-    return`<button class="tit" data-abre>${t.fijada?'<i class="fija" title="Fijada"></i>':''}${esc(t.title)}</button><p class="datos">${viva?`<span class="pr ${t.priority}">${prioridades[t.priority]||''}</span>`:''}${t.due&&z!=='done'?`<span class="${vence(t)?'tarde':''}">${vence(t)?'Venció el ':''}${esc(dia(t.due))}</span>`:''}${espera(t)?`<span class="espera">${esc(espera(t))}</span>`:''}${quien.length?quien.map(c=>`<span class="ia${c.on?' on':''}" style="--c:${IA[c.ia]||'var(--mute)'}">${esc(c.l)}</span>`).join(''):viva?'<span>Sin chat</span>':''}</p>
+    return`<button class="tit" data-abre>${turno(t)?marcaTurno(turno(t).por):''}${t.fijada?'<i class="fija" title="Fijada"></i>':''}${esc(t.title)}</button><p class="datos">${viva?`<span class="pr ${t.priority}">${prioridades[t.priority]||''}</span>`:''}${t.due&&z!=='done'?`<span class="${vence(t)?'tarde':''}">${vence(t)?'Venció el ':''}${esc(dia(t.due))}</span>`:''}${espera(t)?`<span class="espera">${esc(espera(t))}</span>`:''}${quien.length?quien.map(c=>`<span class="ia${c.on?' on':''}" style="--c:${IA[c.ia]||'var(--mute)'}">${esc(c.l)}</span>`).join(''):viva?'<span>Sin chat</span>':''}</p>
 ${viva&&t.next?.trim()?`<p class="sig">${esc(t.next.trim())}</p>`:''}${entrega(t)?`<p class="dicho">${esc(entrega(t))}</p>`:c.hecha&&!q?`<p class="dicho">✓ Contestada: «${esc(c.hecha)}»</p>`:''}
 ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${pastillas(v)}${v.a?'':para(v)}<div class="acc"><p class="m">${esc(v.dicho||(q.ops.length?aviso(v):''))}</p><button data-abre="1">${q.ops.length?'Escribir otra':'Responder'}${n>1?` · y ${n-1} más`:''}</button></div></div>`:''}`}
 
