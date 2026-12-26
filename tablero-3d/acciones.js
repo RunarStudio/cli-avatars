@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s);
 
 // Cambia de «a» a «b» lo que la página guarda por archivo: las claves de un objeto, un Map o un Set, o un valor suelto
 export function mudanza(a,b){
-  const c=k=>typeof k!=='string'?k:k===a?b:k==='r:'+a?'r:'+b:k.startsWith(a+'|')?b+k.slice(a.length):/^(Claude|Cursor|Grok)@/.test(k)&&k.endsWith('@'+a)?k.slice(0,-a.length)+b:k;
+  const c=k=>typeof k!=='string'?k:k===a?b:k==='r:'+a?'r:'+b:k==='a:'+a?'a:'+b:k.startsWith(a+'|')?b+k.slice(a.length):/^(Claude|Cursor|Grok)@/.test(k)&&k.endsWith('@'+a)?k.slice(0,-a.length)+b:k;
   function pasa(x){const l=x instanceof Set?[...x].map(k=>[k]):x instanceof Map?[...x]:Object.entries(x);if(l.every(([k])=>c(k)===k))return false;
     const hay=new Set(l.map(([k])=>k)),n=l.filter(([k])=>c(k)===k||!hay.has(c(k))).map(([k,...v])=>[c(k),...v]);
     if(x.clear){x.clear();for(const[k,v]of n)x instanceof Set?x.add(k):x.set(k,v)}else{for(const k in x)delete x[k];Object.assign(x,Object.fromEntries(n))}return true}

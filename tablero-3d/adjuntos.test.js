@@ -44,3 +44,36 @@ test('las fotos no gastan el sitio de los demás archivos', async t => {
   tarea('Muchas', l.map(f => `![Foto](adjuntos/${f})`).join('\n') + '\n\nVer Una.md\n'); const s = await abre(t, 5), x = (await s.tareas()).find(t => t.file === 'Muchas.md').archivos;
   ok.equal(x.filter(x => x.tipo === 'imagen').length, 40); ok.ok(x.some(x => x.cita === 'Una.md'));
 });
+test('una nota nueva: su archivo, su enlace y su texto cuando se vuelve a ella', async t => {
+  tarea('Con notas', 'Texto\n'); const s = await abre(t, 6), r = await s.manda('/api/notanueva', { file: 'Con notas.md', nombre: ' ../Ideas: el [panel] ', body: 'Primera\n' });
+  ok.equal(r.c, 200, r.j.error); ok.equal(r.j.ruta, 'adjuntos/Ideas el panel.md'); ok.equal(r.j.body, '# Con notas\nTexto\n\n[Ideas el panel](adjuntos/Ideas%20el%20panel.md)\n'); const f = path.join(K, r.j.ruta); ok.equal(fs.readFileSync(f, 'utf8'), 'Primera\n');
+  const x = (await s.tareas()).find(t => t.file === 'Con notas.md').archivos[0]; ok.deepEqual([x.cita, x.estado, x.tipo], [r.j.ruta, 'ok', 'md']);
+  const g = await s.manda('/api/nota', { file: 'Con notas.md', id: x.id, old: 'Primera\n', body: 'Primera\nSegunda' }); ok.equal(g.c, 200, g.j.error); ok.deepEqual(g.j, { old: 'Primera\n', body: 'Primera\nSegunda\n' }); ok.equal(fs.readFileSync(f, 'utf8'), 'Primera\nSegunda\n');
+  const o = await s.manda('/api/notanueva', { file: 'Con notas.md', nombre: 'ideas el panel', body: '' }); ok.equal(o.j.ruta, 'adjuntos/ideas el panel 2.md'); ok.equal(fs.readFileSync(f, 'utf8'), 'Primera\nSegunda\n');
+  ok.equal((await s.tareas()).filter(t => /ideas/i.test(t.title)).length, 0, 'no es una tarea');
+});
+test('una nota que cambió mientras se escribía no se pisa', async t => {
+  tarea('Choque'); const s = await abre(t, 7), { j } = await s.manda('/api/notanueva', { file: 'Choque.md', nombre: 'Choque de dos', body: 'uno' }), f = path.join(K, j.ruta), x = (await s.tareas()).find(t => t.file === 'Choque.md').archivos[0], va = (old, body) => s.manda('/api/nota', { file: 'Choque.md', id: x.id, old, body });
+  fs.writeFileSync(f, '\ufeffuno\r\ndos\r\n'); ok.equal((await va('uno\n', 'mío')).c, 409); ok.equal(fs.readFileSync(f, 'utf8'), '\ufeffuno\r\ndos\r\n');
+  ok.equal((await va('uno\ndos\n', 'uno\ndos\ntres')).c, 200); ok.equal(fs.readFileSync(f, 'utf8'), '\ufeffuno\r\ndos\r\ntres\r\n', 'con su BOM y sus saltos');
+  fs.writeFileSync(f, Buffer.from([0x75, 0xe9, 0x0a])); ok.equal((await va('u\ufffd\n', 'otra')).c, 415); ok.deepEqual([...fs.readFileSync(f)], [0x75, 0xe9, 0x0a]);
+  fs.rmSync(f); ok.equal((await va('uno\n', 'otra')).c, 404); ok.ok(!fs.existsSync(f)); ok.ok(!fs.readdirSync(A).some(f => f.includes('tmp-tablero')));
+});
+test('solo se escribe en una nota de adjuntos que la tarea enlaza', async t => {
+  fs.mkdirSync(path.join(A, 'sub'), { recursive: true }); fs.mkdirSync(path.join(K, 'docs'), { recursive: true }); const pon = (f, x = 'a\n') => fs.writeFileSync(path.join(K, f), x);
+  for (const f of ['docs/plan.md', 'adjuntos/suelta.md', 'adjuntos/sub/honda.md', 'adjuntos/datos.txt']) pon(f); tarea('Otra', 'cuerpo\n'); fs.symlinkSync(path.join(K, 'docs', 'plan.md'), path.join(A, 'enlace.md'));
+  tarea('Permisos', 'docs/plan.md [o](Otra.md) adjuntos/sub/honda.md adjuntos/datos.txt adjuntos/enlace.md adjuntos/../docs/plan.md adjuntos/no-esta.md\n'); const s = await abre(t, 8), l = (await s.tareas()).find(t => t.file === 'Permisos.md').archivos; ok.ok(l.length >= 5, l.map(x => x.cita).join());
+  for (const x of l) { const r = await s.manda('/api/nota', { file: 'Permisos.md', id: x.id, old: 'a\n', body: 'pisado' }); ok.ok([403, 404].includes(r.c), x.cita + ' ' + r.c); }
+  for (const id of ['f-0123456789abcd', 'adjuntos/suelta.md', '../docs/plan.md', undefined]) ok.equal((await s.manda('/api/nota', { file: 'Permisos.md', id, old: 'a\n', body: 'pisado' })).c, 404);
+  for (const f of ['docs/plan.md', 'adjuntos/suelta.md', 'adjuntos/sub/honda.md', 'adjuntos/datos.txt']) ok.equal(fs.readFileSync(path.join(K, f), 'utf8'), 'a\n', f); fs.rmSync(path.join(A, 'enlace.md'));
+});
+test('una nota que no se puede enlazar o leer no se queda por ahí', async t => {
+  tarea('Sitio'); const s = await abre(t, 9), l = await abre(t, 10, '--solo-lectura'), antes = guardadas(), va = (nombre, file = 'Sitio.md') => s.manda('/api/notanueva', { file, nombre, body: 'x' });
+  ok.equal((await va('Una', 'No existe.md')).c, 404); for (const n of ['', '...', '/', 'Contraseñas', undefined]) ok.equal((await va(n)).c, 400, n);
+  for (const u of ['/api/notanueva', '/api/nota']) ok.equal((await l.manda(u, { file: 'Sitio.md', nombre: 'Una', body: 'x' })).c, 403); ok.deepEqual(guardadas(), antes);
+  const x = await va('ñ'.repeat(300)); ok.equal(x.c, 200); ok.ok(path.basename(x.j.ruta).length < 90);
+});
+test('las fotos de una nota enlazada son de la tarea', async t => {
+  tarea('Con fotos'); const s = await abre(t, 11), { j: { ruta } } = await s.sube(PNG); await s.manda('/api/notanueva', { file: 'Con fotos.md', nombre: 'Con foto', body: `![Foto](${ruta.slice(9)}) y docs/plan.md` });
+  const l = (await s.tareas()).find(t => t.file === 'Con fotos.md').archivos; ok.deepEqual(l.map(x => [x.cita, x.estado]), [['adjuntos/Con foto.md', 'ok'], [ruta, 'ok']]); ok.equal((await s.ve(`/api/archivo/crudo?file=Con%20fotos.md&id=${l[1].id}`)).c, 200);
+});

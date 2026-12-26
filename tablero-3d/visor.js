@@ -1,10 +1,11 @@
-// El visor: los archivos, PRs y tickets de una tarea en pestañas, sobre el tablero y al lado de la columna. Solo lee.
+// El visor: los archivos, PRs y tickets de una tarea en pestañas, sobre el tablero y al lado de la columna. Solo lee; una nota de «adjuntos» se edita con el editor de siempre (notas.js).
 import {elementos,deRef,icono} from './franja.js';
+import {esNota,conCarpeta} from './notas.js';
 import {MOVIL,APP} from './movil.js';
 const $=s=>document.querySelector(s),estrecho=matchMedia('(max-width:860px),(max-height:500px) and (pointer:coarse)');
 const peso=n=>n<1024?n+' bytes':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1).replace('.',',')+' MB';
 
-export function crearVisor({esc,estado,sel,md,inline,when,citados,vaultName,marcaFranja,despierta}){
+export function crearVisor({esc,estado,sel,md,inline,when,citados,vaultName,marcaFranja,despierta,edita}){
   const de={},hojas=new Map(),vistos=new Map(); // de: pestañas de cada tarea. hojas: lo leído. vistos: el último dato de cada elemento
   $('#stage').insertAdjacentHTML('beforeend',`<div id="velo" hidden></div><section id="visor" aria-label="Visor de archivos" hidden><div class="vcab"><div class="vpes" role="tablist" aria-label="Pestañas"></div><div class="vmas"><button id="vmas" aria-label="Añadir una pestaña" aria-expanded="false">+</button><div id="vmenu" hidden></div></div><div class="vact"><button id="vmin"><i></i><span>Minimizar al tablero</span></button><button id="vcierra">× <span>Cerrar</span></button></div></div>
 <div class="vcuerpo"><article id="vpag" role="tabpanel" tabindex="0"></article><aside id="vdatos" aria-label="Datos"></aside></div><button id="vresp">Volver a la tarea y responder</button></section><button id="vuelve" hidden></button>`);
@@ -29,8 +30,9 @@ export function crearVisor({esc,estado,sel,md,inline,when,citados,vaultName,marc
     if(j.error)return cab(camino,x.nombre)+`<blockquote><b>No se puede leer aquí.</b> ${esc(j.error)}.</blockquote>${x.estado==='ok'?'':'<p class="m">Se busca en la carpeta de tareas y en las carpetas de sus chats de Claude.</p>'}`;
     const arriba=camino+' · actualizado '+when(j.m).toLowerCase();
     if(x.tipo==='imagen')return cab(arriba,x.nombre)+`<img src="${esc(dir(t,x.id,'/crudo')+'&m='+j.m)}" alt="${esc(x.nombre)}">`;
-    if(!j.texto.trim())return cab(arriba,x.nombre)+'<p class="m">El archivo está vacío.</p>';
-    if(x.tipo==='md'){const s=j.texto.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/,''),h=/^#\s+(.+?)\s*$/m.exec(s.replace(/```[\s\S]*?```/g,''));return cab(arriba,h?h[1].replace(/[*`]/g,''):x.nombre)+md(sinRutas(s),h?sinRutas(h[1]).trim():'').replace(/<button class="ck"[^>]*aria-pressed="(true|false)"[^>]*>.*?<\/button>/g,(_,si)=>`<span class="hecho" role="img" aria-label="${si==='true'?'Hecho':'Pendiente'}"></span>`)}
+    const lapiz=esNota(x)?`<button class="vedita">${icono('lapiz')} Editar</button>`:'';
+    if(!j.texto.trim())return cab(arriba,x.nombre)+lapiz+`<p class="m">${lapiz?'La nota está vacía.':'El archivo está vacío.'}</p>`;
+    if(x.tipo==='md'){const s=(lapiz?conCarpeta(j.texto):j.texto).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/,''),h=/^#\s+(.+?)\s*$/m.exec(s.replace(/```[\s\S]*?```/g,''));return cab(arriba,h?h[1].replace(/[*`]/g,''):x.nombre)+lapiz+md(sinRutas(s),h?sinRutas(h[1]).trim():'').replace(/<button class="ck"[^>]*aria-pressed="(true|false)"[^>]*>.*?<\/button>/g,(_,si)=>`<span class="hecho" role="img" aria-label="${si==='true'?'Hecho':'Pendiente'}"></span>`)}
     if(x.tipo==='texto')return cab(arriba,x.nombre)+`<pre class="corre">${esc(j.texto)}</pre>`;
     const n=j.texto.replace(/\n$/,'').split('\n').length;return cab(arriba,x.nombre)+`<div class="cod"><pre aria-hidden="true">${Array.from({length:n},(_,i)=>i+1).join('\n')}</pre><pre tabindex="0"><code>${esc(j.texto)}</code></pre></div>`}
   function lateral(t,x,j){const fuera=(u,l,otra)=>`<a href="${esc(u)}"${otra?' target="_blank" rel="noopener noreferrer"':''}>↗ ${l}</a>`;
@@ -38,13 +40,14 @@ export function crearVisor({esc,estado,sel,md,inline,when,citados,vaultName,marc
     if(!j||j.error)return'';
     const abs=j.abs.replace(/\\/g,'/'),uri=encodeURI(abs).replace(/[?#]/g,encodeURIComponent);
     return`<h3>Datos del archivo</h3>${tarjeta('acento','Última edición',when(j.m))}${tarjeta('ok','Tamaño',peso(j.bytes)+(x.tipo==='imagen'?'<span id="vpx"></span>':j.texto?` · ${j.texto.replace(/\n$/,'').split('\n').length} líneas`:''))}${tarjeta('mute','Dónde está',esc(j.en))}${tarjeta('duda','Citado en',esc([...new Set([...j.citas.map(c=>c.en),j.pin&&'Fijado a mano'].filter(Boolean))].join(' · '))||'Otro archivo fijado')}
-${APP?'':`<h3>Abrir fuera</h3>${fuera(dir(t,x.id,'/crudo'),x.tipo==='imagen'?'Imagen completa':'Texto tal cual',1)}`}${MOVIL?'<p class="m">Para editarlo, en tu PC.</p>':''}${!MOVIL&&x.tipo!=='imagen'&&!['sin-app',undefined].includes(estado().conexiones?.Cursor?.estado)?fuera('cursor://file'+(uri[0]==='/'?'':'/')+uri,'Cursor'):''}${!MOVIL&&x.tipo==='md'&&vaultName()&&j.en==='Carpeta de tareas'?fuera('obsidian://open?path='+encodeURIComponent(j.abs),'Obsidian'):''}`}
+${APP?'':`<h3>Abrir fuera</h3>${fuera(dir(t,x.id,'/crudo'),x.tipo==='imagen'?'Imagen completa':'Texto tal cual',1)}`}${MOVIL&&!esNota(x)?'<p class="m">Para editarlo, en tu PC.</p>':''}${!MOVIL&&x.tipo!=='imagen'&&!['sin-app',undefined].includes(estado().conexiones?.Cursor?.estado)?fuera('cursor://file'+(uri[0]==='/'?'':'/')+uri,'Cursor'):''}${!MOVIL&&x.tipo==='md'&&vaultName()&&j.en==='Carpeta de tareas'?fuera('obsidian://open?path='+encodeURIComponent(j.abs),'Obsidian'):''}`}
 
   let puesta='';
   function hoja(){const t=tarea(),v=mio(),x=dato(t,v.a);lee(t,x);const h=hojas.get(t.file+'|'+x.id),j=h?.j,s=t.file+'|'+x.id,todo=pagina(t,x,j),p=$('#vpag');
     p.setAttribute('aria-label',x.l||'');if(hoja.t===todo&&puesta===s)return;
     const y=puesta===s?p.scrollTop:v.y[x.id]||0;p.className='md '+(x.archivo?x.tipo:'ref');p.innerHTML=todo;$('#vdatos').innerHTML=lateral(t,x,j);puesta=s;hoja.t=todo;p.scrollTop=y;
     const i=p.querySelector('img');if(i){i.onload=()=>{p.scrollTop=y;const e=$('#vpx');if(e)e.textContent=` · ${i.naturalWidth} × ${i.naturalHeight} px`};i.onerror=()=>i.replaceWith('Esta imagen no se puede mostrar.')}}
+  $('#vpag').addEventListener('click',e=>{if(!e.target.closest('.vedita'))return;const t=tarea(),x=dato(t,mio().a),j=hojas.get(t.file+'|'+x.id)?.j;if(j)edita(t,x,j)});
   $('#vpag').addEventListener('scroll',()=>{const v=mio();if(v&&puesta===sel()+'|'+v.a)v.y[v.a]=$('#vpag').scrollTop},{passive:true});
 
   /* ---------- pestañas ---------- */

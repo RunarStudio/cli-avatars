@@ -3,5 +3,5 @@
 .nofoto{color:var(--mute);font-style:italic}
 .mini{width:46px;height:46px;border-radius:5px;object-fit:cover;background:var(--line)}.ficha .mini{margin:-1px 0 -1px -6px}#big>.mini{width:64px;height:64px;margin:8px 7px 0 0}
 .suelta{outline:3px dashed var(--acento);outline-offset:-6px}#bdice:empty{display:none}#bdice{margin:8px 0 0;font-size:14px;overflow-wrap:anywhere}#bdice button{margin:6px 7px 0 0;min-height:32px;padding:4px 11px}
-#pmano{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px;padding:6px 0;position:sticky;top:-4px;z-index:2;background:var(--slab)}#pmano button{flex:1 1 auto}:is(#pmano,.masfija) button{display:flex;gap:7px;align-items:center;justify-content:center;padding:6px 10px;font-size:14.5px;white-space:nowrap}:is(#pmano,.masfija) .ic{stroke:currentColor}.masfija{margin-top:7px}
+#pmano{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:6px 0;position:sticky;top:-4px;z-index:2;background:var(--slab)}#pmano button{flex:1 1 auto}:is(#pmano,.masfija) button{display:flex;gap:5px;align-items:center;justify-content:center;padding:6px 8px;font-size:14px;white-space:nowrap}:is(#pmano,.masfija) .ic{stroke:currentColor}.masfija{margin-top:7px}
 .movil #panel:has(:is(input,textarea):focus) #pmano{position:static} /* con el teclado abierto, el sitio es para lo que se escribe */

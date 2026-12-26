@@ -1,5 +1,5 @@
-// Las copias automáticas: un ZIP con todas las notas, solo si algo cambió desde la última. Las hace el servidor.
-const fs = require('fs'), path = require('path'), crypto = require('crypto'), { zip, notas } = require('./zip.js');
+// Las copias automáticas: un ZIP con todas las notas, sin fotos, solo si algo cambió desde la última. Las hace el servidor.
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { zip, notas, adjuntos } = require('./zip.js');
 const ULTIMAS = 24, DIAS = 14, NOMBRE = /^copia-(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)(\d\d)-(\d+)-notas\.zip$/, d2 = n => String(n).padStart(2, '0');
 
 module.exports = function copias({ TASKS, guardado, ahora = () => new Date() }) {
@@ -17,7 +17,7 @@ module.exports = function copias({ TASKS, guardado, ahora = () => new Date() }) 
   function haz() {
     try {
       let r; try { r = notas(TASKS); } catch (e) { throw e.code === 'ENOENT' ? new Error('No encuentro la carpeta de tareas') : e; }
-      faltan = r.faltan; if (!r.l.length) throw new Error(faltan.length ? 'No puedo leer ninguna nota' : 'La carpeta de tareas está vacía');
+      const a = adjuntos(TASKS, /\.md$/i); r = { l: [...r.l, ...a.l], faltan: [...r.faltan, ...a.faltan] }; faltan = r.faltan; if (!r.l.length) throw new Error(faltan.length ? 'No puedo leer ninguna nota' : 'La carpeta de tareas está vacía');
       for (const f of fs.readdirSync(guardado.carpeta('copias'))) if (/^copia-.*\.zip\.tmp$/.test(f)) fs.rmSync(ruta(f), { force: true }); // de un corte a medias
       const h = huella(r.l), t = ahora(); if (suya(lista().at(-1)) !== h) guardado.escribe(ruta(`copia-${t.getFullYear()}-${d2(t.getMonth() + 1)}-${d2(t.getDate())}-${d2(t.getHours())}${d2(t.getMinutes())}${d2(t.getSeconds())}-${r.l.length}-notas.zip`), zip(r.l, h));
       error = ''; limpia();

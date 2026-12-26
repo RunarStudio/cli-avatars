@@ -70,7 +70,14 @@ function deTarea(texto, pins, rs) {
     const x = resuelve(s, rs), k = x.q || s; if (ya.has(k) || flojo && x.estado !== 'ok' || !queda[adjunto(s)]) continue; ya.add(k); queda[adjunto(s)]--;
     out.push({ id: idDe(s), cita: s, nombre: s.split(/[\\/]/).pop(), tipo: tipo(s), pin: pin.has(s) ? s : '', ...x });
   }
+  // Las fotos de una nota de «adjuntos/» también son de la tarea: la nota las enlaza por su nombre, que están a su lado
+  for (const n of out.filter(x => x.estado === 'ok' && x.tipo === 'md' && adjunto(x.cita))) for (const f of fotosDe(n)) { const s = 'adjuntos/' + f, x = resuelve(s, rs), k = x.q || s; if (ya.has(k) || !queda.true) continue; ya.add(k); queda.true--; out.push({ id: idDe(s), cita: s, nombre: f, tipo: tipo(s), pin: '', ...x }); }
   return out;
+}
+const leidas = new Map(); // una nota se vuelve a leer solo si ha cambiado
+function fotosDe({ q, m, bytes }) {
+  const k = m + '|' + bytes, v = leidas.get(q); if (v?.k === k) return v.l; let l = [];
+  if (bytes <= TOPE.texto) try { l = buscar(fs.readFileSync(q, 'utf8')).map(c => c.s).filter(s => tipo(s) === 'imagen' && !/[\\/]/.test(s)); } catch {} leidas.set(q, { k, l }); return l;
 }
 const publica = ({ q, ...x }) => x;
 
@@ -88,4 +95,4 @@ function lee(l, id) {
   if (/-----BEGIN [A-Z ]*PRIVATE KEY/.test(b.toString('latin1'))) throw new No(403, PORQUE.privado);
   return { x, b, mime: 'text/plain; charset=utf-8' };
 }
-module.exports = { buscar, raices, resuelve, deTarea, publica, lee, fijos, valido, MAX };
+module.exports = { buscar, raices, resuelve, deTarea, publica, lee, fijos, valido, vetado, MAX };

@@ -32,10 +32,10 @@ function notas(dir) {
   } catch (e) { if (e.code !== 'ENOENT') faltan.push(nombre); }
   return { l, faltan };
 }
-// Lo que hay en «adjuntos/». Las copias automáticas no lo llevan: llenas de fotos no cabrían
-function adjuntos(dir) {
+// Lo que hay en «adjuntos/». Las copias automáticas solo llevan sus notas: llenas de fotos no cabrían
+function adjuntos(dir, vale = /./) {
   const l = [], faltan = [], d = path.join(dir, CARPETA); let es; try { es = fs.readdirSync(d, { withFileTypes: true }); } catch { return { l, faltan }; }
-  for (const { name } of es.filter(e => e.isFile() && e.name[0] !== '.' && !e.name.endsWith('.tmp-tablero'))) try { const f = path.join(d, name); l.push({ nombre: name, en: CARPETA + '/', datos: fs.readFileSync(f), fecha: fs.statSync(f).mtime }); } catch (e) { if (e.code !== 'ENOENT') faltan.push(CARPETA + '/' + name); }
+  for (const { name } of es.filter(e => e.isFile() && vale.test(e.name) && e.name[0] !== '.' && !e.name.endsWith('.tmp-tablero'))) try { const f = path.join(d, name); l.push({ nombre: name, en: CARPETA + '/', datos: fs.readFileSync(f), fecha: fs.statSync(f).mtime }); } catch (e) { if (e.code !== 'ENOENT') faltan.push(CARPETA + '/' + name); }
   return { l, faltan };
 }
 module.exports = { zip, notas, adjuntos };

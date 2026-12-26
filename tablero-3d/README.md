@@ -25,6 +25,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `permisos.js`, `crean.js`, `permisos.test.js` | One switch per AI in Settings for creating tasks with `tarea.js nueva`. Kept in `permisos.json`, next to `config.json`. It is a house rule, not a lock: an AI with access to the folder could still write a file |
 | `resumen.js`, `dia.js`, `dia.css`, `resumen.test.js` | "Resumen del día": what was closed, created, worked on, answered and still open on any day, built from the notes by code, with no AI. Copies as plain text |
 | `comparar.js`, `comparar.css`, `comparar.test.js` | "Comparar con…": two tasks side by side, fields and text, with the differences marked. Read-only |
+| `notas.js`, `notas.css` | Extra notes of a task: “Nota nueva” makes a `.md` in `adjuntos/`, linked from the task's note, and it can be edited again on the board. Not a new task |
 | `fotos.js`, `fotos.css`, `adjuntos.js` | Photos in a task: paste, drop or the “Foto” button. They are made smaller in the browser, saved in `adjuntos/` inside the tasks folder (gitignored) and linked from the note |
 | `franja.js`, `visor.js`, `visor.css` | “Archivos y datos relacionados”: chips for the files, PRs and tickets a note cites, and a viewer with tabs over the board to read them while you reply |
 | `filtros.js`, `filtros.css` | Filters that add up, the search, and the line that says how many tasks are left and clears it all |
@@ -139,7 +140,7 @@ node tarea.js respuestas Claude
 
 ## Your notes, safe
 
-**All of them in a ZIP**: “Descargar todas las notas”, in “Ajustes”. It holds every `.md` at the top of the tasks folder exactly as it is on disk, archived and broken ones too, and the photos in `adjuntos/`. It works from the phone.
+**All of them in a ZIP**: “Descargar todas las notas”, in “Ajustes”. It holds every `.md` at the top of the tasks folder exactly as it is on disk, archived and broken ones too, and the extra notes and photos in `adjuntos/`. It works from the phone.
 
 **Automatic copies**: when the board starts, and then once an hour if any note changed, the server writes a ZIP of the notes in the tasks folder. **Photos are not in these copies**: dozens of copies full of them would fill the disk. It keeps the last 24 and, for the last 14 days with copies, the one of each day with the most notes. An empty, missing or unreadable tasks folder never pushes out a good copy. “Ajustes” shows the last one, how many there are, their size and where they are, and says so if a copy could not be made.
 

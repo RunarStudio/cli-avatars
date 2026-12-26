@@ -73,7 +73,7 @@ dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:blo
  #panel{position:fixed;inset:auto 0 0 0;width:auto;max-height:62%;border-radius:16px 16px 0 0;z-index:6;box-shadow:0 -10px 40px #000a}
  header{padding:10px 14px}#legend{display:none}}
 html.quieto #dock{transition:none}
-</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="plegar.css"><link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="por-entregar.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="firma.css"><link rel="stylesheet" href="espera.css"><link rel="stylesheet" href="varias.css"><link rel="stylesheet" href="dia.css"><link rel="stylesheet" href="comparar.css"><link rel="stylesheet" href="fotos.css"><link rel="stylesheet" href="movil.css"><link rel="stylesheet" href="lista.css"></head><body>
+</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="plegar.css"><link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="por-entregar.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="firma.css"><link rel="stylesheet" href="espera.css"><link rel="stylesheet" href="varias.css"><link rel="stylesheet" href="dia.css"><link rel="stylesheet" href="comparar.css"><link rel="stylesheet" href="fotos.css"><link rel="stylesheet" href="notas.css"><link rel="stylesheet" href="movil.css"><link rel="stylesheet" href="lista.css"></head><body>
 <header><h1>Mis tareas</h1><div id="cuentas"><button id="tocan" data-f="mine"></button><div id="counts"></div></div>
 <input id="q" type="search" placeholder="Buscar" aria-label="Buscar en tareas, notas y chats"><button id="nov" class="main" hidden></button><button id="abrir-ajustes">Ajustes</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main" title="Tecla N">Nueva tarea</button></header>
 <aside id="tray"><h2>Chats y bots</h2><p>Arrastra uno sobre una caja para sumarlo a esa tarea, o al suelo para crear una tarea nueva con él.</p><div id="list"></div></aside>
@@ -139,6 +139,7 @@ import {crearTeclas} from './teclas.js';
 import {crearSonido} from './sonido.js';
 import {crearHora} from './hora.js';
 import {crearPlantillas} from './plantillas.js';
+import {crearNotas,sinCarpeta} from './notas.js';
 import {crearAcciones,mudanza} from './acciones.js';
 import {crearConexion,esSuya} from './conexion.js';
 import {MOVIL,telefono,tumbado,enPC,llega,PULSAR,QUIETO,crearDedos,crearPunteria,crearAtajos} from './movil.js';
@@ -266,7 +267,7 @@ function reparte(){const n=vistos.size;for(const c of[...S.tasks.flatMap(t=>[{ia
   if(!calm&&poule.clave)for(const o of sinSitio(new Set([...ids,...prestados.values(),...poule.plazas.keys(),...lava.plazas.keys()])))poule.despide(o,lava.hondo(o.bot.ia))}
 // Lo que está en el tablero. Una caja abierta, en la mano o con texto a medias no se va aunque se archive o esté en pausa
 let vistas=[],ocultas=[],guardado='';
-const conTexto=f=>!!(drafts[f]?.trim()||drafts['r:'+f]?.trim())||etis.conTexto(f)||paso.conTexto(f),oculta=t=>archivada(t)||pausa.oculta(t);
+const conTexto=f=>['','r:','a:'].some(k=>drafts[k+f]?.trim())||etis.conTexto(f)||paso.conTexto(f),oculta=t=>archivada(t)||pausa.oculta(t);
 // Con lo aparcado oculto su zona no está, salvo que quede alguna a la vista
 const sinAparcado=()=>pausa.si&&!vistas.some(t=>t.status==='parked');
 function aparta(){const fuera=new Set(S.tasks.filter(t=>oculta(t)&&!((lista.si?vistas.some(v=>v.file===t.file):boxes.has(t.file))&&(sel===t.file||drag?.t?.file===t.file||conTexto(t.file)))));vistas=S.tasks.filter(t=>!fuera.has(t));ocultas=[...fuera];
@@ -583,6 +584,7 @@ function inline(t){const keep=[],put=h=>'\u0001'+(keep.push(h)-1)+'\u0002';
   t=t.replace(/[\u0001\u0002]/g,'').replace(/`([^`]+)`/g,(_,c)=>put('<code>'+esc(c)+'</code>'))
     .replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,f,l)=>{const u=obs(f);return put(u?'<a href="'+esc(u)+'">'+esc(l||f)+'</a>':esc(l||f))})
     .replace(/!\[([^\]]*)\]\((adjuntos\/[^\s)]+)\)/g,(_,l,r)=>put(fotos.html(r,l)))
+    .replace(/\[([^\]]+)\]\((adjuntos\/[^\s)]+\.md)\)/gi,(_,l,r)=>put(notas.html(r,l)))
     .replace(/\[([^\]]+)\]\((https?:[^\s)]+)\)/g,(_,l,u)=>put('<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(l)+'</a>'))
     .replace(/https?:\/\/[^\s<>")]*[^\s<>")\].,;:!?'*»”]/g,u=>put('<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(u)+'</a>'));
   const prefs=((S.refs&&S.refs.prefixes)||[]).map(p=>String(p).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).filter(Boolean);
@@ -607,19 +609,20 @@ async function tick(file,n,base){if(quieto())return;const nl=base.includes('\r\n
   try{await saveText(file,{old:base,body:L.join(nl)})}catch(e){say('No se guardó: '+e.message+'.');await load()}}
 let bigOff=()=>true,bigMira=()=>{},bigEd=null;
 // El texto que se está escribiendo, para lo que se mete en él desde fuera
-function editorDe(ta,file){const d=$('#bdice');return{file,vive:()=>ta.isConnected&&$('#big').open,
+function editorDe(ta,file,n){const d=$('#bdice');return{file,vive:()=>ta.isConnected&&$('#big').open,
   dice(t,acts=[]){d.textContent=t;for(const[l,fn]of acts){const b=document.createElement('button');b.textContent=l;b.onclick=fn;d.append(' ',b)}},
-  mete(t,l=[]){ta.focus();if(!ta.selectionEnd)ta.setSelectionRange(1e9,1e9);const a=ta.value.slice(0,ta.selectionStart),s=(!a||a.endsWith('\n\n')?'':a.endsWith('\n')?'\n':'\n\n')+t+'\n\n';if(!document.execCommand('insertText',false,s))ta.setRangeText(s,ta.selectionStart,ta.selectionEnd,'end');
+  mete(t,l=[]){if(n?.guarda)t=sinCarpeta(t);ta.focus();if(!ta.selectionEnd)ta.setSelectionRange(1e9,1e9);const a=ta.value.slice(0,ta.selectionStart),s=(!a||a.endsWith('\n\n')?'':a.endsWith('\n')?'\n':'\n\n')+t+'\n\n';if(!document.execCommand('insertText',false,s))ta.setRangeText(s,ta.selectionStart,ta.selectionEnd,'end');
     for(const f of l){const i=new Image();i.src=URL.createObjectURL(f);i.className='mini';i.alt='';d.before(i)}}}}
-function bigNote(t,edit){const d=$('#big'),file=t.file,base=t.body,top=d.open&&!edit?d.scrollTop:0;
-  d.innerHTML='<button class="x" aria-label="Cerrar">✕</button><h2>'+esc(t.title)+'</h2>'+(edit?'<textarea id="btext" aria-label="Texto de la nota" spellcheck="false"></textarea><div id="bfuera" class="fuera" role="status"></div><p id="berr" role="alert"></p><div id="bdice" role="status"></div><div class="row" style="margin-top:12px"><button class="main" id="bsave">Guardar</button><button id="bfoto">Foto</button><button id="bcancel">Cancelar</button></div>':'<div class="row" style="margin-bottom:14px"><button id="bedit">Editar texto</button></div><div class="md">'+md(t.body,t.title)+'</div>');
-  const ta=$('#btext'),m=crearMedio(base);let aviso;bigMira=()=>{};bigEd=ta&&editorDe(ta,file);bigOff=()=>!ta||ta.value===m.base&&!aviso.aparte||confirm('Hay cambios sin guardar. ¿Descartarlos?');
+// n: otra nota que no es la de la tarea (notas.js), o { fin } para empezar a escribir al final
+function bigNote(t,edit,n){const d=$('#big'),file=t.file,otra=!!n?.guarda,base=otra?n.base:t.body,top=d.open&&!edit?d.scrollTop:0;
+  d.innerHTML='<button class="x" aria-label="Cerrar">✕</button><h2>'+esc(otra?n.titulo:t.title)+'</h2>'+(edit?(n?.nombre?'<input id="bnombre" maxlength="80" autocomplete="off" aria-label="Nombre de la nota" value="'+esc(n.nombre)+'">':'')+'<textarea id="btext" aria-label="Texto de la nota" spellcheck="false"></textarea><div id="bfuera" class="fuera" role="status"></div><p id="berr" role="alert"></p><div id="bdice" role="status"></div><div class="row" style="margin-top:12px"><button class="main" id="bsave">Guardar</button><button id="bfoto">Foto</button><button id="bcancel">Cancelar</button></div>':'<div class="row" style="margin-bottom:14px"><button id="bedit">Editar texto</button></div><div class="md">'+md(t.body,t.title)+'</div>');
+  const ta=$('#btext'),m=crearMedio(base);let aviso;bigMira=()=>{};bigEd=ta&&editorDe(ta,file,n);bigOff=()=>!ta||ta.value===m.base&&!aviso.aparte||confirm('Hay cambios sin guardar. ¿Descartarlos?');
   const shut=()=>{if(bigOff())d.close()};d.querySelector('.x').onclick=shut;d.onclick=e=>{if(e.target===d&&!ta)d.close()};d.oncancel=e=>{if(!bigOff())e.preventDefault()};
-  if(ta){ta.value=m.base;const go=async igual=>{const b=$('#bsave'),old=igual?m.encima():m.sobre();$('#berr').textContent='';if(old===null){if(!m.pide)aviso.pregunta();return}b.disabled=ta.readOnly=true;try{await saveText(file,{old,body:ta.value});return bigNote(byFile(file))}catch(e){if(e.status===409)await load();if(e.status===409&&m.fuera)aviso.pregunta();else $('#berr').textContent='No se guardó: '+e.message+'. Tu texto sigue aquí; cópialo antes de cerrar.'}ta.readOnly=false;b.disabled=m.pide};
-    aviso=crearAviso({m,ta,esc,guarda:go,cambia:()=>$('#bsave').disabled=m.pide});bigMira=()=>d.open&&aviso.mira(byFile(file));
-    $('#bsave').onclick=()=>go();$('#bfoto').onclick=()=>fotos.elige(file,bigEd);ta.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='Enter')){e.preventDefault();go()}};$('#bcancel').onclick=()=>{if(bigOff())bigNote(byFile(file)||t)}}
+  if(ta){ta.value=m.base;const go=async igual=>{const b=$('#bsave'),old=igual?m.encima():m.sobre();$('#berr').textContent='';if(old===null){if(!m.pide)aviso.pregunta();return}b.disabled=ta.readOnly=true;try{if(otra){await n.guarda(old,ta.value);d.close();await load();return n.tras()}await saveText(file,{old,body:ta.value});return bigNote(byFile(file))}catch(e){if(e.status===409){await load();await bigMira()}if(e.status===409&&m.fuera)aviso.pregunta();else $('#berr').textContent='No se guardó: '+e.message+'. Tu texto sigue aquí; cópialo antes de cerrar.'}ta.readOnly=false;b.disabled=m.pide};
+    aviso=crearAviso({m,ta,esc,guarda:go,cambia:()=>$('#bsave').disabled=m.pide});bigMira=async()=>{const x=n?.lee?await n.lee():otra?{body:''}:byFile(file);if(d.open&&ta.isConnected)aviso.mira(x)};
+    $('#bsave').onclick=()=>go();$('#bfoto').onclick=()=>fotos.elige(file,bigEd);ta.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='Enter')){e.preventDefault();go()}};$('#bcancel').onclick=()=>{if(!bigOff())return;if(otra)d.close();else bigNote(byFile(file)||t)}}
   else{$('#bedit').onclick=()=>bigNote(byFile(file)||t,true);d.querySelector('.md').onclick=async e=>{const b=e.target.closest('.ck');if(b){await tick(file,+b.dataset.l,base);const n=byFile(file);if(n&&d.open)bigNote(n)}}}
-  if(!d.open)d.showModal();if(ta){ta.focus();ta.setSelectionRange(0,0)}d.scrollTop=top}
+  if(!d.open)d.showModal();if(ta){const i=n?ta.value.length:0;ta.focus();ta.setSelectionRange(i,i);if(n)ta.scrollTop=ta.scrollHeight}d.scrollTop=top}
 /* ---------- panel ---------- */
 const columna=crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,mateOn,open,tok,orq,link,opt:(o,v)=>opt(o,v),md,write,addMate,linkChat,estado:()=>S,asignada:t=>invocar.asignada(t),camino:(t,c)=>invocar.camino(t,c),cara:(t,c)=>vestidor.cara(deFila(t,c)),firma:(t,en)=>firmas.linea(t,en)});
 const actividad=crearActividad({estado:()=>S});
@@ -659,26 +662,28 @@ function paintRefs(){const p=$('#prefs'),t=S.tasks.find(t=>t.file===sel);if(p?.m
 const pelada=u=>u.toLowerCase().replace(/^https?:\/\/(www\.)?/,''),refDeUrl=(v,n)=>{const u=/https?:\/\/[^\s)"'<>|,]+\/(?:pull|pulls|pull-requests|merge_requests)\/\d+/i.exec(v);return!u||pelada(prUrl(n))===pelada(u[0])?'pr:'+n:u[0]};
 const toRef=v=>{v=v.trim();if(!(S.refs&&S.refs.enabled))return'';const u=/\/(?:pull|pulls|pull-requests|merge_requests)\/(\d{1,6})\b/i.exec(v),prefs=((S.refs&&S.refs.prefixes)||[]).map(p=>String(p).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).filter(Boolean),k=prefs.length?new RegExp('(?:'+prefs.join('|')+')-\\d{1,6}(?!\\d)','i').exec(v):null,n=/^(?:pr\s*)?#?(\d{1,6})$/i.exec(v);return u&&S.refs.prs?refDeUrl(v,u[1]):k?k[0].toUpperCase():n&&S.refs.prs?'pr:'+n[1]:''};
 const limpia=s=>s.trim().replace(/^<|>$/g,'').replace(/[?#].*$/,'').replace(/:\d+(?::\d+)?$/,'').replace(/^(\.[\\/])+/,''); // como en archivos.js
-async function fijaArchivo(t,e){const s=limpia(e.value.trim().replace(/^["'`]|["'`]$/g,''));if(!s)return;if(!/\.\w{1,8}$/.test(s)||/^https?:/i.test(s))return say('No lo reconozco. Escribe la ruta de un archivo'+(S.refs?.enabled?', un número de PR o un ticket, o pega el enlace.':', como docs/plan.md.'));
-  if(t.archivos.some(x=>x.pin===s)){e.value='';return say('Ya está en la lista.',[],4000)}e.blur();if(!await write(t,{archivos:[...t.fijados.split('|').map(i=>i.trim()).filter(Boolean),s].join(' | ')}))return;
+async function fijaArchivo(t,e,borra){const s=limpia(e.value.trim().replace(/^["'`]|["'`]$/g,''));if(!s)return;if(!/\.\w{1,8}$/.test(s)||/^https?:/i.test(s))return say('No lo reconozco. Escribe la ruta de un archivo'+(S.refs?.enabled?', un número de PR o un ticket, o pega el enlace.':', como docs/plan.md.'));
+  if(t.archivos.some(x=>x.pin===s)){borra();return say('Ya está en la lista.',[],4000)}e.blur();if(!await write(t,{archivos:[...t.fijados.split('|').map(i=>i.trim()).filter(Boolean),s].join(' | ')}))return;borra();repinta();
   const x=byF(t.file)?.archivos.find(x=>x.pin===s);say(!x?'Añadido: ya estaba citado en la nota.':x.estado==='ok'?'Añadido a la tarea.':x.estado==='falta'?`Añadido, pero no encuentro «${s}» en las carpetas de esta tarea.`:`Añadido, pero el tablero no puede leer «${s}»: ${({fuera:'está fuera de las carpetas de esta tarea',privado:'es un archivo oculto o de claves',tipo:'solo lee texto e imágenes'})[x.por]}.`,[],x?.estado==='ok'?3000:9000)}
+let citando=false; // la columna se repinta a mitad de guardar: el segundo toque cae en otro botón
 const pin=(t,id)=>write(t,{refs:[...new Set([...t.pins.split(/\s+/).filter(Boolean),id])].join(' ')});
 function openAll(l){while(l.length){const w=window.open(l[0].url,'_blank');if(!w)break;w.opener=null;l=l.slice(1)}
   if(l.length)say(`El navegador solo deja abrir uno por clic. ${l.length>1?'Quedan '+l.length:'Queda 1'}. Para abrirlos todos de una vez, permite las ventanas emergentes de ${location.host}.`,[['Abrir '+l[0].label,()=>openAll(l),1]],6e4)}
 function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.hidden=true;sel=null;visor.pinta();return}
   const top=el.scrollTop;el.hidden=false;
-  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${rotas.html(t)}${acciones.html(t)}${enlace.html(t)}<div id="pmano"><button id="pfoto">${icono('imagen')}Foto</button></div>${columna.situacion(t)}${etis.html(t)}${espera.html(t)}
+  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${rotas.html(t)}${acciones.html(t)}${enlace.html(t)}<div id="pmano"><button id="pescribe">${icono('lapiz')}Escribir</button><button id="pnueva">${icono('nota')}Nota nueva</button><button id="pfoto">${icono('imagen')}Foto</button></div>${columna.situacion(t)}${etis.html(t)}${espera.html(t)}
 ${pregunta.html(t)}${entregas.html(t)}
 <div class="cab"><h3>Quién la trabaja</h3><span class="m">solo se despierta la IA invocada</span></div><div id="pquien">${columna.quien(t)}</div>${invocar.barra(t)}${columna.mas(t)}${firmas.historial(t,folds.firmas)}
 <div class="cab"><h3>Siguiente paso anotado</h3><button id="pcopia"${paso.texto(t)?'':' disabled'}>Copiar</button></div><textarea id="pnext" rows="2" aria-label="Siguiente paso">${esc(paso.texto(t))}</textarea><div id="pnfuera" class="fuera" role="status"></div>
-${franja.bloque(t)}
+${franja.bloque(t,drafts['a:'+t.file])}
 <h3>Avances</h3><div id="pav">${avHtml(t.file)}</div>
 <section id="pnotas"><div class="pie"><button id="pmasl">+ línea</button><button id="pbig">Ampliar</button>${S.vaultName&&!MOVIL?'<button id="pnote">Obsidian</button>':''}</div>
 <details id="pver"${folds.nota?' open':''}><summary>Nota</summary><button id="pedit">Editar</button><button id="pversiones">Versiones</button><div class="md" id="pnota">${columna.nota(t,avs[t.file])}</div></details>
-<textarea id="padd" rows="2" aria-label="Añadir una línea a la nota" placeholder="Añade una línea (Intro la guarda)"${linea===t.file||drafts[t.file]?'':' hidden'}>${esc(drafts[t.file]||'')}</textarea></section>${eliminadas.boton}`;el.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;panel.t=t;$('#pnota').cuerpo=t.body;const era={toca:t.toca,due:t.due};
+<div class="conb" id="plinea"${linea===t.file||drafts[t.file]?'':' hidden'}><textarea id="padd" rows="2" aria-label="Añadir una línea a la nota" placeholder="Añade una línea">${esc(drafts[t.file]||'')}</textarea><button id="paddg" class="main">Guardar</button></div></section>${eliminadas.boton}`;el.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;panel.t=t;$('#pnota').cuerpo=t.body;const era={toca:t.toca,due:t.due};
   const cur=()=>byF(t.file),on=(id,ev,fn)=>{const e=$('#'+id);if(e)e[ev]=()=>{const x=cur();if(x)fn(x,e.value.trim())}};
-  $('#pclose').onclick=()=>select(null);for(const id of['pfoto','pfoto2'])on(id,'onclick',x=>fotos.elige(x.file));on('popen','onclick',openChat);on('prelay','onclick',relay);
-  acciones.enlaza(cur);columna.enlaza(cur);$('#pquien').addEventListener('click',firmas.pulsa);etis.enlaza(cur);espera.enlaza(cur);pregunta.enlaza();$('#pinvoca').onclick=e=>{const b=e.target.closest('button'),x=cur();if(b&&x){if(b.dataset.inv)b.blur();invocar.pulsa(x,b,e.detail)}};$('#pmasl').onclick=()=>{linea=t.file;const a=$('#padd');a.hidden=false;a.focus()};for(const[id,k]of[['pver','nota'],['pfirmas','firmas']]){const d=$('#'+id);if(d)d.ontoggle=()=>{if(d.isConnected){folds[k]=d.open;store.set('grupos',folds)}}}
+  $('#pclose').onclick=()=>select(null);for(const id of['pfoto','pfoto2'])on(id,'onclick',x=>fotos.elige(x.file));for(const id of['pnueva','pnueva2'])on(id,'onclick',x=>notas.nueva(x));on('pescribe','onclick',x=>bigNote(x,true,{fin:1}));
+  el.querySelectorAll('#pmano button,.masfija button,.conb button').forEach(b=>b.onmousedown=e=>e.preventDefault()); // sin quitarle el foco al campo: si se cierra el teclado, el botón se mueve bajo el dedoon('popen','onclick',openChat);on('prelay','onclick',relay);
+  acciones.enlaza(cur);columna.enlaza(cur);$('#pquien').addEventListener('click',firmas.pulsa);etis.enlaza(cur);espera.enlaza(cur);pregunta.enlaza();$('#pinvoca').onclick=e=>{const b=e.target.closest('button'),x=cur();if(b&&x){if(b.dataset.inv)b.blur();invocar.pulsa(x,b,e.detail)}};$('#pmasl').onclick=()=>{linea=t.file;$('#plinea').hidden=false;$('#padd').focus()};for(const[id,k]of[['pver','nota'],['pfirmas','firmas']]){const d=$('#'+id);if(d)d.ontoggle=()=>{if(d.isConnected){folds[k]=d.open;store.set('grupos',folds)}}}
   $('#pnext').oninput=e=>$('#pcopia').disabled=!e.target.value.trim();$('#pcopia').onclick=async()=>{const e=$('#pnext');try{await navigator.clipboard.writeText(e.value.trim());say('Siguiente paso copiado.',[],3000)}catch{e.focus();e.select();say('El navegador no me deja copiar. Te lo dejo seleccionado: cópialo tú.',[],8000)}};
   paso.enlaza(t);
   // Escritos sobre un valor que ya no es el de la nota: se pregunta
@@ -688,18 +693,23 @@ ${franja.bloque(t)}
   el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const x=cur(),m=x?.team.find(m=>m.id===t.team[b.dataset.i].id);if(!m)return;const a=b.dataset.m;b.blur();if(a==='open')openOne(m);if(a==='pass')passTo(x,m);if(a==='main')makeMain(x,m);if(a==='out')write(x,{equipo:x.team.filter(y=>y.id!==m.id).map(tok).join(' ')}).then(ok=>ok&&say('«'+m.title+'» ya no está en esta tarea.',[],5000))});
   $('#prefs').onclick=e=>{const b=e.target.closest('button'),x=cur();if(!b||!x)return;if(b.id==='refall')return openAll(x.refs.filter(r=>r.url));b.blur();if(b.dataset.pin)pin(x,b.dataset.pin);if(b.dataset.abre)visor.abre(b.dataset.abre);if(b.id==='pvisor')visor.vuelve();if(b.dataset.fijo)write(x,{archivos:x.fijados.split('|').map(i=>i.trim()).filter(i=>i&&limpia(i)!==b.dataset.fijo).join(' | ')});if(b.dataset.un)write(x,{refs:x.pins.split(/\s+/).filter(i=>i&&i!==b.dataset.un).join(' ')})};
   $('#prefs').addEventListener('toggle',e=>{if(e.target.matches('.cit')&&e.target.isConnected){folds.citados=e.target.open;store.set('grupos',folds)}},true);
-  const pref=$('#pref');if(pref)pref.onkeydown=async e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();const v=e.target.value.trim(),id=/\.[a-z]\w{0,8}["'`]?$/i.test(v)&&!/^https?:/i.test(v)?'':toRef(v),x=cur();if(!x)return;if(!id)return fijaArchivo(x,e.target);if(x.refs.some(o=>o.id===id&&!o.de)){e.target.value='';return say('Ya está en la lista.',[],4000)}e.target.blur();if(await pin(x,id))say('Añadido a la tarea.',[],3000)};
+  const pref=$('#pref'),borra=()=>{delete drafts['a:'+t.file];pref.value=''};
+  async function cita(){const v=pref.value.trim(),id=/\.[a-z]\w{0,8}["'`]?$/i.test(v)&&!/^https?:/i.test(v)?'':toRef(v),x=cur();if(!x)return;if(!v)return pref.focus();if(!id)return fijaArchivo(x,pref,borra);if(x.refs.some(o=>o.id===id&&!o.de)){borra();return say('Ya está en la lista.',[],4000)}pref.blur();if(await pin(x,id)){borra();repinta();say('Añadido a la tarea.',[],3000)}}
+  const unaVez=async()=>{if(citando)return;citando=true;try{await cita()}finally{citando=false}};
+  pref.oninput=()=>drafts['a:'+t.file]=pref.value;pref.onkeydown=e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();unaVez()};$('#prefg').onclick=unaVez;
   $('#pav').onclick=e=>{if(e.target.id==='pavm'){avAll=avAll===t.file?'':t.file;paintAv(t.file)}};
   on('pbig','onclick',x=>bigNote(x));on('pversiones','onclick',x=>anteriores.abre(x));on('pelimina','onclick',x=>eliminadas.elimina(x));on('pedit','onclick',x=>bigNote(x,true));
   $('#padd').oninput=e=>drafts[t.file]=e.target.value;
-  $('#padd').onkeydown=async e=>{if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;e.preventDefault();const v=e.target.value.trim();if(!v||e.target.readOnly)return;e.target.readOnly=true;try{delete drafts[t.file];await saveText(t.file,{add:v});say('Línea añadida a la nota.',[],3000);if(sel===t.file)$('#padd')?.focus()}catch(x){drafts[t.file]=v;e.target.readOnly=false;say('No se guardó: '+x.message+'.')}};
+  const apunta=async()=>{const a=$('#padd'),v=a.value.trim(),foco=document.activeElement===a;if(!v)return a.focus();if(a.readOnly)return;a.readOnly=true;try{delete drafts[t.file];await saveText(t.file,{add:v});say('Línea añadida a la nota.',[],3000);if(sel===t.file&&foco)$('#padd')?.focus()}catch(x){drafts[t.file]=v;a.readOnly=false;say('No se guardó: '+x.message+'.')}};
+  $('#paddg').onclick=apunta;$('#padd').onkeydown=e=>{if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;e.preventDefault();apunta()};
   el.querySelector('.md').onclick=e=>{const b=e.target.closest('.ck');if(b)tick(t.file,+b.dataset.l,$('#pnota').cuerpo)};
   on('pnote','onclick',x=>go('obsidian://open?path='+encodeURIComponent(x.path)));visor.marca();solo.apaga()}
 const franja=crearFranja({esc,estado:()=>S,citados,folds:()=>folds,minimizado:t=>visor.minimizado(t)});
-const visor=crearVisor({esc,estado:()=>S,sel:()=>sel,md,inline,when,citados,vaultName:()=>S.vaultName,marcaFranja:paintRefs,despierta:()=>wake()});
-// La foto de esa ruta, en el visor de la tarea que la cita
+const visor=crearVisor({esc,estado:()=>S,sel:()=>sel,md,inline,when,citados,vaultName:()=>S.vaultName,edita:(t,x,j)=>notas.abre(t,x,j),marcaFranja:paintRefs,despierta:()=>wake()});
+// La foto o la nota de esa ruta, en el visor de la tarea que la cita
 function verFoto(r){const cita=t=>t?.archivos.find(x=>x.cita===r),t=[byF(sel),...S.tasks].find(cita);if(!t||$('#big').open&&!bigOff())return;$('#big').close();if(t.file!==sel)select(t.file);visor.abre(cita(t).id)}
 const fotos=crearFotos({esc,say,corta:()=>conexion.corta(),tareas:()=>[byF(sel),...S.tasks].filter(Boolean),sel:()=>sel,editor:()=>$('#big').open&&bigEd?.vive()?bigEd:null,ve:verFoto,alFinal:(f,cola)=>saveText(f,{cola})});
+const notas=crearNotas({esc,post,tarea:byF,tareas:()=>[byF(sel),...S.tasks].filter(Boolean),edita:(t,n)=>bigNote(t,true,n),ve:verFoto,apila(u){undo.push(u);$('#undo').disabled=false}});
 const vista=crearVista();vista.suma('mi-sonido',{html:sonido.enVista,clic(){sonido.alterna();vista.pinta()}});
 const dia=crearDia({esc,estado:()=>S,dueño:()=>OWNER,abiertas:t=>fuente.de(t),tarea:byF,abre:t=>abreEn(t),vista});
 const rotas=crearRotas({esc,estado:()=>S,tarea:byF,select:f=>select(f),vista});

@@ -23,6 +23,10 @@ test('una copia solo si algo cambió, también tras reiniciar', () => {
   pon(T, 'Una', 'b'); c.haz(); ok.equal(zips(g).length, 2); pasa(); fs.renameSync(path.join(T, 'Una.md'), path.join(T, 'Uno.md')); c.haz(); ok.equal(zips(g).length, 3);
   const e = c.estado(); ok.deepEqual([e.n, e.notas, e.error, e.bytes > 0], [3, 1, '', true]); ok.equal(new Date(e.fecha).getHours(), 12);
 });
+test('las notas de «adjuntos» van en la copia; las fotos no', () => {
+  const { T, g } = caso(), c = copias({ TASKS: T, guardado: g }); pon(T, 'Una', 'a'); fs.mkdirSync(path.join(T, 'adjuntos')); pon(T, 'adjuntos/Ideas', 'b'); fs.writeFileSync(path.join(T, 'adjuntos', 'x.png'), 'foto'); c.haz();
+  const l = zips(g), b = fs.readFileSync(path.join(g.carpeta('copias'), l[0])).toString('latin1'); ok.match(l[0], /-2-notas\.zip$/); ok.ok(b.includes('adjuntos/Ideas.md') && !b.includes('x.png'));
+});
 test('se quedan 24 y una por día de 14 días; la carpeta vacía o borrada no echa a ninguna', () => {
   const { T, g } = caso(); let t; const c = copias({ TASKS: T, guardado: g, ahora: () => t });
   for (let d = 1; d <= 20; d++) for (let h = 8; h < 14; h++) { t = new Date(2026, 10, d, h); pon(T, 'Nota', d + '-' + h); if (h === 10) pon(T, 'De paso', 'x'); c.haz(); fs.rmSync(path.join(T, 'De paso.md'), { force: true }); }

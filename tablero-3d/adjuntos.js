@@ -1,6 +1,6 @@
-// Lo que el tablero guarda en «adjuntos/», dentro de la carpeta de tareas. El nombre lo pone siempre el servidor: las reglas están en AGENTS.md, «Seguridad».
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const CARPETA = 'adjuntos', TOPE = 12 << 20;
+// Lo que el tablero guarda en «adjuntos/», dentro de la carpeta de tareas. Fotos y notas aparte: las reglas están en AGENTS.md, «Seguridad».
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { vetado } = require('./archivos.js');
+const CARPETA = 'adjuntos', TOPE = 12 << 20, MAX_NOTA = 5e5;
 // Qué es de verdad, por sus primeros bytes. '' si no es una imagen de las que se leen
 function tipoDe(b) {
   const s = b.subarray(0, 12).toString('latin1');
@@ -21,6 +21,25 @@ function crear({ TASKS, Bad, stamp }) {
   }
   // El cuerpo de la petición, sin guardar en memoria más de lo que cabe
   const recibe = q => new Promise((si, no) => { let l = [], n = 0; q.on('data', d => { n += d.length; if (n <= TOPE + 1) l.push(d); else if (n > TOPE * 4) q.destroy(); }); q.on('end', () => n > TOPE ? no(new Bad(413, `La foto pesa más de ${TOPE >> 20} MB`)) : si(Buffer.concat(l))); q.on('error', no); });
-  return { foto, recibe };
+  const lf = s => s.replace(/\r\n?/g, '\n'), acaba = s => lf(s).replace(/\n+$/, '') + (s.trim() ? '\n' : '');
+  const cuerpo = s => { if (typeof s !== 'string') throw new Bad(400, 'Falta el texto'); if (Buffer.byteLength(s) > MAX_NOTA) throw new Bad(413, 'La nota es demasiado larga'); return s; };
+  // Una nota aparte. enlaza(línea) la pone en la de la tarea; si no puede, el archivo no se queda
+  function nueva({ nombre, body }, enlaza) {
+    const n = [...String(nombre ?? '').normalize('NFC').replace(/[\x00-\x1f\x7f\\/:*?"<>|#^[\]()%`]/g, ' ').replace(/\s+/g, ' ').replace(/^[ .]+|[ .]+$/g, '').replace(/\.md$/i, '')].slice(0, 80).join('').trim();
+    if (!n) throw new Bad(400, 'Ponle un nombre a la nota'); if (vetado(n + '.md')) throw new Bad(400, 'Con ese nombre parece un archivo de claves y el tablero no lo leería: ponle otro');
+    const s = acaba(cuerpo(body)); fs.mkdirSync(dir, { recursive: true });
+    const ya = new Set(fs.readdirSync(dir).map(f => f.normalize('NFC').toLowerCase())); let x = n, i = 2; while (ya.has((x + '.md').toLowerCase())) x = `${n} ${i++}`;
+    const f = path.join(dir, x + '.md'); fs.writeFileSync(f, s, { flag: 'wx' });
+    try { return { ...enlaza(`[${x}](${CARPETA}/${x.replaceAll(' ', '%20')}.md)`), ruta: `${CARPETA}/${x}.md` }; } catch (e) { fs.rmSync(f, { force: true }); throw e; }
+  }
+  // x: el archivo que enlaza la tarea, con su ruta real en q. Solo una nota .md que esté de verdad en «adjuntos/»
+  function guarda(x, { old, body }) {
+    if (!x) throw new Bad(404, 'La tarea ya no enlaza esa nota'); if (x.estado === 'falta') throw new Bad(404, 'Esa nota ya no está en la carpeta');
+    let real; try { real = path.join(fs.realpathSync.native(TASKS), CARPETA); } catch {} if (x.estado !== 'ok' || !/\.md$/i.test(x.q) || path.dirname(x.q) !== real) throw new Bad(403, 'Desde el tablero solo se escriben las notas de «adjuntos»');
+    cuerpo(body); const b = fs.readFileSync(x.q), txt = b.toString('utf8'), bom = txt[0] === '\ufeff' ? '\ufeff' : '', hoy = lf(txt.slice(bom.length));
+    if (!Buffer.from(txt).equals(b)) throw new Bad(415, 'Esa nota no está en UTF-8: edítala en tu PC'); if (hoy !== lf(cuerpo(old))) throw new Bad(409, 'Otro programa cambió esta nota mientras la editabas');
+    const s = acaba(body), t = x.q + '.tmp-tablero'; fs.writeFileSync(t, bom + (txt.includes('\r\n') ? s.replace(/\n/g, '\r\n') : s)); fs.renameSync(t, x.q); return { old: hoy, body: s };
+  }
+  return { foto, recibe, nueva, guarda };
 }
 module.exports = { CARPETA, tipoDe, crear };
