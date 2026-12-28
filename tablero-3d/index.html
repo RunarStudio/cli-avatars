@@ -169,6 +169,7 @@ import {crearPausa} from './pausa.js';
 import {crearSeleccion} from './seleccion.js';
 import {crearSeguir,andando} from './seguir.js';
 import {crearVolver} from './volver.js';
+import {moneda} from './vuelve-icono.js';
 import {crearVistaGuardada,resume,repon} from './vista-guardada.js';
 import {archivada,crearArchivadas} from './archivadas.js';
 import {crearTeclas} from './teclas.js';
@@ -302,9 +303,10 @@ function buildLosa(t){
   cima.add(lid,top);g.add(collar,cima);if(SKIN.losaFilo){const filo=new T.Mesh(placa(BW+.1,BD+.1,.03,.44,.008),new T.MeshBasicMaterial({color:SKIN.losaFilo,transparent:true,opacity:.9}));filo.position.y=.004;filo.raycast=()=>{};g.add(filo)}
   g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top&&o!==collar;o.receiveShadow=o!==top}});
   let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.16,H-.02,-BD/2+.38);cima.add(pin)}
+  const vez=moneda();vez.position.set(-BW*.25,H+.24,-BD/2+.04);cima.add(vez);
   const x=tuyas.de(t),tu=x?.por==='pregunta'?cartel('pregunta'):null;if(tu){tu.position.set(0,H+.48,-BD/2-.08);cima.add(tu)}
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.015;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
-  return{g,h:H,lid,top,glow,pin,tu,who,cima,pisos:[],canto:H+.02,losa:1,collar}
+  return{g,h:H,lid,top,glow,pin,tu,who,cima,pisos:[],canto:H+.02,losa:1,collar,vez}
 }
 const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge]);
 function drop3d(b){funde(b.v.g,1);scene.remove(b.v.g);b.v.lid.material.dispose();b.v.collar?.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();b.v.tu?.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
@@ -465,7 +467,7 @@ function frame(now){if(lista.si)return raf=0;
     b.v.g.position.copy(b.p);b.v.g.position.y+=tactil.offset(b.t.file,now,nivelTactil(),calmaTactil());b.v.g.rotation.set(b.rx,0,b.rz);
     const dim=filtros.fuera(b.t)||hud.apaga(b.t);
     if(b.v.glow||b.va){glowing=true;const s=calm?1:.72+.28*Math.sin(now/4e3*2*Math.PI);if(brilla(b,now,gl=>SKIN.pulsa(gl,dim,s)))moving=true}
-    const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.copy(hora.papel).multiplyScalar(dim?.45:1);if(b.v.pin)b.v.pin.visible=!dim;b.v.tu?.userData.mide(lejos,dim,b.velo);if(alza(b,now))moving=true;if(crece(b,now,LH))moving=true;
+    const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.copy(hora.papel).multiplyScalar(dim?.45:1);if(b.v.pin)b.v.pin.visible=!dim;if(b.v.vez)b.v.vez.visible=!dim;b.v.tu?.userData.mide(lejos,dim,b.velo);if(alza(b,now))moving=true;if(crece(b,now,LH))moving=true;
     if(b.avs.some(a=>a.adios&&now>a.adios)){b.avs=posar(b.avs,b,b.t.file,b.bots,b.t.status==='done');reparte()}for(const a of b.avs)siesta(a.tick(now,b,dim,calm));
     if(b.v3.lengthSq()>.0004||Math.abs(ds-b.s)>.005||d||b.shake>0)moving=true}
   siesta(poule.tick(now,dt,filtros.hay,calm,calma.si));siesta(lava.tick(now,filtros.hay,calm));siesta(pico.tick(dt,calm||mov.suave||calma.si));siesta(seVan(now));siesta(estelas.tick(now,calm||mov.suave));siesta(aros.tick(now,calm));siesta(tocada.tick(now,calm));siesta(seleccion.tick());siesta(tactil.tick(now,{hover:hover?.t.file,drag:drag?.on?{on:1,file:drag.t.file,zona:drag.q?.n}:null,hole,nivel:nivelTactil(),calma:calmaTactil()}));
@@ -1001,6 +1003,7 @@ const SITIOS={turno:()=>{const l=[...boxes.values()].filter(b=>tuyas.de(b.t)),b=
   caduca:()=>{const b=[...boxes.values()].find(b=>firmas.vence(b.t));return b&&cubo({x:b.p.x-BW/2,y:b.v.h,z:b.p.z-BD/2},{x:b.p.x+BW/2,y:b.v.h+.05,z:b.p.z+BD/2})},
   espera:()=>{const b=[...boxes.values()].find(b=>espera.lista(b.t).length);return b&&cubo({x:b.p.x-BW/2,y:b.v.h,z:b.p.z-BD/2},{x:b.p.x+BW/2,y:b.v.h+.05,z:b.p.z+BD/2})},
   duende:()=>{const a=[...[...boxes.values()].flatMap(b=>b.avs),...[...poule.plazas.values()].map(s=>s.av)].find(a=>a.bot.piel!==a.bot.ia);return a&&deAvatar(a)},
+  permanente:()=>{const b=[...boxes.values()].find(b=>b.v.vez);return b&&cubo({x:b.p.x-BW/2,y:0,z:b.p.z-BD/2},{x:b.p.x+BW/2,y:.6,z:b.p.z+BD/2})},
   puente:()=>{const a=[...boxes.values()].flatMap(b=>b.avs).find(a=>a.puente);return a&&deAvatar(a)}};
 // La tarea que enseña un paso de la columna (#p…) o del visor (#v…)
 const tareaPara=en=>{const l=[byFile(sel),...(en==='#ppreg'?[...S.tasks.filter(t=>t.status!=='done'&&t.duda?.ops.length),...S.tasks.filter(FIL.ask[1])]:[]),...S.tasks.filter(t=>t.archivos.length&&t.status!=='done'),...S.tasks.filter(t=>t.refs.length&&t.status!=='done'),...S.tasks].filter(Boolean);

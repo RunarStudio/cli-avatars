@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'icono-permanente',fecha:'2026-12-28',titulo:'Las que vuelven llevan su moneda',pasos:[
+    {en:'permanente',t:'Una tarea permanente lleva una moneda con ↻ en el borde de atrás: se distingue de las demás sin leerla.'}]},
   {id:'recuerda-vista',fecha:'2026-12-28',titulo:'El tablero se abre como lo dejaste',pasos:[
     {en:'suelo',t:'El zoom, el ángulo y el sitio en que dejas el tablero se guardan en este aparato, y al volver a abrirlo está igual.'},
     {en:MOVIL?'#ir':'#cam',t:`«${MOVIL?'Ver todo':'Centrar'}» lo pone como al principio, y así se queda guardado.`}]},
