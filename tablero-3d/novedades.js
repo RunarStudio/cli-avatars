@@ -167,7 +167,7 @@ const NOVEDADES=[
   {id:'a-pie',fecha:'2026-12-23',titulo:'Los avatares van a su tarea',pasos:[
     {en:'libres',t:'Cuando una IA empieza una tarea, su avatar sale de aquí y va a pie hasta la caja. Al terminar, vuelve.'},
     {en:'libres',t:'Si uno trabaja y ninguna tarea lo nombra, está de pie en el borde, con su luz. Señálalo y te dice cómo sumarlo a su tarea.'},
-    {en:'#animaciones',t:'Aquí enciendes o apagas las animaciones. Si no lo tocas, siguen lo que diga tu sistema.'}]},
+    {en:'#animaciones',t:'Aquí eliges cuánto se mueve el tablero. Si no lo tocas, sigue lo que diga tu sistema.'}]},
   {id:'ayudantes',fecha:'2026-12-23',titulo:'Cada IA, con su avatar',pasos:[
     {en:'trabaja',t:'Si una IA trabaja en una tarea, la caja brilla de su color y allí está su avatar: naranja Claude, azul Cursor, morado Grok. Si te pregunta, levanta el brazo.'},
     {en:'libres',t:'Cuando para, espera aquí mientras su tarea siga abierta. Si pasa una semana sin moverse, se va.'}]},

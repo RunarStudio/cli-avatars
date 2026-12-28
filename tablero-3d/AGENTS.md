@@ -117,6 +117,9 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `taller.js` | El hilo aparte que esculpe los cuerpos, para que la página no se pare |
 | `vestidor.js` | Elegir el avatar de cada IA, el retrato de su fila y el botón Shuffle. También la rejilla de retratos de «Ajustes» |
 | `elenco.webp` | Los retratos: una columna por cuerpo, en el orden de `ELENCO`, y una fila por color: Claude, Cursor, Grok y, solo el duende, el verde de los `goblinBots` |
+| `movimiento.js` | Los tres niveles de «Animaciones» y `mov`, lo que mira quien dibuja: `quieto`, `suave`, `notas` y `seco` |
+| `movimiento.test.js` | `node --test`: que lo elegido antes siga valiendo y cuándo se coloca todo sin más. Pásalo si tocas `movimiento.js` |
+| `viaje.js`, `fundido.js` | Cómo cambia de sitio una caja, y fundir algo entero, con copias de sus materiales mientras dura |
 | `paseo.js` | Por dónde andan: los pasillos y el camino más corto entre dos puntos |
 | `poule.js` | La poule: el estanque donde esperan los bots y chats libres. Tamaño, sitios, piedra, agua y turnos |
 | `puente.js` | La luz naranja y morada de un Grok que dirige a Claude: el filo del cuerpo y las dos llamas |
@@ -391,7 +394,9 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Con todo conectado la fosa está fría, con la clavija puesta, y no pide fotogramas; encendida va a ~12 fps. Su color es frambuesa: naranja, ámbar y rojo ya significan otra cosa. Un clic lleva a la fila de esa IA en «Ajustes» (`ajustes.abrir(ia)`).
 - Otra piel es otra entrada en `PIELES`: `bots`, `cuerpo`, `accesorio`, `gafas`, `pelo` y colores. Otro goblin va en `CUERPOS`; un accesorio suyo, en `ACC`. No uses turquesa, ámbar ni rojo como color dominante, porque ya significan algo en el tablero. Naranja, azul y morado son solo para los ayudantes: dicen qué IA es.
 - Coste: `tick()` dice en cuántos ms quiere el próximo fotograma. Trabajando va a ~15 fps; preguntando saluda ~3 s de cada 7; en la poule siempre se mueven uno o dos por turnos de 3 s, a ~15 fps, y los demás duermen. Quien camina va a fotogramas completos mientras dura.
-- `calm` = sin animaciones: solo cambian de pose y nadie camina. Sigue al sistema en vivo hasta que se toca el interruptor de «Ajustes»; entonces manda lo elegido. En CSS, `html.quieto`.
+- **Tres niveles** (`movimiento.js`): «completas», «suaves» y «quietas». Sigue al sistema en vivo hasta que se elige en «Ajustes»; entonces manda lo elegido. Antes era un interruptor: `true` guardado es «completas» y `false`, «quietas».
+- «Quietas» (`calm`, `mov.quieto`, `html.quieto`): solo cambian de pose, de golpe, y nadie camina. «Suaves» (`mov.suave`, `html.suave`): nada anda, salta, viaja ni suelta trozos; quien cambia de sitio se funde en uno y aparece en el otro. Quedan el brillo, el color, los fundidos y los gestos sin despegar los pies. Todo movimiento nuevo tiene que decir qué hace en los tres.
+- **Al abrir y al volver no hay función**: `load()` pasa por `lee()`, que pone `mov.seco` si la página estaba detrás o llevaba 15 s sin leer. Con él, todo se coloca sin más. `mov.notas` dice que el cambio viene de las notas y no de la mano del dueño.
 - La carta deja sitio a los avatares para que se lea el título (`hueco` en `face`).
 
 ## Novedades
