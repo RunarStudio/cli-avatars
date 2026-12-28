@@ -45,7 +45,7 @@ export function crearPregunta({esc,IA,open,iaOf,orq,estado,fuente,drafts,sending
     :a.ia==='Grok'?`Abre ${a.orq?'Grok':`«${a.title}» en Grok`} con el texto escrito y tú pulsas Intro allí.`:`Le llega a «${a.title}» en 10-30 s, si está en marcha. Tiene un coste pequeño.`};
   const firma=q=>`<span class="de"><i style="background:${IA[q.ia]||'var(--mute)'}"></i>${esc(q.ia||'Nota')}<span data-hace="${q.t}">${q.t?' · '+hace(q.t):''}</span></span>`;
   const pastillas=v=>htmlSugeridas(v.q?.ops,{esc,alPulsar:alPulsar(v)});
-  const caja=(v,s='',ids='')=>`<div class="caja"><textarea class="presp"${ids&&' id="presp"'} rows="1" maxlength="3000" aria-label="${v.q?'Tu respuesta':'Siguiente paso'}" placeholder="${v.q?.ops.length?'O escribe tu respuesta':'Escribe'} ${v.q&&!v.q.ops.length?'tu respuesta':'el siguiente paso'}…">${esc(s)}</textarea><button type="button" class="penv main"${ids&&' id="penv"'}>${v.q?'Enviar':'Guardar paso'}</button></div>`;
+  const caja=(v,s='',ids='')=>`<div class="caja"><textarea class="presp"${ids&&' id="presp"'} rows="1" maxlength="3000" aria-label="${v.q?'Tu respuesta':'Siguiente paso'}" placeholder="${v.q?.ops.length?'O escribe tu respuesta':'Escribe'} ${v.q&&!v.q.ops.length?'tu respuesta':'el siguiente paso'}…">${esc(s)}</textarea><button type="button" class="penv main"${ids&&' id="penv"'}>${v.q||v.a?'Enviar':'Guardar paso'}</button></div>`;
   const para=({q,a,d})=>`<div class="para" role="group" aria-label="${q?'Responder a':'Escribir a'}"><span>${q?'Responder a':'Escribir a'}</span>${d.map(x=>`<button data-a="${esc(x.id)}" aria-pressed="${x===a}" style="--c:${IA[x.ia]}">${esc(x.l)}${q&&q.de===x.id?' · quien preguntó':''}</button>`).join('')}</div>`;
   const quita=v=>v.q?.nota?'<button class="quita" data-quita>Quitar sin contestar</button>':'';
 
@@ -61,9 +61,9 @@ ${otras.length?`<div class="otras"><p class="m">${otras.length>1?`Otras ${otras.
 ${quita(v)}</section>`}
 
   // Lo que cambia al escribir o al enviar, sin tocar el foco
-  function boton(){for(const v of[vista,...fichas]){if(!v?.el?.isConnected)continue;const b=v.el.querySelector('.penv'),texto=(v.el.querySelector('.presp')?.value||'').trim(),asigna=!v.q;
-    const no=asigna?!puedeGuardar({texto,bot:v.a,enviando:yendo.has(id(v))}):!v.a||yendo.has(id(v))||sending.has(v.a.id)||sinNota(v);
-    if(b){b.textContent=asigna?(yendo.has(id(v))?'Guardando…':v.a?.ia&&!texto?'Asignar':'Guardar paso'):rotulo(v);b.disabled=no}
+  function boton(){for(const v of[vista,...fichas]){if(!v?.el?.isConnected)continue;const b=v.el.querySelector('.penv'),texto=(v.el.querySelector('.presp')?.value||'').trim(),soloGuarda=!v.q&&!v.a;
+    const no=soloGuarda?!puedeGuardar({texto,bot:v.a,enviando:yendo.has(id(v))}):!v.a||yendo.has(id(v))||sending.has(v.a.id)||sinNota(v)||(!v.q&&!texto);
+    if(b){b.textContent=yendo.has(id(v))?(soloGuarda?'Guardando…':'Enviando…'):soloGuarda?'Guardar paso':rotulo(v);b.disabled=no}
     v.el.querySelectorAll('[data-op]').forEach(p=>{p.disabled=no||!v.q;p.classList.toggle('va',!!v.q&&yendo.get(id(v))===v.q.ops[p.dataset.op]?.t)})}}
   function pinta(foco){const t=tarea(vista.file),e=$('#ppreg');if(!t||!e)return;e.outerHTML=html(t);enlaza();const r=$('#presp');if(foco&&r){r.focus({preventScroll:true});r.setSelectionRange(r.value.length,r.value.length)}}
 
@@ -75,11 +75,14 @@ ${quita(v)}</section>`}
     yendo.set(y,s||bot?.l||'');boton();let ok=false;
     try{ok=await write(t,set);if(ok){if(r)r.value='';borra(v);say(frasePaso(set,bot?.ia?bot:elegido),[],5000);await load()}}
     finally{yendo.delete(y);if(ok)repinta();else boton()}}
-  async function envia(v,op){if(!v.q&&!op)return asigna(v);let{q}=v;const{a,file}=v,t=tarea(file),r=v.el.querySelector('.presp'),s=op||r.value.trim(),y=id(v);if(!t||!a||yendo.has(y)||sending.has(a.id)||sinNota(v))return;
+  async function envia(v,op){let{q}=v;const{a,file}=v,t=tarea(file),r=v.el.querySelector('.presp'),s=op||r.value.trim(),y=id(v);if(!t)return;
+    if(!q&&!op&&!a)return asigna(v);
+    if(!a||yendo.has(y)||sending.has(a.id)||sinNota(v))return;
     const viva=q&&fuente.de(t).find(x=>x.ids.some(i=>q.ids.includes(i)));if(q&&!viva||v.k!=null&&!q){say('Esa pregunta ya no está abierta. Mira qué ha cambiado antes de enviar.');return v.pinta(!op)}
     q=viva;if(lejos(v)&&s)return(enSuChat(v)?anota:deja)(v,t,q,a,s,!op);
     if(enSuChat(v)){let ok=!s;if(s)try{await navigator.clipboard.writeText(s);ok=true}catch{}openOne(a);if(ok&&!op)borra(v);v.pinta();return say(s?`Elige allí «${s}»${ok?', o pégalo: está copiado':''}. La pregunta sigue aquí hasta que la contestes.`:'Elige allí tu respuesta. La pregunta sigue aquí hasta que la contestes.')}
     if(!s)return r.focus();
+    if(!q){const bot=a.ia?{id:a.id,ia:a.ia,title:a.title||a.ia,l:a.l||a.title||a.ia}:null,set=payloadPaso({texto:s,bot});if(Object.keys(set).length)try{await write(t,set);t=tarea(file)||t}catch{}}
     if(v.k==null)fijo[file]={k:q?.k||'',a:a.id};yendo.set(y,s);boton();if(v.sale){listo=Date.now()+700;v.sale(s,a,!op)}let ok=false;
     try{ok=await deliver(a,carta(t,q,a,s),t.suelto?[]:[['Guardarla para '+a.ia,()=>deja(v,tarea(v.file),q,a,s,!op),1]]);if(!ok)return;
       if(['',s].includes(texto(v).trim()))borra(v);

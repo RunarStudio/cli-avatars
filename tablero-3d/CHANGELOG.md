@@ -3,8 +3,15 @@
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
 ## Sin publicar
+**Enviar a una IA y copiar el índice**
+- Abajo, con un bot elegido, «Enviar a Claude» (o Cursor, Grok o el bot) guarda el siguiente paso y abre o continúa con esa IA. «Solo guardar» deja el paso en la nota sin abrir nada. Sin bot, «Guardar paso» solo guarda.
+- «Claude (chat nuevo)» abre un chat nuevo. Ya no intenta escribir en un chat que no está abierto.
+- Contestar o mandar un paso a una IA vuelve a enviarlo de verdad. Las tres respuestas sugeridas siguen saliendo con un clic.
+- «Copiar índice», arriba en la tarea, copia un bloque listo para pegar en cualquier chat. En el móvil el botón mide 44 px y copia también en Safari.
+- En el móvil, el compositor y las tres respuestas sugeridas caben enteros. Si la IA no se puede abrir desde el teléfono, se guarda el paso y se dice que hay que seguir en el PC.
+- En el tablero 3D ya no flota «TÚ» sobre las cajas. Sigue el «?» cuando una IA pregunta, y arriba sigue el recuento de lo que te toca.
+
 **La tarea abierta y el compositor**
-- Abajo, en la tarea, se escribe el siguiente paso, se elige el bot y «Guardar paso» lo deja en la nota. El botón se ve aunque la pregunta sea larga.
 - Las respuestas sugeridas se leen enteras. La recomendada lleva su insignia; las otras dos quedan como alternativas. Un clic la envía y lo dice.
 - La caja abierta brilla con un haz de color que sube desde el suelo, también si es una losa permanente.
 

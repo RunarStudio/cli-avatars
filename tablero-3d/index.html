@@ -151,7 +151,9 @@ import {crearMedio,crearAviso,crearPaso} from './medio.js';
 import {etiquetas,dibuja,crearEtiquetas} from './etiquetas.js';
 import {crearEspera,dibujaCinta} from './espera.js';
 import {crearHilos} from './hilos.js';
-import {htmlPaso,opcionesBot,botElegido,elegidoDe,puedeGuardar,payloadPaso,frasePaso,rotuloPaso} from './compositor.js';
+import {htmlPaso,opcionesBot,botElegido,elegidoDe,puedeGuardar,puedeEnviar,payloadPaso,frasePaso,rotuloPaso,rotuloSolo,promptPaso,destinoPaso} from './compositor.js';
+import {viaDestino,grokUrl as grokPrompt,newUrl as urlNueva} from './envio.js';
+import {indiceTarea} from './indice.js';
 import {crearFoco} from './foco.js';
 import {porFijada,puesto,chincheta,fija} from './fijar.js';
 import {crearPausa} from './pausa.js';
@@ -275,7 +277,7 @@ function build(t){
   const top=new T.Mesh(gTop,new T.MeshBasicMaterial({map:face(t),transparent:true}));top.position.y=H+LID+.004;
   cima.add(lid,top);g.add(lay,cima);g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top;o.receiveShadow=o!==top}});
   let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.1,H+LID-.03,-BD/2+.42);cima.add(pin)}
-  const x=tuyas.de(t),tu=x&&cartel(x.por);if(tu){tu.position.set(0,H+LID,-BD/2+.3);cima.add(tu)}
+  const x=tuyas.de(t),tu=x?.por==='pregunta'?cartel('pregunta'):null;if(tu){tu.position.set(0,H+LID,-BD/2+.3);cima.add(tu)}
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.05;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
   return{g,h:H+LID,lid,top,glow,pin,tu,who,cima,pisos:lay.children,canto:H+.05}
 }
@@ -287,7 +289,7 @@ function buildLosa(t){
   cima.add(lid,top);g.add(collar,cima);if(SKIN.losaFilo){const filo=new T.Mesh(placa(BW+.1,BD+.1,.03,.44,.008),new T.MeshBasicMaterial({color:SKIN.losaFilo,transparent:true,opacity:.9}));filo.position.y=.004;filo.raycast=()=>{};g.add(filo)}
   g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top&&o!==collar;o.receiveShadow=o!==top}});
   let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.16,H-.02,-BD/2+.38);cima.add(pin)}
-  const x=tuyas.de(t),tu=x&&cartel(x.por);if(tu){tu.position.set(0,H+.1,-BD/2+.28);cima.add(tu)}
+  const x=tuyas.de(t),tu=x?.por==='pregunta'?cartel('pregunta'):null;if(tu){tu.position.set(0,H+.1,-BD/2+.28);cima.add(tu)}
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.015;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
   return{g,h:H,lid,top,glow,pin,tu,who,cima,pisos:[],canto:H+.02,losa:1,collar}
 }
@@ -519,7 +521,7 @@ const atajos=crearAtajos({zona:vuela,preguntan:()=>vistas.filter(FIL.ask[1]),toc
 // El minimapa: una zona entera en lo que dejan libre la tira y la leyenda, o un punto al centro
 const esquina=new T.Vector3(),mapa=crearMapa({store,
   datos:()=>({lay,skin:SKIN,libres:poule.clave?[{x:poule.obra.position.x,z:poule.obra.position.z,w:poule.w,d:poule.d},...(lava.obra.visible?[{x:lava.obra.position.x-FOSA.w/2,z:lava.obra.position.z-FOSA.d/2,w:FOSA.w,d:FOSA.d}]:[])]:[],
-    cajas:[...boxes.values()].map(b=>({x:b.to.x-BW/2,z:b.to.z-BD/2,w:BW,d:BD,colores:ias(b.t).map(n=>IA[n]),pide:tuyas.de(b.t)?.por,fuera:filtros.fuera(b.t)}))}),
+    cajas:[...boxes.values()].map(b=>({x:b.to.x-BW/2,z:b.to.z-BD/2,w:BW,d:BD,colores:ias(b.t).map(n=>IA[n]),pide:tuyas.de(b.t)?.por==='pregunta'?'pregunta':'',fuera:filtros.fuera(b.t)}))}),
   vista(){cam.updateMatrixWorld();return[[-1,1],[1,1],[1,-1],[-1,-1]].map(([x,y])=>{const o=cam.position,d=esquina.set(x,y,.5).unproject(cam).sub(o),n=d.y<-1e-3?Math.min(-o.y/d.y,400/d.length()):400/d.length();return[o.x+d.x*n,o.z+d.z*n]})},
   aZona(q){const arriba=lay.sobre+34,u=porUnidad();V.az=0;V.zoom=T.MathUtils.clamp(V.zoom*Math.min(stage.clientWidth*.86/q.w,(stage.clientHeight-arriba-lay.bot)/(q.d+1)/Math.sin(V.el))/u,.7,6);const g=goal();V.cx+=q.x+q.w/2-g.x;V.cz+=q.z+(q.d-lay.d)/2-g.z+(lay.bot-arriba)/2/porUnidad(g.dist)/Math.sin(V.el);bound();hover=null;wake()},
   aPunto(x,z,ya){let g=goal();V.cx+=x-g.x;V.cz+=z-g.z;bound();if(ya){g=goal();view.x=g.x;view.z=g.z;camara.mano(V)}wake()}});
@@ -605,17 +607,18 @@ function makeMain(t,m){const c=t.chat&&!t.chat.archived?{id:t.chat.id,firma:t.ia
 const DUDAS=(t,ia,bot)=>`Si necesitas que decida algo: node "${ROOTU()}/tarea.js" preguntar ${ia} "${t.title}" "<pregunta>"${bot?` --bot "${bot}"`:''} --recomendada "<respuesta>" --otras "<otra> | <otra>"`;
 function joinText(t,m){if(m.orq)return relayText({...t,ia:'Grok',chat:m,team:[]})+`\nYa trabajan en ella: ${others(t,m)}. Que el bot se coordine con ellos y no repita su parte.`;
   return[`Te unes a la tarea «${t.title}». También trabajan en ella: ${others(t,m)}.`,m.ia!=='Claude'&&`Antes lee ${ROOTU()}/AGENTS.md.`,`1. Lee la nota: ${t.path.replace(/\\/g,'/')}`,t.next&&`2. Siguiente paso anotado: ${t.next.slice(0,350)}`,m.ia!=='Claude'&&`Firma al empezar: node "${ROOTU()}/tarea.js" empezar ${m.ia} "${t.title}"${m.ia==='Grok'?` --bot "${m.title}"`:''}`,'No repitas lo que ya hace otra IA, y relee la nota justo antes de escribir en ella.',DUDAS(t,m.ia,m.ia==='Grok'&&m.title),'Antes de cambiar nada, dime qué parte harías tú.'].filter(Boolean).join('\n')}
-const newUrl=(w,q)=>{const enc=o=>new URLSearchParams(o).toString().replace(/\+/g,'%20');return w==='Cursor'?'cursor://anysphere.cursor-deeplink/prompt?'+enc({text:q}):'claude://code/new?'+enc({q,folder:S.claudeFolder||S.root})};
+const newUrl=(w,q)=>urlNueva(w,q,S.claudeFolder||S.root);
 const sending=new Set();
 async function deliver(c,text,si=[],parte){if(quieto())return false; // si: qué ofrecer en el móvil cuando no llega. parte: va en una tanda; no se dice ni se copia nada, que otra puede tener ya su texto copiado
-  if(c.ia==='Claude'){if(parte)parte.texto=text;if(sending.has(c.id)){if(parte)parte.por='ya hay un mensaje en camino a ese chat';else say('Ya hay un mensaje en camino a ese chat.');return false}sending.add(c.id);paintSend();parte||say(`Enviando a «${c.title}»…`,[],95000);
+  const via=viaDestino(c,text);
+  if(via==='viaEnviar'){if(parte)parte.texto=text;if(sending.has(c.id)){if(parte)parte.por='ya hay un mensaje en camino a ese chat';else say('Ya hay un mensaje en camino a ese chat.');return false}sending.add(c.id);paintSend();parte||say(`Enviando a «${c.title}»…`,[],95000);
     try{const r=await post('/api/enviar',{id:c.id,text});parte||say(`Entregado en «${c.title}».`+(r.exacto?'':' El texto pudo cambiar un poco: revísalo.'),enPC([['Abrir chat',()=>openOne(c)]]));return true}
     catch(e){if(parte){parte.por=e.message;parte.duda=e instanceof TypeError;return false}if(e instanceof TypeError){say(`Se cortó la conexión y no sé si llegó a «${c.title}». Míralo antes de repetirlo.`,[],20000);return false}let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch{}say(`No se entregó: ${e.message}.`+(ok?' He copiado el texto.':''),MOVIL?si:[['Abrir chat',()=>openOne(c),1]],20000);return false}finally{sending.delete(c.id);paintSend()}}
   // Copiado siempre, y antes de abrir: el enlace puede no rellenar el chat
   let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch{}
   const luego=ok?'Si no ves el texto escrito, pégalo con Ctrl+V: está copiado. Luego pulsa Intro.':'El texto debería estar ya escrito: pulsa Intro allí para enviarlo.';
-  if(c.ia==='Grok'&&[...text].length<=1000){go('grokbot://app/v1/prompt?'+new URLSearchParams({id:c.id.slice(5),text}).toString().replace(/\+/g,'%20'));say(`Abro el chat de «${c.title}». ${luego}`,[],14000);return true}
-  if(c.ia==='Cursor'||c.nochat){go(newUrl(c.ia,text));say(`Abro un chat nuevo de ${c.ia}. ${luego}`,[],14000);return true}
+  if(via==='grokUrl'){go(grokPrompt(c,text));say(`Abro el chat de «${c.title}». ${luego}`,[],14000);return true}
+  if(via==='newUrl'){go(newUrl(c.ia,text));say(`Abro un chat nuevo de ${c.ia}. ${luego}`,[],14000);return true}
   go(link(c.id));ok?say(`Es largo para el enlace de ${c.ia}: está copiado, pégalo en «${c.title}».`,[],14000):prompt('Copia el texto y pégalo en su chat:',text.replace(/\n/g,' '));return ok}
 function paintSend(){pregunta.boton()}
 // El enlace de Grok admite 1000 caracteres: si no cabe, se quita el siguiente paso, que ya está en la nota
@@ -742,6 +745,12 @@ function openAll(l){while(l.length){const w=window.open(l[0].url,'_blank');if(!w
   if(l.length)say(`El navegador solo deja abrir uno por clic. ${l.length>1?'Quedan '+l.length:'Queda 1'}. Para abrirlos todos de una vez, permite las ventanas emergentes de ${location.host}.`,[['Abrir '+l[0].label,()=>openAll(l),1]],6e4)}
 // Por qué le espera la tarea, o a quién le toca
 function lineaTurno(t){const x=tuyas.de(t),s=tuyas.dice(t,OWNER);return x?`<div id="pturno" class="${x.por}"><button id="pva">${marcaTurno(x.por)}${esc(s)}</button><button id="psiguiente">Siguiente</button></div>`:s?`<div id="pturno"><p class="m">${esc(s)}</p></div>`:''}
+function copiaExec(s){const a=document.createElement('textarea');a.value=s;a.contentEditable='true';a.setAttribute('contenteditable','true');a.style.cssText='position:fixed;top:0;left:0;width:2em;height:2em;padding:0;border:0;outline:none;background:transparent;font-size:16px';document.body.append(a);a.focus();a.select();try{a.setSelectionRange(0,s.length)}catch{}let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}
+async function copiaTexto(s){s=String(s??'');if(copiaExec(s))return true;try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(s);return true}}catch{}return false}
+async function copiaIndice(t){if(!t)return;const z=t.permanente==='1'&&t.status!=='done'&&t.status!=='parked'?'Permanentes':ZONES[zoneOf(t)]?.t,q=fuente.de(t)[0],txt=indiceTarea(t,{zona:z,dueño:OWNER,pregunta:q?.texto,raiz:ROOTU()});
+  const ok=await copiaTexto(txt);if(!ok)return say('El navegador no me deja copiar. Pega el índice a mano desde la nota.',[],8000);
+  const b=$('#pcopia-indice');if(b){b.textContent='Copiado ✓';b.classList.add('ok');clearTimeout(copiaIndice.t);copiaIndice.t=setTimeout(()=>{const x=$('#pcopia-indice');if(x){x.textContent='Copiar índice';x.classList.remove('ok')}},2500)}
+  say('Índice de la tarea copiado.',[],3000)}
 const ficha=crearFicha();
 const diaCorto=s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'});
 function htmlPermResumen(t){const p=t.perm;if(!p)return'';return`<div id="pperm" class="perm-caja"><h3>Permanente</h3><p class="perm-linea"><span class="prog">${esc(p.badge)}</span><span class="${p.vencida?'tarde':''}">${esc(p.cuando)}</span><span>Racha ${p.racha} · ${p.veces} ${p.veces===1?'vez':'veces'}</span>${p.semana?`<span>${esc(p.semana)} esta semana</span>`:''}</p>${solo.si?'':`<div class="hecha-vez-caja"><input id="pnota-vez" maxlength="200" placeholder="Nota corta, si quieres" aria-label="Nota de esta vez"><button id="phecha" class="main">Hecha esta vez</button></div>`}</div>`}
@@ -776,7 +785,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   const edita=ficha.edita===t.file,tab=edita?'resumen':ficha.tab;
   el.className='ficha '+(edita?'edita':tab==='historial'?'historial':'lee');
   el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${lineaTurno(t)}${rotas.html(t)}${edita?'':acciones.html(t)}
-<div class="ficha-barra"><div class="ficha-tabs" role="tablist"><button id="ptab-resumen" role="tab" aria-selected="${tab!=='historial'}">Resumen</button><button id="ptab-historial" role="tab" aria-selected="${tab==='historial'}">Historial</button></div>${edita?'<button id="plisto2">Listo</button>':solo.si?'':'<button id="peditar-tarea" class="main">Editar</button>'}</div>
+<div class="ficha-barra"><div class="ficha-tabs" role="tablist"><button id="ptab-resumen" role="tab" aria-selected="${tab!=='historial'}">Resumen</button><button id="ptab-historial" role="tab" aria-selected="${tab==='historial'}">Historial</button></div><div class="ficha-barra-acc"><button type="button" id="pcopia-indice" aria-label="Copiar índice">Copiar índice</button>${edita?'<button id="plisto2">Listo</button>':solo.si?'':'<button id="peditar-tarea" class="main">Editar</button>'}</div></div>
 <div id="pcuerpo">${edita?'':enlace.html(t)}${htmlResumen(t)}${htmlHistorial(t)}${htmlEditar(t)}${eliminadas.boton}</div>${htmlComposer(t)}`;
   const sc=$('#pcuerpo');if(sc)sc.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;panel.t=t;const nota=$('#pnota');if(nota)nota.cuerpo=t.body;const era={toca:t.toca,due:t.due};
   const cur=()=>byF(t.file),on=(id,ev,fn)=>{const e=$('#'+id);if(e)e[ev]=()=>{const x=cur();if(x)fn(x,e.value.trim())}};
@@ -785,6 +794,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   acciones.enlaza(cur);columna.enlaza(cur);$('#pquien')?.addEventListener('click',firmas.pulsa);etis.enlaza(cur);espera.enlaza(cur);pregunta.enlaza();if($('#pinvoca'))$('#pinvoca').onclick=e=>{const b=e.target.closest('button'),x=cur();if(b&&x){if(b.dataset.inv)b.blur();invocar.pulsa(x,b,e.detail)}};
   $('#ptab-resumen').onclick=()=>{ficha.ponEdita('');ficha.ponTab('resumen');panel()};$('#ptab-historial').onclick=()=>{ficha.ponEdita('');ficha.ponTab('historial');panel();paintAv(t.file)};
   on('peditar-tarea','onclick',x=>{ficha.ponEdita(x.file);panel()});on('plisto','onclick',()=>{ficha.ponEdita('');panel()});on('plisto2','onclick',()=>{ficha.ponEdita('');panel()});
+  if($('#pcopia-indice'))$('#pcopia-indice').onclick=()=>copiaIndice(cur()||t);
   on('phecha','onclick',x=>marcaHecha(x.file));
   const pintaProg=()=>{const on=$('#ppermanente')?.checked,m=$('#prepite')?.value;$('#pprogcampos')&&($('#pprogcampos').hidden=!on);if($('#pweekdays'))$('#pweekdays').hidden=m!=='weekdays';if($('#pvecesl'))$('#pvecesl').hidden=m!=='times_per_week';if($('#pcadal'))$('#pcadal').hidden=m!=='every_n_days'};
   if($('#ppermanente')){$('#ppermanente').onchange=pintaProg;$('#prepite').onchange=pintaProg;$('#pprogguarda').onclick=()=>guardaProg(cur())}
@@ -809,10 +819,29 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   const apunta=async()=>{const a=$('#padd'),v=a.value.trim(),foco=document.activeElement===a;if(!v)return a.focus();if(a.readOnly)return;a.readOnly=true;try{delete drafts[t.file];await saveText(t.file,{add:v});say('Línea añadida a la nota.',[],3000);if(sel===t.file&&foco)$('#padd')?.focus()}catch(x){drafts[t.file]=v;a.readOnly=false;say('No se guardó: '+x.message+'.')}};
   $('#paddg').onclick=apunta;$('#padd').onkeydown=e=>{if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;e.preventDefault();apunta()};}
   const form=$('#ppaso');if(form){const tx=$('#ppaso-txt'),bt=$('#ppaso-bot'),gb=$('#ppaso-guarda');
-    const mira=()=>{const ops=opcionesBot(S.bots),bot=botElegido(ops,bt.value),texto=tx.value;drafts['pn:'+t.file]=texto;drafts['pb:'+t.file]=bt.value;gb.disabled=!puedeGuardar({texto,bot});gb.textContent=rotuloPaso({texto,bot})};
+    const soloBtn=()=>$('#ppaso-solo');
+    const mira=()=>{const ops=opcionesBot(S.bots),bot=botElegido(ops,bt.value),texto=tx.value,sb=soloBtn();drafts['pn:'+t.file]=texto;drafts['pb:'+t.file]=bt.value;
+      gb.disabled=bot.ia?!puedeEnviar({bot}):!puedeGuardar({texto,bot});gb.textContent=rotuloPaso({texto,bot});
+      if(sb){sb.hidden=!bot.ia;sb.disabled=!puedeGuardar({texto,bot});sb.textContent=rotuloSolo()}};
     tx.oninput=mira;bt.onchange=mira;mira();
-    form.onsubmit=async e=>{e.preventDefault();const ops=opcionesBot(S.bots),bot=botElegido(ops,bt.value),texto=tx.value;if(!puedeGuardar({texto,bot})||gb.disabled)return;const set=payloadPaso({texto,bot});gb.disabled=true;gb.textContent='Guardando…';
-      const ok=await write(cur()||t,set);if(ok){delete drafts['pn:'+t.file];delete drafts['pb:'+t.file];say(frasePaso(set,bot),[],5000)}else mira()};
+    const guardaPaso=async enviar=>{const ops=opcionesBot(S.bots),bot=botElegido(ops,bt.value),texto=tx.value,sb=soloBtn();
+      if(enviar){if(!puedeEnviar({bot})||gb.disabled)return}else if(!puedeGuardar({texto,bot}))return;
+      const set=payloadPaso({texto,bot});gb.disabled=true;if(sb)sb.disabled=true;gb.textContent=enviar&&bot.ia?'Enviando…':'Guardando…';if(sb&&!enviar)sb.textContent='Guardando…';
+      const n0=cur()||t,dest0=enviar&&bot.ia?destinoPaso(bot,n0,{chats:open(n0),orq:orq(),bots:S.bots}):null;
+      const prompt0=dest0?promptPaso({...n0,ia:bot.ia,ia_bot:bot.ia==='Grok'&&bot.title&&bot.title!=='Grok'?bot.title:n0.ia_bot},{texto,raiz:ROOTU()}):'';
+      let copiado=!!(MOVIL&&prompt0&&!llega(dest0)&&copiaExec(prompt0)); // iOS: copiar en el mismo toque, antes de esperar al servidor
+      const ok=await write(cur()||t,set);if(!ok){mira();return}
+      delete drafts['pn:'+t.file];delete drafts['pb:'+t.file];
+      if(!enviar||!bot.ia){say(frasePaso(set,bot),[],5000);return}
+      const n=cur()||t,dest=destinoPaso(bot,n,{chats:open(n),orq:orq(),bots:S.bots});
+      if(!dest){say('No encuentro al coordinador en Grok Bot. Abre la aplicación y vuelve a intentarlo. Si no se llama «Grok Bot» ni «Grok», pon su nombre en `coordinator`, en config.json.');return}
+      const prompt=promptPaso({...n,next:set.next||n.next,ia:set.ia||n.ia,ia_bot:set.ia_bot??n.ia_bot},{texto,raiz:ROOTU()});
+      if(MOVIL&&!llega(dest)){if(!copiado)copiado=await copiaTexto(prompt);say(`Paso guardado para ${bot.l||bot.ia}. Desde el móvil no se abre esa app: ${copiado?'el texto está copiado, pégalo allí o ábrelo en tu PC':'ábrelo en tu PC'}.`,[],10000);return}
+      if(dest.ia==='Claude'&&dest.nochat)relevos.pon(n.file,'Claude');
+      const llego=dest.ia==='Grok'?await deliver(dest,fit(dest,n,()=>prompt)):await deliver(dest,prompt);
+      if(llego)say((frasePaso(set,bot).replace(/\.$/,'')+' · enviado a '+(bot.l||bot.ia)+'.'),[],6000)};
+    form.onsubmit=async e=>{e.preventDefault();const bot=botElegido(opcionesBot(S.bots),bt.value);await guardaPaso(!!bot.ia)};
+    form.addEventListener('click',e=>{if(e.target.id==='ppaso-solo'){e.preventDefault();guardaPaso(false)}});
     tx.onkeydown=e=>{if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;e.preventDefault();form.requestSubmit()};}
   el.querySelectorAll('.md').forEach(n=>n.onclick=e=>{const b=e.target.closest('.ck');if(b)tick(t.file,+b.dataset.l,$('#pnota')?.cuerpo||t.body)});
   on('pnote','onclick',x=>go('obsidian://open?path='+encodeURIComponent(x.path)));visor.marca();solo.apaga()}
@@ -901,7 +930,7 @@ const ajustes=crearAjustes({partes:[crearCrean({post,estado:()=>S}),crearRespald
 const cubo=(a,b)=>[0,1,2,3,4,5,6,7].map(i=>new T.Vector3(i&1?a.x:b.x,i&2?a.y:b.y,i&4?a.z:b.z));
 const deAvatar=a=>{const p=a.raiz.getWorldPosition(new T.Vector3()),k=a.raiz.scale.x;return cubo({x:p.x-.9*k,y:p.y,z:p.z-.3*k},{x:p.x+.9*k,y:p.y+1.9*k,z:p.z+.4*k})}; // vale aunque su cuerpo aún se esté haciendo
 const hueco=()=>{const q=lay.zones.map(q=>[q,freeSlot(q,{x:q.x+q.w,z:q.z+q.d-lay.d/2})]).find(([q,i])=>i<slotsIn(q));return q?slotPos(...q):[-lay.w/2-1.6,0]}; // un sitio sin caja
-const SITIOS={turno:()=>{const l=[...boxes.values()].filter(b=>b.v.tu),b=l.find(b=>tuyas.de(b.t).por==='pregunta')||l[0];return b&&cubo({x:b.p.x-BW/2,y:0,z:b.p.z-BD/2},{x:b.p.x+BW/2,y:b.v.h+1.2,z:b.p.z+BD/2})},
+const SITIOS={turno:()=>{const l=[...boxes.values()].filter(b=>tuyas.de(b.t)),b=l.find(b=>tuyas.de(b.t)?.por==='pregunta')||l[0];return b&&cubo({x:b.p.x-BW/2,y:0,z:b.p.z-BD/2},{x:b.p.x+BW/2,y:b.v.h+1.2,z:b.p.z+BD/2})},
   suelo:()=>{const[x,z]=hueco();return cubo({x:x-1.5,y:0,z:z-1},{x:x+1.5,y:.6,z:z+1})},
   hecho:()=>{const q=lay.zones.find(q=>q.n==='done'),m=lay.d/2;return q&&cubo({x:q.x,y:0,z:q.z-m-.9},{x:q.x+q.w,y:.5,z:q.z+Math.min(q.d,5)-m})},
   libres:()=>{const{x,z}=poule.obra.position;return poule.clave&&cubo({x:x-.4,y:0,z:z-1.9},{x:x+poule.w+.4,y:.9,z:z+poule.d+.4})},
