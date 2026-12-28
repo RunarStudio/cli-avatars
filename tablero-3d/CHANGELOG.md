@@ -5,6 +5,8 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 ## Sin publicar
 **Arreglado**
 - En una tarea abierta, «↗» (abrir su chat) y «Chat nuevo con relevo» o «Pasar encargo» vuelven a funcionar. No hacían nada desde la 0.5.0.
+- En el ordenador, «Shuffle» ya no queda tapado por «3D / Lista»: está justo debajo.
+- Con el móvil en horizontal, «Te toca» cabe entero en su botón.
 
 **Quién trabaja, dónde, y qué acabas de hacer**
 - En el minimapa, cada bot que trabaja es un punto del color de su IA sobre su caja, y cada zona dice cuántos tiene.

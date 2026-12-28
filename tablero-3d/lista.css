@@ -3,7 +3,7 @@
 #modo{position:absolute;z-index:1;top:8px;right:calc(8px + var(--sr));display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--slab);box-shadow:0 2px 8px #0006}
 .lista #lista{padding-left:calc(10px + var(--sl))}
 #modo button{min-height:38px;padding:2px 10px;border-radius:8px;background:none;color:var(--mute);font-size:14px;font-weight:600}#modo [aria-pressed=true]{background:var(--rose);color:var(--tinta)}
-.movil #stage #ias{max-width:calc(100% - 134px - var(--sl) - var(--sr))}.movil #stage #shuffle{top:60px;right:calc(8px + var(--sr))}
+.movil #stage #ias{max-width:calc(100% - 134px - var(--sl) - var(--sr))}#stage #shuffle{top:60px;right:calc(8px + var(--sr))}
 .lista #stage>:is(canvas,#legend,#shuffle,#dock),.lista #ir :is(#cam,.ancho){display:none!important}
 .lista #lista{display:block;position:absolute;inset:60px 0 0;padding:0 calc(10px + var(--sr)) calc(70px + var(--sb)) calc(10px + var(--sl));overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;-webkit-overflow-scrolling:touch}
 #lista>section{scroll-margin-top:2px;margin-bottom:18px}#lista h2{margin:0;padding:8px 2px;font:600 18px/1.2 var(--disp)}#lista h2 b{margin-left:3px;color:var(--mute);font-weight:600}
