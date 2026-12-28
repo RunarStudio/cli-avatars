@@ -122,6 +122,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `cambios.js` | Cuándo una IA releva a otra en una tarea |
 | `cambios.test.js` | `node --test`: qué cuenta como relevo y qué no. Pásalo si tocas `cambios.js` |
 | `estela.js` | El rastro de quien va andando a una tarea |
+| `aro.js` | El aro que se abre alrededor de la caja a la que alguien llega andando |
 | `brillo.js` | El brillo de una caja y el que se apaga cuando alguien deja de trabajar en ella |
 | `viaje.js`, `fundido.js` | Cómo cambia de sitio una caja, y fundir algo entero, con copias de sus materiales mientras dura |
 | `paseo.js` | Por dónde andan: los pasillos y el camino más corto entre dos puntos |
@@ -237,6 +238,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 ## Reglas de funcionamiento
 - **Brilla = trabajando ahora**, no «asignada», y siempre con su avatar encima: los dos salen de `curran()`. No los separes. Claude y Cursor: actividad en 3 min. Grok: 10 min. O una firma de menos de 4 h. El latido da una vuelta cada 4 s, a 20 fotogramas por segundo: más rápido pide atención. Cuando una firma caduca, se suelta o se para, su luz se apaga en 1,5 s (`APAGA`, `brillo.js`) y su avatar se queda ese rato y se va con ella (`adios` en `posar()`); con dos IAs solo se apaga la que se va. Si se ha ido a otra tarea, no espera. En «quietas», al abrir y al volver, de golpe.
 - **Rastro** (`estela.js`): solo lo deja quien va a una tarea, por donde pisa de verdad; quien vuelve a la poule, no. Se borra en 0,8 s al llegar o si el paseo se corta.
+- **Aro** (`aro.js`): uno por llegada, medio segundo, y solo tras un paseo a una tarea. Ni al abrir, ni al cambiar de skin, ni en la poule.
 - **Relevo** (`cambios.js`): si en una tarea se va una IA y llega otra, juntas o con menos de 10 s entre las dos, la que se va saluda 1 s y la nueva ocupa su mismo sitio, nunca antes de que quede libre (`espera`). Si la primera ya iba de camino, se para y saluda desde allí. No lo es que una firma suelta resulte ser un chat de su misma IA. El brillo es de quien trabaja ahora: el nuevo sube mientras el otro baja.
 - Color: naranja Claude, azul Cursor, morado Grok. Cada piso de una caja = 50k de contexto; ámbar desde 100k, rojo desde 150k.
 - **«Sin conexión con el servidor»** (`conexion.js`) sale con dos lecturas seguidas falladas, o al momento si `post()` no llega, y se va con la primera buena, que trae todo de nuevo. Tiene su sitio en la cabecera: ningún aviso (`say`) la quita ni la tapa. Un error con el formato del servidor (JSON) no es falta de conexión y lo dice; otra respuesta sí, porque Tailscale contesta 502 si el tablero no está abierto. Durante «Actualizar» no se lee, así que no sale.
