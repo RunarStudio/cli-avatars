@@ -3,6 +3,9 @@
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
 ## Sin publicar
+**Sonidos muy cortos para lo que haces**
+- En «Ajustes», «Sonido» tiene tres perfiles: silencioso, suave (el de siempre si no eliges) y arcade. Al elegir uno se oye una muestra. Si tenías el sonido quitado, sigue quitado.
+
 **Enviar a una IA y copiar el índice**
 - Abajo, con un bot elegido, «Enviar a Claude» (o Cursor, Grok o el bot) guarda el siguiente paso y abre o continúa con esa IA. «Solo guardar» deja el paso en la nota sin abrir nada. Sin bot, «Guardar paso» solo guarda.
 - «Claude (chat nuevo)» abre un chat nuevo. Ya no intenta escribir en un chat que no está abierto.

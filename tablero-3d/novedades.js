@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'sonidos',fecha:'2026-12-28',titulo:'El tablero te contesta al oído',pasos:[
+    {en:'#sonido',t:'Abrir, soltar, guardar o deshacer suena muy bajito, y se nota cuando algo no se pudo. Elige «Suave», «Arcade» o «Silencioso»: al elegirlo lo oyes.'}]},
   {id:'enviar-indice',fecha:'2026-12-28',titulo:'Enviar el paso y copiar el índice',pasos:[
     {en:'#ppaso-guarda',t:'Escribe el siguiente paso, elige Claude, Cursor, Grok o un bot y pulsa «Enviar a …». Se guarda y se abre o continúa con esa IA. «Solo guardar» no abre nada.'},
     {en:'#pcopia-indice',t:'«Copiar índice» deja en el portapapeles el título, el turno, el paso y la ruta de la nota, listo para pegar en un chat.'},

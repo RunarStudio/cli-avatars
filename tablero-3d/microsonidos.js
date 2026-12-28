@@ -2,6 +2,11 @@
 // t es cuándo; sube, lo que tarda en llegar a su volumen. El par del guardado, al revés, es deshacer
 const par=(notas,cada,una)=>notas.forEach((n,i)=>una(i*cada,n)),SUAVE=[523.25,783.99],ARCADE=[587.33,880];
 const lira=(t,n,{tono})=>{tono(t,{de:n,dura:.072,v:.17,sube:.006});tono(t,{de:n*2,dura:.04,v:.03,sube:.006})},blip=(t,n,{tono})=>tono(t,{forma:'square',de:n,dura:.05,v:.12,filtro:3200});
+// Cómo suena el tablero. «sonido» es si suena, y «sonido-perfil», el último que sonaba: al quitar el silencio se vuelve a él
+export const PERFILES={silencioso:['Silencioso','No suena nada.'],suave:['Suave','Tonos redondos y muy bajos cuando algo se abre, se mueve, se guarda o no se puede.'],arcade:['Arcade','Lo mismo con pitidos cortos de recreativa, también bajitos.']};
+export const perfilDe=store=>store.get('sonido',true)===false?'silencioso':store.get('sonido-perfil','suave')==='arcade'?'arcade':'suave';
+export function ponPerfil(store,p){store.set('sonido',p!=='silencioso');if(p!=='silencioso')store.set('sonido-perfil',p)}
+
 export const PALETA={
   suave:{
     abrir({tono}){tono(0,{de:1180,a:980,dura:.03,v:.13})},
