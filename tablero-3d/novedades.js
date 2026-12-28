@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'teclas-cajas',fecha:'2026-12-29',titulo:'Las cajas, con el teclado',pasos:[
+    {en:'#teclas',t:'Pulsa Intro en el tablero y muévete con las flechas de una caja a la de al lado. Intro la abre y Esc vuelve. Con Mayús, las flechas mueven el tablero.'}]},
   {id:'enlace-filtro',fecha:'2026-12-29',titulo:'Guarda o comparte un filtro',pasos:[
     {en:'#q',t:'Con algo filtrado o buscado, «Copiar enlace» da una dirección que abre el tablero así. Guárdala en tus marcadores o ábrela en otro de tus aparatos.'}]},
   {id:'copiar-titulo',fecha:'2026-12-29',titulo:'El título, en un toque',pasos:[
