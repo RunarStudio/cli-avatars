@@ -3,6 +3,11 @@
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
 ## Sin publicar
+**La tarea abierta y el compositor**
+- Abajo, en la tarea, se escribe el siguiente paso, se elige el bot y «Guardar paso» lo deja en la nota. El botón se ve aunque la pregunta sea larga.
+- Las respuestas sugeridas se leen enteras. La recomendada lleva su insignia; las otras dos quedan como alternativas. Un clic la envía y lo dice.
+- La caja abierta brilla con un haz de color que sube desde el suelo, también si es una losa permanente.
+
 **Tareas permanentes**
 - En la lista hay una sección «Permanentes», con el horario, cuándo toca, la racha y cuántas veces se ha hecho.
 - «Hecha esta vez» apunta la iteración y deja la tarea para la siguiente fecha. Nunca pasa a «Hecho».
