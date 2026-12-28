@@ -277,7 +277,7 @@ function build(t){
   const top=new T.Mesh(gTop,new T.MeshBasicMaterial({map:face(t),transparent:true}));top.position.y=H+LID+.004;
   cima.add(lid,top);g.add(lay,cima);g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top;o.receiveShadow=o!==top}});
   let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.1,H+LID-.03,-BD/2+.42);cima.add(pin)}
-  const x=tuyas.de(t),tu=x?.por==='pregunta'?cartel('pregunta'):null;if(tu){tu.position.set(0,H+LID,-BD/2+.3);cima.add(tu)}
+  const x=tuyas.de(t),tu=x?.por==='pregunta'?cartel('pregunta'):null;if(tu){tu.position.set(0,H+LID+.42,-BD/2-.08);cima.add(tu)}
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.05;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
   return{g,h:H+LID,lid,top,glow,pin,tu,who,cima,pisos:lay.children,canto:H+.05}
 }
@@ -289,7 +289,7 @@ function buildLosa(t){
   cima.add(lid,top);g.add(collar,cima);if(SKIN.losaFilo){const filo=new T.Mesh(placa(BW+.1,BD+.1,.03,.44,.008),new T.MeshBasicMaterial({color:SKIN.losaFilo,transparent:true,opacity:.9}));filo.position.y=.004;filo.raycast=()=>{};g.add(filo)}
   g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top&&o!==collar;o.receiveShadow=o!==top}});
   let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.16,H-.02,-BD/2+.38);cima.add(pin)}
-  const x=tuyas.de(t),tu=x?.por==='pregunta'?cartel('pregunta'):null;if(tu){tu.position.set(0,H+.1,-BD/2+.28);cima.add(tu)}
+  const x=tuyas.de(t),tu=x?.por==='pregunta'?cartel('pregunta'):null;if(tu){tu.position.set(0,H+.48,-BD/2-.08);cima.add(tu)}
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.015;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
   return{g,h:H,lid,top,glow,pin,tu,who,cima,pisos:[],canto:H+.02,losa:1,collar}
 }

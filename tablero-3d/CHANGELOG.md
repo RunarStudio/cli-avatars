@@ -14,6 +14,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 **La tarea abierta y el compositor**
 - Las respuestas sugeridas se leen enteras. La recomendada lleva su insignia; las otras dos quedan como alternativas. Un clic la envía y lo dice.
 - La caja abierta brilla con un haz de color que sube desde el suelo, también si es una losa permanente.
+- El haz de la tarea abierta sigue de color alrededor de la caja, y el título de arriba se lee entero.
 
 **Tareas permanentes**
 - En la lista hay una sección «Permanentes», con el horario, cuándo toca, la racha y cuántas veces se ha hecho.
