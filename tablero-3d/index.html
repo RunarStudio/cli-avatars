@@ -501,7 +501,9 @@ cv.addEventListener('pointerup',e=>{if(!press||e.pointerId!==press.id)return;con
   if(!d||p.toque){if(p.corre&&!p.toque)return;if(p.b){const f=p.b.t.file;if(!MOVIL&&!e.shiftKey)pliegue.toca(e,()=>openAny(byF(f)));abreTarea(f);if(e.pointerType==='touch')$('#panel').scrollTop=0;if(e.shiftKey)bigNote(p.b.t)}else if(!p.pan||e.pointerType==='touch'){const n=poule.quien(ray.ray)||lava.quien(ray.ray);n?say(n.nombre+(n.falla||n.lava?': ':' ')+deLibre(n),[...(n.falla?[['Ver en Ajustes',()=>ajustes.abrir(n.ia),1]]:n.tarea?[['Abrir la tarea',()=>abreTarea(n.file),1]]:n.color?[['Crear una tarea',()=>newTask({chat:n.chat}),1]]:[]),...(n.lava?[]:[['Cambiar avatar',()=>vestidor.abre(n)]])]):(select(null),!visor.tapa&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<9&&pica(e.pointerType))}return}
   const b=boxes.get(d.t.file);if(!b)return;b.dropped=1;
   if(d.dock==='open')return openAny(b.t);if(d.dock==='relay')return relay(b.t);if(d.dock==='park')return moveTo(b.t,'parked');
-  if(d.q)moveTo(b.t,d.q.n,d.q.p,{c:cellKey(d.q.n,d.q.p),i:d.slot})});
+  if(d.q)moveTo(b.t,d.q.n,d.q.p,{c:cellKey(d.q.n,d.q.p),i:d.slot},'',e.pointerType)});
+// Un toque en la mano al soltar con el dedo una caja que se queda donde se dejó. Safari no lo permite
+const vibra=con=>{if(con==='touch'&&!calm&&!sistema.matches)navigator.vibrate?.(10)};
 function pica(con){pico.golpea(ray,view.az,view.dist,calm||mov.suave);if(con==='touch'&&!calm)navigator.vibrate?.(10);wake()}
 cv.addEventListener('pointercancel',endDrag);cv.addEventListener('pointerleave',()=>{hover=sobre=null;$('#tip').hidden=true;wake()});
 cv.addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('dblclick',e=>{const b=!MOVIL&&!e.shiftKey&&pick(e);if(b)openAny(b.t)});
@@ -566,13 +568,13 @@ async function write(t,set,noUndo,was=slots[t.file],son){if(quieto())return fals
   catch(e){const n=byF(file);if(n)Object.assign(n,old);const b=boxes.get(n?.file);if(b)b.shake=.6;say('No se guardó: '+e.message+'.');return false}
   finally{busy--;await load()}}
 const alCerrar=crearCierre({esc,tarea:f=>byF(f),ias,load,say});
-async function moveTo(t,z,p,slot,ia){ // ia: a cuál de las suyas le toca, si se elige
+async function moveTo(t,z,p,slot,ia,con){ // ia: a cuál de las suyas le toca, si se elige. con: con qué se ha soltado, si se ha arrastrado
   if(z==='done'&&t.permanente==='1')return sonido.da('no'),say('Una tarea permanente no pasa a «Hecho»: márcala con «Hecha esta vez».',[],6000);
   if(z==='done'&&t.status!=='done'){plan();place();t=await alCerrar(t);if(!t){sonido.da('no');return repinta()}}
   const was=slots[t.file];if(slot)slots[t.file]=slot;
   const from=zoneOf(t),want={...ZONES[z].set};if(p)want.priority=p;if(from===z)delete want.status,delete want.toca;if(z==='claude'&&(ia||from!==z))want.toca=ia||iaOf(t);
-  const set=Object.fromEntries(Object.entries(want).filter(([x,v])=>t[F[x]]!==v));if(!Object.keys(set).length){plan();place();const q=slots[t.file];if(slot&&z!=='done'&&(q.c!==was?.c||q.i!==was.i))sonido.da('soltar');return}
-  const file=t.file;if(!await write(t,set,0,was,z==='done'?'':'soltar')){slots[file]=was;plan();place();return}if(z==='done'&&from!==z)sonido.hecho();t=byF(file);if(!t)return;const w=ia||iaOf(t),otra=w!==iaOf(t)&&t.team.find(m=>m.ia===w),c=z==='claude'?open(t).find(m=>m.ia===w):t.chat&&!t.chat.archived?t.chat:null,full=c&&lvl(c.ctx)==='full';
+  const set=Object.fromEntries(Object.entries(want).filter(([x,v])=>t[F[x]]!==v));if(!Object.keys(set).length){plan();place();const q=slots[t.file];if(slot&&z!=='done'&&(q.c!==was?.c||q.i!==was.i)){sonido.da('soltar');vibra(con)}return}
+  const file=t.file;if(!await write(t,set,0,was,z==='done'?'':'soltar')){slots[file]=was;plan();place();return}vibra(con);if(z==='done'&&from!==z)sonido.hecho();t=byF(file);if(!t)return;const w=ia||iaOf(t),otra=w!==iaOf(t)&&t.team.find(m=>m.ia===w),c=z==='claude'?open(t).find(m=>m.ia===w):t.chat&&!t.chat.archived?t.chat:null,full=c&&lvl(c.ctx)==='full';
   const chatActs=otra?[c?['Abrir '+c.title,()=>openOne(c),1]:['Pasar encargo',()=>passTo(t,otra),1]]:t.team.length&&open(t).length?openActs(t):w!=='Claude'?[['Abrir '+w,()=>openChat(t),1]]:full?[['Chat nuevo con relevo',()=>relay(t),1],['Abrir el actual',()=>openChat(t)]]:c?[['Abrir su chat',()=>openChat(t),1]]:[['Abrir chat nuevo',()=>relay(t),1]];
   if(MOVIL)chatActs.splice(0,9,...(z==='claude'&&c&&llega(c)&&!mateOn(c)?[['Invocar a '+w,()=>{const x=byF(file);if(x)invocar.invoca(x,w)},1]]:[]));
   if(from===z&&!ia)return say('Prioridad '+PT[t.priority].toLowerCase()+'.');
