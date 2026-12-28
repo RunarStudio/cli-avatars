@@ -2,6 +2,7 @@
 export const NIVELES={completas:['Completas','Los avatares andan y las cajas viajan.'],suaves:['Suaves','Nada se desplaza ni salta: cambian el color y la pose, y lo que cambia de sitio se funde.'],quietas:['Quietas','Sin animaciones: todo cambia de golpe.']};
 // Para quien dibuja. notas: lo que cambia ahora viene de las notas, no del dueño. seco: y se coloca sin más, porque la página se abre o vuelve de estar detrás o sin conexión
 export const mov={quieto:false,suave:false,notas:false,seco:false};
+export const APAGA=1500; // lo que tarda en irse la luz de quien deja de trabajar, y él con ella
 const HACE=15e3;let leido=-1/0;
 export function lee(abierto,f,ahora=performance.now()){mov.notas=true;mov.seco=!abierto||!!globalThis.document?.hidden||ahora-leido>HACE;leido=ahora;try{f()}finally{mov.notas=mov.seco=false}}
 // Antes era un interruptor: true o false

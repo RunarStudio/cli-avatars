@@ -3,7 +3,7 @@ import * as T from 'three';
 import { camino, ruta } from './paseo.js';
 import { ELENCO, elenco, adapta } from './elenco.js';
 import { DUO, FILO, aura } from './puente.js';
-import { mov } from './movimiento.js';
+import { APAGA, mov } from './movimiento.js';
 import { funde } from './fundido.js';
 
 /* ---------- pieles: los datos que cambian de un bot a otro ---------- */
@@ -392,7 +392,7 @@ class Avatar {
   // Devuelve en cuántos ms quiere el próximo fotograma: 0 = ya, Infinity = duerme
   tick(now, caja, tenue, calma) {
     if (!this.clave) this.viste(); if (!this.acc) return Infinity; this.recien = false; const dt = lim((now - (this.ult ?? now)) / 1e3, 0, .1); if (this.hechizo || this.forja || this.vuelta) this.muda(now, dt, calma); const E = this.E;
-    if (this.nuevo) { this.nuevo = false; this.llego = now; const i = idos.findLastIndex(o => o.id === (this.alias ?? this.id) && now - o.t < 5e3), o = i < 0 ? this.origen : idos.splice(i, 1)[0]; if (o && !calma && !mov.suave && !this.mudo) { this.parte(o, now); this.viene = true; } else if (o && mov.suave) this.llego = now + FUNDE; }
+    if (this.nuevo) { this.nuevo = false; this.llego = now; const i = idos.findLastIndex(o => o.id === (this.alias ?? this.id) && now - o.t < 5e3), o = i < 0 ? this.origen : idos.splice(i, 1)[0]; if (o && !calma && !mov.suave && !this.mudo) { this.parte(o, now); this.viene = true; } else { if (o && mov.suave) this.llego = now + FUNDE; } }
     if (this.viaje && (calma || mov.suave)) this.posa();
     const va = this.viaje && this.anda(now, dt), t = now / 1e3 + this.t0, edad = now - this.desde, aire = !calma && !va && caja.p.y > .4, fiesta = !calma && (this.e === 'hecho' && this.antes && edad < 1900 || now < this.alegre && !va), s = calma || this.viene ? 1 : lim((now - this.llego) / 450), crece = mov.suave ? 1 : s; this.ult = now;
     const ronda = edad % 7e3, descansa = this.e === 'pregunta' && ronda > 2600, gesto = va ? va[0] : aire ? 'vuela' : fiesta ? 'celebra' : this.e, tt = va ? va[1] : calma ? ({ trabaja: 2.9, pregunta: .17 }[this.e] ?? 1) : fiesta ? edad / 1e3 : descansa ? .17 : t;
@@ -432,13 +432,18 @@ class Avatar {
 // Sitio de cada avatar según cuántos haya: [x, z, escala]. Con varios, entre el título y la franja del equipo
 const LUGAR = [[], [[1.1, .74, ESC]], [[.34, .41, .62], [1.1, .41, .62]], [[-.3, .41, .58], [.4, .41, .58], [1.1, .41, .58]]];
 // Deja en la caja a "bots" (identidad y estado) y devuelve sus avatares. Al terminar la tarea lo celebran allí antes de irse ("adios").
-export function posar(avs, caja, file, bots, hecho) {
+// Quien deja de trabajar sigue en su sitio lo que tarda en apagarse su luz, salvo si estrena otra caja ("mudan").
+export function posar(avs, caja, file, bots, hecho, mudan) {
   const now = performance.now();
-  if (hecho) avs = avs.filter(a => { a.estado('hecho', now); a.adios ||= now + 1900; return now <= a.adios || a.fuera(); });
+  if (hecho) avs = avs.filter(a => { if (mov.seco) { a.fuera(); return false; } a.estado('hecho', now); a.adios ||= now + 1900; return now <= a.adios || a.fuera(); });
   else {
-    const antes = new Map(avs.map(a => [a.id, a])); for (const a of avs) if (!bots.some(b => b.id === a.id)) a.fuera();
-    avs = bots.map(b => { const a = antes.get(b.id) ?? new Avatar(b); a.adios = 0; a.puente = b.puente; a.estado(b.estado, now); return a; });
-    avs.forEach((a, i) => { const [x, z, k] = LUGAR[avs.length][i]; a.casa = { p: V(x, 0, z), k }; });
+    const antes = new Map(avs.map(a => [a.id, a])), aqui = new Set(bots.map(b => b.id));
+    const van = avs.filter(a => { if (aqui.has(a.id)) return false; if (mov.quieto || mov.seco || !a.brilla || mudan?.has(a.id)) return a.fuera(); a.adios ||= now + APAGA; return now <= a.adios || a.fuera(); });
+    const son = bots.map(b => { const a = antes.get(b.id) ?? new Avatar(b); a.adios = 0; a.puente = b.puente; a.brilla = b.brilla; a.estado(b.estado, now); return a; });
+    // Mientras alguien se va, los demás no cambian de sitio
+    const sitios = van.length ? avs.filter(a => van.includes(a) || aqui.has(a.id)).map(a => [a]) : []; for (const a of son) if (!sitios.some(s => s.includes(a))) sitios.push([a]);
+    while (sitios.length > 3) { const i = sitios.findIndex(s => van.includes(s[0]) && !s[1]); van.splice(van.indexOf(sitios[i][0]), 1)[0].fuera(); sitios.splice(i, 1); }
+    sitios.forEach((s, i) => { const [x, z, k] = LUGAR[sitios.length][i]; for (const a of s) a.casa = { p: V(x, 0, z), k }; }); avs = [...son, ...van];
   }
   for (const a of avs) { a.piel.userData.f = file; a.vive(caja.v.g, a.casa.p.setY(caja.v.h), a.casa.k); }
   return avs;

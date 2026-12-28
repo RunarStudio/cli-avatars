@@ -98,6 +98,7 @@ import {Pico} from './picar.js';
 import {mov,lee,crearMovimiento} from './movimiento.js';
 import {funde} from './fundido.js';
 import {salta,asoma,entera} from './viaje.js';
+import {guarda,cuelga,acorta,olvida,brilla} from './brillo.js';
 import {crearAjustes} from './ajustes.js';
 import {crearVestidor} from './vestidor.js';
 import {crearNovedades} from './novedades.js';
@@ -239,13 +240,13 @@ function build(t){
   let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.1,H+LID-.03,-BD/2+.42);g.add(pin)}
   const x=tuyas.de(t),tu=x&&cartel(x.por);if(tu){tu.position.set(0,H+LID,-BD/2+.3);g.add(tu)}
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.05;halo.raycast=()=>{};g.add(halo,rim);glow={halo,rim}}
-  return{g,h:H+LID,lid,top,glow,pin,tu}
+  return{g,h:H+LID,lid,top,glow,pin,tu,who,canto:H+.05}
 }
 const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks]]);
 function drop3d(b){funde(b.v.g,1);scene.remove(b.v.g);b.v.lid.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();b.v.tu?.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
 // Avatares de una caja: uno por cada IA que brilla, en el orden del brillo, y los chats que preguntan. Caben tres
 function enCaja(t){if(t.status==='done')return[];const l=curran(t),m=new Map();
-  for(const c of[...ias(t).map(ia=>{const s=l.filter(c=>c.ia===ia);return s.find(dirige)||s.find(c=>quien(c).piel!==ia)||s[0]}),...open(t).filter(c=>c.asks)].filter(c=>!lava.caida(S,c.ia))){const q=quien(c);m.set(q.id,{...q,estado:c.asks?'pregunta':'trabaja',puente:dirige(c)})}
+  for(const c of[...ias(t).map(ia=>{const s=l.filter(c=>c.ia===ia);return s.find(dirige)||s.find(c=>quien(c).piel!==ia)||s[0]}),...open(t).filter(c=>c.asks)].filter(c=>!lava.caida(S,c.ia))){const q=quien(c);m.set(q.id,{...q,estado:c.asks?'pregunta':'trabaja',puente:dirige(c),brilla:l.includes(c)})}
   return[...m.values()].slice(0,3)}
 // Esperan en la poule los bots con piel propia ("vistos" los recuerda sin tareas) y los chats con actividad de tareas abiertas (7 días) o recién hechas (1 día)
 const vistos=new Map(store.get('vistos',[])),DIA=864e5;
@@ -277,11 +278,14 @@ const conTexto=f=>['','r:','a:'].some(k=>drafts[k+f]?.trim())||etis.conTexto(f)|
 const sinAparcado=()=>pausa.si&&!vistas.some(t=>t.status==='parked');
 function aparta(){const fuera=new Set(S.tasks.filter(t=>oculta(t)&&!((lista.si?vistas.some(v=>v.file===t.file):boxes.has(t.file))&&(sel===t.file||drag?.t?.file===t.file||conTexto(t.file)))));vistas=S.tasks.filter(t=>!fuera.has(t));ocultas=[...fuera];
   const k=ocultas.map(t=>t.file).sort().join('|')+sinAparcado();if(k===guardado)return false;guardado=k;for(const g in grown)delete grown[g];cols=0;return true} // sin ellas, el suelo se ajusta
-function syncBoxes(){
-  const alive=new Set(vistas.map(t=>t.file));for(const[f,b]of boxes)if(!alive.has(f)){b.avs.forEach(a=>a.fuera());drop3d(b);boxes.delete(f)}
+const estan=b=>b?.avs.filter(a=>!a.adios).map(a=>a.bot)??[];
+function syncBoxes(){const now=performance.now();
+  const alive=new Set(vistas.map(t=>t.file));for(const[f,b]of boxes)if(!alive.has(f)){b.avs.forEach(a=>a.fuera());olvida(b);drop3d(b);boxes.delete(f)}
+  const mudan=new Set(vistas.flatMap(t=>{const l=estan(boxes.get(t.file));return enCaja(t).map(b=>b.id).filter(id=>!l.some(b=>b.id===id))}));
   vistas.forEach((t,i)=>{let b=boxes.get(t.file);const s=sig(t);
     if(!b){b={p:new T.Vector3(0,calm||mov.suave?0:7+i*.6,0),v3:new T.Vector3(),to:new T.Vector3(),rx:0,rz:0,s:1,fresh:1,avs:[],funde:mov.suave&&!mov.seco&&asoma(performance.now())};boxes.set(t.file,b)}
-    if(b.sig!==s){if(b.v)drop3d(b);b.v=build(t);b.v.g.traverse(o=>o.userData.f=t.file);scene.add(b.v.g);b.sig=s}b.t=t;b.avs=posar(b.avs,b,t.file,enCaja(t),t.status==='done')});reparte();
+    if(b.sig!==s){if(b.v){if(calm||mov.seco)olvida(b);else guarda(b,ias(t),now);drop3d(b);wake()}b.v=build(t);cuelga(b);b.v.g.traverse(o=>o.userData.f=t.file);scene.add(b.v.g);b.sig=s}b.t=t;
+    b.bots=enCaja(t);b.avs=posar(b.avs,b,t.file,b.bots,t.status==='done',mudan);if(b.va?.t===now)acorta(b)});reparte();
 }
 /* ---------- disposición del suelo ---------- */
 let lay={zones:[],w:1,d:1,cols:2,lm:1.35,x1:.5,z0:-.5,top:50,bot:52,pts:[[0,0]]};
@@ -374,9 +378,9 @@ function frame(now){if(lista.si)return raf=0;
     if(b.shake>0){b.shake-=dt;b.rz=Math.sin(b.shake*50)*.08*b.shake*2}
     b.v.g.position.copy(b.p);b.v.g.rotation.set(b.rx,0,b.rz);
     const dim=filtros.fuera(b.t);
-    const gl=b.v.glow;if(gl){glowing=true;const s=calm?1:.72+.28*Math.sin(now/4e3*2*Math.PI);SKIN.pulsa(gl,dim,s)}
+    if(b.v.glow||b.va){glowing=true;const s=calm?1:.72+.28*Math.sin(now/4e3*2*Math.PI);if(brilla(b,now,gl=>SKIN.pulsa(gl,dim,s)))moving=true}
     const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.copy(hora.papel).multiplyScalar(dim?.45:1);if(b.v.pin)b.v.pin.visible=!dim;b.v.tu?.userData.mide(lejos,dim);
-    if(b.avs.some(a=>a.adios&&now>a.adios)){b.avs=posar(b.avs,b,b.t.file,[],true);reparte()}for(const a of b.avs)siesta(a.tick(now,b,dim,calm));
+    if(b.avs.some(a=>a.adios&&now>a.adios)){b.avs=posar(b.avs,b,b.t.file,b.bots,b.t.status==='done');reparte()}for(const a of b.avs)siesta(a.tick(now,b,dim,calm));
     if(b.v3.lengthSq()>.0004||Math.abs(ds-b.s)>.005||d||b.shake>0)moving=true}
   siesta(poule.tick(now,dt,filtros.hay,calm));siesta(lava.tick(now,filtros.hay,calm));siesta(pico.tick(dt,calm||mov.suave));siesta(seVan(now));
   for(let i=bits.length;i--;){const m=bits[i];m.life-=dt;m.v.y-=m.gr*dt;m.position.addScaledVector(m.v,dt);if(m.position.y<.05){m.position.y=.05;m.v.set(0,0,0)}m.rotation.x+=dt*m.sp;m.rotation.z+=dt*m.sp;m.scale.setScalar(Math.max(0,Math.min(1,m.life*2)));if(m.life<=0){scene.remove(m);bits.splice(i,1)}moving=true}
