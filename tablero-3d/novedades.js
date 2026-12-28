@@ -3,7 +3,7 @@
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
   {id:'sonidos',fecha:'2026-12-28',titulo:'El tablero te contesta al oído',pasos:[
-    {en:'#sonido',t:'Abrir, soltar, guardar o deshacer suena muy bajito, y se nota cuando algo no se pudo. Elige «Suave», «Arcade» o «Silencioso»: al elegirlo lo oyes.'},
+    {en:'#sonido',t:'Lo que haces suena muy bajito: abrir, soltar, guardar, deshacer, invocar. También una pregunta nueva y lo que no se pudo. Elige «Suave», «Arcade» o «Silencioso» y lo oyes.'},
     {en:'#silencio',t:`El altavoz está siempre arriba, también en la lista${MOVIL?'':', y la tecla M hace lo mismo'}. Al volver a ponerlo sigues con tu último perfil.`}]},
   {id:'enviar-indice',fecha:'2026-12-28',titulo:'Enviar el paso y copiar el índice',pasos:[
     {en:'#ppaso-guarda',t:'Escribe el siguiente paso, elige Claude, Cursor, Grok o un bot y pulsa «Enviar a …». Se guarda y se abre o continúa con esa IA. «Solo guardar» no abre nada.'},
