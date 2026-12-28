@@ -497,7 +497,7 @@ crearDedos(cv,{quieto:()=>solo.si,press:()=>press,drag:()=>drag,coge,mueve:lleva
   pellizca(f,e){zoomBy(f,e);const g=goal();view.dist=g.dist;view.x=g.x;view.z=g.z;mira();cam.updateMatrixWorld()}});
 function endDrag(){drag=null;press=null;hole=null;wake();$('#dock').classList.remove('on');document.querySelectorAll('#dock .hot').forEach(d=>d.classList.remove('hot'));cv.style.cursor=''}
 cv.addEventListener('pointerup',e=>{if(!press||e.pointerId!==press.id)return;const p=press,d=drag;endDrag();
-  if(!d||p.toque){if(p.corre&&!p.toque)return;if(p.b){const f=p.b.t.file;if(!MOVIL&&!e.shiftKey)pliegue.toca(e,()=>openAny(byF(f)));select(f);if(e.pointerType==='touch')$('#panel').scrollTop=0;if(e.shiftKey)bigNote(p.b.t)}else if(!p.pan||e.pointerType==='touch'){const n=poule.quien(ray.ray)||lava.quien(ray.ray);n?say(n.nombre+(n.falla||n.lava?': ':' ')+deLibre(n),[...(n.falla?[['Ver en Ajustes',()=>ajustes.abrir(n.ia),1]]:n.tarea?[['Abrir la tarea',()=>select(n.file),1]]:n.color?[['Crear una tarea',()=>newTask({chat:n.chat}),1]]:[]),...(n.lava?[]:[['Cambiar avatar',()=>vestidor.abre(n)]])]):(select(null),!visor.tapa&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<9&&pica(e.pointerType))}return}
+  if(!d||p.toque){if(p.corre&&!p.toque)return;if(p.b){const f=p.b.t.file;if(!MOVIL&&!e.shiftKey)pliegue.toca(e,()=>openAny(byF(f)));abreTarea(f);if(e.pointerType==='touch')$('#panel').scrollTop=0;if(e.shiftKey)bigNote(p.b.t)}else if(!p.pan||e.pointerType==='touch'){const n=poule.quien(ray.ray)||lava.quien(ray.ray);n?say(n.nombre+(n.falla||n.lava?': ':' ')+deLibre(n),[...(n.falla?[['Ver en Ajustes',()=>ajustes.abrir(n.ia),1]]:n.tarea?[['Abrir la tarea',()=>abreTarea(n.file),1]]:n.color?[['Crear una tarea',()=>newTask({chat:n.chat}),1]]:[]),...(n.lava?[]:[['Cambiar avatar',()=>vestidor.abre(n)]])]):(select(null),!visor.tapa&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<9&&pica(e.pointerType))}return}
   const b=boxes.get(d.t.file);if(!b)return;b.dropped=1;
   if(d.dock==='open')return openAny(b.t);if(d.dock==='relay')return relay(b.t);if(d.dock==='park')return moveTo(b.t,'parked');
   if(d.q)moveTo(b.t,d.q.n,d.q.p,{c:cellKey(d.q.n,d.q.p),i:d.slot})});
@@ -530,7 +530,9 @@ const seVe=t=>{const b=boxes.get(t.file),r=cv.getBoundingClientRect(),p=$('#pane
   return cubo({x:b.to.x-BW/2,y:0,z:b.to.z-BD/2},{x:b.to.x+BW/2,y:b.v.h,z:b.to.z+BD/2}).every(q=>{q.project(cam);const x=r.left+(q.x+1)/2*r.width,y=r.top+(1-q.y)/2*r.height;return x>r.left&&x<r.right&&y>r.top+lay.top-10&&y<fondo})};
 crearTeclas({nueva:()=>newTask(),silencio:sonido.alterna,ocupado:()=>drag||press,pregunta(){const t=atajos.siguiente(sel);if(!t)return say('Ahora mismo nadie te pregunta nada.',[],4000);abreEn(t)}});
 // Su columna desde arriba, y su caja a la vista
-function abreEn(t){select(t.file);if(pliegue.deRato)resize();$('#panel').scrollTop=0;if(lista.si||!seVe(t))vuela(null,t)}
+// Las abre el dueño: con su toque. select() solo, que también lo llama el tablero, no suena
+function abreTarea(f){if(f&&byF(f)?.file!==sel)sonido.da('abrir');select(f)}
+function abreEn(t){abreTarea(t.file);if(pliegue.deRato)resize();$('#panel').scrollTop=0;if(lista.si||!seVe(t))vuela(null,t)}
 $('#cam').onclick=()=>centra(!entero);$('#verchats').onclick=()=>$('#verchats').setAttribute('aria-expanded',document.documentElement.classList.toggle('chats'));
 // Qué hace en la poule: descansa, o trabaja en algo que el tablero no puede saber
 const deLibre=x=>x.lava?'todas tus IAs conectan. Si una falla, sus bots caen aquí.':x.falla?(x.nombre===x.ia?'':x.ia+' no conecta. ')+x.falla+(x.mas?` Hay ${x.mas} más de ${x.ia} igual.`:''):!x.color?'está libre.':x.tarea?`está trabajando en «${x.tarea}», que ahora no se ve en el tablero.`:'está trabajando, pero ninguna tarea abierta lo nombra. '+([...S.chats,...S.bots].some(c=>c.id===x.chat.id)?'Arrástralo desde la lista hasta su caja.':'Súmalo a su tarea en «Quién la trabaja».');
@@ -853,19 +855,19 @@ const fotos=crearFotos({esc,say,corta:()=>conexion.corta(),tareas:()=>[byF(sel),
 const notas=crearNotas({esc,post,tarea:byF,tareas:()=>[byF(sel),...S.tasks].filter(Boolean),edita:(t,n)=>bigNote(t,true,n),ve:verFoto,apila(u){undo.push(u);$('#undo').disabled=false}});
 const vista=crearVista();
 const dia=crearDia({esc,estado:()=>S,dueño:()=>OWNER,abiertas:t=>fuente.de(t),tarea:byF,abre:t=>abreEn(t),vista});
-const rotas=crearRotas({esc,estado:()=>S,tarea:byF,select:f=>select(f),vista});
+const rotas=crearRotas({esc,estado:()=>S,tarea:byF,select:abreTarea,vista});
 const filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(t=>!archivada(t)),verPausadas:()=>pausa.muestra(),etiquetas,repinta:()=>refresh(),despierta:()=>wake()});
 const etis=crearEtiquetas({esc,FIL,todas:()=>S.tasks,vistas:()=>vistas,write,say,filtros:()=>filtros,vista,repinta:()=>repinta()});
 const espera=crearEspera({esc,todas:()=>S.tasks,tarea:byF,write,say,abre:t=>abreEn(t),repinta:()=>repinta()});
 const comparar=crearComparar({esc,llano,tareas:()=>S.tasks,tarea:byF,abre:t=>abreEn(t),campos(t){const c=cuenta(t.body),en=ias(t);return[['Zona',ZONES[zoneOf(t)].t+(zoneOf(t)==='wait'&&t.toca?`, toca a ${t.toca}`:'')+(t.archivada?', archivada':'')],['Prioridad',PT[t.priority]||t.priority],['Fecha límite',t.due.split('-').reverse().join('/')],['Etiquetas',etiquetas(t).join(', ')],
   ['Quién la trabaja',invocar.asignada(t)||t.team.length?others(t)+(en.length?`. Ahora: ${en.join(', ')}`:''):''],['Siguiente paso',t.next],['Progreso',c.total?`${c.hechas} de ${c.total}`:''],['Espera a',espera.nombres(t)],['La esperan',espera.esperan(t).map(x=>x.title).join(', ')]]}});
 const pausa=crearPausa({esc,store,etis:()=>etis,pregunta:FIL.ask[1],archivada,ocultas:()=>ocultas,refresca:()=>refresh(),say,vista});
-const archivo=crearArchivadas({esc,store,tareas:()=>S.tasks,tarea:byF,cumple:filtros.cumple,filtrando:()=>filtros.hay,write,post,aparte,say,deshace:doUndo,select,reabre:t=>acciones.reabre(t),conTexto,vista,apila(u){undo.push(u);$('#undo').disabled=false}});
+const archivo=crearArchivadas({esc,store,tareas:()=>S.tasks,tarea:byF,cumple:filtros.cumple,filtrando:()=>filtros.hay,write,post,aparte,say,deshace:doUndo,select:abreTarea,reabre:t=>acciones.reabre(t),conTexto,vista,apila(u){undo.push(u);$('#undo').disabled=false}});
 const anteriores=crearAnteriores({esc,dueño:()=>OWNER,tarea:byF,post,aparte,repinta:()=>repinta(),say,deshace:doUndo,apila(u){undo.push(u);$('#undo').disabled=false}});
 const eliminadas=crearEliminadas({esc,ias,preguntas:t=>fuente.de(t),conTexto:f=>conTexto(f)||f===sel&&acciones.aMedias(),post,aparte,say,deshace:doUndo,select,sel:()=>sel,ajustes:()=>ajustes,apila(u){undo.push(u);$('#undo').disabled=false}});
 async function marcaHecha(file,nota){const t=byF(file);if(!t||quieto())return;try{const r=await post('/api/iteracion',{file,nota:nota??$('#pnota-vez')?.value??''});undo.push({file,set:r.prev,was:slots[file]});$('#undo').disabled=false;await load();say(`Hecha esta vez. Próxima: ${r.proxima}.`,[],4000)}catch(e){say('No se marcó: '+e.message+'.')}}
 async function guardaProg(t){if(!t||quieto())return;const on=$('#ppermanente').checked,set=on?{permanente:'1',repite:$('#prepite').value,weekdays:[...$('#pweekdays').querySelectorAll('input:checked')].map(i=>i.value).join(','),times_per_week:$('#pveces').value,every_n_days:$('#pcada').value}:{permanente:''};if(on&&set.repite==='weekdays'&&!set.weekdays)return say('Elige al menos un día de la semana.');await write(t,set)}
-const lista=crearLista({esc,store,zonas:ZLISTA,prioridades:PT,IA,vistas:()=>vistas,zonaDe:zonaLista,puesto:slotOf,asigna:assign,vence:late,espera:t=>espera.corto(t),dia:s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'}),fuente,turno:t=>tuyas.de(t),pregunta,entrega:t=>entregas.corto(t),filtros:()=>filtros,tarea:byF,abre:f=>{select(f);$('#panel').scrollTop=0},marca:()=>atajos.marca(),hecha:f=>marcaHecha(f,''),
+const lista=crearLista({esc,store,zonas:ZLISTA,prioridades:PT,IA,vistas:()=>vistas,zonaDe:zonaLista,puesto:slotOf,asigna:assign,vence:late,espera:t=>espera.corto(t),dia:s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'}),fuente,turno:t=>tuyas.de(t),pregunta,entrega:t=>entregas.corto(t),filtros:()=>filtros,tarea:byF,abre:f=>{abreTarea(f);$('#panel').scrollTop=0},marca:()=>atajos.marca(),hecha:f=>marcaHecha(f,''),
   quienes:t=>{if(t.status==='done')return[];const on=curran(t),l=new Map([...on,...open(t)].map(c=>[c.id,c]));return[...l.values()].map(c=>({ia:c.ia,on:on.some(x=>x.id===c.id),l:c.title===c.ia?c.ia:c.ia+' · '+c.title}))},
   cambia(){vista.cierra();$('#toast').hidden=true;refresh();resize();if(!lista.si){camara.planta();wake();aligera()}}});
 crearFoto({si:()=>!lista.si,R,vista,say,limpia(){hover=null;mark.visible=false;wake()},dibuja:()=>R.render(scene,cam)});
@@ -913,7 +915,7 @@ const cuentasPop=(()=>{const pop=$('#cuentas-pop'),mas=$('#cuentas-mas'),grupo=$
   addEventListener('resize',()=>{if(!pop.hidden)sitio()});
   return{abre,cierra,get abierto(){return !pop.hidden}}})();
 $('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b?.id==='abre-vista')vista.alterna();else if(b?.id==='cuentas-mas')return;else if(b?.id==='abre-bandeja'){cuentasPop.cierra();if(!bandeja.cierra())responde()}else if(b?.id==='abre-entregas'){cuentasPop.cierra();responde();entregas.ve()}else if(b?.id==='abre-dia')dia.muestra();else if(b?.id==='enpausa')pausa.muestra();else if(b?.id==='norotas')rotas.abre();else if(b?.dataset.f){filtros.pulsa(b.dataset.f);if(b.closest('#cuentas-pop'))cuentasPop.cierra()}};
-$('#keys').onclick=e=>{if(e.target.dataset.k){select(e.target.dataset.k);$('#panel button,#panel textarea')?.focus()}};
+$('#keys').onclick=e=>{if(e.target.dataset.k){abreTarea(e.target.dataset.k);$('#panel button,#panel textarea')?.focus()}};
 $('#q').oninput=()=>{filtros.pinta();vista.pinta();enlace.pinta()};
 let last='',marca='',cuerpo='',turno=0; // marca: si nada ha cambiado, el servidor no lo manda otra vez
 async function load(){if(busy||drag)return;const mio=turno;let txt;

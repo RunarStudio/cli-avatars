@@ -7,6 +7,10 @@ export const PERFILES={silencioso:['Silencioso','No suena nada.'],suave:['Suave'
 export const perfilDe=store=>store.get('sonido',true)===false?'silencioso':store.get('sonido-perfil','suave')==='arcade'?'arcade':'suave';
 export function ponPerfil(store,p){store.set('sonido',p!=='silencioso');if(p!=='silencioso')store.set('sonido-perfil',p)}
 
+// Una acción, un sonido: el mismo dos veces casi a la vez es uno, y abrir una tarea calla si viene detrás de otra cosa
+export function crearCriba({suena,ahora=()=>performance.now()}){let ult='',en=-1e9;
+  return{da(que){const hace=ahora()-en;if(!que||hace<150&&que===ult||hace<400&&que==='abrir'&&ult!=='abrir')return;ult=que;en=ahora();suena(que)}}}
+
 export const PALETA={
   suave:{
     abrir({tono}){tono(0,{de:1180,a:980,dura:.03,v:.13})},

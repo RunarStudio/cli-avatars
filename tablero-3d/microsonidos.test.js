@@ -1,4 +1,4 @@
-// node --test : los sonidos cortos duran menos de 150 ms y son los mismos en los dos perfiles; y qué perfil queda al venir de antes y al quitar el silencio.
+// node --test : los sonidos cortos duran menos de 150 ms y son los mismos en los dos perfiles; y qué perfil queda al venir de antes y al quitar el silencio; una acción suena una vez.
 const test = require('node:test'), ok = require('node:assert/strict');
 const abre = import('./microsonidos.js');
 const oye = f => { const l = [], pon = (t, o) => l.push({ t, ...o }); f({ tono: pon, ruido: pon }); return l; };
@@ -27,4 +27,15 @@ test('quitar el silencio vuelve al último perfil que sonaba', async () => {
   const { perfilDe, ponPerfil } = await abre, o = {}, s = { get: (k, d) => o[k] ?? d, set: (k, v) => { o[k] = v; } };
   ponPerfil(s, 'arcade'); ponPerfil(s, 'silencioso'); ok.equal(perfilDe(s), 'silencioso');
   s.set('sonido', true); ok.equal(perfilDe(s), 'arcade');
+});
+
+// Una criba con reloj de mentira: oye lo que deja pasar
+async function criba() { const { crearCriba } = await abre, r = { t: 0, l: [], pasa(ms) { r.t += ms; } }; return Object.assign(r, crearCriba({ suena: q => r.l.push(q), ahora: () => r.t })); }
+test('el mismo sonido dos veces casi a la vez es uno', async () => {
+  const c = await criba(); c.da('guardar'); c.pasa(40); c.da('guardar'); ok.deepEqual(c.l, ['guardar']);
+  c.pasa(300); c.da('guardar'); ok.deepEqual(c.l, ['guardar', 'guardar']); c.da(''); ok.equal(c.l.length, 2);
+});
+test('abrir calla si viene detrás de otra cosa, y no si es otra tarea', async () => {
+  const c = await criba(); c.da('guardar'); c.pasa(120); c.da('abrir'); ok.deepEqual(c.l, ['guardar']);
+  c.pasa(500); c.da('abrir'); c.pasa(200); c.da('abrir'); ok.deepEqual(c.l, ['guardar', 'abrir', 'abrir']);
 });

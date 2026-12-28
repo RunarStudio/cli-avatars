@@ -394,6 +394,8 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Nada suena antes del primer clic, con la página detrás o con el sonido quitado. No depende de «Animaciones». Se guarda por navegador: `sonido` es si suena y `sonido-perfil`, el último perfil que sonaba (`suave` o `arcade`), al que vuelven el altavoz y la tecla M. El perfil solo cambia los sonidos cortos; picar y «Hecho» son de la skin.
 - Un sonido corta al anterior, así que muchos golpes seguidos no se suman. Los cortos (`breve()`) van aparte: se cortan entre ellos, pero no cortan ni el golpe ni la melodía de «Hecho». Cuando no suena nada, el audio se apaga solo a los 2,5 s.
 - Sin archivos de audio: cada sonido es una función en `SONIDOS[skin]`, con `tono` y `ruido`. Una skin nueva pone ahí los suyos; los que no traiga son los de Pradera. Los cortos son iguales en todas: están en `PALETA`, acaban antes de 150 ms y su pico queda por debajo del de picar. `pico` recibe lo que dice `sitio()`: `de`, `n` (la columna, si es una zona) y `cal` si da en un rótulo.
+- Los cortos se piden con `sonido.da()`, que pasa por `crearCriba()`: una acción, un sonido.
+- `abrir` suena en `abreTarea()`, que es por donde el dueño abre una tarea. `select()` a secas no suena: también lo llama el tablero.
 - `hecho` suena en `moveTo()`, cuando el dueño pasa una tarea a «Hecho» y se ha guardado. No suena si la cierra una IA, al cargar ni al deshacer.
 - Para medir uno sin altavoces: `mesa()` con un `OfflineAudioContext`.
 

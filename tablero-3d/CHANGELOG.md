@@ -6,6 +6,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 **Sonidos muy cortos para lo que haces**
 - En «Ajustes», «Sonido» tiene tres perfiles: silencioso, suave (el de siempre si no eliges) y arcade. Al elegir uno se oye una muestra. Si tenías el sonido quitado, sigue quitado.
 - El altavoz que lo quita y lo pone está ahora en la cabecera, siempre a mano: también en la lista, que antes no lo tenía. Vuelve al último perfil con sonido, igual que la tecla M.
+- Abrir una tarea da un toque muy corto. Solo cuando la abres tú: con un enlace, en el recorrido o al leer la carpeta no suena.
 
 **Enviar a una IA y copiar el índice**
 - Abajo, con un bot elegido, «Enviar a Claude» (o Cursor, Grok o el bot) guarda el siguiente paso y abre o continúa con esa IA. «Solo guardar» deja el paso en la nota sin abrir nada. Sin bot, «Guardar paso» solo guarda.
