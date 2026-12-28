@@ -11,9 +11,9 @@ const PORT = cfg.port;
 const REGISTER = cfg.chatRegisterPath;
 const OWNER = cfg.owner;
 const PROJ = path.join(os.homedir(), '.claude', 'projects');
-const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos', 'cerrada', 'archivada', 'etiquetas', 'fijada', 'espera', 'permanente', 'repite', 'weekdays', 'times_per_week', 'every_n_days', 'proxima', 'racha', 'veces', 'iteraciones'];
+const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos', 'cerrada', 'archivada', 'etiquetas', 'fijada', 'espera', 'permanente', 'repite', 'weekdays', 'times_per_week', 'every_n_days', 'proxima', 'racha', 'veces', 'iteraciones', 'pospuesta', 'aparque'];
 const IAS = ['Claude', 'Cursor', 'Grok'], copias = require('./copias.js')({ TASKS, guardado });
-const ALLOWED = { status: ['active', 'waiting', 'parked', 'done'], priority: ['high', 'medium', 'low'], ia: ['', ...IAS], puente: ['', 'Claude'] };
+const ALLOWED = { status: ['active', 'waiting', 'parked', 'done'], priority: ['high', 'medium', 'low'], ia: ['', ...IAS], puente: ['', 'Claude'], aparque: ['', 'luego', 'bloqueada', 'descartada'] };
 
 function ensureTasks() { try { fs.mkdirSync(TASKS, { recursive: true }); } catch {} }
 ensureTasks();
@@ -44,7 +44,7 @@ function patch(txt, set) {
     if (lista && i >= 0) while (ITEM.test(lines[i + 1] ?? 'x')) lines.splice(i + 1, 1);
     const sig = i >= 0 ? lines.slice(i + 1).find(l => !/^\s*(?:#.*)?$/.test(l)) : lines.find(l => new RegExp(`^(?:"${k}"|'${k}'|${k})\\s*:`).test(l));
     if (sig && (i < 0 || /^(?:\s|-(?:\s|$))/.test(sig))) throw new Bad(422, `«${k}» ${i < 0 ? 'está escrito de otra forma' : 'ocupa varias líneas'} en la nota: cámbialo allí`);
-    if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos|antes|cerrada|archivada|etiquetas|fijada|firmas|espera|entregas|permanente|repite|weekdays|times_per_week|every_n_days|proxima|racha|veces|iteraciones)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
+    if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos|antes|cerrada|archivada|etiquetas|fijada|firmas|espera|entregas|permanente|repite|weekdays|times_per_week|every_n_days|proxima|racha|veces|iteraciones|pospuesta|aparque)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
     else if (set[k] !== '') lines.push(line);
   }
   return m[1] + lines.join(nl) + m[3] + txt.slice(m[0].length);
@@ -161,7 +161,7 @@ function state(conRuta) {
     });
     const texto = title + '\n' + (p.o.next || '') + '\n' + p.body, suyos = archivos.deTarea(texto, p.o.archivos, carpetas(c, team, all));
     tasks.push({ file: name, title, antes, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '', cerrada: p.o.cerrada || '', archivada: p.o.archivada || '', etiquetas: p.o.etiquetas || '', fijada: p.o.fijada || '', espera: p.o.espera || '', ...permanentes.publico(p.o), firmas: firmas.ver(p.o), ...(p.o.status === 'done' ? cuando(file, p.o) : { cierre: 0, aprox: false }),
-      ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', creada_por: p.o.creada_por || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', duda: duda(p.o), entregas: entregas.lista(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file });
+      ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', creada_por: p.o.creada_por || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', pospuesta: p.o.pospuesta || '', aparque: p.o.aparque || '', duda: duda(p.o), entregas: entregas.lista(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file });
   }
   // A quién espera cada una, y si se esperan en círculo
   const red = dependencias.mira(tasks.map(t => ({ file: t.file, title: t.title, status: t.status, o: { espera: t.espera, antes: [...t.antes].reverse().join(' | ') } }))); let tiradas;
@@ -280,6 +280,8 @@ function clean(set) {
     if (k === 'refs' && v && (v.split(/\s+/).length > 30 || v.split(/\s+/).some(x => !refs.VALID.test(x)))) throw new Bad(400, 'PR o ticket no válido');
     if (k === 'archivos' && v && (String(set[k]).length > 600 || v.split('|').length > archivos.MAX || v.split('|').some(x => !archivos.valido(x.trim())))) throw new Bad(400, 'Archivo no válido: solo texto e imágenes');
     if (k === 'due' && v && !/^\d{4}-\d\d-\d\d$/.test(v)) throw new Bad(400, 'Fecha no válida');
+    if (k === 'pospuesta' && v && v[0] !== '{' && !/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v)) throw new Bad(400, 'Hora de posponer no válida');
+    if (k === 'pospuesta' && v[0] === '{') { try { const o = JSON.parse(v); if (!o || typeof o !== 'object' || Array.isArray(o)) throw 0; } catch { throw new Bad(400, 'Hora de posponer no válida'); } }
     if (k === 'ia_desde' && v && !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v)) throw new Bad(400, 'Hora no válida');
     if (k === 'cerrada' && v && !hechas.FECHA.test(v)) throw new Bad(400, 'Fecha de cierre no válida');
     if (k === 'archivada' && v && v !== '1' && !hechas.FECHA.test(v)) throw new Bad(400, 'Fecha de archivo no válida');
@@ -408,7 +410,8 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|libres|vuelve-icono|vista-guardada|volver|seguir|seleccion|grupo|orden|preguntas|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos|notas|turno|marca-turno|ficha|movimiento|fundido|viaje|brillo|cambios|estela|aro|signo|pisos|camara|compositor|sugeridas|foco|envio|indice|microsonidos|presencia|pila|tocada|tactil|ultimas|calma|trabajan|leyenda)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|libres|vuelve-icono|vista-guardada|volver|seguir|seleccion|grupo|orden|preguntas|preguntas-extra|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos|notas|turno|marca-turno|ficha|movimiento|fundido|viaje|brillo|cambios|estela|aro|signo|pisos|camara|compositor|sugeridas|foco|envio|indice|microsonidos|presencia|pila|tocada|tactil|ultimas|calma|trabajan|leyenda)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (q.url === '/preguntas-extra.css') return send(200, fs.readFileSync(path.join(__dirname, 'preguntas-extra.css')), 'text/css');
     if (/^\/(skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma|espera|varias|dia|comparar|por-entregar|fotos|notas|turno|ficha|hud|presencia|tactil)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (/^\/icono-(180|192|512|maskable)\.png$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/png');
     if (q.url === '/manifest.webmanifest') return send(200, fs.readFileSync(path.join(__dirname, 'manifest.webmanifest')), 'application/manifest+json');

@@ -2,6 +2,10 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'preguntas-extra',fecha:'2026-12-28',titulo:'Preguntas, aparcar y fotos',pasos:[
+    {en:'#preg-por-ia',t:'Junto a las IAs ves cuántas preguntas abiertas tiene cada una. Un clic te lleva a esa IA. Las pospuestas no cuentan.'},
+    {en:'#ppreg',t:'En una pregunta, «Posponer» la aparta un rato y debajo puedes contestar con tus palabras. Lo contestado queda en «Preguntas respondidas».'},
+    {en:'#pfoto',t:'«Foto» abre la cámara o las fotos del móvil. El botón mide 44 px y, al subirla, ves la miniatura.'}]},
   {id:'ocultar-libres',fecha:'2026-12-28',titulo:'Deja solo a los que trabajan',pasos:[
     {en:'#mi-libres',t:'«Ocultar los libres» vacía el estanque: quedan los que trabajan, los que te preguntan y los que están en la lava. Se guarda en este aparato, y las cuentas no cambian.'}]},
   {id:'icono-permanente',fecha:'2026-12-28',titulo:'Las que vuelven llevan su moneda',pasos:[
