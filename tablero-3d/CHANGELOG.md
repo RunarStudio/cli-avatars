@@ -2,6 +2,25 @@
 
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
+## 0.6.0
+2026-12-28
+
+**Se ve qué acaba de cambiar y quién lo ha hecho**
+- Quien va andando a una tarea deja un rastro de luz del color de su IA, y al llegar se abre un aro alrededor de la caja.
+- Si una IA releva a otra, la que se va saluda y la nueva ocupa su sitio.
+- Cuando una firma caduca, se suelta o se para, su luz se apaga poco a poco y su avatar se va con ella.
+- Una caja que cambia de zona se desliza hasta su sitio, con sus avatares encima.
+- El «?» de una pregunta nueva sube y baja una vez.
+- Si un chat gana contexto, su piso nuevo crece desde abajo.
+
+**Con calma**
+- «Animaciones», en «Ajustes», tiene tres niveles: completas, suaves y quietas. En «suaves» nada se desplaza ni salta: lo que cambia de sitio se funde. Lo que tenías elegido sigue valiendo.
+- El brillo de quien trabaja late más despacio.
+- La cámara arranca y frena con suavidad, y se para en cuanto tocas el tablero.
+- Al abrir el tablero, o al volver a él, todo está ya en su sitio.
+
+Si lo tienes abierto, hay que parar el servidor y volver a arrancarlo.
+
 ## 0.5.0
 2026-12-26
 
