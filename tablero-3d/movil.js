@@ -1,6 +1,7 @@
 // El tablero en un móvil o una tableta: qué aparato es, los dedos sobre el suelo 3D y el teclado en pantalla. El aspecto, en movil.css.
 // La clase la pone index.html antes de pintar. Es por aparato, no por ancho: una ventana estrecha en el PC sí abre Cursor
 import {marca} from './marca-turno.js';
+import {frase} from './presencia.js';
 export const MOVIL=document.documentElement.classList.contains('movil');
 // Instalado en la pantalla de inicio: sin barra del navegador, ni atrás ni recargar
 export const APP=MOVIL&&(navigator.standalone===true||matchMedia('(display-mode:standalone)').matches);
@@ -54,12 +55,12 @@ export function crearPunteria({cv,cam,boxes,pick,otro,T}){
 }
 
 // La barra de abajo de un teléfono: un toque lleva a la siguiente tarea que le toca, las preguntas primero, o a una columna, con las cajas grandes
-export function crearAtajos({zona,preguntan,tocan,columna}){
+export function crearAtajos({zona,preguntan,tocan,columna,trabajan}){
   const ir=document.querySelector('#ir'),mas=document.querySelector('#cam');let i=-1,ult='',puesta='';
   mas.insertAdjacentHTML('beforebegin','<button data-z="tuyo"></button><button data-z="claude">IAs</button><button data-z="wait">Otros</button>');
-  const tuyo=ir.querySelector('[data-z=tuyo]');
+  const tuyo=ir.querySelector('[data-z=tuyo]'),ias=ir.querySelector('[data-z=claude]');
   // Por turno: la que va detrás de «desde» si está en la lista, o de la última visitada; si esa ya no está, la que ocupa su sitio
   function siguiente(desde,todas){const l=todas?tocan():preguntan();if(!l.length)return;const de=l.some(t=>t.file===desde)?desde:ult,j=l.findIndex(t=>t.file===de);i=(j<0?Math.max(i,0):j+1)%l.length;ult=l[i].file;return l[i]}
   ir.addEventListener('click',e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(!z)return;if(z!=='tuyo')return zona(z);const t=siguiente(null,1);if(t)zona(null,t)});
-  return{siguiente,cuenta(){const l=tocan(),n=l.length;tuyo.disabled=!n;tuyo.innerHTML=n?`${marca(preguntan().length?'pregunta':'turno')}Te toca ${n}`:'Nada te toca';tuyo.setAttribute('aria-label',n?`Te toca ${n}: ir a la siguiente`:'Nada te toca')},marca(){const c=columna();if(c===puesta)return;puesta=c;ir.dataset.columna=c;ir.querySelectorAll('[data-z]:not([data-z=tuyo])').forEach(b=>b.setAttribute('aria-pressed',b.dataset.z===c))}};
+  return{siguiente,cuenta(){const l=tocan(),n=l.length;tuyo.disabled=!n;tuyo.innerHTML=n?`${marca(preguntan().length?'pregunta':'turno')}Te toca ${n}`:'Nada te toca';tuyo.setAttribute('aria-label',n?`Te toca ${n}: ir a la siguiente`:'Nada te toca');const b=trabajan();ias.innerHTML=b?`IAs<b class="cuantos">${b}</b>`:'IAs';ias.setAttribute('aria-label',b?`IAs, ${frase(b)}`:'IAs')},marca(){const c=columna();if(c===puesta)return;puesta=c;ir.dataset.columna=c;ir.querySelectorAll('[data-z]:not([data-z=tuyo])').forEach(b=>b.setAttribute('aria-pressed',b.dataset.z===c))}};
 }

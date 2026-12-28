@@ -20,3 +20,5 @@
 /* Los bots que trabajan en una tarjeta de la lista */
 .bots{display:inline-flex;gap:4px;align-items:center;padding:2px 8px;border-radius:12px;background:var(--hondo);font:700 13.5px/20px "Segoe UI",sans-serif}.bots i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 6px 1px var(--c)}.bots b{margin-left:3px}
 .tit .bots{float:right;margin:0 -4px 2px 9px}
+/* La barra del móvil: el mismo redondel con número del minimapa, en la esquina de «IAs» */
+.movil #ir [data-z=claude]{position:relative}.cuantos{position:absolute;right:-5px;top:-8px;min-width:22px;padding:0 5px;border-radius:11px;background:#101418;box-shadow:0 0 0 1.5px #ffffffb0;color:#fff;font:700 13px/21px "Segoe UI",sans-serif;text-align:center}

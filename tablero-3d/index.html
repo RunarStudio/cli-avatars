@@ -526,7 +526,7 @@ function vuela(n,t){if(lista.si)return lista.ve(t?.file,n);const b=t&&boxes.get(
 // Acerca un punto y lo centra en lo que «tapa», la columna o la hoja del móvil, deja a la vista
 function enfoca(p,tapa,tope=150){if(pliegue.deRato)resize();const r=stage.getBoundingClientRect(),t=tapa.getBoundingClientRect(),baja=t.top>r.top+60&&t.top<r.bottom,w=!baja&&t.left>r.left+60&&t.left<r.right?t.left-r.left:r.width,h=baja?t.top-r.top:r.height;
   Object.assign(V,{az:0,el:.8});V.zoom=T.MathUtils.clamp(V.zoom*Math.min(h/3.4,w/3,tope)/porUnidad(),.4,9);const g=goal(),y=p.y+.75,u=porUnidad(g.dist-y/Math.sin(V.el));V.cx+=p.x-g.x+(r.width-w)/2/u;V.cz+=p.z-g.z-y/Math.tan(V.el)+(r.height-h)/2/u/Math.sin(V.el);hover=null;wake()}
-const atajos=crearAtajos({zona:vuela,preguntan:()=>vistas.filter(FIL.ask[1]),tocan:()=>tuyas.lista(vistas),columna:()=>lista.si?lista.zona():porUnidad(view.dist)<claro()*.7?'':lay.zones.slice(0,3).reduce((a,q)=>Math.abs(q.x+q.w/2-view.x)<Math.abs(a.x+a.w/2-view.x)?q:a).n});
+const atajos=crearAtajos({zona:vuela,trabajan:()=>presencia.cuenta(vistas).n,preguntan:()=>vistas.filter(FIL.ask[1]),tocan:()=>tuyas.lista(vistas),columna:()=>lista.si?lista.zona():porUnidad(view.dist)<claro()*.7?'':lay.zones.slice(0,3).reduce((a,q)=>Math.abs(q.x+q.w/2-view.x)<Math.abs(a.x+a.w/2-view.x)?q:a).n});
 // El minimapa: una zona entera en lo que dejan libre la tira y la leyenda, o un punto al centro
 const esquina=new T.Vector3(),mapa=crearMapa({store,
   datos:()=>({lay,skin:SKIN,trabajan:presencia.cuenta(vistas).zonas,libres:poule.clave?[{x:poule.obra.position.x,z:poule.obra.position.z,w:poule.w,d:poule.d},...(lava.obra.visible?[{x:lava.obra.position.x-FOSA.w/2,z:lava.obra.position.z-FOSA.d/2,w:FOSA.w,d:FOSA.d}]:[])]:[],
