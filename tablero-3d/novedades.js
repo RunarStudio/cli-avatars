@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'letra-columna',fecha:'2026-12-29',titulo:'La columna, con la letra a tu medida',pasos:[
+    {en:'#letra',t:'Tres tamaños para la columna y, en un móvil, para la tarea abierta. Se agranda todo a la vez: la letra, los botones y los campos.'}]},
   {id:'teclas-cajas',fecha:'2026-12-29',titulo:'Las cajas, con el teclado',pasos:[
     {en:'#teclas',t:'Pulsa Intro en el tablero y muévete con las flechas de una caja a la de al lado. Intro la abre y Esc vuelve. Con Mayús, las flechas mueven el tablero.'}]},
   {id:'enlace-filtro',fecha:'2026-12-29',titulo:'Guarda o comparte un filtro',pasos:[

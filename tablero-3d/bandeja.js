@@ -10,7 +10,7 @@ export function crearBandeja({esc,fuente,pregunta,tarea,abre}){
 
   const bajo=()=>el.querySelector('.arriba').getBoundingClientRect().bottom; // lo que tapa la cabecera, que no se desliza
   // Lo que se está escribiendo, o lo primero que se ve, no se mueve de su sitio aunque cambie lo de arriba
-  function quieto(fn){const y=e=>e.getBoundingClientRect().top,arriba=bajo(),a=document.activeElement,v=lista.contains(a)?a.closest('.pide'):[...lista.children].find(e=>e.getBoundingClientRect().bottom>arriba+4),antes=v&&y(v);fn();if(v?.isConnected)el.scrollTop+=y(v)-antes}
+  function quieto(fn){const y=e=>e.getBoundingClientRect().top,arriba=bajo(),a=document.activeElement,v=lista.contains(a)?a.closest('.pide'):[...lista.children].find(e=>e.getBoundingClientRect().bottom>arriba+4),antes=v&&y(v);fn();if(v?.isConnected)el.scrollTop+=(y(v)-antes)/(el.currentCSSZoom||1)}
   const escribiendo=v=>v.el.contains(document.activeElement)&&document.activeElement.matches('.presp');
   const linea=v=>pregunta.va(v)?`Enviando… «${v.va}»`:v.hecha||'';
   function html(v){const t=tarea(v.file),l=linea(v),{q}=v,s=pregunta.texto(v),fijo=!t?.suelto;
