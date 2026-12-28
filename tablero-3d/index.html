@@ -101,6 +101,7 @@ import {salta,asoma,entera,sale,desliza} from './viaje.js';
 import {guarda,cuelga,acorta,olvida,brilla} from './brillo.js';
 import {crearCambios} from './cambios.js';
 import {crearEstelas} from './estela.js';
+import {crearCamara} from './camara.js';
 import {alza} from './signo.js';
 import {cuenta as cuentaPisos,crece} from './pisos.js';
 import {crearAros} from './aro.js';
@@ -360,7 +361,9 @@ let hole=null;
 const mark=new T.Mesh(slab(BW,BD,.06,.13,.02),new T.MeshBasicMaterial({transparent:true,opacity:.75}));mark.visible=false;scene.add(mark);
 const hilos=crearHilos(scene,{BW});
 /* ---------- cámara ---------- */
-const V={az:0,el:.98,zoom:1,cx:0,cz:0},view={az:0,el:.98,dist:40,x:0,z:0};
+const V={az:0,el:.98,zoom:1,cx:0,cz:0},view={az:0,el:.98,dist:40,x:0,z:0},camara=crearCamara(view);
+// Lo que mueve la mano del dueño corta el vuelo: la cámara se queda donde está y sigue desde ahí
+const agarra=()=>{V.az=view.az;V.el=view.el;const g=goal();V.zoom*=g.dist/view.dist;V.cx+=view.x-g.x;V.cz+=view.z-g.z},manual=f=>(...a)=>{if(camara.vuela)agarra();f(...a);camara.mano(V)};
 function goal(){
   const dir=new T.Vector3(Math.sin(V.az)*Math.cos(V.el),Math.sin(V.el),Math.cos(V.az)*Math.cos(V.el)),f=dir.clone().negate(),r=new T.Vector3().crossVectors(f,new T.Vector3(0,1,0)).normalize(),u=new T.Vector3().crossVectors(r,f);
   const ty=Math.tan(cam.fov*Math.PI/360),tx=ty*cam.aspect,H=stage.clientHeight||1,bot=lay.bot/H*2,top=lay.top/H*2,c=new T.Vector3(-lay.lm/2,0,0),pts=lay.pts.map(([x,z])=>new T.Vector3(x,.5,z));let best=Math.max(30,lay.d); // más cerca, un tablero largo queda tras la cámara y no converge
@@ -372,12 +375,11 @@ const borde=crearBorde(resize),pliegue=crearPliegue({cierra(){bandeja.cierra();s
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;talla=[w,h];cam.aspect=w/h;cam.updateProjectionMatrix();if(lista.si){filtros.coloca();vista.coloca();return lista.pide()}pliegue.pinta();if(lay.key&&!drag&&!borde.tira&&!pliegue.deRato&&w!==winW){winW=w;pickCols();plan();place()}else if(lay.key)encuadra();filtros.coloca();vista.coloca();wake()}let winW=0;
 new ResizeObserver(resize).observe(stage);
 /* ---------- bucle: solo corre mientras algo se mueve ---------- */
-let slow=0,awake=0,raf=0,prev=0,first=1;
+let slow=0,awake=0,raf=0,prev=0;
 function wake(ms=1500){if(lista.si)return lista.pide();const n=performance.now();awake=n+ms;if(!raf||n-prev>1e3){cancelAnimationFrame(raf);prev=n;raf=requestAnimationFrame(frame)}}
 const mira=()=>{cam.position.set(view.x+Math.sin(view.az)*Math.cos(view.el)*view.dist,Math.sin(view.el)*view.dist,view.z+Math.cos(view.az)*Math.cos(view.el)*view.dist);cam.lookAt(view.x,0,view.z)};
 function frame(now){if(lista.si)return raf=0;
-  const dt=Math.min(.033,(now-prev)/1e3||.016);prev=now;let moving=false,glowing=false,nap=1/0;const siesta=n=>{if(n)nap=Math.min(nap,n);else moving=true};if(talla){R.setSize(...talla);talla=null}if(!lay.key){R.render(scene,cam);raf=0;return}const g=goal(),e=first||calm?1:1-Math.exp(-dt*9);first=0;
-  for(const key of['az','el'])view[key]+=(V[key]-view[key])*e;for(const key of['dist','x','z'])view[key]+=(g[key]-view[key])*e;
+  const dt=Math.min(.033,(now-prev)/1e3||.016);prev=now;let moving=false,glowing=false,nap=1/0;const siesta=n=>{if(n)nap=Math.min(nap,n);else moving=true};if(talla){R.setSize(...talla);talla=null}if(!lay.key){R.render(scene,cam);raf=0;return}const g=goal();if(camara.paso(V,g,dt,calm))moving=true;
   if(Math.abs(g.dist-view.dist)>.01||Math.abs(V.az-view.az)>.001)moving=true;
   mira();mapa.pinta();if(MOVIL)atajos.marca();
   const lejos=porUnidad(view.dist);for(const b of boxes.values()){
@@ -430,14 +432,14 @@ let press=null,tipT=0;
 // La cámara puede centrarse en cualquier punto del suelo. "room" recoge el desplazamiento al alejar, para volver al tablero entero.
 function bound(room=1){const g=goal(),x=g.x-V.cx,z=g.z-V.cz,w=lay.w/2,d=lay.d/2;V.cx=T.MathUtils.clamp(V.cx,(-w-lay.lm-x)*room,(lay.x1-x)*room);V.cz=T.MathUtils.clamp(V.cz,(lay.z0-z)*room,(d-z)*room)}
 // El punto del suelo que agarras sigue bajo el cursor
-function pan(x0,y0,x1,y1){aim({clientX:x0,clientY:y0});const a=at(0);aim({clientX:x1,clientY:y1});const b=at(0);if(!a||!b)return;const m=lay.w,dx=T.MathUtils.clamp(a.x-b.x,-m,m),dz=T.MathUtils.clamp(a.z-b.z,-m,m),ox=V.cx,oz=V.cz;V.cx+=dx;V.cz+=dz;bound();
-  view.x+=V.cx-ox;view.z+=V.cz-oz;cam.position.x+=V.cx-ox;cam.position.z+=V.cz-oz;cam.updateMatrixWorld();wake()}
-function zoomBy(f,e){const z0=V.zoom;V.zoom=T.MathUtils.clamp(z0*f,MOVIL?.4:.7,6);if(e){aim(e);const p=at(0);if(p){const g=goal(),q=1-z0/V.zoom;V.cx+=(T.MathUtils.clamp(p.x,-lay.w,lay.w)-g.x)*q;V.cz+=(T.MathUtils.clamp(p.z,-lay.d,lay.d)-g.z)*q}}bound(f<1&&!MOVIL?T.MathUtils.clamp((V.zoom-1)*2,0,1):1);wake()}
+const pan=manual((x0,y0,x1,y1)=>{aim({clientX:x0,clientY:y0});const a=at(0);aim({clientX:x1,clientY:y1});const b=at(0);if(!a||!b)return;const m=lay.w,dx=T.MathUtils.clamp(a.x-b.x,-m,m),dz=T.MathUtils.clamp(a.z-b.z,-m,m),ox=V.cx,oz=V.cz;V.cx+=dx;V.cz+=dz;bound();
+  view.x+=V.cx-ox;view.z+=V.cz-oz;cam.position.x+=V.cx-ox;cam.position.z+=V.cz-oz;cam.updateMatrixWorld();wake()});
+const zoomBy=manual((f,e)=>{const z0=V.zoom;V.zoom=T.MathUtils.clamp(z0*f,MOVIL?.4:.7,6);if(e){aim(e);const p=at(0);if(p){const g=goal(),q=1-z0/V.zoom;V.cx+=(T.MathUtils.clamp(p.x,-lay.w,lay.w)-g.x)*q;V.cz+=(T.MathUtils.clamp(p.z,-lay.d,lay.d)-g.z)*q}}bound(f<1&&!MOVIL?T.MathUtils.clamp((V.zoom-1)*2,0,1):1);wake()});
 cv.addEventListener('pointerdown',e=>{if(press&&e.isPrimary&&e.pointerType==='touch')endDrag();if(press||e.button===1)return;const b=e.button===2?null:e.pointerType==='touch'?punteria(e):pick(e);press={pan:e.button===2,rot:e.button===2&&(e.shiftKey||e.ctrlKey),id:e.pointerId,x:e.clientX,y:e.clientY,b,az:V.az,el:V.el};cv.setPointerCapture(e.pointerId);$('#tip').hidden=true});
 cv.addEventListener('pointermove',e=>{
   if(!press){const b=pick(e),x=b||poule.quien(ray.ray)||lava.quien(ray.ray);if(b!==hover){hover=b;wake()}sobre=x;cv.style.cursor=b&&!solo.si?'grab':x?'pointer':'';clearTimeout(tipT);if($('#tip').hidden&&x)tipT=setTimeout(()=>sobre===x&&!press&&tip(e,x),380);else tip(e,x);return}
   if(e.pointerId!==press.id||press.pan&&e.pointerType==='touch')return;const dx=e.clientX-press.x,dy=e.clientY-press.y;
-  if(!press.b||solo.si){if(!press.pan){press.corre||=!!press.b&&Math.hypot(dx,dy)>6;return}cv.style.cursor='grabbing';if(!press.rot){pan(press.lx??press.x,press.ly??press.y,e.clientX,e.clientY);press.lx=e.clientX;press.ly=e.clientY;return}press.moved||=Math.hypot(dx,dy)>5;V.az=T.MathUtils.clamp(press.az-dx*.004,-.75,.75);V.el=T.MathUtils.clamp(press.el+dy*.004,.5,1.45);return wake()}
+  if(!press.b||solo.si){if(!press.pan){press.corre||=!!press.b&&Math.hypot(dx,dy)>6;return}cv.style.cursor='grabbing';if(!press.rot){pan(press.lx??press.x,press.ly??press.y,e.clientX,e.clientY);press.lx=e.clientX;press.ly=e.clientY;return}press.moved||=Math.hypot(dx,dy)>5;if(camara.vuela){agarra();press.az=V.az;press.el=V.el}V.az=T.MathUtils.clamp(press.az-dx*.004,-.75,.75);V.el=T.MathUtils.clamp(press.el+dy*.004,.5,1.45);camara.mano(V);return wake()}
   if(!drag&&Math.hypot(dx,dy)>6)coge();
   if(drag)lleva(e)
 });
@@ -445,7 +447,7 @@ function coge(){drag={on:1,t:press.b.t,at:press.b.p.clone(),q:null};$('#dock [da
 function lleva(e){aim(dedo(e));const p=at(2+press.b.v.h);if(p)drag.at.set(p.x,2,p.z);const dk=dockAt(e);document.querySelectorAll('#dock div').forEach(d=>d.classList.toggle('hot',d===dk));drag.dock=dk?.dataset.a;const q=dk?null:zoneAt(at(0));drag.q=q;hole=null;if(q){drag.slot=caeEn(q,at(0),drag.t);hole=slotPos(q,Math.min(drag.slot,slotsIn(q)-1))}wake()}
 const punteria=crearPunteria({cv,cam,boxes,pick,T,otro:()=>poule.quien(ray.ray)||lava.quien(ray.ray)});
 crearDedos(cv,{quieto:()=>solo.si,press:()=>press,drag:()=>drag,coge,mueve:lleva,pan,calma:()=>calm,
-  agarra(){const g=goal();V.zoom*=g.dist/view.dist;V.cx+=view.x-g.x;V.cz+=view.z-g.z},
+  agarra:manual(agarra),
   pellizca(f,e){zoomBy(f,e);const g=goal();view.dist=g.dist;view.x=g.x;view.z=g.z;mira();cam.updateMatrixWorld()}});
 function endDrag(){drag=null;press=null;hole=null;wake();$('#dock').classList.remove('on');document.querySelectorAll('#dock .hot').forEach(d=>d.classList.remove('hot'));cv.style.cursor=''}
 cv.addEventListener('pointerup',e=>{if(!press||e.pointerId!==press.id)return;const p=press,d=drag;endDrag();
@@ -458,7 +460,7 @@ cv.addEventListener('pointercancel',endDrag);cv.addEventListener('pointerleave',
 cv.addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('dblclick',e=>{const b=!MOVIL&&!e.shiftKey&&pick(e);if(b)openAny(b.t)});
 cv.addEventListener('wheel',e=>{e.preventDefault();$('#tip').hidden=true;zoomBy(Math.exp(-T.MathUtils.clamp(e.deltaY*(e.deltaMode?30:1),-240,240)*.0014),e)},{passive:false});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.activeElement!==document.body||visor.tapa||document.querySelector('dialog[open]'))return;const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
-  if(d){const c=Math.cos(V.az),n=Math.sin(V.az),q=lay.w*.09/V.zoom;V.cx+=(d[0]*c+d[1]*n)*q;V.cz+=(d[1]*c-d[0]*n)*q;bound();wake()}else if(e.key==='+'||e.key==='-')zoomBy(e.key==='+'?1.25:.8);else if(e.key==='0')$('#cam').click();else return;e.preventDefault()});
+  if(d){if(camara.vuela)agarra();const c=Math.cos(V.az),n=Math.sin(V.az),q=lay.w*.09/V.zoom;V.cx+=(d[0]*c+d[1]*n)*q;V.cz+=(d[1]*c-d[0]*n)*q;bound();camara.mano(V);wake()}else if(e.key==='+'||e.key==='-')zoomBy(e.key==='+'?1.25:.8);else if(e.key==='0')$('#cam').click();else return;e.preventDefault()});
 const centra=(todo=false)=>{entero=todo;encuadra();Object.assign(V,{az:0,el:.98,zoom:1,cx:0,cz:0});wake()};
 // Un teléfono vuela a una columna, o a una tarea, con las cajas a claro() píxeles por unidad: unos 200 de ancho, algo menos tumbado para que quepa más de una fila
 const claro=()=>tumbado()?50:68,porUnidad=(d=goal().dist)=>stage.clientHeight/2/(d*Math.tan(cam.fov*Math.PI/360));
@@ -476,7 +478,7 @@ const esquina=new T.Vector3(),mapa=crearMapa({store,
     cajas:[...boxes.values()].map(b=>({x:b.to.x-BW/2,z:b.to.z-BD/2,w:BW,d:BD,colores:ias(b.t).map(n=>IA[n]),pide:tuyas.de(b.t)?.por,fuera:filtros.fuera(b.t)}))}),
   vista(){cam.updateMatrixWorld();return[[-1,1],[1,1],[1,-1],[-1,-1]].map(([x,y])=>{const o=cam.position,d=esquina.set(x,y,.5).unproject(cam).sub(o),n=d.y<-1e-3?Math.min(-o.y/d.y,400/d.length()):400/d.length();return[o.x+d.x*n,o.z+d.z*n]})},
   aZona(q){const arriba=lay.sobre+34,u=porUnidad();V.az=0;V.zoom=T.MathUtils.clamp(V.zoom*Math.min(stage.clientWidth*.86/q.w,(stage.clientHeight-arriba-lay.bot)/(q.d+1)/Math.sin(V.el))/u,.7,6);const g=goal();V.cx+=q.x+q.w/2-g.x;V.cz+=q.z+(q.d-lay.d)/2-g.z+(lay.bot-arriba)/2/porUnidad(g.dist)/Math.sin(V.el);bound();hover=null;wake()},
-  aPunto(x,z,ya){let g=goal();V.cx+=x-g.x;V.cz+=z-g.z;bound();if(ya){g=goal();view.x=g.x;view.z=g.z}wake()}});
+  aPunto(x,z,ya){let g=goal();V.cx+=x-g.x;V.cz+=z-g.z;bound();if(ya){g=goal();view.x=g.x;view.z=g.z;camara.mano(V)}wake()}});
 // La siguiente que pregunta, con su columna abierta. La cámara solo se mueve si la caja no se ve
 const seVe=t=>{const b=boxes.get(t.file),r=cv.getBoundingClientRect(),p=$('#panel').getBoundingClientRect(),fondo=p.top>r.top+60&&p.top<r.bottom?p.top:r.bottom;
   return cubo({x:b.to.x-BW/2,y:0,z:b.to.z-BD/2},{x:b.to.x+BW/2,y:b.v.h,z:b.to.z+BD/2}).every(q=>{q.project(cam);const x=r.left+(q.x+1)/2*r.width,y=r.top+(1-q.y)/2*r.height;return x>r.left&&x<r.right&&y>r.top+lay.top-10&&y<fondo})};
@@ -747,7 +749,7 @@ const anteriores=crearAnteriores({esc,dueño:()=>OWNER,tarea:byF,post,aparte,rep
 const eliminadas=crearEliminadas({esc,ias,preguntas:t=>fuente.de(t),conTexto:f=>conTexto(f)||f===sel&&acciones.aMedias(),post,aparte,say,deshace:doUndo,select,sel:()=>sel,ajustes:()=>ajustes,apila(u){undo.push(u);$('#undo').disabled=false}});
 const lista=crearLista({esc,store,zonas:ZONES,prioridades:PT,IA,vistas:()=>vistas,zonaDe:zoneOf,puesto:slotOf,asigna:assign,vence:late,espera:t=>espera.corto(t),dia:s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'}),fuente,turno:t=>tuyas.de(t),pregunta,entrega:t=>entregas.corto(t),filtros:()=>filtros,tarea:byF,abre:f=>{select(f);$('#panel').scrollTop=0},marca:()=>atajos.marca(),
   quienes:t=>{if(t.status==='done')return[];const on=curran(t),l=new Map([...on,...open(t)].map(c=>[c.id,c]));return[...l.values()].map(c=>({ia:c.ia,on:on.some(x=>x.id===c.id),l:c.title===c.ia?c.ia:c.ia+' · '+c.title}))},
-  cambia(){vista.cierra();$('#toast').hidden=true;refresh();resize();if(!lista.si){first=1;wake();aligera()}}});
+  cambia(){vista.cierra();$('#toast').hidden=true;refresh();resize();if(!lista.si){camara.planta();wake();aligera()}}});
 crearFoto({si:()=>!lista.si,R,vista,say,limpia(){hover=null;mark.visible=false;wake()},dibuja:()=>R.render(scene,cam)});
 // Lo que tapa el tablero se cierra. Con un texto a medias pregunta, y si no, se queda todo como está
 function despeja(){novedades.para();if($('#big').open){if(!bigOff())return false;$('#big').close()}if($('#dlg').open){if(($('#ntitle').value+$('#nnext').value).trim()&&!confirm('Tienes una tarea nueva a medias. ¿Descartarla?'))return false;$('#dlg').close('')}
