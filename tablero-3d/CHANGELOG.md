@@ -3,6 +3,9 @@
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
 ## Sin publicar
+**Arreglado**
+- En una tarea abierta, «↗» (abrir su chat) y «Chat nuevo con relevo» o «Pasar encargo» vuelven a funcionar. No hacían nada desde la 0.5.0.
+
 **Quién trabaja, dónde, y qué acabas de hacer**
 - En el minimapa, cada bot que trabaja es un punto del color de su IA sobre su caja, y cada zona dice cuántos tiene.
 - Al abrir una tarea, arriba sale quién la está trabajando ahora, separado de quien solo la tiene asignada. Si no trabaja nadie, no sale nada.
