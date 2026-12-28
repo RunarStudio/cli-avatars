@@ -30,7 +30,7 @@ export function crearInvocar({esc,IA,store,iaOf,ias,open,orq,toOrq,mateOn,withou
     if(mateOn(c)){if(!parte){openOne(c);say(`«${c.title}» ya está trabajando: abro su chat sin enviarle nada.`,[],8000)}return'trabaja'}
     const q=c.id===t.chat?.id?sigue(t):joinText(t,c);
     if(w==='Claude'){if(parte)parte.en=c.title;return await deliver(c,q,[],parte)?'entregado':parte?.duda?'duda':'fallo'}
-    let ok=false;try{await navigator.clipboard.writeText(q);ok=true}catch{}openOne(c);
+    let ok=false;try{await navigator.clipboard.writeText(q);ok=true}catch{}openOne(c,1);
     say(`Busca «${c.title}» en el historial de Cursor${ok?' y pega el encargo: está copiado':''}.`,[['Mejor un chat nuevo',nuevo,1]],16000);return'abierto'}
   async function invoca(t,w){if(yendo)return;yendo=true;try{await una(t,w)}finally{yendo=false}}
 

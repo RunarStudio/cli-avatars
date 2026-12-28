@@ -7,9 +7,9 @@ export const PERFILES={silencioso:['Silencioso','No suena nada.'],suave:['Suave'
 export const perfilDe=store=>store.get('sonido',true)===false?'silencioso':store.get('sonido-perfil','suave')==='arcade'?'arcade':'suave';
 export function ponPerfil(store,p){store.set('sonido',p!=='silencioso');if(p!=='silencioso')store.set('sonido-perfil',p)}
 
-// Qué suena cuando el servidor acepta un envío del dueño: guardar la nota, otra nota suya, el siguiente paso o el nombre
+// Qué suena cuando el servidor acepta un envío del dueño: guardar la nota, otra nota suya, el siguiente paso o el nombre, y mandar algo a una IA
 const GUARDA=['/api/text','/api/nota','/api/notanueva','/api/renombrar','/api/guardada'];
-export const delEnvio=(url,body)=>GUARDA.includes(url)||url==='/api/task'&&'next'in body.set?'guardar':'';
+export const delEnvio=(url,body)=>GUARDA.includes(url)||url==='/api/task'&&'next'in body.set?'guardar':url==='/api/enviar'?'invocar':'';
 // Una acción, un sonido: el mismo dos veces casi a la vez es uno, y abrir una tarea calla si viene detrás de otra cosa
 export function crearCriba({suena,ahora=()=>performance.now(),luego=setTimeout}){let ult='',en=-1e9,deshace=0;
   // Una pregunta que llega a la vez que otro sonido espera a que acabe

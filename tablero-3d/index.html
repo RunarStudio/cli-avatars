@@ -584,7 +584,8 @@ async function moveTo(t,z,p,slot,ia){ // ia: a cuál de las suyas le toca, si se
 }
 const ROOTU=()=>S.root.replace(/\\/g,'/');
 const link=id=>id.startsWith('grok_')?'grokbot://app/v1/agent?id='+id.slice(5):id.startsWith('cursor_')?'cursor://file/'+encodeURI(ROOTU()):'claude://claude.ai/epitaxy/'+id;
-function go(u){if(MOVIL&&!/^https?:/.test(u))return say('Eso se abre en tu PC, no aquí.',[],5000);const a=document.createElement('a');a.href=u;document.body.append(a);a.click();a.remove()}
+// sale: el enlace lleva un encargo para una IA, y se oye salir
+function go(u,sale){if(MOVIL&&!/^https?:/.test(u))return say('Eso se abre en tu PC, no aquí.',[],5000);if(sale)sonido.da('invocar');const a=document.createElement('a');a.href=u;document.body.append(a);a.click();a.remove()}
 function openChat(t){const w=iaOf(t),c=t.chat&&t.chat.ia===w?t.chat:null;
   if(w==='Grok')return c?go(link(c.id)):relay(t);
   if(w==='Cursor'){if(!c)return relay(t);go(link(c.id));return say('Abriendo Cursor. Cursor no permite saltar a un chat concreto: búscalo en su historial como «'+c.title+'».')}
@@ -592,7 +593,7 @@ function openChat(t){const w=iaOf(t),c=t.chat&&t.chat.ia===w?t.chat:null;
   if(c.archived)return say('Su chat está archivado. Puedes empezar uno limpio.',[['Chat nuevo con relevo',()=>relay(t),1],['Abrir el archivado',()=>go(link(c.id))]]);
   go(link(c.id));if(lvl(c.ctx)==='full')say(`Abriendo el chat. Va por ${k(c.ctx)} de contexto.`,[['Mejor uno nuevo',()=>relay(t)]])}
 const openActs=t=>open(t).slice(0,4).map((c,i)=>['Abrir '+c.title,()=>openOne(c),!i]);
-function openOne(c){go(link(c.id));if(c.ia==='Cursor')say('Abriendo Cursor. Busca en su historial «'+c.title+'».')}
+function openOne(c,sale){go(link(c.id),sale);if(c.ia==='Cursor')say('Abriendo Cursor. Busca en su historial «'+c.title+'».')}
 function openAny(t){return t.team.length&&open(t).length>1?say('Aquí trabajan varias IAs. ¿Qué chat abres?',openActs(t),16000):openChat(t)}
 /* ---------- varias IAs en una tarea ---------- */
 const byF=f=>S.tasks.find(x=>x.file===f)||S.tasks.find(x=>x.antes.some(n=>n+'.md'===f)); // también con un nombre de antes
@@ -619,14 +620,14 @@ async function deliver(c,text,si=[],parte){if(quieto())return false; // si: qué
   // Copiado siempre, y antes de abrir: el enlace puede no rellenar el chat
   let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch{}
   const luego=ok?'Si no ves el texto escrito, pégalo con Ctrl+V: está copiado. Luego pulsa Intro.':'El texto debería estar ya escrito: pulsa Intro allí para enviarlo.';
-  if(via==='grokUrl'){go(grokPrompt(c,text));say(`Abro el chat de «${c.title}». ${luego}`,[],14000);return true}
-  if(via==='newUrl'){go(newUrl(c.ia,text));say(`Abro un chat nuevo de ${c.ia}. ${luego}`,[],14000);return true}
-  go(link(c.id));ok?say(`Es largo para el enlace de ${c.ia}: está copiado, pégalo en «${c.title}».`,[],14000):prompt('Copia el texto y pégalo en su chat:',text.replace(/\n/g,' '));return ok}
+  if(via==='grokUrl'){go(grokPrompt(c,text),1);say(`Abro el chat de «${c.title}». ${luego}`,[],14000);return true}
+  if(via==='newUrl'){go(newUrl(c.ia,text),1);say(`Abro un chat nuevo de ${c.ia}. ${luego}`,[],14000);return true}
+  go(link(c.id),1);ok?say(`Es largo para el enlace de ${c.ia}: está copiado, pégalo en «${c.title}».`,[],14000):prompt('Copia el texto y pégalo en su chat:',text.replace(/\n/g,' '));return ok}
 function paintSend(){pregunta.boton()}
 // El enlace de Grok admite 1000 caracteres: si no cabe, se quita el siguiente paso, que ya está en la nota
 const fit=(c,t,f)=>{const q=f(t);return c.ia==='Grok'&&[...q].length>1000?f({...t,next:''}):q};
 async function passTo(t,m){if(quieto())return;if(!m.nochat){const ok=await deliver(m,fit(m,t,x=>joinText(x,m)));if(ok&&m.orq)invocar.anota(t);return}const q=joinText(t,m);let ok=false;try{await navigator.clipboard.writeText(q);ok=true}catch{}
-  if(m.nochat){relevos.pon(t.file,m.ia,1);go(newUrl(m.ia,q));return say(`Chat nuevo de ${m.ia} preparado con el encargo. Pulsa Intro allí y aquí te propongo vincularlo.`,[],16000)}
+  if(m.nochat){relevos.pon(t.file,m.ia,1);go(newUrl(m.ia,q),1);return say(`Chat nuevo de ${m.ia} preparado con el encargo. Pulsa Intro allí y aquí te propongo vincularlo.`,[],16000)}
 }
 function relayText(t){const w=iaOf(t),c=t.chat,cap=(s,n)=>s.length>n?s.slice(0,n)+'…':s,out=w!=='Claude',rep=w==='Grok'&&(!c||c.ia!=='Grok'||c.orq);if(rep)return[`Reparte esta tarea: «${t.title}».`,'1. Elige tú qué bot la lleva. No la hagas tú si hay uno más adecuado.',`2. Pásale este encargo: leer ${ROOTU()}/AGENTS.md, y la nota ${t.path.replace(/\\/g,'/')}`,t.next&&`   Siguiente paso anotado: ${cap(t.next,350)}`,`3. Que ese bot firme la tarea al empezar: node "${ROOTU()}/tarea.js" empezar Grok "${t.title}" --bot "<nombre exacto del bot>"`,'4. Dime qué bot has elegido y por qué, en una línea. Si no puede ejecutar el comando, dímelo también.',t.team.length&&`También trabajan en ella: ${t.team.map(m=>m.ia).join(', ')}. Que el bot no repita su parte.`].filter(Boolean).join('\n');return[out?`Trabaja en la tarea «${t.title}».`:`Retomamos la tarea «${t.title}» en un chat limpio.`,out&&`Antes lee ${ROOTU()}/AGENTS.md, y firma la tarea como ${w} (sección "Task board").`,`1. Lee la nota: ${t.path.replace(/\\/g,'/')}`,t.next&&`2. Siguiente paso anotado: ${cap(t.next,350)}`,c&&c.ia!=='Grok'&&`Chat anterior, en ${c.ia}: «${c.title}» (${c.id})${c.ctx?', '+k(c.ctx)+' de contexto':''}.`,c?.recap&&c.ia!=='Grok'&&`Lo último que dejó: ${cap(c.recap,280)}`,c?.asks&&`Pregunta que quedó abierta: ${cap(c.asks,180)}`,c&&!out&&'No releas el chat anterior entero; consúltalo solo si falta un dato concreto.',t.team.length&&`También trabajan en ella: ${t.team.map(m=>m.ia+(m.nochat?'':' («'+m.title+'»)')).join(', ')}. No repitas su parte.`,DUDAS(t,w,w==='Grok'&&c?.title),'Antes de cambiar nada, dime en qué punto estamos y qué harías ahora.'].filter(Boolean).join('\n')}
 async function relay(t){if(quieto())return;const w=iaOf(t),bot=t.chat?.ia==='Grok'?t.chat:orq();
@@ -634,7 +635,7 @@ async function relay(t){if(quieto())return;const w=iaOf(t),bot=t.chat?.ia==='Gro
   if(w==='Grok'){if(await deliver(bot,fit(bot,t,relayText))&&bot.orq)invocar.anota(t);return}
   const q=relayText(t);let ok=false;try{await navigator.clipboard.writeText(q);ok=true}catch{}
   relevos.pon(t.file,w);
-  go(newUrl(w,q));
+  go(newUrl(w,q),1);
   say(`Chat nuevo de ${w} preparado con el resumen. Pulsa Intro allí y aquí te propongo vincularlo.`+(ok?' El texto también está copiado.':''),[],16000)}
 async function linkChat(t,c){const f=t.file,eq=t.team.some(m=>m.id===c.id)?{equipo:t.team.filter(m=>m.id!==c.id).map(tok).join(' ')}:{};if(await write(t,c.ia==='Grok'?{...toOrq(),chat:c.id,...eq}:{chat:c.id,...(t.ia!==c.ia&&{ia:c.ia}),...eq})){const b=boxes.get(f);if(b){burst(b.p.x,b.v.h+.3,b.p.z,12,[mBits[0]],4,.7);wake()}c.orq?say(`Grok decidirá qué bot lleva «${t.title}». Falta pasarle el encargo${MOVIL?' desde tu PC':''}.`,enPC([['Pasar encargo',()=>relay(byF(f)||t),1]])):say(`«${c.title}» queda vinculado a «${t.title}».`,enPC([['Abrir en '+c.ia,()=>go(link(c.id))]]))}}
 const doUndo=()=>sonido.deshaciendo(quitaUltimo);

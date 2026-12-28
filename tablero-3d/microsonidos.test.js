@@ -39,12 +39,13 @@ test('abrir calla si viene detrás de otra cosa, y no si es otra tarea', async (
   const c = await criba(); c.da('guardar'); c.pasa(120); c.da('abrir'); ok.deepEqual(c.l, ['guardar']);
   c.pasa(500); c.da('abrir'); c.pasa(200); c.da('abrir'); ok.deepEqual(c.l, ['guardar', 'abrir', 'abrir']);
 });
-test('guardar suena con la nota, el siguiente paso y el nombre, y con nada más', async () => {
+test('guardar suena con la nota, el siguiente paso y el nombre; mandar algo a una IA, a salida; y lo demás no suena', async () => {
   const c = await criba(), va = (...a) => { c.l.length = 0; c.pasa(900); c.bien(...a); return c.l.join(); };
   for (const u of ['/api/text', '/api/nota', '/api/notanueva', '/api/renombrar']) ok.equal(va(u, {}), 'guardar');
   ok.equal(va('/api/task', { set: { next: 'x' } }), 'guardar'); ok.equal(va('/api/task', { set: { priority: 'low' } }), '');
   ok.equal(va('/api/task', { set: { status: 'active' } }, 'soltar'), 'soltar'); ok.equal(va('/api/task', { set: { next: 'x', ia: 'Claude' } }, ''), '');
   ok.equal(va('/api/buscar', {}), '');
+  ok.equal(va('/api/enviar', {}), 'invocar');
 });
 test('una pregunta que llega a la vez que otro sonido espera, y suena una vez', async () => {
   const c = await criba(); c.da('guardar'); c.pasa(30); c.da('pregunta'); ok.deepEqual(c.l, ['guardar']);
