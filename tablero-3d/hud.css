@@ -1,2 +1,11 @@
 /* Lo que se lee de un vistazo alrededor del tablero: la tarjeta recién tocada, las últimas acciones, quién trabaja y la leyenda. */
 .tar.tocada{box-shadow:inset 0 0 0 1px var(--line),0 0 0 2px var(--ink)}
+/* Encima de la leyenda y debajo de los avisos (#toast, z5) y de la columna */
+#ultimas{position:absolute;z-index:1;left:14px;bottom:var(--pie,58px);width:max-content;max-width:max(230px,min(400px,50% - 264px));border-radius:9px;background:var(--slab);font-size:13.5px;box-shadow:0 2px 8px #0005}#ultimas[hidden],html.solo #ultimas{display:none}
+#ultimas>div{display:flex}#ultimas button{min-height:32px;padding:4px 10px;background:none;font-size:13.5px}#ultimas button:hover:enabled{background:var(--alza)}
+#ultimas [data-abre]{display:flex;flex:1;align-items:center;min-width:0;border-radius:9px 0 0 9px;color:var(--ink);opacity:1;text-align:left}#ultimas [data-deshace]{flex:none;border-left:1px solid var(--line);border-radius:0 9px 9px 0;font-weight:600}
+#ultimas b{font-weight:600}#ultimas span,#ultimas time{color:var(--mute)}#ultimas i{flex:none;width:6px;height:6px;margin:3px 2px 0 9px;border:solid var(--mute);border-width:2px 0 0 2px;rotate:45deg}#ultimas [aria-expanded=true] i{rotate:225deg;margin-top:-3px}
+#ultimas ol{margin:0;padding:7px 10px 5px;list-style:none;border-bottom:1px solid var(--line)}#ultimas li{display:flex;gap:9px;padding:3px 0}#ultimas p{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.movil #ultimas{left:calc(12px + var(--sl));bottom:calc(66px + var(--sb));max-width:min(290px,100% - 24px - var(--sl) - var(--sr))}.movil #ultimas button{min-height:40px}
+.lista #stage:has(#ultimas:not([hidden])) #lista{padding-bottom:calc(118px + var(--sb))}
+@media(max-height:500px){.movil #ultimas{bottom:calc(8px + var(--sb))}}
