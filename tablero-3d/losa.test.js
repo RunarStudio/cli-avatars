@@ -12,6 +12,8 @@ test('build usa una losa baja si la tarea es permanente, y la caja de siempre si
   ok.match(html, /gTopLosa/);
   ok.match(html, /t\.permanente,t\.perm\?\.badge/);
   ok.match(html, /t\.permanente==='1'/);
+  ok.match(html, /who,cima,pisos:\[\],canto:H\+\.02,losa:1/);
+  ok.match(html, /cima\.add\(lid,top\)/);
 });
 test('cada skin trae geometría, alto, filo y material de losa', () => {
   for (const f of ['skins.js', 'mazmorra.js', 'cyberpunk.js', 'playa.js']) {

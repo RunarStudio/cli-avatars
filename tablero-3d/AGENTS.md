@@ -118,6 +118,20 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `taller.js` | El hilo aparte que esculpe los cuerpos, para que la página no se pare |
 | `vestidor.js` | Elegir el avatar de cada IA, el retrato de su fila y el botón Shuffle. También la rejilla de retratos de «Ajustes» |
 | `elenco.webp` | Los retratos: una columna por cuerpo, en el orden de `ELENCO`, y una fila por color: Claude, Cursor, Grok y, solo el duende, el verde de los `goblinBots` |
+| `camara.js` | Cómo vuela la cámara a otro sitio |
+| `camara.test.js` | `node --test`: que no se pase, que no dé tirones y que la mano la corte. Pásalo si tocas `camara.js` |
+| `movimiento.js` | Los tres niveles de «Animaciones» y `mov`, lo que mira quien dibuja: `quieto`, `suave`, `notas` y `seco` |
+| `movimiento.test.js` | `node --test`: que lo elegido antes siga valiendo y cuándo se coloca todo sin más. Pásalo si tocas `movimiento.js` |
+| `cambios.js` | Cuándo una IA releva a otra en una tarea |
+| `cambios.test.js` | `node --test`: qué cuenta como relevo y qué no. Pásalo si tocas `cambios.js` |
+| `pisos.js` | El piso nuevo que crece bajo la tapa cuando el chat gana contexto |
+| `pisos.test.js` | `node --test`: cuándo crece y cuándo aparece sin más. Pásalo si tocas `pisos.js` |
+| `signo.js` | El «?» de una pregunta recién llegada, que sube y baja una vez |
+| `estela.js` | El rastro de quien va andando a una tarea |
+| `aro.js` | El aro que se abre alrededor de la caja a la que alguien llega andando |
+| `brillo.js` | El brillo de una caja y el que se apaga cuando alguien deja de trabajar en ella |
+| `viaje.test.js` | `node --test`: por dónde se desliza una caja. Pásalo si tocas `traza()` |
+| `viaje.js`, `fundido.js` | Cómo cambia de sitio una caja, y fundir algo entero, con copias de sus materiales mientras dura |
 | `paseo.js` | Por dónde andan: los pasillos y el camino más corto entre dos puntos |
 | `poule.js` | La poule: el estanque donde esperan los bots y chats libres. Tamaño, sitios, piedra, agua y turnos |
 | `puente.js` | La luz naranja y morada de un Grok que dirige a Claude: el filo del cuerpo y las dos llamas |
@@ -236,7 +250,13 @@ node tarea.js hecha Claude "Correr" --nota "5 km"
 Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y no imprime nada.
 
 ## Reglas de funcionamiento
-- **Brilla = trabajando ahora**, no «asignada», y siempre con su avatar encima: los dos salen de `curran()`. No los separes. Claude y Cursor: actividad en 3 min. Grok: 10 min. O una firma de menos de 4 h.
+- **Brilla = trabajando ahora**, no «asignada», y siempre con su avatar encima: los dos salen de `curran()`. No los separes. Claude y Cursor: actividad en 3 min. Grok: 10 min. O una firma de menos de 4 h. El latido da una vuelta cada 4 s, a 20 fotogramas por segundo: más rápido pide atención. Cuando una firma caduca, se suelta o se para, su luz se apaga en 1,5 s (`APAGA`, `brillo.js`) y su avatar se queda ese rato y se va con ella (`adios` en `posar()`); con dos IAs solo se apaga la que se va. Si se ha ido a otra tarea, no espera. En «quietas», al abrir y al volver, de golpe.
+- **Cajas que cambian de zona** (`viaje.js`): si lo dicen las notas, la caja se desliza por el suelo. `traza()` busca el paso con menos cajas en medio y la levanta solo lo justo para pasar por encima de las que no puede rodear; sus avatares van con ella, sin gesto de volar. En «Hecho» las demás se corren a la vez. Si cambian más de cinco en una lectura, se funden. Lo que arrastra el dueño sigue con su muelle, y coger una caja corta su viaje. Si el suelo se recoloca, las que no han cambiado de hueco van con él.
+- **Pisos** (`pisos.js`): uno nuevo crece en 0,7 s solo si la caja ya se había visto con menos. Todo lo que va sobre los pisos cuelga de `v.cima`, que sube con él: tapa, título, filo de luz, chincheta, etiqueta y avatares. Ponlo ahí, no en `v.g`. Si bajan, cambia sin más.
+- **Cámara** (`camara.js`): un cambio en `V` que no venga de la mano es un vuelo de 0,5 a 0,8 s, que sale despacio y frena sin pasarse; otro salto a medio camino sigue con la velocidad que lleva. Lo que mueve la mano (arrastrar, girar, rueda, dedos, flechas, minimapa) va envuelto en `manual()` o llama a `camara.mano(V)`: corta el vuelo donde esté. Un gesto nuevo que toque `V` tiene que hacerlo. En «suaves», igual; en «quietas», directa.
+- **Rastro** (`estela.js`): solo lo deja quien va a una tarea, por donde pisa de verdad; quien vuelve a la poule, no. Se borra en 0,8 s al llegar o si el paseo se corta.
+- **Aro** (`aro.js`): uno por llegada, medio segundo, y solo tras un paseo a una tarea. Ni al abrir, ni al cambiar de skin, ni en la poule.
+- **Relevo** (`cambios.js`): si en una tarea se va una IA y llega otra, juntas o con menos de 10 s entre las dos, la que se va saluda 1 s y la nueva ocupa su mismo sitio, nunca antes de que quede libre (`espera`). Si la primera ya iba de camino, se para y saluda desde allí. No lo es que una firma suelta resulte ser un chat de su misma IA. El brillo es de quien trabaja ahora: el nuevo sube mientras el otro baja.
 - Color: naranja Claude, azul Cursor, morado Grok. Cada piso de una caja = 50k de contexto; ámbar desde 100k, rojo desde 150k.
 - **«Sin conexión con el servidor»** (`conexion.js`) sale con dos lecturas seguidas falladas, o al momento si `post()` no llega, y se va con la primera buena, que trae todo de nuevo. Tiene su sitio en la cabecera: ningún aviso (`say`) la quita ni la tapa. Un error con el formato del servidor (JSON) no es falta de conexión y lo dice; otra respuesta sí, porque Tailscale contesta 502 si el tablero no está abierto. Durante «Actualizar» no se lee, así que no sale.
 - **Notas que no se leen bien** (`cabecera.js`, `rotas.js`): solo se avisa de una nota que parece una tarea y tiene la cabecera rota, con su línea. Una nota corriente no sale nunca. YAML válido que el tablero no lee entero (un valor en varias líneas) tampoco está roto, pero ese campo no se cambia desde aquí. En una nota rota no se escribe nada (422) y nadie la arregla sola; las demás siguen igual. El fallo tiene que durar 3 s: hasta entonces vale lo último que se leyó bien, porque otro programa puede estar a medio guardarla.
@@ -246,7 +266,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - **Los filtros se suman** (`filtros.js`): una tarea tiene que cumplir todos, y con dos IAs vale cualquiera de ellas. `FIL` (`index.html`) dice qué mira cada uno; el de una IA son las tareas que lleva o en las que está, trabaje o no. Los números de los botones son totales y no cambian al filtrar; lo que queda lo dice el aviso, también si no queda ninguna. «Sin siguiente paso» (`vacia`) son las que están en marcha con `next` vacío o solo con espacios.
 - **Lo que espera al dueño lo dice solo `turno.js`**: una pregunta abierta, esté donde esté la tarea, o su turno (zona «Me toca»). La etiqueta de la caja, la línea de arriba de la columna, la lista, el minimapa, «N te tocan» y «Te toca N» del móvil salen de ahí; no lo cuentes por tu cuenta. El número de «Me toca» en el suelo es otra cosa: las cajas de esa columna.
 - «N te tocan» (`#tocan`) va fuera de `#counts`, que se desliza, para que se vea siempre. «N te preguntan» son las que además tienen una pregunta.
-- **La etiqueta** (`marca-turno.js`) es marfil y negra, con una forma suya: no usa ningún color de IA ni de piso, y no brilla. Tiene un tamaño mínimo en pantalla (`mide()`), para que se lea con el tablero entero. «?» es más grande y va en claro; «TÚ», en oscuro. No se mueve: no despierta el bucle.
+- **La etiqueta** (`marca-turno.js`) es marfil y negra, con una forma suya: no usa ningún color de IA ni de piso, y no brilla. Tiene un tamaño mínimo en pantalla (`mide()`), para que se lea con el tablero entero. «?» es más grande y va en claro; «TÚ», en oscuro. Está quieta, con una excepción: «?» sube y baja una vez, en 1 s, cuando llega una pregunta nueva, también si solo está en la nota (`signo.js`; en «suaves» aparece poco a poco y en «quietas», nada). Cuál es nueva lo dice `avisos.js` con `crearNuevas()`: nunca al abrir, al rehacer la caja ni al volver de detrás.
 - La búsqueda mira título, siguiente paso, a quién le toca, chats y el texto de la nota, sin tildes. El texto de cada tarea se prepara una vez por cambio de datos (`textos`), nunca en cada fotograma.
 - **N** abre «Nueva tarea», **P** la siguiente que pregunta y **M** quita o pone el sonido (`teclas.js`), nunca al escribir ni con una ventana abierta. P y «Te toca N» del móvil comparten `siguiente()`, en `crearAtajos`: P va solo por las preguntas; el botón, por todo lo que le toca, las preguntas primero. Una tecla nueva va también en `TECLAS`, que es lo que sale en «Ajustes».
 - **Plantillas** (`plantillas.js`): rellenan el título y el siguiente paso de «Nueva tarea» solo si están vacíos o con el texto de otra plantilla. El siguiente paso tiene que bastarle a una IA que no lea nada más, en 600 caracteres.
@@ -399,7 +419,9 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Con todo conectado la fosa está fría, con la clavija puesta, y no pide fotogramas; encendida va a ~12 fps. Su color es frambuesa: naranja, ámbar y rojo ya significan otra cosa. Un clic lleva a la fila de esa IA en «Ajustes» (`ajustes.abrir(ia)`).
 - Otra piel es otra entrada en `PIELES`: `bots`, `cuerpo`, `accesorio`, `gafas`, `pelo` y colores. Otro goblin va en `CUERPOS`; un accesorio suyo, en `ACC`. No uses turquesa, ámbar ni rojo como color dominante, porque ya significan algo en el tablero. Naranja, azul y morado son solo para los ayudantes: dicen qué IA es.
 - Coste: `tick()` dice en cuántos ms quiere el próximo fotograma. Trabajando va a ~15 fps; preguntando saluda ~3 s de cada 7; en la poule siempre se mueven uno o dos por turnos de 3 s, a ~15 fps, y los demás duermen. Quien camina va a fotogramas completos mientras dura.
-- `calm` = sin animaciones: solo cambian de pose y nadie camina. Sigue al sistema en vivo hasta que se toca el interruptor de «Ajustes»; entonces manda lo elegido. En CSS, `html.quieto`.
+- **Tres niveles** (`movimiento.js`): «completas», «suaves» y «quietas». Sigue al sistema en vivo hasta que se elige en «Ajustes»; entonces manda lo elegido. Antes era un interruptor: `true` guardado es «completas» y `false`, «quietas».
+- «Quietas» (`calm`, `mov.quieto`, `html.quieto`): solo cambian de pose, de golpe, y nadie camina. «Suaves» (`mov.suave`, `html.suave`): nada anda, salta, viaja ni suelta trozos; quien cambia de sitio se funde en uno y aparece en el otro. Quedan el brillo, el color, los fundidos y los gestos sin despegar los pies. Todo movimiento nuevo tiene que decir qué hace en los tres.
+- **Al abrir y al volver no hay función**: `load()` pasa por `lee()`, que pone `mov.seco` si la página estaba detrás o llevaba 15 s sin leer. Con él, todo se coloca sin más. `mov.notas` dice que el cambio viene de las notas y no de la mano del dueño.
 - La carta deja sitio a los avatares para que se lea el título (`hueco` en `face`).
 
 ## Novedades

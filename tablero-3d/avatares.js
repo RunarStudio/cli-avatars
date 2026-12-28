@@ -3,6 +3,8 @@ import * as T from 'three';
 import { camino, ruta } from './paseo.js';
 import { ELENCO, elenco, adapta } from './elenco.js';
 import { DUO, FILO, aura } from './puente.js';
+import { APAGA, mov } from './movimiento.js';
+import { funde } from './fundido.js';
 
 /* ---------- pieles: los datos que cambian de un bot a otro ---------- */
 // piel y tela van de sombra a luz. bots: nombres con los que firma, sin emojis y en minúsculas; los del duende verde salen de «goblinBots», en config.json.
@@ -202,7 +204,7 @@ const hechos = {}, encargos = [], obreros = [], CUANTOS = min(4, max(1, (globalT
 async function traeFuentes() {
   const mapa = JSON.parse(document.querySelector('script[type=importmap]').textContent), three = mapa.imports.three, url = {};
   const trae = async (n, dir, o) => { const t = await (await fetch(dir, o)).text(); url[n] = URL.createObjectURL(new Blob([n === 'three' ? t : t.replace(/^(import .* from) '(.+)';/gm, (x, i, de) => `${i} '${url[de]}';`)], { type: 'text/javascript' })); };
-  await trae('three', three, { integrity: mapa.integrity?.[three] ?? '' }); for (const n of ['paseo', 'elenco-neon', 'elenco-clasicos', 'elenco', 'puente', 'avatares', 'escultor', 'cuerpos1', 'cuerpos2', 'neon', 'neon1', 'neon2', 'clasicos', 'clasicos1', 'clasicos2', 'taller']) await trae(`./${n}.js`, `/${n}.js`);
+  await trae('three', three, { integrity: mapa.integrity?.[three] ?? '' }); for (const n of ['paseo', 'movimiento', 'fundido', 'elenco-neon', 'elenco-clasicos', 'elenco', 'puente', 'avatares', 'escultor', 'cuerpos1', 'cuerpos2', 'neon', 'neon1', 'neon2', 'clasicos', 'clasicos1', 'clasicos2', 'taller']) await trae(`./${n}.js`, `/${n}.js`);
   return url;
 }
 function contrata() {
@@ -304,6 +306,8 @@ const GESTOS = {
   // f: fase del paso, un giro por zancada. prisa: 1 si va a trabajar, 0 si vuelve de paseo
   camina: (f, prisa) => { const s = sin(f), c = cos(f); return { y: -.03 + .07 * abs(s), cad: [0, .12 * c, .07 * s], pecho: [.06 + .16 * prisa, -.16 * c, -.07 * s], cab: [-.36, .1 * c, .08 * s], ore: [.1 + .3 * abs(s), .1 + .3 * abs(s)],
     mL: [.46 - .1 * prisa, -.08 + .3 * prisa, .12 + .22 * prisa - .24 * c * (1 - prisa)], mR: [-.42, -.1 + .1 * prisa, .1 + .28 * c], pL: [.12, .06 + .17 * max(0, -s), .3 * c], pR: [-.12, .06 + .17 * max(0, s), -.3 * c], punta: .2 * abs(s), gafas: prisa, parp: .05, pompas: .3 * prisa }; },
+  // Se despide de quien lo releva
+  saluda: t => { const s = sin(t * 9); return { giro: .12, pecho: [-.06, -.05, .07 * s], cab: [-.36, -.08, .1 * s], ore: [.34, .3 + .1 * s], mL: [.36, -.12, .2], mR: [-.5 - .17 * s, .74, .12], largo: .3, parp: -.05 }; },
   // De paso: al terminar, y mientras la caja vuela o la arrastran
   celebra: t => { const b = abs(sin(t * 7)); return { y: .2 * b, cab: [-.45, 0, .1 * sin(t * 7)], ore: [.4, .4], mL: [.42, .64, .15], mR: [-.42, .64, .15], pL: [.15, .06 + .2 * b, .02], pR: [-.15, .06 + .2 * b, .02], punta: .5 * b, parp: 0, pompas: 1 }; },
   vuela: t => ({ y: .1, pecho: [.1, 0, .1 * sin(t * 13)], cab: [-.35, 0, -.1 * sin(t * 13)], ore: [.75, .75], mL: [.44, .6, .1 + .1 * sin(t * 15)], mR: [-.44, .6, .1 - .1 * sin(t * 15)], pL: [.18, .17, .1 * sin(t * 15)], pR: [-.18, .17, -.1 * sin(t * 15)], punta: .6, parp: -.1 }),
@@ -317,7 +321,7 @@ function alcanza(m, hombro, codo, destino, polo, estira = 1) {
 }
 
 /* ---------- un bot en su sitio, o de camino a él ---------- */
-const ARRIBA = V(0, 1, 0), ESC = .86, ZANCADA = 1.03, VACIA = new T.BufferGeometry(), vivos = new Set(), idos = [], llano = (a, b) => hypot(b.x - a.x, b.z - a.z);
+const ARRIBA = V(0, 1, 0), ESC = .86, ZANCADA = 1.03, VACIA = new T.BufferGeometry(), vivos = new Set(), sombras = new Set(), idos = [], FUNDE = 220, llano = (a, b) => hypot(b.x - a.x, b.z - a.z);
 let inversas, fase = 0, salida = 0;
 class Avatar {
   constructor(bot) {
@@ -330,7 +334,7 @@ class Avatar {
     this.aviso = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false })); this.aviso.raycast = nada; this.aviso.visible = false; this.aviso.renderOrder = 5; this.g.add(this.aviso);
     const tramo = (a, b, r) => { const p = H[a].p, q = H[b].p, u = resta(q, p), v = resta(r, q); return { A: this.h[a], B: this.h[b], S: V(...p), la: u.length(), lb: v.length(), ra: u.normalize(), rb: v.normalize() }; };
     this.br = [tramo('brazoL', 'anteL', MANO), tramo('brazoR', 'anteR', esp(MANO, -1))]; this.pi = [tramo('musloL', 'tibiaL', H.pieL.p), tramo('musloR', 'tibiaR', H.pieR.p)];
-    this.c = structuredClone(BASE); this.muelle = [0, 0]; this.ore = [0, 0]; this.vy = 0; this.desde = -1e9; fase = (fase + .382) % 1; this.t0 = fase * CICLO; this.forja = this.vuelta = 0; this.nuevo = true; this.vivo = 0; vivos.add(this);
+    this.c = structuredClone(BASE); this.muelle = [0, 0]; this.ore = [0, 0]; this.vy = 0; this.desde = -1e9; fase = (fase + .382) % 1; this.t0 = fase * CICLO; this.forja = this.vuelta = 0; this.nuevo = true; this.vivo = 0; this.mudo = mov.seco; vivos.add(this);
   }
   // Se pone el cuerpo que le toca. Mientras se hace sigue con el que tenía; si es el primero, aún no se le ve
   // Con "turno" (0 a 1, su puesto en la ola) el cambio se ve: se vuelve luz, y se queda así hasta que llegue
@@ -348,8 +352,8 @@ class Avatar {
   muda(now, dt, calma) {
     let H = this.hechizo; if (calma) { this.hechizo = null; H?.trae?.(); this.forja = this.vuelta = 0; H = null; }
     const va = H && now >= H.t; if (va || this.forja) this.forja = lim(this.forja + (va ? dt / .32 : -dt / .75));
-    if (va) this.vuelta += dt * 15 * this.forja; else if (this.vuelta) { this.vuelta *= exp(-dt * 4); if (abs(this.vuelta) < .01) this.vuelta = 0; }
-    if (H?.trae && this.forja === 1 && now >= H.pronto) { H.trae(); this.hechizo = null; this.vuelta = this.vuelta % (2 * PI) - 2 * PI; this.muelle[1] -= 4.5; this.alegre = now + 750; avisos.estalla(this.raiz.getWorldPosition(V()), this.bot.ia); }
+    if (va && !mov.suave) this.vuelta += dt * 15 * this.forja; else if (this.vuelta) { this.vuelta *= exp(-dt * 4); if (abs(this.vuelta) < .01) this.vuelta = 0; }
+    if (H?.trae && this.forja === 1 && now >= H.pronto) { H.trae(); this.hechizo = null; if (!mov.suave) { this.vuelta = this.vuelta % (2 * PI) - 2 * PI; this.muelle[1] -= 4.5; this.alegre = now + 750; avisos.estalla(this.raiz.getWorldPosition(V()), this.bot.ia); } }
     const f = this.forja; for (const m of [this.mat, ...this.acc.mats]) m.userData.forja.value = f; if (!f) { this.quitaAro(); return; }
     const { x, y } = this.raiz.scale, pie = this.raiz.getWorldPosition(_a).y, color = PIELES[this.bot.ia].liquido; for (const m of [this.mat, ...this.acc.mats]) { m.userData.pie.value.set(pie, 1 / y); m.userData.aura.value.set(color); }
     if (!this.aro) this.raiz.add(this.aro = circulo(color)); const [s, h] = this.aro.children, fin = this.hechizo ? 0 : 1 - f; this.aro.position.y = max(.03, (.19 - pie) / x); this.aro.rotation.y = -now / 700; s.scale.setScalar(fin ? 1 + .55 * fin : .3 + .7 * suave(0, 1, f)); s.material.opacity = f; h.scale.set(1 - .35 * fin, .25 + .75 * f, 1 - .35 * fin); h.material.opacity = .5 * f;
@@ -361,47 +365,54 @@ class Avatar {
   }
   quitaAura() { this.aura?.removeFromParent(); this.aura?.material.dispose(); this.aura = null; }
   quitaAro() { this.aro?.removeFromParent(); this.aro?.children.forEach(m => m.material.dispose()); this.aro = null; }
-  sueltaAcc() { this.acc?.g.removeFromParent(); if (this.acc && !this.acc.comun) this.acc.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
+  sueltaAcc() { if (this.tenue) funde(this.raiz, 1); this.acc?.g.removeFromParent(); if (this.acc && !this.acc.comun) this.acc.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
   estado(e, now) { if (e === this.e) return; this.antes = this.e; this.e = e; this.desde = now; const m = { pregunta: '?', aparcado: 'z', lava: 'sin' }[e]; this.aviso.material.map = m ? letrero(m) : null; this.aviso.material.needsUpdate = true; }
   // Deja dicho dónde estaba: quien aparezca luego con su id, o con su alias, sale de ahí
-  fuera(mudo) { const t = performance.now(); while (idos[0] && t - idos[0].t > 5e3) idos.shift(); if (!mudo) idos.push({ id: this.alias ?? this.id, bot: this.bot, p: this.raiz.getWorldPosition(V()), k: this.raiz.scale.x, t }); vivos.delete(this); this.raiz.removeFromParent(); this.piel.skeleton.dispose(); this.mat.dispose(); this.aviso.material.dispose(); this.quitaAro(); this.quitaAura(); this.sueltaAcc(); }
+  fuera(mudo) { const t = performance.now(); while (idos[0] && t - idos[0].t > 5e3) idos.shift(); if (!mudo) idos.push({ id: this.alias ?? this.id, era: this.id, debe: this.debe, bot: this.bot, p: this.raiz.getWorldPosition(V()), k: this.raiz.scale.x, t }); vivos.delete(this);
+    if (mov.suave && !mov.seco && this.acc && this.raiz.parent) { camino.suelo.attach(this.raiz); this.seVa = t; sombras.add(this); } else this.borra(); }
+  borra() { sombras.delete(this); funde(this.raiz, 1); this.raiz.removeFromParent(); this.piel.skeleton.dispose(); this.mat.dispose(); this.aviso.material.dispose(); this.quitaAro(); this.quitaAura(); this.sueltaAcc(); }
   // Su sitio: grupo, punto y escala. De camino va suelto por el suelo y se queda en él al llegar
   vive(g, p, k) { this.casa = { g, p, k }; if (!this.viaje) this.posa(); }
-  posa() { const { g, p, k } = this.casa; this.viaje = null; if (this.raiz.parent !== g) g.add(this.raiz); this.raiz.position.copy(p); this.raiz.rotation.y = 0; this.raiz.scale.setScalar(k); }
+  posa() { const { g, p, k } = this.casa; this.viaje = null; this.debe = false; if (this.raiz.parent !== g) g.add(this.raiz); this.raiz.position.copy(p); this.raiz.rotation.y = 0; this.raiz.scale.setScalar(k); }
   // Sale de "o" ({ p, k }) hacia su sitio: salta al suelo, camina y salta a su sitio. Los que salen a la vez se separan un poco
   parte(o, now, sigue) {
     const { g, p } = this.casa; g.updateWorldMatrix(true, false); const a = o.p.clone(), fin = g.localToWorld(V().copy(p)), r = ruta(a, fin), pie = r.length && abs(a.y - camino.y) < .02, d1 = llano(a, r[0] ?? fin), d2 = r.length ? llano(r.at(-1), fin) : 0, prisa = +['trabaja', 'pregunta'].includes(this.e);
     let L = 0; for (let i = 1; i < r.length; i++) L += llano(r[i - 1], r[i]); const vel = 3.3 + 1.1 * prisa;
     this.viaje = { a, r, L, vel, prisa, fin, k: o.k, version: camino.version, t: sigue ? now : salida = max(now, salida + 380), d1: pie ? d1 / vel : .44 + .05 * d1, h1: pie ? 0 : .5 + .1 * d1, d2: .44 + .05 * d2, h2: .6 + .1 * d2 };
+    const v = this.viaje; if (!sigue && this.espera) v.t = max(v.t, this.espera - (v.d1 + L / vel + (r.length ? v.d2 : 0)) * 1e3); // que no llegue antes de que se vaya a quien releva
     const q = r[0] ?? fin; if (!sigue) this.rumbo = Math.atan2(q.x - a.x, q.z - a.z); camino.suelo.add(this.raiz); this.raiz.position.copy(a);
   }
   // Un paso del viaje. Si su sitio se mueve o cambian los pasillos, sigue desde donde está
   anda(now, dt) {
     const { g, p, k } = this.casa, R = this.raiz; let v = this.viaje; g.updateWorldMatrix(true, false); const fin = g.localToWorld(_a.copy(p)); if (now > v.t && (v.version !== camino.version || llano(fin, v.fin) > .8)) { this.parte({ p: R.position, k: R.scale.x }, now, true); v = this.viaje; }
+    if (this.debe && now > v.t + v.d1 * 1e3) { this.debe = false; this.para = now + 950; }
+    if (now < this.para) { v.t += dt * 1e3; this.rumbo -= Math.atan2(sin(this.rumbo), cos(this.rumbo)) * (1 - exp(-dt * 11)); R.rotation.y = this.rumbo; return ['saluda', now / 1e3, 0]; }
     const s = (now - v.t) / 1e3, x = R.position.x, z = R.position.z, salta = (a, b, q, h) => { R.position.lerpVectors(a, b, q); R.position.y += h * 4 * q * (1 - q); }; let e = ESC, obj, gesto = 'camina', f = 0;
     if (s < v.d1) { const q = v.d1 ? max(0, s) / v.d1 : 1; salta(v.a, v.r[0] ?? fin, q, v.h1); e = mez(v.k, ESC, q); if (s > 0 && v.h1) gesto = 'vuela'; else f = q * v.d1 * v.vel; }
     else if ((s - v.d1) * v.vel < v.L) { let d = (s - v.d1) * v.vel, i = 1, l; f = d; while (d > (l = llano(v.r[i - 1], v.r[i])) && i < v.r.length - 1) { d -= l; i++; } R.position.lerpVectors(v.r[i - 1], v.r[i], min(1, d / (l || 1))); }
-    else { const q = v.r.length ? (s - v.d1 - v.L / v.vel) / v.d2 : 1; if (q >= 1) { this.posa(); this.desde = this.llego = now; this.muelle[1] -= 3; this.cae?.(); return; } salta(v.r.at(-1), fin, q, v.h2); e = mez(ESC, k, q); gesto = 'vuela'; if (q > .5) obj = g.rotation.y; }
+    else { const q = v.r.length ? (s - v.d1 - v.L / v.vel) / v.d2 : 1; if (q >= 1) { this.posa(); this.desde = this.llego = now; this.muelle[1] -= 3; this.cae?.(); if (v.prisa) avisos.sube?.(this, now); return; } salta(v.r.at(-1), fin, q, v.h2); e = mez(ESC, k, q); gesto = 'vuela'; if (q > .5) obj = g.rotation.y; }
     const dx = R.position.x - x, dz = R.position.z - z; obj ??= hypot(dx, dz) > 1e-4 ? Math.atan2(dx, dz) : this.rumbo; this.rumbo += (((obj - this.rumbo + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI) * (1 - exp(-dt * 11));
+    if (v.prisa && gesto === 'camina') avisos.pisa?.(this);
     R.rotation.y = this.rumbo; R.scale.setScalar(e); return [gesto, gesto === 'camina' ? f / ZANCADA * 2 * PI : now / 1e3, v.prisa];
   }
   // Devuelve en cuántos ms quiere el próximo fotograma: 0 = ya, Infinity = duerme
   tick(now, caja, tenue, calma) {
     if (!this.clave) this.viste(); if (!this.acc) return Infinity; this.recien = false; const dt = lim((now - (this.ult ?? now)) / 1e3, 0, .1); if (this.hechizo || this.forja || this.vuelta) this.muda(now, dt, calma); const E = this.E;
-    if (this.nuevo) { this.nuevo = false; this.llego = now; const i = idos.findLastIndex(o => o.id === (this.alias ?? this.id) && now - o.t < 5e3), o = i < 0 ? this.origen : idos.splice(i, 1)[0]; if (o && !calma) { this.parte(o, now); this.viene = true; } }
-    if (this.viaje && calma) this.posa();
-    const va = this.viaje && this.anda(now, dt), t = now / 1e3 + this.t0, edad = now - this.desde, aire = !calma && !va && caja.p.y > .4, fiesta = !calma && (this.e === 'hecho' && this.antes && edad < 1900 || now < this.alegre && !va), s = calma || this.viene ? 1 : lim((now - this.llego) / 450); this.ult = now;
-    const ronda = edad % 7e3, descansa = this.e === 'pregunta' && ronda > 2600, gesto = va ? va[0] : aire ? 'vuela' : fiesta ? 'celebra' : this.e, tt = va ? va[1] : calma ? ({ trabaja: 2.9, pregunta: .17 }[this.e] ?? 1) : fiesta ? edad / 1e3 : descansa ? .17 : t;
+    if (this.nuevo) { this.nuevo = false; this.llego = now; const i = idos.findLastIndex(o => o.id === (this.alias ?? this.id) && now - o.t < 5e3), o = i < 0 ? this.origen : idos.splice(i, 1)[0]; this.era = o?.era; this.debe = o?.debe; if (o && !calma && !mov.suave && !this.mudo) { this.parte(o, now); this.viene = true; } else { if (o && mov.suave) this.llego = now + FUNDE; if (!calma) this.llego = max(this.llego, this.espera ?? 0); } }
+    if (this.viaje && (calma || mov.suave)) this.posa();
+    const va = this.viaje && this.anda(now, dt), t = now / 1e3 + this.t0, edad = now - this.desde, aire = !calma && !va && !caja.ruta && caja.p.y > .4, fiesta = !calma && (this.e === 'hecho' && this.antes && edad < 1900 || now < this.alegre && !va), s = calma || this.viene ? 1 : lim((now - this.llego) / 450), crece = mov.suave ? 1 : s; this.ult = now;
+    const ronda = edad % 7e3, descansa = this.e === 'pregunta' && ronda > 2600, gesto = va ? va[0] : aire ? 'vuela' : now < this.saluda ? 'saluda' : fiesta ? 'celebra' : this.e, tt = va ? va[1] : calma ? ({ trabaja: 2.9, pregunta: .17 }[this.e] ?? 1) : fiesta ? edad / 1e3 : descansa ? .17 : t;
     // Mezcla hacia la pose del gesto
     const si = gesto === 'trabaja', suyo = si ? E.trabaja : gesto === 'camina' && E.camina, o = { ...BASE, ...(suyo ? si ? E.trabaja(calma ? E.foto : t) : E.camina(tt, va[2]) : GESTOS[gesto](tt, va ? va[2] : this.vivo)) }, c = this.c, k = calma || !this.listo ? 1 : 1 - exp(-dt * (gesto === 'vuela' || va ? 20 : 13)); this.listo = true;
-    if (E.pose && !suyo) adapta(E, o, t, calma ? 0 : va || ['pregunta', 'lava', 'vuela', 'celebra'].includes(gesto) ? 1 : this.vivo, !!va || gesto === 'vuela');
+    if (E.pose && !suyo) adapta(E, o, t, calma ? 0 : va || ['pregunta', 'saluda', 'lava', 'vuela', 'celebra'].includes(gesto) ? 1 : this.vivo, !!va || gesto === 'vuela');
+    if (mov.suave && ['trabaja', 'pregunta', 'celebra'].includes(gesto)) { o.y = min(o.y, E.flota ?? 0); for (const p of ['pL', 'pR']) o[p] = [o[p][0], min(o[p][1], .06), o[p][2]]; } // la pose cambia, los pies no dejan el suelo
     c.giro -= 2 * PI * Math.round((c.giro - o.giro) / 2 / PI);
     for (const n in o) if (typeof o[n] === 'number') c[n] += (o[n] - c[n]) * k; else for (let i = 0; i < o[n].length; i++) c[n][i] += (o[n][i] - c[n][i]) * k;
     // Muelle: la figura se aplasta al caer y las orejas llegan tarde
     const m = this.muelle, dv = va ? 0 : lim(caja.v3.y - this.vy, -8, 8); this.vy = caja.v3.y; if (!calma) for (let n = 0; n < 3; n++) { const q = dt / 3; m[1] += (-260 * m[0] - 17 * m[1]) * q; m[0] = lim(m[0] + m[1] * q, -.3, .3); } if (dv > 1.5) m[1] -= dv * .32;
     this.pose(c, m[0], va ? 0 : lim(caja.v3.x * .03, -.3, .3));
     if (E.solo) this.acc.g.visible = si; if (E.mueve) E.mueve({ h: this.h, m: this.acc.g.children, t: calma ? E.foto : t, si, va: !!va, c });
-    if (s === 1 && !this.viene && !this.cayo) { this.cayo = true; this.cae?.(); } const f = this.hechizo ? this.forja : 0; this.g.scale.set(1 - .1 * f, 1 + m[0] + .1 * f, 1 - .1 * f).multiplyScalar(max(.01, 1 - (1 - s) ** 3) * (E.esc ?? 1)); this.g.position.y = .16 * suave(0, 1, this.forja); this.g.rotation.y += this.vuelta;
+    if (s === 1 && !this.viene && !this.cayo) { this.cayo = true; this.cae?.(); } const f = this.hechizo ? this.forja : 0; this.g.scale.set(1 - .1 * f, 1 + m[0] + .1 * f, 1 - .1 * f).multiplyScalar(max(.01, 1 - (1 - crece) ** 3) * (E.esc ?? 1)); this.g.position.y = mov.suave ? 0 : .16 * suave(0, 1, this.forja); if (mov.suave && s < 1) { funde(this.raiz, s); this.tenue = true; } else if (this.tenue) { funde(this.raiz, 1); this.tenue = false; } this.g.rotation.y += this.vuelta;
     this.acc.tick(gesto === 'celebra' ? 'trabaja' : this.e, tt, c.pompas * (calma ? .8 : 1)); if (E.pose) { this.mat.userData.ritmo.value = c.parp > .5 ? -1 : calma ? E.foto : t; this.mat.userData.brillo.value = c.parp > .5 ? .55 : calma ? .9 : .88 + .12 * sin(now / 140) * sin(now / 233); } const tono = tenue ? .45 : 1; for (const q of [this.mat, ...this.acc.mats]) q.userData.tono.value = tono; if (this.puente || this.luz) this.tiende(now / 1e3, dt, calma); this.aviso.material.color.setScalar(tono);
     this.aviso.visible = !va && !!this.aviso.material.map; if (this.aviso.visible) { const p = this.e !== 'aparcado', a = calma ? 1 : suave(0, 260, edad) * (p ? 1 + .12 * sin(min(edad, 700) / 700 * PI) : 1); this.aviso.position.set(...{ lava: [0, 1.94, .1], aparcado: [.5, 1.12, .1] }[this.e] ?? [.6, E.mano === 'R' ? 1.84 : 1.62, .1]); this.aviso.scale.setScalar(({ pregunta: .8, lava: .56 }[this.e] ?? .66) * max(a, .01)); if (this.vuelta) this.aviso.position.applyAxisAngle(ARRIBA, -this.vuelta); }
     if (calma) return Infinity;
@@ -427,25 +438,35 @@ class Avatar {
 // Sitio de cada avatar según cuántos haya: [x, z, escala]. Con varios, entre el título y la franja del equipo
 const LUGAR = [[], [[1.1, .74, ESC]], [[.34, .41, .62], [1.1, .41, .62]], [[-.3, .41, .58], [.4, .41, .58], [1.1, .41, .58]]];
 // Deja en la caja a "bots" (identidad y estado) y devuelve sus avatares. Al terminar la tarea lo celebran allí antes de irse ("adios").
-export function posar(avs, caja, file, bots, hecho) {
+// Quien deja de trabajar sigue en su sitio lo que tarda en apagarse su luz, salvo si estrena otra caja ("mudan"). relevos: parejas [quien se va, quien llega], que comparten sitio
+export function posar(avs, caja, file, bots, hecho, mudan, relevos = []) {
   const now = performance.now();
-  if (hecho) avs = avs.filter(a => { a.estado('hecho', now); a.adios ||= now + 1900; return now <= a.adios || a.fuera(); });
+  if (hecho) avs = avs.filter(a => { if (mov.seco) { a.fuera(); return false; } a.estado('hecho', now); a.adios ||= now + 1900; return now <= a.adios || a.fuera(); });
   else {
-    const antes = new Map(avs.map(a => [a.id, a])); for (const a of avs) if (!bots.some(b => b.id === a.id)) a.fuera();
-    avs = bots.map(b => { const a = antes.get(b.id) ?? new Avatar(b); a.adios = 0; a.puente = b.puente; a.estado(b.estado, now); return a; });
-    avs.forEach((a, i) => { const [x, z, k] = LUGAR[avs.length][i]; a.casa = { p: V(x, 0, z), k }; });
+    const antes = new Map(avs.map(a => [a.id, a])), aqui = new Set(bots.map(b => b.id)), releva = new Map();
+    for (const [sale, entra] of relevos) { const a = antes.get(sale) ?? [...vivos, ...idos].findLast(a => a.era === sale && (a.viaje || !a.raiz)); if (a && !aqui.has(sale)) { a.debe = true; releva.set(entra, a); } }
+    const van = avs.filter(a => { if (aqui.has(a.id)) return false; if (mov.quieto || mov.seco || !a.brilla || mudan?.has(a.id)) return a.fuera(); if (a.debe) { a.debe = false; a.saluda = a.adios = now + 1100; } a.adios ||= now + APAGA; return now <= a.adios || a.fuera(); });
+    const son = bots.map(b => { const a = antes.get(b.id) ?? new Avatar(b), s = releva.get(b.id); if (s?.adios) a.espera = s.adios + 350; a.adios = 0; a.puente = b.puente; a.brilla = b.brilla; a.estado(b.estado, now); return a; });
+    // Mientras alguien se va, los demás no cambian de sitio
+    const sitios = van.length ? avs.filter(a => van.includes(a) || aqui.has(a.id)).map(a => [a]) : []; for (const a of son) if (!sitios.some(s => s.includes(a))) (sitios.find(s => s[0] === releva.get(a.id)) ?? sitios[sitios.push([]) - 1]).push(a);
+    while (sitios.length > 3) { const i = sitios.findIndex(s => van.includes(s[0]) && !s[1]); van.splice(van.indexOf(sitios[i][0]), 1)[0].fuera(); sitios.splice(i, 1); }
+    sitios.forEach((s, i) => { const [x, z, k] = LUGAR[sitios.length][i]; for (const a of s) a.casa = { p: V(x, 0, z), k }; }); avs = [...son, ...van];
   }
-  for (const a of avs) { a.piel.userData.f = file; a.vive(caja.v.g, a.casa.p.setY(caja.v.h), a.casa.k); }
+  for (const a of avs) { a.piel.userData.f = file; a.vive(caja.v.cima, a.casa.p.setY(caja.v.h), a.casa.k); }
   return avs;
 }
 // Un bot fuera de las cajas, en el sitio que le den
 export const suelta = (bot, sitio) => { const av = new Avatar(bot); av.vive(sitio.v.g, V(), ESC); return av; };
 // Los que se han ido y no están en "aqui" (los id con sitio); cada uno sale una vez
 export const sinSitio = aqui => idos.filter(o => !o.va && !aqui.has(o.id) && (o.va = true));
+// En «suaves» quien se va no anda: se apaga donde estaba. Como tick(): 0 si aún queda alguno
+export function seVan(now) { for (const a of [...sombras]) { const k = 1 - (now - a.seVa) / FUNDE; if (k > 0 && mov.suave) funde(a.raiz, k); else a.borra(); } return sombras.size ? 0 : Infinity; }
 // Quien quiera saber cuándo llega un cuerpo nuevo, para despertar el bucle
 export const alLlegar = f => { avisos.llega = f; };
 // Y quien quiera adornar un cambio de avatar: recibe dónde y de qué IA
 export const alEstallar = f => { avisos.estalla = f; };
+// Quien va a una tarea: cada paso por el suelo, y cuando sube a su caja
+export const alAndar = (pisa, sube) => Object.assign(avisos, { pisa, sube });
 // A nombre de quién se guarda el cuerpo de un avatar: el suyo o el de quien se lo presta
 const rolDe = a => a.rol ??= a.alias ?? a.id;
 export const rol = id => { const a = [...vivos].find(a => a.id === id); return a ? rolDe(a) : id; };

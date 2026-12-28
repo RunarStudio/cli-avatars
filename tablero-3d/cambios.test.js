@@ -1,0 +1,14 @@
+const test=require('node:test'),a=require('node:assert/strict');
+const A={id:'a1',ia:'Claude'},B={id:'b1',ia:'Cursor'},C={id:'c1',ia:'Claude'},F={id:'Claude@t.md',ia:'Claude'},G={id:'Grok@t.md',ia:'Grok'};
+const nuevo=async()=>(await import('./cambios.js')).crearCambios();
+test('Una se va y otra llega en la misma lectura',async()=>{const c=await nuevo();a.deepEqual(c.mira('t.md',[A],[B],0),[['a1','b1']]);a.deepEqual(c.mira('t.md',[B],[B],4e3),[])});
+test('En lecturas distintas, en cualquier orden, y solo si van seguidas',async()=>{let c=await nuevo();
+  a.deepEqual(c.mira('t.md',[A],[],0),[]);a.deepEqual(c.mira('t.md',[],[B],4e3),[['a1','b1']]);
+  c=await nuevo();a.deepEqual(c.mira('t.md',[A],[A,B],0),[]);a.deepEqual(c.mira('t.md',[A,B],[B],4e3),[['a1','b1']]);
+  c=await nuevo();c.mira('t.md',[A],[],0);a.deepEqual(c.mira('t.md',[],[B],6e4),[])});
+test('No lo es si solo llega, si solo se va, si vuelve el mismo o si es en otra tarea',async()=>{const c=await nuevo();
+  a.deepEqual(c.mira('x.md',[A],[A,B],0),[]);a.deepEqual(c.mira('y.md',[A,B],[A],0),[]);
+  c.mira('z.md',[A],[],0);a.deepEqual(c.mira('z.md',[],[A],1e3),[]);a.deepEqual(c.mira('z.md',[A],[A,B],2e3),[]);
+  c.mira('p.md',[A],[],0);a.deepEqual(c.mira('q.md',[],[B],1e3),[])});
+test('Una firma que resulta ser un chat de su misma IA no es un relevo; dos chats de la misma IA sí',async()=>{const c=await nuevo();
+  a.deepEqual(c.mira('t.md',[F],[A],0),[]);a.deepEqual(c.mira('u.md',[A],[C],0),[['a1','c1']]);a.deepEqual(c.mira('v.md',[F],[G],0),[['Claude@t.md','Grok@t.md']])});

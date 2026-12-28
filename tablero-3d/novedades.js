@@ -8,6 +8,9 @@ const NOVEDADES=[
   {id:'ficha-limpia',fecha:'2026-12-28',titulo:'La tarea, más clara',pasos:[
     {en:'#ptab-resumen',t:'«Resumen» se lee sin formularios: de qué va, quién la ha trabajado, qué archivos tiene y la nota. «Historial» guarda los avances y las firmas.'},
     {en:'#peditar-tarea',t:'«Editar» abre zona, prioridad, fecha, etiquetas, archivos y la nota. Abajo, el compositor sirve para una nota, una foto o contestar a una IA.'}]},
+  {id:'movimiento',fecha:'2026-12-28',titulo:'Se ve quién hace qué',pasos:[
+    {en:'trabaja',t:'Quien va a una tarea deja un rastro de luz de su color. Si releva a otra IA, esa saluda y se va. Y cuando alguien para, su luz se apaga poco a poco.'},
+    {en:'#animaciones',t:'Elige cuánto se mueve el tablero. En «Suaves» nada se desplaza ni salta: lo que cambia de sitio se funde. En «Quietas», todo cambia de golpe.'}]},
   {id:'te-toca',fecha:'2026-12-26',titulo:'Te toca a ti, de un vistazo',pasos:[
     MOVIL?{en:'#ir',t:'«Te toca» te lleva a la siguiente tarea que te espera, las preguntas primero. En el tablero, su caja lleva una etiqueta: «TÚ» si es tu turno, «?» si una IA te pregunta.'}
       :{en:'turno',t:'Esta etiqueta marca lo que te espera: «TÚ» si es tu turno, «?» si una IA te pregunta. Abre la tarea y la primera línea te lleva a contestar.'}]},
@@ -173,7 +176,7 @@ const NOVEDADES=[
   {id:'a-pie',fecha:'2026-12-23',titulo:'Los avatares van a su tarea',pasos:[
     {en:'libres',t:'Cuando una IA empieza una tarea, su avatar sale de aquí y va a pie hasta la caja. Al terminar, vuelve.'},
     {en:'libres',t:'Si uno trabaja y ninguna tarea lo nombra, está de pie en el borde, con su luz. Señálalo y te dice cómo sumarlo a su tarea.'},
-    {en:'#animaciones',t:'Aquí enciendes o apagas las animaciones. Si no lo tocas, siguen lo que diga tu sistema.'}]},
+    {en:'#animaciones',t:'Aquí eliges cuánto se mueve el tablero. Si no lo tocas, sigue lo que diga tu sistema.'}]},
   {id:'ayudantes',fecha:'2026-12-23',titulo:'Cada IA, con su avatar',pasos:[
     {en:'trabaja',t:'Si una IA trabaja en una tarea, la caja brilla de su color y allí está su avatar: naranja Claude, azul Cursor, morado Grok. Si te pregunta, levanta el brazo.'},
     {en:'libres',t:'Cuando para, espera aquí mientras su tarea siga abierta. Si pasa una semana sin moverse, se va.'}]},
