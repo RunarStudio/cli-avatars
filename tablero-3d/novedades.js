@@ -2,12 +2,15 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'ficha-limpia',fecha:'2026-12-28',titulo:'La tarea, más clara',pasos:[
+    {en:'#ptab-resumen',t:'«Resumen» se lee sin formularios: de qué va, quién la ha trabajado, qué archivos tiene y la nota. «Historial» guarda los avances y las firmas.'},
+    {en:'#peditar-tarea',t:'«Editar» abre zona, prioridad, fecha, etiquetas, archivos y la nota. Abajo, el compositor sirve para una nota, una foto o contestar a una IA.'}]},
   {id:'te-toca',fecha:'2026-12-26',titulo:'Te toca a ti, de un vistazo',pasos:[
     MOVIL?{en:'#ir',t:'«Te toca» te lleva a la siguiente tarea que te espera, las preguntas primero. En el tablero, su caja lleva una etiqueta: «TÚ» si es tu turno, «?» si una IA te pregunta.'}
       :{en:'turno',t:'Esta etiqueta marca lo que te espera: «TÚ» si es tu turno, «?» si una IA te pregunta. Abre la tarea y la primera línea te lleva a contestar.'}]},
   {id:'fotos-notas',fecha:'2026-12-26',titulo:'Fotos y notas en cada tarea',pasos:[
     {en:'#pmano',t:MOVIL?'Escribe en la tarea, empieza una nota en blanco o añade una foto del móvil. La foto se ve en la nota y se abre en grande.':'Escribe en la tarea, empieza una nota en blanco o añade una foto. También puedes pegarla o soltarla aquí. Se ve en la nota y se abre en grande.'},
-    {en:'#prefg',t:'Pega una ruta o un enlace y pulsa «Añadir». Para una línea en la nota, «Guardar». Ya no hace falta Intro.'}]},
+    {en:'#paddg',t:'Escribe una línea y pulsa «Guardar». Ya no hace falta Intro. Los archivos se añaden en «Editar».'}]},
   {id:'playa',fecha:'2026-12-25',titulo:'Baja a la Playa',pasos:[
     {en:'#skins',t:'Una skin nueva: toallas a rayas, olas, una poza y un castillo de arena. Elige «Playa» y el tablero cambia al momento. Anochece con tu reloj. Pica la arena, el mar y el castillo.'}]},
   {id:'cyberpunk',fecha:'2026-12-25',titulo:'Sube a la azotea Cyberpunk',pasos:[

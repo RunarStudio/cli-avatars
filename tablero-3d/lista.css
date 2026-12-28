@@ -13,6 +13,7 @@
 .tar .ia{display:inline-flex;gap:5px;align-items:center;max-width:100%;overflow-wrap:anywhere}.tar .ia::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}.tar .ia.on{color:var(--ink)}.tar .ia.on::before{box-shadow:0 0 0 2px var(--slab),0 0 0 4px var(--c),0 0 9px 3px var(--c)}
 .tar .fija{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:var(--full)}
 .tar .sig{margin-top:7px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}.tar .dicho{margin-top:8px;color:var(--si);font-size:14px;overflow-wrap:anywhere}
+.tar .arch{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.tar .arch .fchip,.tar .arch .masf{display:inline-flex;align-items:center;max-width:100%;min-height:24px;padding:1px 8px;border-radius:7px;background:var(--hondo);color:var(--mute);font-size:12.5px;overflow-wrap:anywhere}.tar .arch .fchip.falta{opacity:.7}
 .tar .preg{cursor:default}.tar .preg .texto{margin-top:4px}.tar .acc{display:flex;gap:10px;align-items:center;justify-content:space-between}.tar .acc button{flex:none;font-size:14px}.movil .tar .pills button{min-height:44px;font-size:15px}
 #lista .mas{display:block;width:100%;margin-top:9px;background:var(--hondo)}#lista [hidden]{display:none}
 @media(max-height:500px){.movil #modo{right:calc(100px + var(--sr))}.movil #stage :is(#shuffle,#silencio){right:calc(100px + var(--sr))}.movil #stage #ias{max-width:calc(100% - 226px - var(--sl) - var(--sr))}

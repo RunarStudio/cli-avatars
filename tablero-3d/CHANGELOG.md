@@ -2,6 +2,11 @@
 
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
+## Sin publicar
+**La columna, más clara**
+- En la lista, cada tarjeta dice el título, de qué va, qué archivos tiene y cuándo trabajó cada IA.
+- Al abrir una tarea, «Resumen» se lee sin formularios. «Editar» abre zona, prioridad, fecha, etiquetas, archivos y la nota. El historial va en su pestaña. Abajo, un compositor para notas, fotos y las respuestas de una pregunta.
+
 ## 0.5.0
 2026-12-26
 
