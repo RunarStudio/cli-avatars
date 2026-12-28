@@ -22,3 +22,6 @@ test('unas de la columna y otras de fuera, a la vez',async()=>{const s=inicio(),
   await deshace(r,{...d,tarea:f=>l.find(x=>x.file===f)});ok.deepEqual(s,inicio())});
 test('sin sitio pedido (aparcar, hecho) no se toca el de nadie',async()=>{const s=inicio(),l=[t('a'),t('b')],r=await mueve(l,undefined,casa(s));ok.equal(r.n,2);ok.deepEqual(s,inicio())});
 test('al deshacer, la nota que ya no existe se dice y las demás vuelven',async()=>{const s=inicio(),l=[t('a'),t('b')],d=casa(s),r=await mueve(l,slot(l,2),d),mal=await deshace(r,{...d,tarea:f=>f==='a'?undefined:l.find(x=>x.file===f)});ok.equal(mal.length,1);ok.equal(mal[0].titulo,'a'.slice(0,-3));ok.deepEqual(s.b,{c:'A',i:2})});
+test('al sacarlas de «Aparcado» el motivo se va y vuelve con ellas',async()=>{const l=[{...t('a'),status:'parked',aparque:'luego'},{...t('b'),status:'parked'}],pide=[];
+  const d={slots:{},cambia:()=>({status:'active'}),async escribe(x,set,nota){pide.push(set);const prev={};for(const k in set){prev[k]=x[k];x[k]=set[k]}nota.apunta?.(prev);return true}},r=await mueve(l,null,d);
+  ok.deepEqual(pide,[{status:'active',aparque:''},{status:'active'}]);await deshace(r,{...d,tarea:f=>l.find(x=>x.file===f)});ok.deepEqual(l.map(x=>[x.status,x.aparque]),[['parked','luego'],['parked',undefined]])});

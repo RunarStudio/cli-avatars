@@ -609,7 +609,7 @@ async function write(t,set,noUndo,was=slots[t.file],son,era){if(quieto())return 
   busy++;refresh();let ok=false;
   try{const r=await post('/api/task',{file,set,expect},son);if(noUndo)noUndo.apunta?.(r.prev);else{undo.push({file,set:r.prev,was,orden:era});$('#undo').disabled=false}if('priority'in set||'status'in set||'toca'in set)pideViaje();ok=true;return true}
   catch(e){const n=byF(file);if(n)Object.assign(n,old);const b=boxes.get(n?.file);if(b)b.shake=.6;noUndo?.falla?.(e.message);say('No se guardó: '+e.message+'.');return false}
-  finally{busy--;await load();if(ok&&set.status==='parked'&&old.status!=='parked')extra.alAparcar(byF(file)||t,'parked');else if(ok&&old.status==='parked'&&set.status&&set.status!=='parked')extra.alAparcar(byF(file)||t,set.status)}}
+  finally{busy--;await load();if(ok&&!noUndo?.falla){if(set.status==='parked'&&old.status!=='parked')extra.alAparcar(byF(file)||t,'parked');else if(old.status==='parked'&&set.status&&set.status!=='parked')extra.alAparcar(byF(file)||t,set.status)}}}
 // Lo que hay que guardar en una tarea para que pase a esa zona y prioridad
 const cambiaA=(t,z,p,ia)=>{const from=zoneOf(t),want={...ZONES[z].set};if(p)want.priority=p;if(from===z)delete want.status,delete want.toca;if(z==='claude'&&(ia||from!==z))want.toca=ia||iaOf(t);return Object.fromEntries(Object.entries(want).filter(([x,v])=>t[F[x]]!==v))};
 const alCerrar=crearCierre({esc,tarea:f=>byF(f),ias,load,say});
