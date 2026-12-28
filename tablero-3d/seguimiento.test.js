@@ -11,6 +11,39 @@ async function mods() {
   return { ...S, lineaTiempo: L.lineaTiempo, htmlLinea: L.htmlLinea };
 }
 
+test('#1 ventana flotante: Cerrar deja el diff, Aceptar lo da por visto, sin empujar el tablero', async () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const js = fs.readFileSync(path.join(__dirname, 'seguimiento.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'seguimiento.css'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  ok.match(js, /document\.body\.insertAdjacentHTML\('beforeend'/);
+  ok.match(js, /id="seg-aviso"[^>]*role="dialog"/);
+  ok.match(js, /id="seg-aviso-tit">Desde tu última visita/);
+  ok.match(js, /id="seg-cerrar">Cerrar/);
+  ok.match(js, /id="seg-visto"[^>]*>Aceptar/);
+  ok.match(js, /id="seg-aviso-x"[^>]*aria-label="Cerrar"/);
+  ok.doesNotMatch(js, /Marcar visto/);
+  const tira = /insertAdjacentHTML\('afterend', `([\s\S]*?)`\);/.exec(js)?.[1] || '';
+  ok.ok(tira.includes('id="seguimiento"'));
+  ok.doesNotMatch(tira, /seg-aviso/);
+  ok.match(js, /function cierraAviso\(\) \{ avisoAbierto = false; pinta\(\); \}/);
+  ok.match(js, /\$\('#seg-visto'\)\.onclick = marcaVisto/);
+  ok.match(js, /\$\('#seg-cerrar'\)\.onclick = cierraAviso/);
+  ok.match(js, /\$\('#seg-aviso-x'\)\.onclick = cierraAviso/);
+  ok.match(js, /cierraAviso\(\); abre\(b\.dataset\.f\)/);
+  ok.match(js, /avisoAbierto = false; cierraCajas\(\)/);
+  ok.match(html, /seguimiento\.cierra\(\)/);
+  ok.match(css, /#seg-aviso\{position:fixed/);
+  ok.match(css, /max-width:440px/);
+  ok.match(css, /max-height:min\(72vh,540px\)/);
+  ok.match(css, /#seg-aviso>ul\{[^}]*overflow:auto/);
+  ok.match(css, /\.movil #seg-aviso\{width:calc\(100vw - 24px\)/);
+  ok.match(css, /#seg-aviso\{width:calc\(100vw - 24px\)/);
+  ok.match(css, /html\.quieto #seg-aviso/);
+  ok.match(css, /\.movil #seg-cerrar,\.movil #seg-visto/);
+  ok.doesNotMatch(css, /#seg-aviso\{flex:1 1 100%/);
+});
+
 test('#1 foto y diff desde la última visita: movidas, preguntadas y cerradas', async () => {
   const { fotoTablero, diffVisita } = await mods();
   const a = tarea({ file: 'm.md', title: 'Mover' }), b = tarea({ file: 'p.md', title: 'Pregunta', toca: 'Claude' }), c = tarea({ file: 'c.md', title: 'Cerrar' });

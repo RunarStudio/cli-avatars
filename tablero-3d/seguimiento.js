@@ -146,10 +146,15 @@ export function crearSeguimiento({ esc = escHtml, store, tareas, zona, dueño, p
 <button type="button" id="seg-exporta">Exportar lo que me toca</button>
 <button type="button" id="seg-baja" title="Descargar .txt">.txt</button>
 <span id="seg-hoy-pill" hidden><button type="button" id="seg-hoy-x">Solo lo mío de hoy · salir</button></span>
-<div id="seg-aviso" hidden role="status"><p></p><ul></ul><div class="row"><button type="button" id="seg-visto" class="main">Marcar visto</button></div></div>
 </div>
 <aside id="seg-cola-caja" hidden aria-label="Cola sugerida"><div class="arriba"><h2>Cola sugerida</h2><button type="button" class="x" aria-label="Cerrar">✕</button></div><p class="m">Lo que te toca, la más antigua primero.</p><ol></ol></aside>
 <aside id="seg-bloq-caja" hidden aria-label="Bloqueos"><div class="arriba"><h2>Bloqueos</h2><button type="button" class="x" aria-label="Cerrar">✕</button></div><p class="m">En «Otros / espera», agrupadas por de quién dependen.</p><div class="grupos"></div></aside>`);
+  document.body.insertAdjacentHTML('beforeend', `<div id="seg-velo" hidden></div>
+<div id="seg-aviso" hidden role="dialog" aria-modal="true" aria-labelledby="seg-aviso-tit">
+<div class="arriba"><p id="seg-aviso-tit">Desde tu última visita</p><button type="button" class="x" id="seg-aviso-x" aria-label="Cerrar">✕</button></div>
+<ul></ul>
+<div class="row"><button type="button" id="seg-cerrar">Cerrar</button><button type="button" id="seg-visto" class="main">Aceptar</button></div>
+</div>`);
 
   let visto = store.get('visita', null), pasos = store.get('ias-paso', {}), diff = { n: 0, movidas: [], preguntadas: [], cerradas: [] }, avisoAbierto = false;
   const cajaCola = $('#seg-cola-caja'), cajaBloq = $('#seg-bloq-caja');
@@ -167,6 +172,7 @@ export function crearSeguimiento({ esc = escHtml, store, tareas, zona, dueño, p
     if (!visto) { if (!lista().length) return; visto = actual; store.set('visita', visto); diff = { n: 0, movidas: [], preguntadas: [], cerradas: [] }; return; }
     diff = diffVisita(visto, actual);
   }
+  function cierraAviso() { avisoAbierto = false; pinta(); }
   function marcaVisto() { visto = fotoTablero(lista(), zona); store.set('visita', visto); diff = { n: 0, movidas: [], preguntadas: [], cerradas: [] }; avisoAbierto = false; pinta(); }
 
   function htmlDiff() {
@@ -188,8 +194,9 @@ export function crearSeguimiento({ esc = escHtml, store, tareas, zona, dueño, p
     $('#seg-vieja').setAttribute('aria-pressed', !!tiene?.('vieja'));
     $('#seg-hoy').setAttribute('aria-pressed', !!tiene?.('hoy'));
     $('#seg-hoy-pill').hidden = !tiene?.('hoy');
-    const av = $('#seg-aviso'); av.hidden = !avisoAbierto || !diff.n;
-    if (!av.hidden) { av.querySelector('p').textContent = 'Desde tu última visita:'; av.querySelector('ul').innerHTML = htmlDiff(); }
+    const av = $('#seg-aviso'), velo = $('#seg-velo'), abierto = avisoAbierto && !!diff.n;
+    av.hidden = !abierto; if (velo) velo.hidden = !abierto;
+    if (abierto) av.querySelector('ul').innerHTML = htmlDiff();
     if (!cajaCola.hidden) pintaLista(cajaCola.querySelector('ol'), colaSugerida(lista(), { dueño: dueño() }), 'Nada te toca ahora.');
     if (!cajaBloq.hidden) {
       const g = mapaBloqueos(lista(), dueño());
@@ -222,7 +229,10 @@ export function crearSeguimiento({ esc = escHtml, store, tareas, zona, dueño, p
     }
   };
   $('#seg-visto').onclick = marcaVisto;
-  $('#seg-aviso').onclick = e => { const b = e.target.closest('button[data-f]'); if (b) abre(b.dataset.f); };
+  $('#seg-cerrar').onclick = cierraAviso;
+  $('#seg-aviso-x').onclick = cierraAviso;
+  $('#seg-velo').onclick = cierraAviso;
+  $('#seg-aviso').onclick = e => { const b = e.target.closest('button[data-f]'); if (b) { cierraAviso(); abre(b.dataset.f); } };
   for (const caja of [cajaCola, cajaBloq]) {
     caja.onclick = e => { if (e.target.closest('.x')) { caja.hidden = true; return; } const b = e.target.closest('button[data-f]'); if (b) { caja.hidden = true; abre(b.dataset.f); } };
   }
@@ -231,7 +241,7 @@ export function crearSeguimiento({ esc = escHtml, store, tareas, zona, dueño, p
   function htmlParada(t) { return parada(t) ? '<p id="pparada" class="seg-parada">Lleva más de un día en «IAs» sin cambiar el siguiente paso.</p>' : ''; }
 
   return {
-    pinta, vieja, hoy, parada, htmlTiempo, htmlParada, marcaVisto, cierra: () => { if (cajaCola.hidden && cajaBloq.hidden && !avisoAbierto) return false; avisoAbierto = false; cierraCajas(); pinta(); return true; },
+    pinta, vieja, hoy, parada, htmlTiempo, htmlParada, marcaVisto, cierraAviso, cierra: () => { if (cajaCola.hidden && cajaBloq.hidden && !avisoAbierto) return false; avisoAbierto = false; cierraCajas(); pinta(); return true; },
     muda(c) { const pasa = m => { const n = {}; for (const [k, v] of Object.entries(m || {})) n[c(k)] = v; return n; }; if (visto) { visto = pasa(visto); store.set('visita', visto); } pasos = pasa(pasos); store.set('ias-paso', pasos); },
     get diff() { return diff; },
   };

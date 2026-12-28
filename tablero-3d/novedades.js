@@ -13,7 +13,7 @@ const NOVEDADES=[
   {id:'ocultar-libres',fecha:'2026-12-28',titulo:'Deja solo a los que trabajan',pasos:[
     {en:'#mi-libres',t:'«Ocultar los libres» vacía el estanque: quedan los que trabajan, los que te preguntan y los que están en la lava. Se guarda en este aparato, y las cuentas no cambian.'}]},
   {id:'seguimiento',fecha:'2026-12-28',titulo:'Qué cambió, qué te toca y qué está parado',pasos:[
-    {en:'#seg-visita',t:'Al volver, «Qué cambió» dice qué se movió, qué preguntaron y qué se cerró desde tu última visita. Un clic abre la tarea.'},
+    {en:'#seg-visita',t:'Al volver, «Qué cambió» abre una ventana pequeña: qué se movió, qué preguntaron y qué se cerró. «Cerrar» la deja; «Aceptar» lo da por visto.'},
     {en:'#seg-cola',t:'«Cola sugerida» pone lo que te toca, la más antigua primero. «Bloqueos» junta lo que espera, según de quién depende.'},
     {en:'#seg-hoy',t:'«Solo lo mío de hoy» deja tu turno y lo de hoy. «Exportar lo que me toca» copia la lista; «.txt» la descarga.'},
     {en:'#plinea-tiempo',t:'En «Historial», la línea de tiempo de la tarea: creación, firmas, preguntas y cierre, con lo que la nota ya tiene.'}]},
