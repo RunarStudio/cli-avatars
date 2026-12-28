@@ -334,7 +334,7 @@ class Avatar {
     this.aviso = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false })); this.aviso.raycast = nada; this.aviso.visible = false; this.aviso.renderOrder = 5; this.g.add(this.aviso);
     const tramo = (a, b, r) => { const p = H[a].p, q = H[b].p, u = resta(q, p), v = resta(r, q); return { A: this.h[a], B: this.h[b], S: V(...p), la: u.length(), lb: v.length(), ra: u.normalize(), rb: v.normalize() }; };
     this.br = [tramo('brazoL', 'anteL', MANO), tramo('brazoR', 'anteR', esp(MANO, -1))]; this.pi = [tramo('musloL', 'tibiaL', H.pieL.p), tramo('musloR', 'tibiaR', H.pieR.p)];
-    this.c = structuredClone(BASE); this.muelle = [0, 0]; this.ore = [0, 0]; this.vy = 0; this.desde = -1e9; fase = (fase + .382) % 1; this.t0 = fase * CICLO; this.forja = this.vuelta = 0; this.nuevo = true; this.vivo = 0; this.mudo = mov.seco; vivos.add(this);
+    this.c = structuredClone(BASE); this.muelle = [0, 0]; this.ore = [0, 0]; this.vy = 0; this.desde = -1e9; fase = (fase + .382) % 1; this.t0 = fase * CICLO; this.forja = this.vuelta = 0; this.miraHasta = 0; this.miraQuieto = false; this.nuevo = true; this.vivo = 0; this.mudo = mov.seco; vivos.add(this);
   }
   // Se pone el cuerpo que le toca. Mientras se hace sigue con el que tenía; si es el primero, aún no se le ve
   // Con "turno" (0 a 1, su puesto en la ola) el cambio se ve: se vuelve luz, y se queda así hasta que llegue
@@ -413,10 +413,11 @@ class Avatar {
     this.pose(c, m[0], va ? 0 : lim(caja.v3.x * .03, -.3, .3));
     if (E.solo) this.acc.g.visible = si; if (E.mueve) E.mueve({ h: this.h, m: this.acc.g.children, t: calma ? E.foto : t, si, va: !!va, c });
     if (s === 1 && !this.viene && !this.cayo) { this.cayo = true; this.cae?.(); } const f = this.hechizo ? this.forja : 0; this.g.scale.set(1 - .1 * f, 1 + m[0] + .1 * f, 1 - .1 * f).multiplyScalar(max(.01, 1 - (1 - crece) ** 3) * (E.esc ?? 1)); this.g.position.y = mov.suave ? 0 : .16 * suave(0, 1, this.forja); if (mov.suave && s < 1) { funde(this.raiz, s); this.tenue = true; } else if (this.tenue) { funde(this.raiz, 1); this.tenue = false; } this.g.rotation.y += this.vuelta;
-    this.acc.tick(gesto === 'celebra' ? 'trabaja' : this.e, tt, c.pompas * (calma ? .8 : 1)); if (E.pose) { this.mat.userData.ritmo.value = c.parp > .5 ? -1 : calma ? E.foto : t; this.mat.userData.brillo.value = c.parp > .5 ? .55 : calma ? .9 : .88 + .12 * sin(now / 140) * sin(now / 233); } const tono = tenue ? .45 : 1; for (const q of [this.mat, ...this.acc.mats]) q.userData.tono.value = tono; if (this.puente || this.luz) this.tiende(now / 1e3, dt, calma); this.aviso.material.color.setScalar(tono);
+    if (this.miraHasta && now < this.miraHasta) { const w = sin(PI * min(1, 1 - (this.miraHasta - now) / 900)); if (!this.miraQuieto && !calma && !mov.suave) { this.g.rotation.y += .55 * w; this.g.position.z = .12 * w; } else this.g.position.z = 0; } else { if (this.miraHasta) this.miraHasta = 0; this.g.position.z = 0; }
+    this.acc.tick(gesto === 'celebra' ? 'trabaja' : this.e, tt, c.pompas * (calma ? .8 : 1)); if (E.pose) { this.mat.userData.ritmo.value = c.parp > .5 ? -1 : calma ? E.foto : t; this.mat.userData.brillo.value = c.parp > .5 ? .55 : calma ? .9 : .88 + .12 * sin(now / 140) * sin(now / 233); } if (this.miraHasta && now < this.miraHasta && (this.miraQuieto || calma || mov.suave)) this.mat.userData.brillo.value = 1.15; const tono = tenue ? .45 : 1; for (const q of [this.mat, ...this.acc.mats]) q.userData.tono.value = tono; if (this.puente || this.luz) this.tiende(now / 1e3, dt, calma); this.aviso.material.color.setScalar(tono);
     this.aviso.visible = !va && !!this.aviso.material.map; if (this.aviso.visible) { const p = this.e !== 'aparcado', a = calma ? 1 : suave(0, 260, edad) * (p ? 1 + .12 * sin(min(edad, 700) / 700 * PI) : 1); this.aviso.position.set(...{ lava: [0, 1.94, .1], aparcado: [.5, 1.12, .1] }[this.e] ?? [.6, E.mano === 'R' ? 1.84 : 1.62, .1]); this.aviso.scale.setScalar(({ pregunta: .8, lava: .56 }[this.e] ?? .66) * max(a, .01)); if (this.vuelta) this.aviso.position.applyAxisAngle(ARRIBA, -this.vuelta); }
     if (calma) return Infinity;
-    if (va || aire || fiesta || this.hechizo || this.forja || this.vuelta || this.adios || s < 1 || edad < 900 || now - this.llego < 900 || abs(m[1]) > .05) return 0;
+    if (va || aire || fiesta || this.hechizo || this.forja || this.vuelta || this.adios || this.miraHasta > now || s < 1 || edad < 900 || now - this.llego < 900 || abs(m[1]) > .05) return 0;
     return this.e === 'trabaja' ? 50 : this.e === 'pregunta' ? ronda > 3200 ? 7e3 - ronda : 50 : Infinity;
   }
   pose(c, aplasta, vaiven) {
@@ -473,6 +474,11 @@ export const rol = id => { const a = [...vivos].find(a => a.id === id); return a
 // El cuerpo que lleva, o llevará. Quien tiene piel propia es un duende mientras no se le elija otro
 export const lleva = (rol, piel) => PIELES[piel].bots.length ? elenco.tiene(rol) ?? 'goblin' : elenco.cuerpo(rol, [...vivos].map(a => a.toca));
 export const donde = rol => [...vivos].find(a => a.rol === rol && a.acc)?.raiz.getWorldPosition(V());
+// Al invocar: el de esa IA en la caja (o el que se le pase) se gira hacia ella y da un paso corto. En quietas o suaves solo se aclara un momento.
+export function reaccionaInvoca(avs, ia, now, quieto) {
+  const a = (avs || []).find(x => (x.bot?.ia === ia || x.ia === ia) && !x.adios); if (!a) return false;
+  a.miraHasta = now + 900; a.miraQuieto = !!quieto; return true;
+}
 // Cambia cuerpos ([id, cuerpo, a mano]) en ola, de izquierda a derecha. Devuelve cómo estaban
 export function muda(l, calma) {
   const antes = elenco.pone(l), x = a => a.raiz.getWorldPosition(_a).x, A = [...vivos].filter(a => l.some(q => q[0] === rolDe(a))).map(a => [x(a), a]).sort((a, b) => a[0] - b[0]);

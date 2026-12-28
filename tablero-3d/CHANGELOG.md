@@ -3,6 +3,17 @@
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
 ## Sin publicar
+**Al tocar una tarea**
+- Al pulsar una caja, se hunde un poco y vuelve: se nota que el toque ha llegado. En «Quietas» o con calma no se mueve; el panel se abre igual.
+- Al pasar el ratón, además de alzarse, la caja lleva un contorno fino para saber cuál vas a abrir o a coger.
+- Al arrastrar, una sombra suave sigue a la caja en el suelo y el hueco de destino queda marcado. Al lado, un rótulo dice la zona: «Me toca», «IAs», «Otros / espera», «Aparcado» o «Hecho».
+- Al soltarla en un hueco, se asienta con un rebote corto. En «Quietas» o «Suaves» queda en su sitio sin salto.
+- Al guardar una nota, el siguiente paso o el nombre, el botón enseña un ✓ un momento y la caja destella una vez.
+- Al cambiar la prioridad, la caja se desliza a su fila y las de al lado se corren para dejarle sitio.
+- Al pulsar una respuesta sugerida, el botón se queda con ✓ mientras se envía y la pregunta se pliega al confirmarse.
+- Al enviar o invocar a una IA, su avatar se gira hacia la caja y da un paso corto, y el botón dice «Invocado».
+- «Deshacer» o Ctrl+Z enciende la caja afectada y, si había cambiado de zona, la desliza de vuelta a su hueco.
+
 **Quién trabaja ahora**
 - Arriba, cuántos bots trabajan ahora, no cuántas tareas. El número da un salto si sube o baja.
 - Al lado, Claude, Cursor y Grok con su cuenta. Un clic filtra por esa IA.

@@ -10,7 +10,7 @@ export function mudanza(a,b){
     if(x.clear){x.clear();for(const[k,v]of n)x instanceof Set?x.add(k):x.set(k,v)}else{for(const k in x)delete x[k];Object.assign(x,Object.fromEntries(n))}return true}
   return{c,pasa}}
 
-export function crearAcciones({IA,esc,dueño,write,say,no,post,aparte,apila,repinta,select,tarea,archiva,desarchiva,fija,enlace,compara}){
+export function crearAcciones({IA,esc,dueño,write,say,no,post,aparte,apila,repinta,select,tarea,archiva,desarchiva,fija,enlace,compara,confirma}){
   let edita=null; // el nombre a medio escribir: { file, v, antes, m }
   const html=t=>edita?.file===t.file?`<div class="edita" id="pacc"><input id="pnombre" maxlength="110" enterkeyhint="done" autocomplete="off" aria-label="Nombre de la tarea" value="${esc(edita.v)}"><div class="row"><button id="pguarda" class="main">Guardar</button><button id="pdeja">Cancelar</button></div><div id="pnombref" class="fuera" role="status"></div></div>`
     :`<div class="row" id="pacc">${t.status==='done'?'<button id="preabre" class="main">Reabrir</button>'+(t.archivada?'<button id="pdesarchiva">Desarchivar</button>':'<button id="parchiva">Archivar</button>'):''}<button id="pfija" aria-pressed="${!!t.fijada}">${t.fijada?'Desfijar':'Fijar'}</button><button id="prenombra">Renombrar</button><button id="pduplica">Duplicar</button><button id="penlace">Copiar enlace</button><button id="pcompara">Comparar con…</button></div>`;
@@ -25,7 +25,7 @@ export function crearAcciones({IA,esc,dueño,write,say,no,post,aparte,apila,repi
   function mira(){const e=$('#pnombref'),t=edita&&tarea(edita.file);if(!e||!t)return;const{m}=edita;m.mira(t.title);if(m.fuera)m.pregunta();const h=m.fuera?`<p>Lo han cambiado fuera. Ahora se llama <b>${esc(t.title)}</b></p><div class="row"><button data-n="nuevo">Quedarme con lo nuevo</button><button data-n="igual">Guardar igual</button></div>`:'';if(h!==e.visto){e.visto=h;e.innerHTML=h}}
   async function guarda(t,igual){const{v,m}=edita,e=$('#pnombre'),antes=t.title;if(!v.trim())return e.focus();if(v.trim()===antes)return cierra();const era=igual?m.encima():m.sobre();if(era===null){no();return mira()}
     e.readOnly=$('#pguarda').disabled=true;
-    try{const r=await renombra(t.file,v,era);cierra();if(r.file===antes+'.md')return;apila({file:r.file,titulo:antes});
+    try{const r=await renombra(t.file,v,era);confirma?.(r.file||t.file,$('#pguarda'));cierra();if(r.file===antes+'.md')return;apila({file:r.file,titulo:antes});
       say(`Ahora se llama «${r.file.slice(0,-3)}». Las IAs la encuentran con los dos nombres.${r.enlaces?` Enlaces al día en ${r.enlaces===1?'otra nota':r.enlaces+' notas'}.`:''}${r.sin?` En ${r.sin===1?'una no se pudo':r.sin+' no se pudo'}.`:''}`,[],7000)}
     catch(x){say('No se cambió: '+x.message+'.');mira();const e=$('#pnombre');if(e){e.readOnly=$('#pguarda').disabled=false;e.focus()}}}
   // La copia es tuya hasta que se la des a alguien, y su nombre queda listo para cambiarlo

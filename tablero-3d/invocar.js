@@ -2,7 +2,7 @@
 import {MOVIL,llega} from './movil.js';
 import {crearVarias} from './varias.js';
 export const COORDINADOR='Grok (Coordinador)';
-export function crearInvocar({esc,IA,store,iaOf,ias,open,orq,toOrq,mateOn,without,write,tarea,say,deliver,sel,openOne,relay,passTo,joinText,relayText,fit,repinta}){
+export function crearInvocar({esc,IA,store,iaOf,ias,open,orq,toOrq,mateOn,without,write,tarea,say,deliver,sel,openOne,relay,passTo,joinText,relayText,fit,repinta,alInvocar}){
   const nombre=w=>w==='Grok'?COORDINADOR:w,chatDe=(t,w)=>open(t).find(m=>m.ia===w),equipo=t=>t.team.length?`También trabajan en ella: ${t.team.map(m=>m.ia).join(', ')}. No repitas su parte.`:'';
   const asignada=t=>!!(t.ia||t.chat||t.missing||IA[t.toca]);
   let yendo=false;
@@ -32,7 +32,7 @@ export function crearInvocar({esc,IA,store,iaOf,ias,open,orq,toOrq,mateOn,withou
     if(w==='Claude'){if(parte)parte.en=c.title;return await deliver(c,q,[],parte)?'entregado':parte?.duda?'duda':'fallo'}
     let ok=false;try{await navigator.clipboard.writeText(q);ok=true}catch{}openOne(c,1);
     say(`Busca «${c.title}» en el historial de Cursor${ok?' y pega el encargo: está copiado':''}.`,[['Mejor un chat nuevo',nuevo,1]],16000);return'abierto'}
-  async function invoca(t,w){if(yendo)return;yendo=true;try{await una(t,w)}finally{yendo=false}}
+  async function invoca(t,w){if(yendo)return;yendo=true;try{const r=await una(t,w);if(r&&r!=='fallo')alInvocar?.(t,w,r);return r}finally{yendo=false}}
 
   const ocupada=(t,w)=>ias(t).includes(w);
   // Entran todas en la nota con una sola escritura. Si nadie la lleva, la primera
