@@ -22,3 +22,6 @@
 .tit .bots{float:right;margin:0 -4px 2px 9px}
 /* La barra del móvil: el mismo redondel con número del minimapa, en la esquina de «IAs» */
 .movil #ir [data-z=claude]{position:relative}.cuantos{position:absolute;right:-5px;top:-8px;min-width:22px;padding:0 5px;border-radius:11px;background:#101418;box-shadow:0 0 0 1.5px #ffffffb0;color:#fff;font:700 13px/21px "Segoe UI",sans-serif;text-align:center}
+/* La leyenda: los tres estados */
+#legend #estados{gap:4px 14px}#estados span{position:relative}#legend #estados i{width:30px;height:30px;margin:-3px 0;border-radius:8px;background:url(elenco.webp) calc(var(--n)*100%) calc(var(--f)*100%/3)/3000% 400%}
+#legend #estados .trabaja i{box-shadow:inset 0 0 0 1.5px var(--claude),0 0 9px 1px var(--claude)}#legend #estados .libre i{border-radius:50%;background-color:#2f8f9c;opacity:.85}#estados .tu{position:absolute;left:19px;top:-6px;width:17px;height:16px;margin:0}#estados .pregunta{padding-right:0}#estados .pregunta i{margin-right:4px!important}
