@@ -24,4 +24,8 @@ textarea.presp::placeholder{white-space:normal}button.penv{flex:none;margin-left
 .para [aria-pressed=true],.para [aria-pressed=true]:hover{background:var(--c);color:#150a04;font-weight:600}
 .otras{margin-top:9px;border-top:1px solid var(--line)}.otras button{display:block;width:100%;margin-top:5px;padding:6px 9px;background:var(--campo);text-align:left}.otras button:hover{background:var(--line)}.otras .corta{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13.5px}
 .preg .quita{margin-top:6px;min-height:28px;padding:2px 0;background:none;color:var(--mute);font-size:12.5px;text-decoration:underline}
-@media(pointer:coarse){.pills button,:is(.para,.invoca) button{min-height:38px}}
+@media(pointer:coarse){.pills button,:is(.para,.invoca) button{min-height:44px}}
+.movil .pills{gap:5px}
+.movil .pills button.sug,.movil .pills button{min-height:44px;padding:6px 10px}
+.movil .caja .penv{min-height:44px}
+.movil .para button{min-height:44px}

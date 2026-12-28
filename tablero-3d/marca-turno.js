@@ -1,4 +1,4 @@
-// La marca de «te toca a ti»: un cartel con su punta. La misma forma sobre la caja, en el minimapa y en los botones. Hueco con «TÚ» si es su turno; lleno, mayor y con «?» si le preguntan. Quién la lleva lo dice turno.js.
+// La marca de «te toca a ti»: un cartel con su punta. En la página, «TÚ» si es su turno y «?» si le preguntan. Sobre la caja 3D y en el minimapa solo va el «?». Quién la lleva lo dice turno.js.
 import * as T from 'three';
 const FORMA='M6 1h16a5 5 0 0 1 5 5v7a5 5 0 0 1-5 5h-4.5L14 25l-3.5-7H6a5 5 0 0 1-5-5V6a5 5 0 0 1 5-5z',MARFIL='#fff4d6',TINTA='#17120b',LETRA='Bahnschrift,"DIN Alternate","Segoe UI",sans-serif',que=por=>por==='pregunta'?'?':'TÚ';
 // Marfil y tinta en todas las skins: ni una IA, ni un piso, ni la chincheta usan esos colores

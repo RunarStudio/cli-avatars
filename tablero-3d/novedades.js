@@ -2,6 +2,10 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'enviar-indice',fecha:'2026-12-28',titulo:'Enviar el paso y copiar el índice',pasos:[
+    {en:'#ppaso-guarda',t:'Escribe el siguiente paso, elige Claude, Cursor, Grok o un bot y pulsa «Enviar a …». Se guarda y se abre o continúa con esa IA. «Solo guardar» no abre nada.'},
+    {en:'#pcopia-indice',t:'«Copiar índice» deja en el portapapeles el título, el turno, el paso y la ruta de la nota, listo para pegar en un chat.'},
+    {en:'turno',t:'Sobre las cajas del tablero solo queda el «?» cuando una IA te pregunta. Lo que te toca sigue en el recuento de arriba.'}]},
   {id:'permanentes',fecha:'2026-12-28',titulo:'Tareas que vuelven',pasos:[
     {en:'#counts [data-f=perm]',t:'«Permanentes» junta las tareas que se repiten: el horario, cuándo toca y la racha. «Hecha esta vez» la deja lista para la siguiente, sin pasar a «Hecho».'},
     {en:'#phecha',t:'En «Resumen» ves el horario y marcas «Hecha esta vez». El registro completo está en «Historial». La programación se cambia en «Editar».'}]},
@@ -12,8 +16,8 @@ const NOVEDADES=[
     {en:'trabaja',t:'Quien va a una tarea deja un rastro de luz de su color. Si releva a otra IA, esa saluda y se va. Y cuando alguien para, su luz se apaga poco a poco.'},
     {en:'#animaciones',t:'Elige cuánto se mueve el tablero. En «Suaves» nada se desplaza ni salta: lo que cambia de sitio se funde. En «Quietas», todo cambia de golpe.'}]},
   {id:'te-toca',fecha:'2026-12-26',titulo:'Te toca a ti, de un vistazo',pasos:[
-    MOVIL?{en:'#ir',t:'«Te toca» te lleva a la siguiente tarea que te espera, las preguntas primero. En el tablero, su caja lleva una etiqueta: «TÚ» si es tu turno, «?» si una IA te pregunta.'}
-      :{en:'turno',t:'Esta etiqueta marca lo que te espera: «TÚ» si es tu turno, «?» si una IA te pregunta. Abre la tarea y la primera línea te lleva a contestar.'}]},
+    MOVIL?{en:'#ir',t:'«Te toca» te lleva a la siguiente tarea que te espera, las preguntas primero. En el tablero, el «?» marca la caja cuando una IA te pregunta.'}
+      :{en:'turno',t:'El «?» marca la caja cuando una IA te pregunta. Lo que te toca sigue en el recuento de arriba. Abre la tarea y la primera línea te lleva a contestar.'}]},
   {id:'fotos-notas',fecha:'2026-12-26',titulo:'Fotos y notas en cada tarea',pasos:[
     {en:'#pmano',t:MOVIL?'Escribe en la tarea, empieza una nota en blanco o añade una foto del móvil. La foto se ve en la nota y se abre en grande.':'Escribe en la tarea, empieza una nota en blanco o añade una foto. También puedes pegarla o soltarla aquí. Se ve en la nota y se abre en grande.'},
     {en:'#paddg',t:'Escribe una línea y pulsa «Guardar». Ya no hace falta Intro. Los archivos se añaden en «Editar».'}]},
