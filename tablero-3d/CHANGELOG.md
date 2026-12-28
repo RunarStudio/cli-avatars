@@ -3,6 +3,15 @@
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
 ## Sin publicar
+**Preguntas, aparcar y fotos**
+- En una pregunta abierta, «Posponer» la aparta hasta +1 h, +3 h, mañana a las 9:00 o la hora que elijas. Sale «Pospuesta hasta HH:MM» y vuelve sola. No cuenta mientras espera.
+- Al contestar, la nota guarda la pregunta, tu respuesta, la IA y la hora. En «Resumen» e «Historial», «Preguntas respondidas» las enseña plegadas.
+- Debajo de las respuestas sugeridas hay un campo corto para contestar con tus palabras, también en la lista del móvil.
+- Al aparcar, puedes decir si es «Luego», «Bloqueada» o «Descartada por ahora». «Saltar» cierra sin pedir nada. El motivo queda en una pastilla.
+- En «Nueva tarea», si el título se parece a otra abierta, un aviso la nombra y deja abrirla. Crear sigue permitido.
+- «Foto» abre la cámara o la fototeca del móvil, con un botón de 44 px, miniatura y aviso al terminar.
+- Junto a «Por IA», cuántas preguntas abiertas tiene cada una. Un clic lleva a esa IA.
+
 **A tu manera**
 - En «Vista», «Ocultar los libres» deja solo a los bots que trabajan o te preguntan. Los que están en la lava siguen a la vista, y las cuentas no cambian. Se guarda en cada aparato.
 - Las tareas permanentes llevan en su placa una moneda con ↻, para distinguirlas de un vistazo.
