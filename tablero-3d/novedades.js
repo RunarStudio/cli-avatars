@@ -2,6 +2,9 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'recuerda-vista',fecha:'2026-12-28',titulo:'El tablero se abre como lo dejaste',pasos:[
+    {en:'suelo',t:'El zoom, el ángulo y el sitio en que dejas el tablero se guardan en este aparato, y al volver a abrirlo está igual.'},
+    {en:MOVIL?'#ir':'#cam',t:`«${MOVIL?'Ver todo':'Centrar'}» lo pone como al principio, y así se queda guardado.`}]},
   {id:'volver-vista',fecha:'2026-12-28',titulo:'Salta sin perder el sitio',pasos:[
     {en:MOVIL?'#ir':'#presencia-ias',t:'Al saltar a un bot, a una zona o a una tarea sale abajo «Volver a mi vista»: te deja donde estabas antes del primer salto. Si mueves tú el tablero, se va.'}]},
   {id:'seguir-bot',fecha:'2026-12-28',titulo:'Acompaña a un bot hasta su caja',pasos:[

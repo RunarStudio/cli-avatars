@@ -169,6 +169,7 @@ import {crearPausa} from './pausa.js';
 import {crearSeleccion} from './seleccion.js';
 import {crearSeguir,andando} from './seguir.js';
 import {crearVolver} from './volver.js';
+import {crearVistaGuardada,resume,repon} from './vista-guardada.js';
 import {archivada,crearArchivadas} from './archivadas.js';
 import {crearTeclas} from './teclas.js';
 import {crearSonido} from './sonido.js';
@@ -539,7 +540,11 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('db
 cv.addEventListener('wheel',e=>{e.preventDefault();$('#tip').hidden=true;zoomBy(Math.exp(-T.MathUtils.clamp(e.deltaY*(e.deltaMode?30:1),-240,240)*.0014),e)},{passive:false});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.activeElement!==document.body||visor.tapa||document.querySelector('dialog[open]'))return;const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(d){if(camara.vuela)agarra();const c=Math.cos(V.az),n=Math.sin(V.az),q=lay.w*.09/V.zoom;V.cx+=(d[0]*c+d[1]*n)*q;V.cz+=(d[1]*c-d[0]*n)*q;bound();camara.mano(V);wake()}else if(e.key==='+'||e.key==='-')zoomBy(e.key==='+'?1.25:.8);else if(e.key==='0')$('#cam').click();else return;e.preventDefault()});
-const volver=crearVolver({foto:()=>({...V,entero}),pone({entero:e,...v}){entero=e;encuadra();Object.assign(V,v);wake()}});
+const volver=crearVolver({alSaltar:()=>guardada.ya(),foto:()=>({...V,entero}),pone({entero:e,...v}){entero=e;encuadra();Object.assign(V,v);wake()}});
+// La de la última vez en este aparato, de golpe. En la lista espera a que se abra el tablero
+const guardada=crearVistaGuardada({V,store,saca:()=>resume(V,entero,goal(),lay)});let porReponer=true;
+function repone(){if(!porReponer||lista.si||!lay.key)return;porReponer=false;const o=poule.clave&&poule.obra.position,v=repon(store.get('vista'),lay,MOVIL?.4:.7,o&&{x:o.x,z:o.z,w:poule.w,d:poule.d});if(!v)return;
+  entero=v.entero;encuadra();Object.assign(V,{az:v.az,el:v.el,zoom:v.zoom,cx:0,cz:0});if('x'in v){const g=goal();V.cx=v.x-g.x;V.cz=v.z-g.z}camara.planta();wake()}
 const centra=(todo=false)=>{entero=todo;encuadra();Object.assign(V,{az:0,el:.98,zoom:1,cx:0,cz:0});wake()};
 // Un teléfono vuela a una columna, o a una tarea, con las cajas a claro() píxeles por unidad: unos 200 de ancho, algo menos tumbado para que quepa más de una fila
 const claro=()=>tumbado()?50:68,porUnidad=(d=goal().dist)=>stage.clientHeight/2/(d*Math.tan(cam.fov*Math.PI/360));
@@ -566,7 +571,7 @@ crearTeclas({nueva:()=>newTask(),silencio:sonido.alterna,ocupado:()=>drag||press
 // Las abre el dueño: con su toque. select() solo, que también lo llama el tablero, no suena
 function abreTarea(f){if(f&&byF(f)?.file!==sel)sonido.da('abrir');select(f);tocada.marca(sel)}
 function abreEn(t){abreTarea(t.file);if(pliegue.deRato)resize();$('#panel').scrollTop=0;if(lista.si||!seVe(t))vuela(null,t)}
-$('#cam').onclick=()=>{volver.olvida();centra(!entero)};$('#verchats').onclick=()=>$('#verchats').setAttribute('aria-expanded',document.documentElement.classList.toggle('chats'));
+$('#cam').onclick=()=>{volver.olvida();centra(!entero);guardada.apunta()};$('#verchats').onclick=()=>$('#verchats').setAttribute('aria-expanded',document.documentElement.classList.toggle('chats'));
 // Qué hace en la poule: descansa, o trabaja en algo que el tablero no puede saber
 const deLibre=x=>x.lava?'todas tus IAs conectan. Si una falla, sus bots caen aquí.':x.falla?(x.nombre===x.ia?'':x.ia+' no conecta. ')+x.falla+(x.mas?` Hay ${x.mas} más de ${x.ia} igual.`:''):!x.color?'está libre.':x.tarea?`está trabajando en «${x.tarea}», que ahora no se ve en el tablero.`:'está trabajando, pero ninguna tarea abierta lo nombra. '+([...S.chats,...S.bots].some(c=>c.id===x.chat.id)?'Arrástralo desde la lista hasta su caja.':'Súmalo a su tarea en «Quién la trabaja».');
 function tip(e,b){const el=$('#tip');el.hidden=!b;if(!b)return;const t=b.t,c=t?.chat;el.innerHTML=!t?`<b>${esc(b.nombre)}</b>${esc(deLibre(b).replace(/^./,l=>l.toUpperCase()))}`:`<b>${esc(t.title)}</b>${esc(t.next||'Sin siguiente paso')}<br><span style="color:var(--mute)">${c?esc(c.title)+' · '+(c.archived?'archivado':k(c.ctx)):'Sin chat vinculado'}${t.team.length?'<br>También: '+t.team.map(m=>esc(m.ia+(m.nochat?'':' · '+m.title))).join(', '):''}</span>${espera.aviso(t)}${firmas.aviso(t)}`;
@@ -901,7 +906,7 @@ const vista=crearVista();
 const dia=crearDia({esc,estado:()=>S,dueño:()=>OWNER,abiertas:t=>fuente.de(t),tarea:byF,abre:t=>abreEn(t),vista});
 const rotas=crearRotas({esc,estado:()=>S,tarea:byF,select:abreTarea,vista});
 const filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(t=>!archivada(t)),verPausadas:()=>pausa.muestra(),etiquetas,repinta:()=>refresh(),despierta:()=>wake()});
-const sitioDe=av=>av.raiz.getWorldPosition(new T.Vector3()),seguir=crearSeguir({V,camara,avatares:avataresVivos,punto:sitioDe});camara.alMano=()=>{seguir.suelta();volver.olvida()};
+const sitioDe=av=>av.raiz.getWorldPosition(new T.Vector3()),seguir=crearSeguir({V,camara,avatares:avataresVivos,punto:sitioDe});camara.alMano=()=>{seguir.suelta();volver.olvida();guardada.apunta()};
 // Al que va a pie se le sigue con un toque. Sobre una caja, solo si se le da a él
 function quienAnda(e,caja){const l=avataresVivos(),r=cv.getBoundingClientRect();if(!l.some(a=>a.viaje))return null;aim(e);const a=avatarBajo();if(a?.viaje)return a;return caja?null:andando(l,e,av=>{const p=sitioDe(av);p.y+=.6;p.project(cam);return[r.left+(p.x+1)/2*r.width,r.top+(1-p.y)/2*r.height]},e.pointerType==='touch'?34:22)}
 function veBot(id){const av=avataresVivos().find(a=>a.id===id||a.bot?.id===id);if(av){volver.antes();enfoca(sitioDe(av),$('#panel').hidden?$('#stage'):$('#panel'),av.viaje?75:120);if(av.viaje)seguir.empieza(av);return}const t=S.tasks.find(t=>curran(t).some(c=>quien(c).id===id));if(t)vuela(null,t)}
@@ -921,7 +926,7 @@ async function marcaHecha(file,nota){const t=byF(file);if(!t||quieto())return;tr
 async function guardaProg(t){if(!t||quieto())return;const on=$('#ppermanente').checked,set=on?{permanente:'1',repite:$('#prepite').value,weekdays:[...$('#pweekdays').querySelectorAll('input:checked')].map(i=>i.value).join(','),times_per_week:$('#pveces').value,every_n_days:$('#pcada').value}:{permanente:''};if(on&&set.repite==='weekdays'&&!set.weekdays)return say('Elige al menos un día de la semana.');await write(t,set)}
 const lista=crearLista({esc,store,zonas:ZLISTA,prioridades:PT,IA,vistas:()=>vistas,zonaDe:zonaLista,puesto:slotOf,asigna:assign,vence:late,espera:t=>espera.corto(t),dia:s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'}),fuente,turno:t=>tuyas.de(t),pregunta,entrega:t=>entregas.corto(t),filtros:()=>filtros,tarea:byF,abre:f=>{abreTarea(f);$('#panel').scrollTop=0},marca:()=>atajos.marca(),hecha:f=>marcaHecha(f,''),
   trabajan:presencia.de,quienes:t=>{if(t.status==='done')return[];const on=curran(t),l=new Map([...on,...open(t)].map(c=>[c.id,c]));return[...l.values()].map(c=>({ia:c.ia,on:on.some(x=>x.id===c.id),l:c.title===c.ia?c.ia:c.ia+' · '+c.title}))},
-  cambia(){vista.cierra();$('#toast').hidden=true;refresh();resize();if(!lista.si){camara.planta();wake();aligera()}}});
+  cambia(){vista.cierra();$('#toast').hidden=true;refresh();resize();if(!lista.si){repone();camara.planta();wake();aligera()}}});
 crearFoto({si:()=>!lista.si,R,vista,say,limpia(){hover=null;mark.visible=false;wake()},dibuja:()=>R.render(scene,cam)});
 // Lo que tapa el tablero se cierra. Con un texto a medias pregunta, y si no, se queda todo como está
 function despeja(){novedades.para();if($('#big').open){if(!bigOff())return false;$('#big').close()}if($('#dlg').open){if(($('#ntitle').value+$('#nnext').value).trim()&&!confirm('Tienes una tarea nueva a medias. ¿Descartarla?'))return false;$('#dlg').close('')}
@@ -1008,7 +1013,7 @@ const novedades=crearNovedades({store,aMedias,ajustes,
   sitio(en){const f=SITIOS[en];if(!f)return $(en)?.getBoundingClientRect();const l=f();if(!l)return;const r=cv.getBoundingClientRect(),p=l.map(q=>q.project(cam)),X=p.map(q=>r.left+(q.x+1)/2*r.width),Y=p.map(q=>r.top+(1-q.y)/2*r.height);
     const x=Math.max(r.left,Math.min(...X)),y=Math.max(r.top,Math.min(...Y));return new DOMRect(x,y,Math.min(r.right,Math.max(...X))-x,Math.min(r.bottom,Math.max(...Y))-y)}});
 sistema.onchange=()=>{animaciones.mide();calm=mov.quieto;ajustes.pinta();wake()};
-await document.fonts.ready;resize();await load();arrancado=true;aligera();ajustes.avisa();if(await enlace.llega())novedades.cuenta();else novedades.alAbrir();setInterval(load,4000);addEventListener('focus',load);addEventListener('online',load);
+await document.fonts.ready;resize();await load();resize();repone();arrancado=true;aligera();ajustes.avisa();if(await enlace.llega())novedades.cuenta();else novedades.alAbrir();setInterval(load,4000);addEventListener('focus',load);addEventListener('online',load);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();loadAv(sel);wake()}});cv.addEventListener('webglcontextrestored',()=>wake()); // al volver de otra app o de la pantalla apagada
 $('#toast').addEventListener('click',e=>{if(MOVIL&&!e.target.closest('button'))$('#toast').hidden=true});
 </script></body></html>

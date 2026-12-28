@@ -4,6 +4,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 
 ## Sin publicar
 **A tu manera**
+- El tablero se abre como lo dejaste: recuerda el zoom, el ángulo y el sitio en cada aparato. Guarda donde lo pones tú, no los saltos. Si el tablero ha cambiado, va a la zona con cajas más cercana. «Centrar» lo olvida.
 - Después de saltar a un bot, a una zona o a una tarea sale «Volver a mi vista», que te devuelve a donde estabas antes del primer salto. Se va al usarlo o en cuanto mueves tú el tablero.
 - Puedes seguir a un bot: si va de camino, pulsa su retrato o a él y la cámara lo acompaña hasta su caja. En cuanto mueves el tablero, o con Esc, lo suelta. Con movimientos «Suaves» o «Quietas» nadie anda, y la cámara va a su caja.
 - Puedes mover varias cajas juntas: elígelas con Ctrl o Cmd + clic, o con «Seleccionar» en «Vista», y arrastra una. Conservan su orden y un solo «Deshacer» las devuelve todas. Si alguna no se puede guardar, el aviso dice cuál. Antes de pasarlas a «Hecho» se pregunta una sola vez.
