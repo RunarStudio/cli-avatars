@@ -140,7 +140,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `puente.js` | La luz naranja y morada de un Grok que dirige a Claude: el filo del cuerpo y las dos llamas |
 | `lava.js` | La fosa de lava: qué IA está caída, quiénes van, piedra, lava y clavija |
 | `hora.js` | El día y la noche: la luz de cada skin a cada hora (`LUCES`) y su sección de «Ajustes» |
-| `sonido.js` | El sonido, hecho en código: qué suena en cada skin (`SONIDOS`), la mesa y cuándo calla; sus perfiles de «Ajustes» y el altavoz |
+| `sonido.js` | El sonido, hecho en código: qué suena en cada skin (`SONIDOS`), la mesa y cuándo calla; sus perfiles de «Ajustes» y el altavoz de la cabecera |
 | `microsonidos.js` | Los sonidos cortos de lo que hace el dueño (`PALETA`): abrir, soltar, guardar, deshacer, pregunta, «no se pudo» e invocar. También los perfiles (`PERFILES`) |
 | `microsonidos.test.js` | `node --test`: que duren menos de 150 ms y que deshacer sea guardar al revés. Pásalo si tocas `microsonidos.js` |
 | `picar.js` | Picar el suelo: el golpe, lo que salta en cada skin y el hoyo que se cierra solo |
