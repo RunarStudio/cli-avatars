@@ -9,6 +9,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - **Las cajas, con el teclado**: Intro o Tab elige una, las flechas pasan a la de al lado, Intro la abre y Esc vuelve a ella y luego la suelta. Con Mayús, las flechas mueven el tablero. Un lector de pantalla dice el título y la zona.
 - **La letra de la columna, en tres tamaños**: normal, grande y muy grande, en «Ajustes». En un móvil agranda la hoja de la tarea. El tablero no cambia.
 - **Alto contraste**, en «Ajustes»: textos, bordes y cajas más marcados sobre cualquier skin. Si tu sistema ya lo pide, sale encendido hasta que elijas.
+- **Marca un paso sin abrir la tarea**: un toque en el «3/5» de la caja saca su lista ahí mismo. También en la lista del móvil. Se guarda en la nota y «Deshacer» lo quita.
 
 **Preguntas, aparcar y fotos**
 - En una pregunta abierta, «Posponer» la aparta hasta +1 h, +3 h, mañana a las 9:00 o la hora que elijas. Sale «Pospuesta hasta HH:MM» y vuelve sola. No cuenta mientras espera.
@@ -58,6 +59,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - «Siguiente» y la tecla B pasan de un bot activo al siguiente. El recuento, al pulsarlo, deja en claro solo las cajas donde alguien trabaja.
 
 **Arreglado**
+- El tablero ya no da un salto con cada cambio por el recuento de preguntas de cada IA, que además tapaba medio tablero en un móvil.
 - El borde para cambiar el ancho de la columna vuelve a estar en su sitio, a los dos lados: tapaba «Solo lo mío de hoy». Al abrir «Por responder» o al cambiar de avatar, el tablero ya no se queda sin alto.
 - En una tarea abierta, «↗» (abrir su chat) y «Chat nuevo con relevo» o «Pasar encargo» vuelven a funcionar. No hacían nada desde la 0.5.0.
 - En el ordenador, «Shuffle» ya no queda tapado por «3D / Lista»: está justo debajo.

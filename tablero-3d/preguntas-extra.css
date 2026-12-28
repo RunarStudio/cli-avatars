@@ -46,7 +46,7 @@ html:not(.movil) #pcomposer:has(#ppreg.abierta) #ppaso{position:static}
 .movil .posponer-btn,.movil .posponer-ops button,.movil .aparque-elige button,.movil .nsimilares button,.movil .preg-por-ia button,.movil .penv-corta,.movil .resp-corta .presp-corta,.movil .pos-custom input{min-height:44px}
 .movil #pcomposer #pmano #pfoto,.movil #pmano #pfoto{min-height:44px;min-width:88px;padding:8px 12px}
 .movil #pcomposer:has(#ppreg.abierta) #pmano{display:flex}
-.movil .preg-por-ia{max-width:100%}
+.movil #ias .preg-por-ia{flex:none;flex-wrap:nowrap;max-width:none;margin-top:0}
 @media(max-width:500px){
 .posponer-btn,.posponer-ops button,.aparque-elige button,.nsimilares button,.preg-por-ia button,.penv-corta,.resp-corta .presp-corta,.pos-custom input{min-height:44px}
 #pcomposer #pmano #pfoto,#pmano #pfoto{min-height:44px;min-width:88px;padding:8px 12px}

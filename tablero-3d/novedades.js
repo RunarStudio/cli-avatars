@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'pasos-caja',fecha:'2026-12-29',titulo:'Marca pasos sin abrir la tarea',pasos:[
+    {en:'pasos',t:'Toca el «3/5» de una caja y salen sus pasos ahí mismo. Marca uno y se guarda en la nota, con Deshacer. En la lista del móvil, igual.'}]},
   {id:'alto-contraste',fecha:'2026-12-29',titulo:'Todo más marcado',pasos:[
     {en:'#contraste',t:'Texto blanco, fondo negro y bordes claros, con la skin que tengas. Los colores de cada IA y de cada estado siguen diciendo lo mismo. Vale para este navegador.'}]},
   {id:'letra-columna',fecha:'2026-12-29',titulo:'La columna, con la letra a tu medida',pasos:[

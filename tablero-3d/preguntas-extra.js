@@ -531,7 +531,7 @@ export function crearPreguntasExtra({
   setInterval(() => { if (despierta()) refresh?.(); }, 15000);
 
   return {
-    trasPanel, trasLista, trasBandeja, trasRefresh, pideMotivo, alAparcar, registra, miraTitulo, fotoLista, despierta,
+    trasPanel, trasLista, trasBandeja, trasRefresh, pintaCuenta, pideMotivo, alAparcar, registra, miraTitulo, fotoLista, despierta,
     estaPospuesta: (q, t) => estaPospuesta(q, t, store, ahora()),
     muda() { trasRefresh(); },
   };
