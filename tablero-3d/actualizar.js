@@ -82,4 +82,4 @@ const actualizar = () => deUnoEnUno(async () => {
   if (reinicia) { cerrando = true; srv.close(); } // deja de escuchar ya: quien responda después es el nuevo
   return { ...r, reinicia };
 });
-module.exports = { buscar, actualizar, vigilar };
+module.exports = { buscar, actualizar, vigilar, viejo };

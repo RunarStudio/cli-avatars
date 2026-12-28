@@ -5,3 +5,7 @@
 #caida p{flex:0 0 100%;margin:0;padding:1px 8px 6px 18px;color:var(--mute)}
 .movil header:has(#caida:not([hidden])){flex-wrap:wrap}
 @media(max-height:500px){.movil #caida button{margin-left:0}.movil #caida p{flex:0 1 auto;max-width:270px}} /* a la izquierda de la tarea abierta, que tapa el resto */
+/* «Hay una versión nueva» (version-nueva.js): el mismo sitio, más callada */
+#nueva{order:-1;flex:0 0 100%;display:flex;gap:4px 10px;align-items:center;padding:3px 4px 3px 12px;border-radius:8px;background:var(--hondo);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;line-height:1.35}#nueva[hidden]{display:none}#nueva span{min-width:0}
+#nueva button{flex:none;min-height:30px;padding:3px 12px;font-size:14px}#nueva button.main{margin-left:auto}#nueva .luego{background:none;color:var(--mute);padding-inline:9px}.movil #nueva button{min-height:44px}
+.movil header:has(#nueva:not([hidden])){flex-wrap:wrap}
