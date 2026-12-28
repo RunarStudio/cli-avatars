@@ -3,6 +3,14 @@
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
 ## Sin publicar
+**Quién trabaja ahora**
+- Arriba, cuántos bots trabajan ahora, no cuántas tareas. El número da un salto si sube o baja.
+- Al lado, Claude, Cursor y Grok con su cuenta. Un clic filtra por esa IA.
+- Los retratos de quien trabaja: un clic lleva la cámara a su avatar. Si uno está en varias tareas, el retrato lleva ese número.
+- Si hay quien trabaja sin tarea, el recuento lo dice: «2 en tareas · 1 sin tarea». Un clic en esa línea lleva al que espera en el borde.
+- Encima del avatar, su nombre, al acercarte o al señalarlo. En una caja con dos o más, ×2 o ×3 junto a ellos.
+- «Siguiente» y la tecla B pasan de un bot activo al siguiente. El recuento, al pulsarlo, deja en claro solo las cajas donde alguien trabaja.
+
 **Arreglado**
 - En una tarea abierta, «↗» (abrir su chat) y «Chat nuevo con relevo» o «Pasar encargo» vuelven a funcionar. No hacían nada desde la 0.5.0.
 - En el ordenador, «Shuffle» ya no queda tapado por «3D / Lista»: está justo debajo.

@@ -2,6 +2,10 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'presencia',fecha:'2026-12-28',titulo:'Quién trabaja ahora',pasos:[
+    {en:'#presencia-n',t:'Arriba ves cuántos bots trabajan ahora. Púlsalo para dejar claras solo las cajas donde hay alguien. Otro clic lo quita.'},
+    {en:'#presencia-ias',t:'Cada IA lleva su cuenta. Un clic filtra el tablero por ella. Los retratos son de quien trabaja: un clic te lleva a su avatar.'},
+    {en:'#presencia-sigue',t:'«Siguiente», o la tecla B, pasa de un bot activo al siguiente y centra la cámara en él.'}]},
   {id:'quien-trabaja',fecha:'2026-12-28',titulo:'Quién trabaja y qué acabas de hacer',pasos:[
     ...(MOVIL?[{en:telefono()?'#ir':'#modo',t:`${telefono()?'El número sobre «IAs» son los bots que trabajan ahora mismo. ':''}En «Lista», cada tarjeta dice cuántos bots trabajan en ella y de qué IA. Al abrirla, arriba ves quiénes son.`}]
       :[{en:'#con-mapa',t:'En el minimapa, cada punto es un bot trabajando, del color de su IA, y cada zona dice cuántos tiene. Al abrir una tarea, arriba ves quiénes son.'},
