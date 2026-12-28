@@ -553,7 +553,7 @@ $('#list').addEventListener('touchmove',e=>{if(ghost)e.preventDefault()},{passiv
 let tt=0;
 function say(msg,acts=[],ms=11000){acts=solo.acciones(acts);const el=$('#toast');clearTimeout(tt);el.hidden=false;el.innerHTML='<p></p><div class="row"></div>';el.firstChild.textContent=msg;for(const[l,fn,main]of acts){const b=document.createElement('button');b.textContent=l;if(main)b.className='main';b.onclick=()=>{el.hidden=true;fn()};el.lastChild.append(b)}if(!acts.length)el.lastChild.remove();tt=setTimeout(()=>el.hidden=true,ms)}
 const conexion=crearConexion();
-async function post(url,body,son){if(solo.si)throw Error('el tablero está en solo lectura');let r,j;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});j=await r.json()}catch{conexion.corta();throw new TypeError(MOVIL?'no hay conexión con tu PC':'el servidor local no responde')}if(!r.ok)throw Object.assign(Error(j.error),{status:r.status});sonido.da(son);return j}
+async function post(url,body,son){if(solo.si)throw Error('el tablero está en solo lectura');let r,j;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});j=await r.json()}catch{conexion.corta();throw new TypeError(MOVIL?'no hay conexión con tu PC':'el servidor local no responde')}if(!r.ok)throw Object.assign(Error(j.error),{status:r.status});sonido.bien(url,body,son);return j}
 const F={status:'status',toca:'toca',priority:'priority',next:'next',due:'due',chat:'chatRef',ia:'ia',ia_bot:'ia_bot',ia_desde:'ia_desde',puente:'puente',equipo:'equipo',refs:'pins',pregunta:'pregunta',respuestas:'respuestas',pregunta_de:'pregunta_de',archivos:'fijados',cerrada:'cerrada',archivada:'archivada',etiquetas:'etiquetas',fijada:'fijada',espera:'espera',permanente:'permanente',repite:'repite',weekdays:'weekdays',times_per_week:'times_per_week',every_n_days:'every_n_days',proxima:'proxima'};
 const quieto=()=>solo.si&&(say('Solo lectura: aquí no se cambia nada.',[],4000),true);
 async function write(t,set,noUndo,was=slots[t.file],son){if(quieto())return false; // se mueve ya; si la nota cambió por otro lado, la caja vuelve
@@ -713,7 +713,7 @@ const drafts={},repinta=()=>{const e=$('#panel'),a=document.activeElement,id=e.c
 const paso=crearPaso({esc,tarea:byF,write,say});
 const relevos=crearRelevos({store,estado:()=>S,tarea:byF,say,viendo:()=>$('#toast').hidden?'':$('#toast p').textContent,vincula:linkChat,suma:addMate,quieto:()=>solo.si});
 const invocar=crearInvocar({esc,IA,store,iaOf,ias,open,orq,toOrq,mateOn,without,write,tarea:byF,say,deliver,sel:()=>sel,openOne,relay,passTo,joinText,relayText,fit,repinta});
-const pregunta=crearPregunta({esc,IA,open,iaOf,orq,estado:()=>S,fuente,drafts,sending,deliver,post,write,say,load,openOne,tarea:f=>byF(f)||fuente.deSuelto(f),raiz:ROOTU,contestada:q=>avisos.olvida(q.ids),repinta(){repinta();refresh()},
+const pregunta=crearPregunta({esc,IA,open,iaOf,orq,estado:()=>S,fuente,drafts,sending,deliver,post,write:(t,set)=>write(t,set,0,undefined,set.ia&&set.next?'':undefined),say,load,openOne,tarea:f=>byF(f)||fuente.deSuelto(f),raiz:ROOTU,contestada:q=>avisos.olvida(q.ids),repinta(){repinta();refresh()},
   apunta:(file,add)=>saveText(file,{add}),quitaGuardada:(f,ids)=>entregas.quita(f,ids),
   espera(t,ia){relevos.pon(t.file,ia,invocar.asignada(t)&&iaOf(t)!==ia)},apila(u){undo.push(u);$('#undo').disabled=false}});
 const bandeja=crearBandeja({esc,fuente,pregunta,tarea:f=>byF(f)||fuente.deSuelto(f),abre:t=>t.suelto?openOne(t.suelto):abreEn(t)});
@@ -832,7 +832,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
       const n0=cur()||t,dest0=enviar&&bot.ia?destinoPaso(bot,n0,{chats:open(n0),orq:orq(),bots:S.bots}):null;
       const prompt0=dest0?promptPaso({...n0,ia:bot.ia,ia_bot:bot.ia==='Grok'&&bot.title&&bot.title!=='Grok'?bot.title:n0.ia_bot},{texto,raiz:ROOTU()}):'';
       let copiado=!!(MOVIL&&prompt0&&!llega(dest0)&&copiaExec(prompt0)); // iOS: copiar en el mismo toque, antes de esperar al servidor
-      const ok=await write(cur()||t,set);if(!ok){mira();return}
+      const ok=await write(cur()||t,set,0,undefined,dest0&&(!MOVIL||llega(dest0))?'':undefined);if(!ok){mira();return} // si además sale, suena al salir
       delete drafts['pn:'+t.file];delete drafts['pb:'+t.file];
       if(!enviar||!bot.ia){say(frasePaso(set,bot),[],5000);return}
       const n=cur()||t,dest=destinoPaso(bot,n,{chats:open(n),orq:orq(),bots:S.bots});

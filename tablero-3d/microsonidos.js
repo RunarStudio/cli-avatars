@@ -7,9 +7,14 @@ export const PERFILES={silencioso:['Silencioso','No suena nada.'],suave:['Suave'
 export const perfilDe=store=>store.get('sonido',true)===false?'silencioso':store.get('sonido-perfil','suave')==='arcade'?'arcade':'suave';
 export function ponPerfil(store,p){store.set('sonido',p!=='silencioso');if(p!=='silencioso')store.set('sonido-perfil',p)}
 
+// Qué suena cuando el servidor acepta un envío del dueño: guardar la nota, otra nota suya, el siguiente paso o el nombre
+const GUARDA=['/api/text','/api/nota','/api/notanueva','/api/renombrar','/api/guardada'];
+export const delEnvio=(url,body)=>GUARDA.includes(url)||url==='/api/task'&&'next'in body.set?'guardar':'';
 // Una acción, un sonido: el mismo dos veces casi a la vez es uno, y abrir una tarea calla si viene detrás de otra cosa
 export function crearCriba({suena,ahora=()=>performance.now()}){let ult='',en=-1e9;
-  return{da(que){const hace=ahora()-en;if(!que||hace<150&&que===ult||hace<400&&que==='abrir'&&ult!=='abrir')return;ult=que;en=ahora();suena(que)}}}
+  function da(que){const hace=ahora()-en;if(!que||hace<150&&que===ult||hace<400&&que==='abrir'&&ult!=='abrir')return;ult=que;en=ahora();suena(que)}
+  // son: el que toca si no es el de su envío; '' es ninguno
+  return{da,bien(url,body,son=delEnvio(url,body)){da(son)}}}
 
 export const PALETA={
   suave:{

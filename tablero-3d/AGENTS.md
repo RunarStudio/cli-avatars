@@ -397,6 +397,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Los cortos se piden con `sonido.da()`, que pasa por `crearCriba()`: una acción, un sonido.
 - `abrir` suena en `abreTarea()`, que es por donde el dueño abre una tarea. `select()` a secas no suena: también lo llama el tablero.
 - `soltar` suena en `moveTo()` cuando la caja cambia de sitio y se ha guardado; en «Hecho», nunca. Se le pasa a `write()` y suena en `post()`, al contestar el servidor.
+- Lo que se guarda suena en `post()`, por donde pasan todos los envíos: `delEnvio()` dice qué suena con cada dirección. Quien haga dos envíos en una acción calla uno con `son=''` (guardar el paso y mandarlo suena solo al salir).
 - `hecho` suena en `moveTo()`, cuando el dueño pasa una tarea a «Hecho» y se ha guardado. No suena si la cierra una IA, al cargar ni al deshacer.
 - Para medir uno sin altavoces: `mesa()` con un `OfflineAudioContext`.
 
