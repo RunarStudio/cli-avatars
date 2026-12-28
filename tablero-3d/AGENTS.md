@@ -398,6 +398,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - `abrir` suena en `abreTarea()`, que es por donde el dueño abre una tarea. `select()` a secas no suena: también lo llama el tablero.
 - `soltar` suena en `moveTo()` cuando la caja cambia de sitio y se ha guardado; en «Hecho», nunca. Se le pasa a `write()` y suena en `post()`, al contestar el servidor.
 - Lo que se guarda suena en `post()`, por donde pasan todos los envíos: `delEnvio()` dice qué suena con cada dirección. Quien haga dos envíos en una acción calla uno con `son=''` (guardar el paso y mandarlo suena solo al salir).
+- `deshacer`: `doUndo()` corre dentro de `sonido.deshaciendo()`, y lo que se guarde ahí suena a deshacer y no a guardar.
 - `no` suena en `post()` si el servidor no contesta o dice que no, y a mano donde se para antes de enviar: un cambio hecho fuera, Esc con una caja en la mano, cancelar el paso a «Hecho». Soltar fuera de una zona no suena.
 - `hecho` suena en `moveTo()`, cuando el dueño pasa una tarea a «Hecho» y se ha guardado. No suena si la cierra una IA, al cargar ni al deshacer.
 - Para medir uno sin altavoces: `mesa()` con un `OfflineAudioContext`.

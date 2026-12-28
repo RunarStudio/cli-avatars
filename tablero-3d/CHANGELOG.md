@@ -11,6 +11,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - Guardar una nota, el siguiente paso o el nombre son dos notas bajas que suben, cuando ya está guardado.
 - Si llega una pregunta mientras miras el tablero, suena una nota suave, una sola vez aunque lleguen varias. Con el tablero detrás no suena nada: de eso avisa el sistema, sin sonido.
 - Lo que no se pudo hacer suena corto, seco y bajo: no se guardó, la nota había cambiado fuera, o soltaste con Esc o cancelaste un cambio de sitio.
+- Deshacer son las dos notas de guardar, al revés.
 
 **Enviar a una IA y copiar el índice**
 - Abajo, con un bot elegido, «Enviar a Claude» (o Cursor, Grok o el bot) guarda el siguiente paso y abre o continúa con esa IA. «Solo guardar» deja el paso en la nota sin abrir nada. Sin bot, «Guardar paso» solo guarda.

@@ -54,3 +54,8 @@ test('lo que no se pudo suena una vez, y buscar una versión nueva, nunca', asyn
   const c = await criba(); c.mal('/api/task'); c.da('no'); ok.deepEqual(c.l, ['no']);
   c.pasa(900); c.mal('/api/buscar'); c.mal('/api/actualizar'); ok.equal(c.l.length, 1); c.mal('/api/enviar'); ok.equal(c.l.length, 2);
 });
+test('deshacer suena a deshacer aunque guarde por dentro, y solo mientras dura', async () => {
+  const c = await criba(); await c.deshaciendo(async () => c.bien('/api/text', {})); ok.deepEqual(c.l, ['deshacer']);
+  c.pasa(900); await c.deshaciendo(async () => c.mal('/api/task')); ok.deepEqual(c.l, ['deshacer', 'no']);
+  c.pasa(900); await ok.rejects(c.deshaciendo(async () => { throw Error('x'); })); c.bien('/api/text', {}); ok.deepEqual(c.l, ['deshacer', 'no', 'guardar']);
+});
