@@ -1,0 +1,24 @@
+// Los sonidos cortos de lo que haces en el tablero: menos de 150 ms y más bajos que picar. Los toca la mesa de sonido.js. Sin DOM: la prueba microsonidos.test.js.
+// t es cuándo; sube, lo que tarda en llegar a su volumen. El par del guardado, al revés, es deshacer
+const par=(notas,cada,una)=>notas.forEach((n,i)=>una(i*cada,n)),SUAVE=[523.25,783.99],ARCADE=[587.33,880];
+const lira=(t,n,{tono})=>{tono(t,{de:n,dura:.072,v:.17,sube:.006});tono(t,{de:n*2,dura:.04,v:.03,sube:.006})},blip=(t,n,{tono})=>tono(t,{forma:'square',de:n,dura:.05,v:.12,filtro:3200});
+export const PALETA={
+  suave:{
+    abrir({tono}){tono(0,{de:1180,a:980,dura:.03,v:.13})},
+    soltar({tono,ruido}){tono(0,{de:155,a:62,dura:.135,v:.42,sube:.005});tono(0,{forma:'triangle',de:260,a:120,dura:.07,v:.12,sube:.005});ruido(0,{de:420,a:160,dura:.06,v:.14})},
+    guardar:m=>par(SUAVE,.062,(t,n)=>lira(t,n,m)),
+    deshacer:m=>par([...SUAVE].reverse(),.062,(t,n)=>lira(t,n,m)),
+    pregunta({tono}){tono(0,{de:659.25,dura:.14,v:.19,sube:.014});tono(0,{de:987.77,dura:.11,v:.07,sube:.014})},
+    no({tono,ruido}){par([176,140],.066,(t,n)=>tono(t,{forma:'triangle',de:n,a:n*.8,dura:.055,v:.3,sube:.004}));ruido(0,{de:500,dura:.03,v:.12})},
+    invocar({tono,ruido}){tono(0,{de:440,a:1174.7,dura:.135,v:.17,sube:.01});ruido(.01,{tipo:'bandpass',de:900,a:3200,q:1.2,dura:.11,v:.07})},
+  },
+  arcade:{
+    abrir({tono}){tono(0,{forma:'square',de:1318.5,dura:.024,v:.085,filtro:4200})},
+    soltar({tono}){tono(0,{forma:'square',de:196,a:62,dura:.11,v:.13,filtro:1100});tono(0,{de:120,a:55,dura:.12,v:.34})},
+    guardar:m=>par(ARCADE,.056,(t,n)=>blip(t,n,m)),
+    deshacer:m=>par([...ARCADE].reverse(),.056,(t,n)=>blip(t,n,m)),
+    pregunta({tono}){par([987.77,987.77],.07,t=>tono(t,{forma:'square',de:987.77,dura:.045,v:.105,filtro:3200}))},
+    no({tono}){par([155.6,116.5],.05,(t,n)=>tono(t,{forma:'square',de:n,dura:.06,v:.15,filtro:900}))},
+    invocar({tono}){par([440,587.33,783.99,1174.7],.028,(t,n)=>tono(t,{forma:'square',de:n,dura:.036,v:.105,filtro:3600}))},
+  },
+};
