@@ -4,6 +4,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 
 ## Sin publicar
 **A tu manera**
+- Puedes mover varias cajas juntas: elígelas con Ctrl o Cmd + clic, o con «Seleccionar» en «Vista», y arrastra una. Conservan su orden y un solo «Deshacer» las devuelve todas. Si alguna no se puede guardar, el aviso dice cuál. Antes de pasarlas a «Hecho» se pregunta una sola vez.
 - Puedes ordenar a mano cada columna: suelta una caja entre otras dos, se abre hueco y las demás se corren. «Subir» y «Bajar», en «Editar» de la tarea, hacen lo mismo sin arrastrar. «Deshacer» lo devuelve. El orden se guarda en cada aparato: no viaja a los demás. Las fijadas siguen delante y «Hecho» va por fecha.
 
 **Al tocar una tarea**

@@ -2,6 +2,9 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'mover-varias',fecha:'2026-12-28',titulo:'Mueve varias tareas de una vez',pasos:[
+    {en:'#mi-seleccion',t:`Pulsa «Seleccionar» y toca las cajas que quieras.${MOVIL?'':' O elígelas con Ctrl o Cmd + clic.'} Abajo ves cuántas llevas. «Quitar selección»${MOVIL?'':' o Esc'} las suelta.`},
+    {en:'suelo',t:`${MOVIL?'Mantén pulsada una y arrástrala':'Arrastra una'}: van todas, en su orden. Un solo «Deshacer» las devuelve. Antes de «Hecho» se pregunta una vez por todas.`}]},
   {id:'orden-a-mano',fecha:'2026-12-28',titulo:'Ordena cada columna a tu manera',pasos:[
     {en:'suelo',t:'Suelta una caja entre otras dos: se abre hueco y las demás se corren. El orden se guarda en este aparato. Las fijadas siguen delante y «Hecho» va por fecha.'},
     {en:'#psube',t:'También sin arrastrar: en «Editar», «Subir» y «Bajar» la cambian con la de al lado, también en la lista del móvil. «Deshacer» la devuelve a su sitio.'}]},
