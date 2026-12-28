@@ -20,6 +20,13 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `VERSION`, `CHANGELOG.md` | The version you have, also shown in “Ajustes”, and what each one brings |
 | `avisos.js` | The number in the tab title and, if you turn it on in “Ajustes”, a silent notification when a question arrives and you are not looking. The board has to stay open; phones only get a line when you come back |
 | `casillas.js` | The count of ticked boxes of a note (`3/5`) on its task box |
+| `pasos.js`, `pasos.css`, `pasos.test.js` | Tap the `3/5` on a box, or on its card in the phone list, and tick its steps right there. Saved in the note, with Undo |
+| `elegida.js`, `elegida.test.js` | The box picked with the keyboard: arrows go to the one beside it, Enter opens it |
+| `enlace-filtro.js`, `enlace-filtro.test.js` | “Copiar enlace”: a link that opens the board with the same filters and search |
+| `contraste.js`, `contraste.css` | High contrast over any look, from “Ajustes”. Follows the system until you choose |
+| `letra.js`, `letra.css` | Three text sizes for the side column and, on a phone, for the open task |
+| `pagina.js`, `version-nueva.js`, `pagina.test.js` | A strip that says this tab is older than the files the board now serves. It never reloads by itself |
+| `salud.js`, `salud-ajustes.js`, `salud.test.js` | “Salud del tablero” in “Ajustes”: version, last restart, and a button that checks that `tarea.js` answers |
 | `invocar.js` | “+ Invocar IA”: the only place that wakes an AI. Assigning one only writes the note |
 | `varias.js`, `varias.css`, `relevos.js`, `varias.test.js` | Calls several AIs in one go: reachable Claude chats at once, each other app with its own click, and shows how each one went; offers every new chat for linking |
 | `firmas.js`, `firma.js`, `firma.css` | Who holds each task: since when, a warning before the 4 h run out, and the history of every claim |
@@ -89,6 +96,18 @@ Flags override environment variables, which override `config.json`:
 | `--origin` | `TABLERO_ORIGIN` | none: only this PC |
 | `--solo-lectura` | | off: the board can be edited |
 | | `CLAUDE_BIN` | `claude` on `PATH` |
+
+## Keyboard
+
+| Key | What it does |
+|---|---|
+| `Enter` | Picks a box; again, opens it |
+| Arrows | Go to the box beside it. With none picked, they move the board |
+| `Shift` + arrows | Always move the board |
+| `Esc` | Closes the task and goes back to its box; again, lets go of it |
+| `+` `-` `0` | Zoom in, zoom out, whole board |
+| `N` `P` `B` `M` `/` | New task, next question, next busy bot, sound, search |
+| `Ctrl+Z` | Undo |
 
 ## `config.example.json`
 
