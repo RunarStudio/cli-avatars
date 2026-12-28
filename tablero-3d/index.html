@@ -77,7 +77,7 @@ dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:blo
  #panel{position:fixed;inset:auto 0 0 0;width:auto;max-height:62%;border-radius:16px 16px 0 0;z-index:6;box-shadow:0 -10px 40px #000a}
  header{padding:10px 14px}#legend{display:none}}
 html:is(.quieto,.suave) #dock{transition:none}
-</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="plegar.css"><link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="por-entregar.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="firma.css"><link rel="stylesheet" href="espera.css"><link rel="stylesheet" href="varias.css"><link rel="stylesheet" href="dia.css"><link rel="stylesheet" href="comparar.css"><link rel="stylesheet" href="fotos.css"><link rel="stylesheet" href="notas.css"><link rel="stylesheet" href="movil.css"><link rel="stylesheet" href="lista.css"><link rel="stylesheet" href="turno.css"><link rel="stylesheet" href="ficha.css"><link rel="stylesheet" href="hud.css"><link rel="stylesheet" href="presencia.css"><link rel="stylesheet" href="tactil.css"><link rel="stylesheet" href="preguntas-extra.css"></head><body>
+</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="plegar.css"><link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="por-entregar.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="firma.css"><link rel="stylesheet" href="espera.css"><link rel="stylesheet" href="varias.css"><link rel="stylesheet" href="dia.css"><link rel="stylesheet" href="comparar.css"><link rel="stylesheet" href="fotos.css"><link rel="stylesheet" href="notas.css"><link rel="stylesheet" href="movil.css"><link rel="stylesheet" href="lista.css"><link rel="stylesheet" href="turno.css"><link rel="stylesheet" href="ficha.css"><link rel="stylesheet" href="hud.css"><link rel="stylesheet" href="presencia.css"><link rel="stylesheet" href="tactil.css"><link rel="stylesheet" href="preguntas-extra.css"><link rel="stylesheet" href="seguimiento.css"></head><body>
 <header><h1>Mis tareas</h1><div id="cuentas"><span id="tocan-grupo"><button id="tocan" data-f="mine"></button><button type="button" id="cuentas-mas" aria-expanded="false" aria-controls="cuentas-pop" aria-label="Más recuentos">▾</button></span><div id="cuentas-pop" hidden role="menu"><div id="counts"></div></div></div>
 <input id="q" type="search" placeholder="Buscar" aria-label="Buscar en tareas, notas y chats"><button id="nov" class="main" hidden></button><button id="abrir-ajustes">Ajustes</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main" title="Tecla N">Nueva tarea</button></header>
 <aside id="tray"><h2>Chats y bots</h2><p>Arrastra uno sobre una caja para sumarlo a esa tarea, o al suelo para crear una tarea nueva con él.</p><div id="list"></div></aside>
@@ -179,6 +179,7 @@ import {crearSonido} from './sonido.js';
 import {crearHora} from './hora.js';
 import {crearPlantillas} from './plantillas.js';
 import {crearTurno} from './turno.js';
+import {crearSeguimiento} from './seguimiento.js';
 import {marca as marcaTurno,cartel} from './marca-turno.js';
 import {crearNotas,sinCarpeta} from './notas.js';
 import {crearAcciones,mudanza} from './acciones.js';
@@ -262,6 +263,7 @@ const face=t=>tex(1024,640,(g,w,h)=>{
   const e=firmas.de(t,''),q=e?120:0;if(e)dibujaReloj(g,e,0,h-160,140,160);g.font=`600 84px ${FD}`;g.fillText(cut(g,W?W+(bot?' · '+bot:''):!c?(t.missing?'Chat no encontrado':'Sin chat'):old?'Chat archivado':c.title.replace(/^(Pipeline|Release|Bug|Other) · /,''),w-90-rw-q-av*150),45+q,h-52)}
   let libre=w-90-av*290;
   if(late(t)){const s='Vencida';g.font=`600 58px ${FD}`;const q=g.measureText(s).width+44,x=varios?28:w-q-28-av*290;libre=x-65;g.fillStyle='#b3203a';g.beginPath();g.roundRect(x,h-248,q,80,14);g.fill();g.fillStyle='#fff';g.fillText(s,x+22,h-188)}
+  if(seguimiento?.parada(t)){const s='Parada';g.font=`600 52px ${FD}`;const q=g.measureText(s).width+40,x=28;g.fillStyle='#8a6230';g.beginPath();g.roundRect(x,h-248,q,72,14);g.fill();g.fillStyle='#fff';g.fillText(s,x+20,h-196)}
   const pw=pasos.total&&dibujaPasos(g,pasos,45,varios?baja+(L.length>1?214:112)+(et.length?68:0):h-272,cuantos>2?270:varios?400:Math.min(libre,400),{tinta,papel:legible(tinta),letra:FD}); // en un hueco suyo: ni título, ni etiquetas, ni aviso, ni avatares
   if(et.length){if(varios)dibuja(g,et,45,baja+(L.length>1?214:112),cuantos>2?270:485,56,{tinta,letra:FD});else if(!pw)dibuja(g,et,45,h-246,libre,76,{tinta,letra:FD});else if(L.length<3)dibuja(g,et,45,h-342,w-90-av*420,58,{tinta,letra:FD});else if(libre-pw>190)dibuja(g,et,61+pw,h-246,libre-pw-16,76,{tinta,letra:FD})}
   if(cinta)dibujaCinta(g,w,baja,cinta,{letra:FD});
@@ -312,7 +314,7 @@ function buildLosa(t){
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.015;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
   return{g,h:H,lid,top,glow,pin,tu,who,cima,pisos:[],canto:H+.02,losa:1,collar,vez}
 }
-const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge]);
+const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge,!!seguimiento?.parada(t)]);
 function drop3d(b){funde(b.v.g,1);scene.remove(b.v.g);b.v.lid.material.dispose();b.v.collar?.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();b.v.tu?.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
 // Avatares de una caja: uno por cada IA que brilla, en el orden del brillo, y los chats que preguntan. Caben tres
 function enCaja(t){if(t.status==='done')return[];const l=curran(t),m=new Map();
@@ -819,7 +821,7 @@ ${pasoTxt?`<h3>Siguiente paso</h3><p id="psiguiente-lee">${esc(pasoTxt)}</p>`:'<
 ${espera.corto(t)?`<p class="m">${esc(espera.corto(t))}</p>`:''}
 <h3>Nota</h3><div class="md" id="pnota">${columna.nota(t,avs[t.file])}</div></div>`}
 function htmlIteraciones(t){const l=t.iteraciones||[];if(t.permanente!=='1'&&!l.length)return'';return`<h3>Registro de iteraciones</h3><p class="m">Total ${t.veces||0} · racha ${t.racha||0}</p>${l.length?`<ol class="iters">${[...l].reverse().map(x=>`<li><time>${esc((x.t||'').replace('T',' ').slice(0,16))}</time><b>${esc(x.por||'')}</b>${x.nota?`<span>${esc(x.nota)}</span>`:''}</li>`).join('')}</ol>`:'<p class="m">Aún no hay iteraciones.</p>'}`}
-function htmlHistorial(t){return`<div id="phistorial">${htmlIteraciones(t)}<h3>Avances</h3><div id="pav">${avHtml(t.file)}</div>${firmas.historial(t,true)}<div class="row"><button id="pversiones">Versiones de la nota</button></div></div>`}
+function htmlHistorial(t){return`<div id="phistorial">${seguimiento?.htmlTiempo(t)||''}${htmlIteraciones(t)}<h3>Avances</h3><div id="pav">${avHtml(t.file)}</div>${firmas.historial(t,true)}<div class="row"><button id="pversiones">Versiones de la nota</button></div></div>`}
 function htmlProgEditar(t){const on=t.permanente==='1',m=t.repite||'weekdays',dias=(t.weekdays||'').split(',').filter(Boolean);return`<div id="pprog" class="prog-edita"><label class="nperm"><input id="ppermanente" type="checkbox"${on?' checked':''}> Tarea permanente</label><div id="pprogcampos"${on?'':' hidden'}><label>Se repite<select id="prepite"><option value="weekdays"${m==='weekdays'?' selected':''}>Días de la semana</option><option value="times_per_week"${m==='times_per_week'?' selected':''}>Veces por semana</option><option value="every_n_days"${m==='every_n_days'?' selected':''}>Cada N días</option></select></label>
 <div id="pweekdays" class="diasem"${m==='weekdays'?'':' hidden'}>${[1,2,3,4,5,6,7].map(n=>`<label><input type="checkbox" value="${n}"${dias.includes(String(n))?' checked':''}>${'LMXJVSD'[n-1]}</label>`).join('')}</div>
 <label id="pvecesl"${m==='times_per_week'?'':' hidden'}>Veces por semana<input id="pveces" type="number" min="1" max="7" value="${esc(t.times_per_week||'3')}"></label>
@@ -840,7 +842,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   const cuerpo=$('#pcuerpo'),top=cuerpo?cuerpo.scrollTop:el.scrollTop;el.hidden=false;
   const edita=ficha.edita===t.file,tab=edita?'resumen':ficha.tab;
   el.className='ficha '+(edita?'edita':tab==='historial'?'historial':'lee');
-  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button>${edita?'':trabajan.html(t)}<h2>${esc(t.title)}</h2>${lineaTurno(t)}${rotas.html(t)}${edita?'':acciones.html(t)}
+  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button>${edita?'':trabajan.html(t)}<h2>${esc(t.title)}</h2>${seguimiento?.htmlParada(t)||''}${lineaTurno(t)}${rotas.html(t)}${edita?'':acciones.html(t)}
 <div class="ficha-barra"><div class="ficha-tabs" role="tablist"><button id="ptab-resumen" role="tab" aria-selected="${tab!=='historial'}">Resumen</button><button id="ptab-historial" role="tab" aria-selected="${tab==='historial'}">Historial</button></div><div class="ficha-barra-acc"><button type="button" id="pcopia-indice" aria-label="Copiar índice">Copiar índice</button>${edita?'<button id="plisto2">Listo</button>':solo.si?'':'<button id="peditar-tarea" class="main">Editar</button>'}</div></div>
 <div id="pcuerpo">${edita?'':enlace.html(t)}${htmlResumen(t)}${htmlHistorial(t)}${htmlEditar(t)}${eliminadas.boton}</div>${htmlComposer(t)}`;
   const sc=$('#pcuerpo');if(sc)sc.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;panel.t=t;const nota=$('#pnota');if(nota)nota.cuerpo=t.body;const era={toca:t.toca,due:t.due};
@@ -911,7 +913,10 @@ const notas=crearNotas({esc,post,tarea:byF,tareas:()=>[byF(sel),...S.tasks].filt
 const vista=crearVista();
 const dia=crearDia({esc,estado:()=>S,dueño:()=>OWNER,abiertas:t=>fuente.de(t),tarea:byF,abre:t=>abreEn(t),vista});
 const rotas=crearRotas({esc,estado:()=>S,tarea:byF,select:abreTarea,vista});
-const filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(t=>!archivada(t)),verPausadas:()=>pausa.muestra(),etiquetas,repinta:()=>refresh(),despierta:()=>wake()});
+let filtros;
+const seguimiento=crearSeguimiento({esc,store,tareas:()=>S.tasks,zona:zoneOf,dueño:()=>OWNER,pregunta:t=>fuente.de(t)[0]?.texto||t.pregunta||'',abre:f=>abreTarea(f),pulsa:f=>filtros.pulsa(f),tiene:f=>filtros.tiene(f),repinta:()=>refresh(),say});
+FIL.vieja=['>48h sin cambios',t=>seguimiento.vieja(t)];FIL.hoy=['solo lo mío de hoy',t=>seguimiento.hoy(t)];
+filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(t=>!archivada(t)),verPausadas:()=>pausa.muestra(),etiquetas,repinta:()=>refresh(),despierta:()=>wake()});
 const sitioDe=av=>av.raiz.getWorldPosition(new T.Vector3()),seguir=crearSeguir({V,camara,avatares:avataresVivos,punto:sitioDe});camara.alMano=()=>{seguir.suelta();volver.olvida();guardada.apunta()};
 // Al que va a pie se le sigue con un toque. Sobre una caja, solo si se le da a él
 function quienAnda(e,caja){const l=avataresVivos(),r=cv.getBoundingClientRect();if(!l.some(a=>a.viaje))return null;aim(e);const a=avatarBajo();if(a?.viaje)return a;return caja?null:andando(l,e,av=>{const p=sitioDe(av);p.y+=.6;p.project(cam);return[r.left+(p.x+1)/2*r.width,r.top+(1-p.y)/2*r.height]},e.pointerType==='touch'?34:22)}
@@ -944,7 +949,7 @@ const enlace=crearEnlace({esc,estado:()=>S,load,say,select,repinta:()=>repinta()
 /* ---------- refresco ---------- */
 // Una tarea con otro nombre es la misma: conserva su caja, su sitio, sus borradores y sus pestañas
 function muda(a,b){const{c,pasa}=mudanza(a,b),i=store.get('invocadas',{});for(const x of[drafts,avs,avRefs,slots,boxes,prestados])pasa(x);if(pasa(i))store.set('invocadas',i);
-  relevos.muda(c);invocar.muda(pasa);sel=c(sel);avAll=c(avAll);linea=c(linea);if(panel.t?.file===a)panel.t.file=b;
+  relevos.muda(c);invocar.muda(pasa);seguimiento.muda(c);sel=c(sel);avAll=c(avAll);linea=c(linea);if(panel.t?.file===a)panel.t.file=b;
   for(const u of undo){u.file=c(u.file);if(u.orden)pasa(u.orden);for(const x of u.varias||[])x.file=c(x.file);u.avatares=u.avatares?.map(([id,...x])=>[c(id),...x])}for(const v of boxes.get(b)?.avs||[]){v.id=c(v.id);v.rol=c(v.rol);v.bot={...v.bot,id:c(v.bot.id)}}
   visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);tocada.muda(c);seleccion.muda(c);tactil.muda(c);columna.muda(pasa);etis.muda(pasa);espera.muda(c,pasa);comparar.muda(c);elenco.muda(pasa);acciones.muda(c);paso.muda(pasa);enlace.muda(c);ficha.muda(c);lista.muda(pasa);extra.muda()}
 $('#panel').addEventListener('change',e=>{if(e.target.matches('select')&&e.target.id!=='ppaso-bot')e.target.blur()}); // sin foco, el panel se repinta con el cambio. El bot del compositor se queda, para no perder el paso a medias
@@ -961,7 +966,7 @@ function refresh(){
   if(html!==trayHtml){trayHtml=html;$('#list').innerHTML=html}}
   const ks=vistas.map(t=>t.file).join('|');if($('#keys').dataset.k!==ks){$('#keys').dataset.k=ks;$('#keys').innerHTML=vistas.map(t=>`<button data-k="${esc(t.file)}">${esc(t.title)}</button>`).join('')}
   if(lista.si)lista.pide();else{syncBoxes();if(!drag){plan();place()}}seleccion.mira(vistas);
-  ajustes.pinta();visor.pinta();vista.pinta();enlace.pinta();firmas.cuenta();hud.pinta();extra.trasRefresh();
+  ajustes.pinta();visor.pinta();vista.pinta();enlace.pinta();firmas.cuenta();hud.pinta();extra.trasRefresh();seguimiento.pinta();
   const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),trabajan.de(byF(sel)),subeBaja(byF(sel)),sel&&rotas.de({file:sel}),espera.sig(byF(sel)),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus({preventScroll:true})}
 }
 const cuentasPop=(()=>{const pop=$('#cuentas-pop'),mas=$('#cuentas-mas'),grupo=$('#tocan-grupo');let cierraT=0;
@@ -988,7 +993,7 @@ async function load(){if(busy||drag)return;const mio=turno;let txt;
   if(conexion.bien()){last='';loadAv(sel)}if(busy||drag||mio!==turno)return;
   try{lee(arrancado,()=>{if(txt===last){if(aparta())refresh();else if(!lista.si)syncBoxes();firmas.cuenta();actividad.cuenta();avisos.alDia();relevos.mira();return}last=txt;S=JSON.parse(txt);conDuende(S.goblinBots);solo.servidor(S.soloLectura);for(const t of S.tasks)for(const n of t.antes)if(!S.tasks.some(x=>x.file===n+'.md'))muda(n+'.md',t.file);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;refresh();avisos.alDia();novedades.cuenta();espera.mira();relevos.mira()})}
   catch(e){console.error(e)}}
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on){endDrag();sonido.da('no')}else if(!document.querySelector('dialog[open]')&&!seguir.suelta()&&!visor.escape()&&!vestidor.cierra()&&!vista.cierra()&&!bandeja.cierra()&&!seleccion.limpia()&&sel)select(null)}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on){endDrag();sonido.da('no')}else if(!document.querySelector('dialog[open]')&&!seguir.suelta()&&!visor.escape()&&!vestidor.cierra()&&!vista.cierra()&&!bandeja.cierra()&&!seguimiento.cierra()&&!seleccion.limpia()&&sel)select(null)}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
 // Lo que se perdería al recargar la página
 const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':fotos.va?'espera a que suba la foto':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||nt.falta||acciones.aMedias()||etis.aMedias()||paso.aMedias()?'guarda o borra el texto que tienes a medias':'';
 const ajustes=crearAjustes({partes:[crearCrean({post,estado:()=>S}),crearRespaldo({esc}),eliminadas.parte,crearSolo({aMedias:()=>aMedias(),cambia(){if(!arrancado)return;repinta();refresh();relevos.mira()}}),hora.parte,sonido.parte,calma.parte],say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,version:()=>S.version,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
