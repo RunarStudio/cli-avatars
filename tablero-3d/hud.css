@@ -17,3 +17,6 @@
 @media(max-width:860px),(max-height:500px){#ptrabajan ul{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#ptrabajan li{flex:none;max-width:75%;padding-block:0}#ptrabajan li b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}}
 .vivo{position:absolute;right:9px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c);box-shadow:0 0 7px 1px var(--c);animation:vivo 2s steps(10) infinite alternate}@keyframes vivo{to{opacity:.35}}html.quieto .vivo{animation:none}
 #ptrabajan .asig{min-height:42px;padding:3px 10px;box-shadow:none;opacity:.7}#ptrabajan .asig b::before{content:'';display:inline-block;width:7px;height:7px;margin:0 6px 1px 0;border-radius:50%;background:var(--c)}
+/* Los bots que trabajan en una tarjeta de la lista */
+.bots{display:inline-flex;gap:4px;align-items:center;padding:2px 8px;border-radius:12px;background:var(--hondo);font:700 13.5px/20px "Segoe UI",sans-serif}.bots i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 6px 1px var(--c)}.bots b{margin-left:3px}
+.tit .bots{float:right;margin:0 -4px 2px 9px}

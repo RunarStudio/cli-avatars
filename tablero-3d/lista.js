@@ -1,9 +1,10 @@
 // La lista de un móvil: las mismas tareas del tablero en tarjetas, sin dibujar el 3D. Qué se ve, su orden y sus preguntas los dicen index.html, preguntas.js y pregunta.js.
 import {marca as marcaTurno} from './marca-turno.js';
 import {extracto,archivosDe,iasDe} from './ficha.js';
+import {puntos} from './presencia.js';
 const $=s=>document.querySelector(s),d=document.documentElement,PR=['high','medium','low'],HECHAS=6;
 
-export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,puesto,asigna,quienes,vence,espera,dia,fuente,pregunta,entrega,filtros,tarea,abre,cambia,marca,turno,hecha}){
+export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,puesto,asigna,quienes,trabajan,vence,espera,dia,fuente,pregunta,entrega,filtros,tarea,abre,cambia,marca,turno,hecha}){
   $('#stage').insertAdjacentHTML('beforeend','<section id="lista" aria-label="Lista de tareas"></section><div id="modo" role="group" aria-label="Cómo ver las tareas"><button data-lista="">3D</button><button data-lista="1">Lista</button></div>');
   const el=$('#lista'),{firma,pastillas,para,aviso}=pregunta.partes,cartas=new Map();let si=d.classList.contains('lista'),pedido=0,pulsa=false,todas=false,orden='',cab='';
   const botones=()=>document.querySelectorAll('#modo button').forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.lista===si));
@@ -16,7 +17,7 @@ export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,puesto,
   function html(t,c){const n=linea(t,c),{v}=c,z=zonaDe(t),q=v?.q,quien=quienes(t),viva=z!=='done'&&z!=='parked',txt=extracto(t),arch=archivosDe(t,3),ias=iasDe(t),perm=t.perm;
     const quienHtml=ias.length?ias.map(x=>`<span class="ia${quien.some(c=>c.ia===x.ia&&c.on)?' on':''}" style="--c:${IA[x.ia]||'var(--mute)'}">${esc(x.bot||x.ia)}${x.hace?` · ${esc(x.hace)}`:''}</span>`).join(''):quien.length?quien.map(c=>`<span class="ia${c.on?' on':''}" style="--c:${IA[c.ia]||'var(--mute)'}">${esc(c.l)}</span>`).join(''):viva?'<span>Sin chat</span>':'';
     const permHtml=perm?`<p class="perm"><span class="prog">${esc(perm.badge)}</span><span class="${perm.vencida?'tarde':''}">${esc(perm.cuando)}</span><span>Racha ${perm.racha} · ${perm.veces} ${perm.veces===1?'vez':'veces'}</span></p>${viva&&hecha?`<button type="button" class="hecha-vez" data-hecha>Hecha esta vez</button>`:''}`:'';
-    return`<button class="tit" data-abre>${turno(t)?marcaTurno(turno(t).por):''}${t.fijada?'<i class="fija" title="Fijada"></i>':''}${esc(t.title)}</button>${permHtml}<p class="datos">${viva&&!perm?`<span class="pr ${t.priority}">${prioridades[t.priority]||''}</span>`:''}${t.due&&z!=='done'&&!perm?`<span class="${vence(t)?'tarde':''}">${vence(t)?'Venció el ':''}${esc(dia(t.due))}</span>`:''}${espera(t)?`<span class="espera">${esc(espera(t))}</span>`:''}${quienHtml}</p>
+    return`<button class="tit" data-abre>${puntos(trabajan(t),IA)}${turno(t)?marcaTurno(turno(t).por):''}${t.fijada?'<i class="fija" title="Fijada"></i>':''}${esc(t.title)}</button>${permHtml}<p class="datos">${viva&&!perm?`<span class="pr ${t.priority}">${prioridades[t.priority]||''}</span>`:''}${t.due&&z!=='done'&&!perm?`<span class="${vence(t)?'tarde':''}">${vence(t)?'Venció el ':''}${esc(dia(t.due))}</span>`:''}${espera(t)?`<span class="espera">${esc(espera(t))}</span>`:''}${quienHtml}</p>
 ${viva&&txt?`<p class="sig">${esc(txt)}</p>`:''}${arch.n?`<p class="arch">${arch.chips.map(x=>`<span class="fchip${x.estado!=='ok'?' falta':''}">${esc(x.l)}</span>`).join('')}${arch.mas?`<span class="masf">+${arch.mas}</span>`:''}</p>`:''}${entrega(t)?`<p class="dicho">${esc(entrega(t))}</p>`:c.hecha&&!q?`<p class="dicho">✓ Contestada: «${esc(c.hecha)}»</p>`:''}
 ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${pastillas(v)}${v.a?'':para(v)}<div class="acc"><p class="m">${esc(v.dicho||(q.ops.length?aviso(v):''))}</p><button data-abre="1">${q.ops.length?'Escribir otra':'Responder'}${n>1?` · y ${n-1} más`:''}</button></div></div>`:''}`}
 
