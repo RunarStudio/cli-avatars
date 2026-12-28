@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'alto-contraste',fecha:'2026-12-29',titulo:'Todo más marcado',pasos:[
+    {en:'#contraste',t:'Texto blanco, fondo negro y bordes claros, con la skin que tengas. Los colores de cada IA y de cada estado siguen diciendo lo mismo. Vale para este navegador.'}]},
   {id:'letra-columna',fecha:'2026-12-29',titulo:'La columna, con la letra a tu medida',pasos:[
     {en:'#letra',t:'Tres tamaños para la columna y, en un móvil, para la tarea abierta. Se agranda todo a la vez: la letra, los botones y los campos.'}]},
   {id:'teclas-cajas',fecha:'2026-12-29',titulo:'Las cajas, con el teclado',pasos:[

@@ -8,6 +8,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - **Guarda o comparte un filtro**: con filtros o una búsqueda puestos, «Copiar enlace» da una dirección que abre el tablero igual. Si alguno ya no existe, lo dice y pone los demás.
 - **Las cajas, con el teclado**: Intro o Tab elige una, las flechas pasan a la de al lado, Intro la abre y Esc vuelve a ella y luego la suelta. Con Mayús, las flechas mueven el tablero. Un lector de pantalla dice el título y la zona.
 - **La letra de la columna, en tres tamaños**: normal, grande y muy grande, en «Ajustes». En un móvil agranda la hoja de la tarea. El tablero no cambia.
+- **Alto contraste**, en «Ajustes»: textos, bordes y cajas más marcados sobre cualquier skin. Si tu sistema ya lo pide, sale encendido hasta que elijas.
 
 **Preguntas, aparcar y fotos**
 - En una pregunta abierta, «Posponer» la aparta hasta +1 h, +3 h, mañana a las 9:00 o la hora que elijas. Sale «Pospuesta hasta HH:MM» y vuelve sola. No cuenta mientras espera.
