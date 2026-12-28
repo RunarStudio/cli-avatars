@@ -101,6 +101,7 @@ import {salta,asoma,entera,sale,desliza} from './viaje.js';
 import {guarda,cuelga,acorta,olvida,brilla} from './brillo.js';
 import {crearCambios} from './cambios.js';
 import {crearEstelas} from './estela.js';
+import {alza} from './signo.js';
 import {crearAros} from './aro.js';
 import {crearAjustes} from './ajustes.js';
 import {crearVestidor} from './vestidor.js';
@@ -389,7 +390,7 @@ function frame(now){if(lista.si)return raf=0;
     b.v.g.position.copy(b.p);b.v.g.rotation.set(b.rx,0,b.rz);
     const dim=filtros.fuera(b.t);
     if(b.v.glow||b.va){glowing=true;const s=calm?1:.72+.28*Math.sin(now/4e3*2*Math.PI);if(brilla(b,now,gl=>SKIN.pulsa(gl,dim,s)))moving=true}
-    const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.copy(hora.papel).multiplyScalar(dim?.45:1);if(b.v.pin)b.v.pin.visible=!dim;b.v.tu?.userData.mide(lejos,dim,b.velo);
+    const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.copy(hora.papel).multiplyScalar(dim?.45:1);if(b.v.pin)b.v.pin.visible=!dim;b.v.tu?.userData.mide(lejos,dim,b.velo);if(alza(b,now))moving=true;
     if(b.avs.some(a=>a.adios&&now>a.adios)){b.avs=posar(b.avs,b,b.t.file,b.bots,b.t.status==='done');reparte()}for(const a of b.avs)siesta(a.tick(now,b,dim,calm));
     if(b.v3.lengthSq()>.0004||Math.abs(ds-b.s)>.005||d||b.shake>0)moving=true}
   siesta(poule.tick(now,dt,filtros.hay,calm));siesta(lava.tick(now,filtros.hay,calm));siesta(pico.tick(dt,calm||mov.suave));siesta(seVan(now));siesta(estelas.tick(now,calm||mov.suave));siesta(aros.tick(now,calm));
@@ -663,7 +664,7 @@ const bandeja=crearBandeja({esc,fuente,pregunta,tarea:f=>byF(f)||fuente.deSuelto
 const entregas=crearPorEntregar({esc,IA,estado:()=>S,tarea:byF,open,orq,when:t=>when(t),carta:pregunta.cartas,deliver,post,load,say,quieto,abre:t=>abreEn(t),espera:(t,ia)=>relevos.pon(t.file,ia,invocar.asignada(t)&&iaOf(t)!==ia)});
 // La bandeja, y en ella esa pregunta
 function responde(ids){select(null);bandeja.muestra();return!ids||bandeja.ve(ids)}
-const avisos=crearAvisos({fuente,estado:()=>S,store,say,ve:responde});
+const avisos=crearAvisos({fuente,estado:()=>S,store,say,ve:responde,llegan(ids){if(!mov.notas||mov.seco)return;for(const t of vistas){const b=boxes.get(t.file);if(b&&fuente.de(t).some(q=>q.ids.some(i=>ids.has(i))))b.salto=performance.now()}}});
 addEventListener('storage',e=>e.key==='contestadas'&&refresh()); // contestada en otra pestaña
 function select(f){f=byF(f)?.file??f;vestidor.cierra();if(f)bandeja.cierra();if(f!==sel){acciones.olvida();avAll='';linea='';columna.olvida();pregunta.olvida(sel);visor.deja(sel)}sel=f;panel();visor.pinta();loadAv(f);if(aparta())refresh();wake()}
 const opt=(o,v)=>Object.entries(o).map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('');
