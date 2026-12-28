@@ -35,12 +35,14 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `avatares.js` | 3D avatars for the bots and for each AI at work: model, skins and gestures, built in code |
 | `elenco.js`, `elenco-neon.js`, `elenco-clasicos.js`, `cuerpos1.js`, `cuerpos2.js`, `neon.js`, `neon1.js`, `neon2.js`, `clasicos.js`, `clasicos1.js`, `clasicos2.js`, `escultor.js`, `taller.js`, `elenco.webp` | The cast: twenty-nine more bodies (ten of them neon, nine from the old 2D sprites) sculpted in a worker, their gestures, and which ones may appear (picked in “Ajustes”) |
 | `movimiento.js`, `camara.js`, `viaje.js`, `fundido.js`, `brillo.js`, `cambios.js`, `estela.js`, `aro.js`, `signo.js`, `pisos.js`, with their `.test.js` | How the board moves: three levels in “Ajustes” (full, soft, still), the camera, a box that changes zone, the glow of who stops, handovers, the trail and ring of who arrives, a new question and a new context floor |
+| `presencia.js`, `trabajan.js`, `tocada.js`, `pila.js`, `ultimas.js`, `calma.js`, `leyenda.js`, `hud.css`, with their `.test.js` | At a glance: how many bots work in each zone, card and task, the ring on the box you just touched, your last five actions with “Deshacer” (undo), “Modo calma” (calm mode, in “Ajustes”) and the three states of an avatar |
 | `puente.js` | The orange and purple light of a Grok that is running a Claude (`tarea.js empezar Grok "…" --puente Claude`) |
 | `poule.js` | The pool where bots and chats with no work wait, built in code |
 | `lava.js` | The lava pit beside the pool: the bots of an AI that is not connected, and why |
 | `picar.js` | A click on empty ground digs it: the pick, the debris of each look and the hole that closes by itself |
 | `hora.js` | Day and night: the light follows this device's clock, or stays on day or night (picked in “Ajustes”) |
-| `sonido.js` | The sounds, made in code with no audio files: the pick on grass, earth, stone or water, and a short tune when you close a task, with their own set for each look. On at low volume; a speaker button, the M key and a switch in “Ajustes” mute it |
+| `sonido.js` | The sounds, made in code with no audio files: the pick on grass, earth, stone or water, and a short tune when you close a task, with their own set for each look. On at low volume; a speaker button in the header and the M key mute it, and “Ajustes” has three profiles: silent, soft and arcade |
+| `microsonidos.js` | The very short sounds for what you do: open, drop, save, undo, a new question, “it could not be done” and calling an AI. One action, one sound |
 | `paseo.js` | Where the avatars walk: the lanes round the board and the shortest way between two spots |
 | `vestidor.js` | Pick the avatar of each AI, and the Shuffle button that changes them all at once |
 | `ajustes.js` | “Ajustes” (settings) window: updates, the connection of each AI, and a replay of what is new |

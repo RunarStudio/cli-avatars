@@ -11,6 +11,30 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - Encima del avatar, su nombre, al acercarte o al señalarlo. En una caja con dos o más, ×2 o ×3 junto a ellos.
 - «Siguiente» y la tecla B pasan de un bot activo al siguiente. El recuento, al pulsarlo, deja en claro solo las cajas donde alguien trabaja.
 
+**Arreglado**
+- En una tarea abierta, «↗» (abrir su chat) y «Chat nuevo con relevo» o «Pasar encargo» vuelven a funcionar. No hacían nada desde la 0.5.0.
+
+**Quién trabaja, dónde, y qué acabas de hacer**
+- En el minimapa, cada bot que trabaja es un punto del color de su IA sobre su caja, y cada zona dice cuántos tiene.
+- Al abrir una tarea, arriba sale quién la está trabajando ahora, separado de quien solo la tiene asignada. Si no trabaja nadie, no sale nada.
+- En «Lista», cada tarjeta dice cuántos bots trabajan en ella y de qué IA. En el móvil, el botón «IAs» lleva el total.
+- La última caja que tocas, mueves o guardas lleva un aro fino unos segundos.
+- Abajo sale lo último que has hecho, con «Deshacer». Púlsalo y ves las cinco últimas. Al recargar se vacía.
+- «Modo calma», en «Ajustes», debajo de «Animaciones»: los bots libres se quedan quietos y saltan menos partículas. Quien trabaja se mueve igual.
+- La leyenda enseña los tres estados de un avatar: trabaja, te pregunta y libre.
+- Al soltar una caja con el dedo en otro sitio, el móvil vibra un instante. En iPhone no: Safari no lo permite. Tampoco con las animaciones en «Quietas» ni si tu sistema pide menos movimiento.
+
+**Sonidos muy cortos para lo que haces**
+- En «Ajustes», «Sonido» tiene tres perfiles: silencioso, suave (el de siempre si no eliges) y arcade. Al elegir uno se oye una muestra. Si tenías el sonido quitado, sigue quitado.
+- El altavoz que lo quita y lo pone está ahora en la cabecera, siempre a mano: también en la lista, que antes no lo tenía. Vuelve al último perfil con sonido, igual que la tecla M.
+- Abrir una tarea da un toque muy corto. Solo cuando la abres tú: con un enlace, en el recorrido o al leer la carpeta no suena.
+- Soltar una caja en otro sitio suena a golpe bajo y suave. Si la dejas donde estaba, no suena; y en «Hecho» sigue sonando solo su celebración.
+- Guardar una nota, el siguiente paso o el nombre son dos notas bajas que suben, cuando ya está guardado.
+- Si llega una pregunta mientras miras el tablero, suena una nota suave, una sola vez aunque lleguen varias. Con el tablero detrás no suena nada: de eso avisa el sistema, sin sonido.
+- Lo que no se pudo hacer suena corto, seco y bajo: no se guardó, la nota había cambiado fuera, o soltaste con Esc o cancelaste un cambio de sitio.
+- Deshacer son las dos notas de guardar, al revés.
+- Invocar a una IA o mandarle algo es un tono corto que se va hacia arriba. Suena cuando el mensaje sale de verdad, no al abrir el menú; si no se entrega, suena el de «no se pudo».
+
 **Enviar a una IA y copiar el índice**
 - Abajo, con un bot elegido, «Enviar a Claude» (o Cursor, Grok o el bot) guarda el siguiente paso y abre o continúa con esa IA. «Solo guardar» deja el paso en la nota sin abrir nada. Sin bot, «Guardar paso» solo guarda.
 - «Claude (chat nuevo)» abre un chat nuevo. Ya no intenta escribir en un chat que no está abierto.

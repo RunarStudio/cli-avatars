@@ -112,11 +112,11 @@ export class Poule {
   rotula() {
     const n = [...this.plazas.values()].filter(s => !s.color).length; if (n === this.cuenta) return; this.cuenta = n; const m = this.cartel; m.material.map?.dispose(); m.material.map = lienzo(ceil((this.w + .4) * 220), 220, g => { g.scale(2, 2); SKIN.rotulo(g, 'Libres  ' + n, 12, 55, this.letras, { letra: this.letra }); }); m.material.needsUpdate = true; m.renderOrder = 2; m.position.set(this.w / 2 + .1, SKIN.yRotulo, -1.7);
   }
-  // Igual que Avatar.tick(). Siempre hay alguien moviéndose, por turnos; los demás duermen
-  tick(now, dt, tenue, calma) {
-    const n = this.plazas.size, periodo = max(4.4, GESTO * n / (1.5 + n / 8)); let pide = Infinity; this.t += dt;
+  // Igual que Avatar.tick(). Siempre hay alguien moviéndose, por turnos; los demás duermen. reposo: nadie toma turno y el vapor se para
+  tick(now, dt, tenue, calma, reposo) {
+    const n = this.plazas.size, periodo = max(4.4, GESTO * n / (1.5 + n / 8)); let pide = Infinity; if (!reposo) this.t += dt;
     for (const s of this.plazas.values()) {
-      const fase = (now / 1e3 + s.i * .618 * periodo) % periodo, toca = !calma && !s.color && fase < GESTO; s.av.vivo = toca ? suave(0, .4, fase) * suave(GESTO, GESTO - .5, fase) : 0; if (!calma && !s.color) pide = min(pide, toca ? 66 : (periodo - fase) * 1e3);
+      const fase = (now / 1e3 + s.i * .618 * periodo) % periodo, toca = !calma && !reposo && !s.color && fase < GESTO; s.av.vivo = toca ? suave(0, .4, fase) * suave(GESTO, GESTO - .5, fase) : 0; if (!calma && !reposo && !s.color) pide = min(pide, toca ? 66 : (periodo - fase) * 1e3);
       s.v.g.matrixWorldAutoUpdate = toca || !s.duerme || s.av.recien || s.av.hechizo || s.tenue !== tenue; if (!s.v.g.matrixWorldAutoUpdate) continue;
       const n = s.av.tick(now, s, tenue, calma); if (s.luz) s.luz.visible = !!s.color && !s.av.viaje; s.tenue = tenue; s.duerme = n === Infinity; pide = min(pide, n); if (toca && s.aro.visible) s.aro.scale.setScalar(s.talla * (1 + .22 * s.av.vivo * (1 + sin(now / 210))));
     }

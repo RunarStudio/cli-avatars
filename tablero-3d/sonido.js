@@ -1,6 +1,8 @@
 // El sonido del tablero, hecho aquí, sin archivos de audio. index.html llama a pico(golpe) y a hecho(); el interruptor y el botón de silencio también son de aquí.
 // Una skin nueva trae su entrada en SONIDOS, y la que no la tenga suena como Pradera.
 import {SKIN} from './skins.js';
+import {MOVIL} from './movil.js';
+import {PALETA,PERFILES,crearCriba,perfilDe,ponPerfil} from './microsonidos.js';
 const $=s=>document.querySelector(s),azar=(a,b)=>a+(b-a)*Math.random();
 
 /* ---------- lo que suena: t es cuándo; tono y ruido, las dos formas de hacerlo ---------- */
@@ -82,7 +84,7 @@ export function mesa(ctx){
   sale.gain.value=VOLUMEN;sale.connect(ctx.destination);
   // Una voz: todo lo de un sonido, que se puede cortar junto
   return{voz(){const v=ctx.createGain(),t0=ctx.currentTime+.005;v.connect(sale);
-    const pon=(f,t,{dura,v:alto,tipo='lowpass',filtro,q=.7,de,a})=>{const g=ctx.createGain(),fin=t+dura;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(alto,t+.003);g.gain.exponentialRampToValueAtTime(1e-4,fin);
+    const pon=(f,t,{dura,v:alto,sube=.003,tipo='lowpass',filtro,q=.7,de,a})=>{const g=ctx.createGain(),fin=t+dura;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(alto,t+sube);g.gain.exponentialRampToValueAtTime(1e-4,fin);
       let n=f;if(filtro){const b=ctx.createBiquadFilter();b.type=tipo;b.Q.value=q;b.frequency.setValueAtTime(filtro,t);if(f.buffer&&a)b.frequency.exponentialRampToValueAtTime(a,fin);n=f.connect(b)}n.connect(g).connect(v);f.start(t,...(f.buffer?[azar(0,.5)]:[]));f.stop(fin+.02)};
     return{calla(){const t=ctx.currentTime;v.gain.setValueAtTime(1,t);v.gain.linearRampToValueAtTime(0,t+.025)},corta:()=>v.disconnect(),
       tono(t,o){const f=ctx.createOscillator();t+=t0;f.type=o.forma||'sine';f.frequency.setValueAtTime(o.de,t);if(o.a)f.frequency.exponentialRampToValueAtTime(o.a,t+o.dura);pon(f,t,o)},
@@ -91,26 +93,28 @@ export function mesa(ctx){
 
 /* ---------- cuándo suena ---------- */
 export function crearSonido({store}){
-  let ctx,m,voz,duerme=0;const si=()=>store.get('sonido',true),GESTOS=['pointerup','touchend','click','keydown'];
+  let ctx,m,voz,micro,duerme=0;const perfil=()=>perfilDe(store),si=()=>perfil()!=='silencioso',GESTOS=['pointerup','touchend','click','keydown'];
   // El navegador solo deja sonar tras un clic; el primero abre la mesa, que se apaga cuando no suena nada
   const siesta=()=>{clearTimeout(duerme);duerme=setTimeout(()=>ctx.suspend(),2500)};
   function abre(){if(!si())return;if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return cierra();if(navigator.audioSession)navigator.audioSession.type='ambient';ctx=new A;m=mesa(ctx)}ctx.resume().then(()=>{cierra();siesta()},()=>{})}
   const cierra=()=>GESTOS.forEach(g=>removeEventListener(g,abre,true));GESTOS.forEach(g=>addEventListener(g,abre,true));
-  // Un sonido corta al anterior: muchos golpes seguidos no se suman
-  async function toca(que,dato){if(!ctx||!si()||document.hidden)return;clearTimeout(duerme);const t=performance.now();if(ctx.state!=='running')await ctx.resume().catch(()=>{});
-    if(ctx.state==='running'&&si()&&!document.hidden&&performance.now()-t<300){voz?.calla();voz=m.voz();(SONIDOS[SKIN.id]?.[que]??SONIDOS.pradera[que])(dato,voz)}siesta()}
-  const calla=()=>{voz?.corta();voz=null};document.addEventListener('visibilitychange',()=>{if(document.hidden)calla()});
+  async function lista(){if(!ctx||!si()||document.hidden)return false;clearTimeout(duerme);const t=performance.now();if(ctx.state!=='running')await ctx.resume().catch(()=>{});siesta();
+    return ctx.state==='running'&&si()&&!document.hidden&&performance.now()-t<300}
+  // Un sonido corta al anterior: muchos golpes seguidos no se suman. Los cortos van por su lado y no cortan ni el golpe ni «Hecho»
+  async function toca(que,dato){if(await lista()){voz?.calla();voz=m.voz();(SONIDOS[SKIN.id]?.[que]??SONIDOS.pradera[que])(dato,voz)}}
+  async function breve(que){if(await lista()){micro?.calla();micro=m.voz();PALETA[perfil()][que](micro)}}
+  const calla=()=>{voz?.corta();micro?.corta();voz=micro=null};document.addEventListener('visibilitychange',()=>{if(document.hidden)calla()});
 
-  $('#shuffle').insertAdjacentHTML('afterend','<button id="silencio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z"/><path class="on" d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5m0-5l-5 5"/></svg></button>');
-  document.head.insertAdjacentHTML('beforeend',`<style>#silencio{position:absolute;right:12px;top:54px;z-index:1;width:44px;height:40px;padding:0;display:grid;place-items:center;background:var(--slab)}#silencio:hover{background:var(--alza)}#silencio svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#silencio path:first-child{fill:var(--ink)}#silencio[aria-pressed=true] .on,#silencio[aria-pressed=false] .off{display:none}#silencio[aria-pressed=true]{color:var(--mute)}#silencio[aria-pressed=true] svg{opacity:.6}
-.movil #sonido label{min-height:44px}</style>`);
+  $('#cuentas').insertAdjacentHTML('beforeend','<button id="silencio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z"/><path class="on" d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5m0-5l-5 5"/></svg></button>');
+  document.head.insertAdjacentHTML('beforeend',`<style>#cuentas #silencio{order:1;flex:none;width:44px;height:40px;padding:0;display:grid;place-items:center;background:var(--slab);box-shadow:none}.movil #cuentas #silencio{margin-left:auto}@media(max-height:500px){.movil #cuentas #silencio{margin-left:0}}#cuentas #silencio:hover{background:var(--alza)}#silencio svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#silencio path:first-child{fill:var(--ink)}#silencio[aria-pressed=true] .on,#silencio[aria-pressed=false] .off{display:none}#silencio[aria-pressed=true] svg{opacity:.6}
+#sonido p{margin:10px 0 0;color:var(--mute);font-size:14px}#sonido .lados{grid-template-columns:repeat(3,1fr)}@media(max-width:560px){#sonido .lados{grid-template-columns:1fr}}</style>`);
   const b=$('#silencio');
-  function pinta(){const s=si();b.setAttribute('aria-pressed',!s);b.setAttribute('aria-label','Silenciar el tablero');b.title=s?'Silenciar el tablero (tecla M)':'Volver a poner el sonido (tecla M)';const i=$('#sonido input');if(i)i.checked=s}
+  function pinta(){const s=si();b.setAttribute('aria-pressed',!s);b.setAttribute('aria-label','Silenciar el tablero');b.title=s?'Silenciar el tablero (tecla M)':'Volver a poner el sonido (tecla M)';const i=$(`#sonido [value=${perfil()}]`);if(i){i.checked=true;$('#sonido [role=status]').textContent=PERFILES[perfil()][1]}}
   function pon(v){store.set('sonido',v);if(!v)calla();pinta()}
-  b.onclick=()=>pon(!si());addEventListener('storage',e=>{if(e.key==='sonido'||e.key===null){if(!si())calla();pinta()}});pinta();
-  return{pico:s=>toca('pico',s),hecho:()=>toca('hecho'),alterna:()=>pon(!si()),
-    // En la lista del móvil no está el altavoz
-    enVista:()=>document.documentElement.classList.contains('lista')?`<h3>Sonido</h3><button>${si()?'Quitar':'Poner'} el sonido</button>`:'',
-    parte:{html:`<section id="sonido"><h3>Sonido</h3><label><input type="checkbox" role="switch">Que el tablero suene</label><p>Bajito, y solo por lo que haces tú: al picar el suelo y al pasar una tarea a «Hecho». Las preguntas de tus IAs no suenan. Se recuerda en este navegador, y también se quita con el altavoz de arriba a la derecha.</p></section>`,
-      lista(){$('#sonido input').onchange=e=>pon(e.target.checked);pinta()}}};
+  // Elegir uno lo enseña. El clic ya ha pasado cuando llega el cambio: la mesa se abre aquí
+  function elige(p){ponPerfil(store,p);if(p==='silencioso')calla();else{abre();breve('guardar')}pinta()}
+  b.onclick=()=>pon(!si());addEventListener('storage',e=>{if(e.key==='sonido'||e.key==='sonido-perfil'||e.key===null){if(!si())calla();pinta()}});pinta();
+  return{pico:s=>toca('pico',s),hecho:()=>toca('hecho'),...crearCriba({suena:breve}),alterna:()=>pon(!si()),
+    parte:{html:`<section id="sonido"><h3 id="sonido-t">Sonido</h3><div class="lados" role="radiogroup" aria-labelledby="sonido-t">${Object.entries(PERFILES).map(([p,[t]])=>`<label><input type="radio" name="sonido" value="${p}">${t}</label>`).join('')}</div><p role="status"></p><p>Suena bajito lo que haces tú, y una pregunta nueva si estás mirando el tablero. Picar el suelo y pasar una tarea a «Hecho» suenan como la skin que tengas. Se recuerda en este navegador, y se quita al momento con el altavoz de arriba${MOVIL?'':' o la tecla M'}.</p></section>`,
+      lista(){$('#sonido .lados').onchange=e=>elige(e.target.value);pinta()}}};
 }

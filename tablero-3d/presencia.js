@@ -1,3 +1,15 @@
+// Quién trabaja ahora, contado en un solo sitio: minimapa, lista, barra del móvil y tarea abierta dicen siempre lo mismo.
+// curran(t): los que trabajan en una tarea (index.html). Quien lleva dos tareas sale en las dos cajas, y aquí cuenta en las dos
+export function crearPresencia({curran,zona}){
+  const de=t=>[...new Map(curran(t).map(c=>[c.id,c])).values()];
+  // n: en todas esas tareas; zonas: cuántos en cada una, sin las que no tienen a nadie
+  function cuenta(tareas){const zonas={};let n=0;for(const t of tareas){const k=de(t).length;if(k){n+=k;zonas[zona(t)]=(zonas[zona(t)]||0)+k}}return{n,zonas}}
+  return{de,cuenta}}
+// Lo que lee un lector de pantalla
+export const frase=n=>n===1?'1 bot trabajando':n+' bots trabajando';
+// Un punto por bot, del color de su IA, hasta tres, y cuántos son. l: lo que da de()
+export const puntos=(l,IA)=>l.length?`<span class="bots" role="img" aria-label="${frase(l.length)}" title="${frase(l.length)}">${l.slice(0,3).map(c=>`<i style="--c:${IA[c.ia]}"></i>`).join('')}<b>${l.length}</b></span>`:'';
+
 // Presencia: quién trabaja ahora, cuántos son y dónde está cada uno. El recuento no mira el DOM; la barra sí.
 export const IAS = ['Claude', 'Cursor', 'Grok'];
 export const LIMITE = 4 * 36e5;
@@ -83,7 +95,7 @@ export function recuento(S = {}, { ahora, quien } = {}) {
   return { n: lista.length, enTareas: enTareasLista.length, sinTarea: sinTareaLista.length, porIA, lista, enTareasLista, sinTareaLista, porCaja };
 }
 
-export function frase(n) {
+export function fraseAhora(n) {
   return n === 1 ? '1 bot trabajando ahora' : n + ' bots trabajando ahora';
 }
 
@@ -121,7 +133,7 @@ export function filaDe(ia, piel) {
 
 const $ = s => document.querySelector(s);
 
-export function crearPresencia({ estado, quien, IA, cuerpos, cuerpoDe, filtros, ve, veSinTarea, cerca, proyecta, avatares, cajas, nivel, despierta, esc }) {
+export function crearHudPresencia({ estado, quien, IA, cuerpos, cuerpoDe, filtros, ve, veSinTarea, cerca, proyecta, avatares, cajas, nivel, despierta, esc }) {
   const header = document.querySelector('header');
   header.insertAdjacentHTML('beforeend', `<div id="presencia" hidden>
     <button type="button" id="presencia-n" aria-pressed="false"></button>
@@ -154,7 +166,7 @@ export function crearPresencia({ estado, quien, IA, cuerpos, cuerpoDe, filtros, 
     nBtn.innerHTML = `<b>${r.n}</b><span>${r.n === 1 ? 'bot trabajando ahora' : 'bots trabajando ahora'}</span>`;
     nBtn.title = solo ? 'Quitar «solo activos»' : 'Ver solo las cajas con alguien trabajando';
     nBtn.setAttribute('aria-pressed', solo);
-    nBtn.setAttribute('aria-label', frase(r.n) + (solo ? '. Solo activos' : ''));
+    nBtn.setAttribute('aria-label', fraseAhora(r.n) + (solo ? '. Solo activos' : ''));
     const d = desglose(r.enTareas, r.sinTarea);
     des.hidden = !d; des.innerHTML = d ? `<button type="button" id="presencia-sin" >${esc(d)}</button>` : '';
     iasEl.innerHTML = IAS.map(ia => {

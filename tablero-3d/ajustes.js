@@ -27,9 +27,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #avatares p{margin:0 0 12px;color:var(--mute);font-size:14px}
 .elenco label:has(input:not(:checked)) i{opacity:.35;filter:grayscale(1)}
 .elenco input{appearance:none;position:absolute;right:7px;top:7px;z-index:1;width:22px;height:22px;min-height:0;margin:0;padding:0;border:2px solid var(--mute);border-radius:50%;background:var(--bg);cursor:pointer;outline:none}.elenco input:checked{border-color:var(--ok);background:var(--ok)}.elenco input:checked::before{content:'';position:absolute;left:6px;top:2px;width:4px;height:9px;border:solid var(--bg);border-width:0 2.5px 2.5px 0;rotate:42deg}
-:is(#avisos,#sonido,#solo-lectura,#crean) label{display:flex;gap:11px;align-items:center;margin:0;color:var(--ink);font-size:15px;cursor:pointer}:is(#avisos,#sonido,#solo-lectura,#crean) p{margin:7px 0 0;color:var(--mute);font-size:14px}
-:is(#avisos,#sonido,#solo-lectura,#crean) input{appearance:none;flex:none;width:42px;height:24px;min-height:0;margin:0;padding:0;border-radius:12px;background:var(--line);position:relative;cursor:pointer}:is(#avisos,#sonido,#solo-lectura,#crean) input::before{content:'';position:absolute;left:3px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--ink)}
-:is(#avisos,#sonido,#solo-lectura,#crean) input:checked{background:var(--ok);border-color:var(--ok)}:is(#avisos,#sonido,#solo-lectura,#crean) input:checked::before{left:19px}#crean label+label{margin-top:9px}.movil #crean label{min-height:44px;margin:0}
+:is(#avisos,#solo-lectura,#crean,#calma) label{display:flex;gap:11px;align-items:center;margin:0;color:var(--ink);font-size:15px;cursor:pointer}:is(#avisos,#solo-lectura,#crean,#calma) p{margin:7px 0 0;color:var(--mute);font-size:14px}
+:is(#avisos,#solo-lectura,#crean,#calma) input{appearance:none;flex:none;width:42px;height:24px;min-height:0;margin:0;padding:0;border-radius:12px;background:var(--line);position:relative;cursor:pointer}:is(#avisos,#solo-lectura,#crean,#calma) input::before{content:'';position:absolute;left:3px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--ink)}
+:is(#avisos,#solo-lectura,#crean,#calma) input:checked{background:var(--ok);border-color:var(--ok)}:is(#avisos,#solo-lectura,#crean,#calma) input:checked::before{left:19px}#crean label+label{margin-top:9px}.movil #crean label{min-height:44px;margin:0}
 #animaciones p{margin:10px 0 0;color:var(--mute);font-size:14px}#animaciones .lados{grid-template-columns:repeat(3,1fr)}@media(max-width:560px){#animaciones .lados{grid-template-columns:1fr}}
 </style>`);
 

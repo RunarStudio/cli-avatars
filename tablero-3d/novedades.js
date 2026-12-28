@@ -6,6 +6,14 @@ const NOVEDADES=[
     {en:'#presencia-n',t:'Arriba ves cuántos bots trabajan ahora. Púlsalo para dejar claras solo las cajas donde hay alguien. Otro clic lo quita.'},
     {en:'#presencia-ias',t:'Cada IA lleva su cuenta. Un clic filtra el tablero por ella. Los retratos son de quien trabaja: un clic te lleva a su avatar.'},
     {en:'#presencia-sigue',t:'«Siguiente», o la tecla B, pasa de un bot activo al siguiente y centra la cámara en él.'}]},
+  {id:'quien-trabaja',fecha:'2026-12-28',titulo:'Quién trabaja y qué acabas de hacer',pasos:[
+    ...(MOVIL?[{en:telefono()?'#ir':'#modo',t:`${telefono()?'El número sobre «IAs» son los bots que trabajan ahora mismo. ':''}En «Lista», cada tarjeta dice cuántos bots trabajan en ella y de qué IA. Al abrirla, arriba ves quiénes son.`}]
+      :[{en:'#con-mapa',t:'En el minimapa, cada punto es un bot trabajando, del color de su IA, y cada zona dice cuántos tiene. Al abrir una tarea, arriba ves quiénes son.'},
+        {en:'#legend',t:'Los tres estados de un avatar: trabaja, te pregunta o está libre. Encima saldrá lo último que hagas, con «Deshacer». Un aro fino marca la caja que acabas de tocar.'}]),
+    {en:'#calma',t:'«Modo calma»: los bots libres se quedan quietos y saltan menos partículas. Quien trabaja se sigue moviendo.'}]},
+  {id:'sonidos',fecha:'2026-12-28',titulo:'El tablero te contesta al oído',pasos:[
+    {en:'#sonido',t:'Lo que haces suena muy bajito: abrir, soltar, guardar, deshacer, invocar. También una pregunta nueva y lo que no se pudo. Elige «Suave», «Arcade» o «Silencioso» y lo oyes.'},
+    {en:'#silencio',t:`El altavoz está siempre arriba, también en la lista${MOVIL?'':', y la tecla M hace lo mismo'}. Al volver a ponerlo sigues con tu último perfil.`}]},
   {id:'enviar-indice',fecha:'2026-12-28',titulo:'Enviar el paso y copiar el índice',pasos:[
     {en:'#ppaso-guarda',t:'Escribe el siguiente paso, elige Claude, Cursor, Grok o un bot y pulsa «Enviar a …». Se guarda y se abre o continúa con esa IA. «Solo guardar» no abre nada.'},
     {en:'#pcopia-indice',t:'«Copiar índice» deja en el portapapeles el título, el turno, el paso y la ruta de la nota, listo para pegar en un chat.'},
