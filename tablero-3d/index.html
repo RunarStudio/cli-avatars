@@ -553,15 +553,15 @@ $('#list').addEventListener('touchmove',e=>{if(ghost)e.preventDefault()},{passiv
 let tt=0;
 function say(msg,acts=[],ms=11000){acts=solo.acciones(acts);const el=$('#toast');clearTimeout(tt);el.hidden=false;el.innerHTML='<p></p><div class="row"></div>';el.firstChild.textContent=msg;for(const[l,fn,main]of acts){const b=document.createElement('button');b.textContent=l;if(main)b.className='main';b.onclick=()=>{el.hidden=true;fn()};el.lastChild.append(b)}if(!acts.length)el.lastChild.remove();tt=setTimeout(()=>el.hidden=true,ms)}
 const conexion=crearConexion();
-async function post(url,body){if(solo.si)throw Error('el tablero está en solo lectura');let r,j;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});j=await r.json()}catch{conexion.corta();throw new TypeError(MOVIL?'no hay conexión con tu PC':'el servidor local no responde')}if(!r.ok)throw Object.assign(Error(j.error),{status:r.status});return j}
+async function post(url,body,son){if(solo.si)throw Error('el tablero está en solo lectura');let r,j;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});j=await r.json()}catch{conexion.corta();throw new TypeError(MOVIL?'no hay conexión con tu PC':'el servidor local no responde')}if(!r.ok)throw Object.assign(Error(j.error),{status:r.status});sonido.da(son);return j}
 const F={status:'status',toca:'toca',priority:'priority',next:'next',due:'due',chat:'chatRef',ia:'ia',ia_bot:'ia_bot',ia_desde:'ia_desde',puente:'puente',equipo:'equipo',refs:'pins',pregunta:'pregunta',respuestas:'respuestas',pregunta_de:'pregunta_de',archivos:'fijados',cerrada:'cerrada',archivada:'archivada',etiquetas:'etiquetas',fijada:'fijada',espera:'espera',permanente:'permanente',repite:'repite',weekdays:'weekdays',times_per_week:'times_per_week',every_n_days:'every_n_days',proxima:'proxima'};
 const quieto=()=>solo.si&&(say('Solo lectura: aquí no se cambia nada.',[],4000),true);
-async function write(t,set,noUndo,was=slots[t.file]){if(quieto())return false; // se mueve ya; si la nota cambió por otro lado, la caja vuelve
+async function write(t,set,noUndo,was=slots[t.file],son){if(quieto())return false; // se mueve ya; si la nota cambió por otro lado, la caja vuelve
   const file=t.file,expect={},old={};if('status'in set||'toca'in set||'priority'in set)for(const x of['status','toca','priority'])expect[x]=t[F[x]]; // compara la posición entera
   old.cierre=t.cierre;if(set.status==='done'&&t.status!=='done')t.cierre=Date.now();
   for(const x in set){expect[x]=t[F[x]];old[F[x]]=t[F[x]];t[F[x]]=set[x]}
   busy++;refresh();
-  try{const r=await post('/api/task',{file,set,expect});if(!noUndo){undo.push({file,set:r.prev,was});$('#undo').disabled=false}return true}
+  try{const r=await post('/api/task',{file,set,expect},son);if(!noUndo){undo.push({file,set:r.prev,was});$('#undo').disabled=false}return true}
   catch(e){const n=byF(file);if(n)Object.assign(n,old);const b=boxes.get(n?.file);if(b)b.shake=.6;say('No se guardó: '+e.message+'.');return false}
   finally{busy--;await load()}}
 const alCerrar=crearCierre({esc,tarea:f=>byF(f),ias,load,say});
@@ -570,8 +570,8 @@ async function moveTo(t,z,p,slot,ia){ // ia: a cuál de las suyas le toca, si se
   if(z==='done'&&t.status!=='done'){plan();place();t=await alCerrar(t);if(!t)return repinta()}
   const was=slots[t.file];if(slot)slots[t.file]=slot;
   const from=zoneOf(t),want={...ZONES[z].set};if(p)want.priority=p;if(from===z)delete want.status,delete want.toca;if(z==='claude'&&(ia||from!==z))want.toca=ia||iaOf(t);
-  const set=Object.fromEntries(Object.entries(want).filter(([x,v])=>t[F[x]]!==v));if(!Object.keys(set).length){plan();place();return}
-  const file=t.file;if(!await write(t,set,0,was)){slots[file]=was;plan();place();return}if(z==='done'&&from!==z)sonido.hecho();t=byF(file);if(!t)return;const w=ia||iaOf(t),otra=w!==iaOf(t)&&t.team.find(m=>m.ia===w),c=z==='claude'?open(t).find(m=>m.ia===w):t.chat&&!t.chat.archived?t.chat:null,full=c&&lvl(c.ctx)==='full';
+  const set=Object.fromEntries(Object.entries(want).filter(([x,v])=>t[F[x]]!==v));if(!Object.keys(set).length){plan();place();const q=slots[t.file];if(slot&&z!=='done'&&(q.c!==was?.c||q.i!==was.i))sonido.da('soltar');return}
+  const file=t.file;if(!await write(t,set,0,was,z==='done'?'':'soltar')){slots[file]=was;plan();place();return}if(z==='done'&&from!==z)sonido.hecho();t=byF(file);if(!t)return;const w=ia||iaOf(t),otra=w!==iaOf(t)&&t.team.find(m=>m.ia===w),c=z==='claude'?open(t).find(m=>m.ia===w):t.chat&&!t.chat.archived?t.chat:null,full=c&&lvl(c.ctx)==='full';
   const chatActs=otra?[c?['Abrir '+c.title,()=>openOne(c),1]:['Pasar encargo',()=>passTo(t,otra),1]]:t.team.length&&open(t).length?openActs(t):w!=='Claude'?[['Abrir '+w,()=>openChat(t),1]]:full?[['Chat nuevo con relevo',()=>relay(t),1],['Abrir el actual',()=>openChat(t)]]:c?[['Abrir su chat',()=>openChat(t),1]]:[['Abrir chat nuevo',()=>relay(t),1]];
   if(MOVIL)chatActs.splice(0,9,...(z==='claude'&&c&&llega(c)&&!mateOn(c)?[['Invocar a '+w,()=>{const x=byF(file);if(x)invocar.invoca(x,w)},1]]:[]));
   if(from===z&&!ia)return say('Prioridad '+PT[t.priority].toLowerCase()+'.');

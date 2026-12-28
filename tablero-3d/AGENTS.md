@@ -396,6 +396,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Sin archivos de audio: cada sonido es una función en `SONIDOS[skin]`, con `tono` y `ruido`. Una skin nueva pone ahí los suyos; los que no traiga son los de Pradera. Los cortos son iguales en todas: están en `PALETA`, acaban antes de 150 ms y su pico queda por debajo del de picar. `pico` recibe lo que dice `sitio()`: `de`, `n` (la columna, si es una zona) y `cal` si da en un rótulo.
 - Los cortos se piden con `sonido.da()`, que pasa por `crearCriba()`: una acción, un sonido.
 - `abrir` suena en `abreTarea()`, que es por donde el dueño abre una tarea. `select()` a secas no suena: también lo llama el tablero.
+- `soltar` suena en `moveTo()` cuando la caja cambia de sitio y se ha guardado; en «Hecho», nunca. Se le pasa a `write()` y suena en `post()`, al contestar el servidor.
 - `hecho` suena en `moveTo()`, cuando el dueño pasa una tarea a «Hecho» y se ha guardado. No suena si la cierra una IA, al cargar ni al deshacer.
 - Para medir uno sin altavoces: `mesa()` con un `OfflineAudioContext`.
 
