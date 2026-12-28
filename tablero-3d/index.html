@@ -160,6 +160,7 @@ import {crearTocada} from './tocada.js';
 import {Pila} from './pila.js';
 import {crearUltimas} from './ultimas.js';
 import {crearCalma} from './calma.js';
+import {crearTrabajan} from './trabajan.js';
 import {porFijada,puesto,chincheta,fija} from './fijar.js';
 import {crearPausa} from './pausa.js';
 import {archivada,crearArchivadas} from './archivadas.js';
@@ -711,6 +712,7 @@ function bigNote(t,edit,n){const d=$('#big'),file=t.file,otra=!!n?.guarda,base=o
   else{$('#bedit').onclick=()=>bigNote(byFile(file)||t,true);d.querySelector('.md').onclick=async e=>{const b=e.target.closest('.ck');if(b){await tick(file,+b.dataset.l,base);const n=byFile(file);if(n&&d.open)bigNote(n)}}}
   if(!d.open)d.showModal();if(ta){const i=n?ta.value.length:0;ta.focus();ta.setSelectionRange(i,i);if(n)ta.scrollTop=ta.scrollHeight}d.scrollTop=top}
 /* ---------- panel ---------- */
+const trabajan=crearTrabajan({esc,IA,presencia,quien,cara:q=>vestidor.cara(q)});
 const columna=crearColumna({esc,k,lvl,IA,ZONES,PT,zoneOf,iaOf,ias,mateOn,open,tok,orq,link,opt:(o,v)=>opt(o,v),md,write,addMate,linkChat,estado:()=>S,asignada:t=>invocar.asignada(t),camino:(t,c)=>invocar.camino(t,c),cara:(t,c)=>vestidor.cara(deFila(t,c)),firma:(t,en)=>firmas.linea(t,en)});
 const actividad=crearActividad({estado:()=>S});
 const firmas=crearFirma({esc,IA,dueño:()=>OWNER,tarea:()=>S.tasks.find(t=>t.file===sel),limite:()=>S.limite,aparte:fn=>aparte(fn),post,say,apila(u){undo.push(u);$('#undo').disabled=false}});
@@ -798,7 +800,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   const cuerpo=$('#pcuerpo'),top=cuerpo?cuerpo.scrollTop:el.scrollTop;el.hidden=false;
   const edita=ficha.edita===t.file,tab=edita?'resumen':ficha.tab;
   el.className='ficha '+(edita?'edita':tab==='historial'?'historial':'lee');
-  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button><h2>${esc(t.title)}</h2>${lineaTurno(t)}${rotas.html(t)}${edita?'':acciones.html(t)}
+  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button>${edita?'':trabajan.html(t)}<h2>${esc(t.title)}</h2>${lineaTurno(t)}${rotas.html(t)}${edita?'':acciones.html(t)}
 <div class="ficha-barra"><div class="ficha-tabs" role="tablist"><button id="ptab-resumen" role="tab" aria-selected="${tab!=='historial'}">Resumen</button><button id="ptab-historial" role="tab" aria-selected="${tab==='historial'}">Historial</button></div><div class="ficha-barra-acc"><button type="button" id="pcopia-indice" aria-label="Copiar índice">Copiar índice</button>${edita?'<button id="plisto2">Listo</button>':solo.si?'':'<button id="peditar-tarea" class="main">Editar</button>'}</div></div>
 <div id="pcuerpo">${edita?'':enlace.html(t)}${htmlResumen(t)}${htmlHistorial(t)}${htmlEditar(t)}${eliminadas.boton}</div>${htmlComposer(t)}`;
   const sc=$('#pcuerpo');if(sc)sc.scrollTop=el.dataset.f===t.file?top:0;el.dataset.f=t.file;panel.t=t;const nota=$('#pnota');if(nota)nota.cuerpo=t.body;const era={toca:t.toca,due:t.due};
@@ -909,7 +911,7 @@ function refresh(){
   const ks=vistas.map(t=>t.file).join('|');if($('#keys').dataset.k!==ks){$('#keys').dataset.k=ks;$('#keys').innerHTML=vistas.map(t=>`<button data-k="${esc(t.file)}">${esc(t.title)}</button>`).join('')}
   if(lista.si)lista.pide();else{syncBoxes();if(!drag){plan();place()}}
   ajustes.pinta();visor.pinta();vista.pinta();enlace.pinta();firmas.cuenta();
-  const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),sel&&rotas.de({file:sel}),espera.sig(byF(sel)),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus({preventScroll:true})}
+  const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),trabajan.de(byF(sel)),sel&&rotas.de({file:sel}),espera.sig(byF(sel)),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus({preventScroll:true})}
 }
 const cuentasPop=(()=>{const pop=$('#cuentas-pop'),mas=$('#cuentas-mas'),grupo=$('#tocan-grupo');let cierraT=0;
   const sitio=()=>{const r=grupo.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(r.left,innerWidth-pop.offsetWidth-8))+'px';pop.style.top=Math.min(r.bottom+6,innerHeight-pop.offsetHeight-8)+'px'};

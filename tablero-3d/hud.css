@@ -10,3 +10,10 @@
 .lista #stage:has(#ultimas:not([hidden])) #lista{padding-bottom:calc(118px + var(--sb))}
 @media(max-height:500px){.movil #ultimas{bottom:calc(8px + var(--sb))}}
 #calma{margin-top:16px}
+/* La tarea abierta: los que trabajan ahora, en la fila de la ✕ para no quitarle alto a la tarea */
+#ptrabajan{margin:-40px 0 0 44px}.movil #ptrabajan{margin-top:-46px}#ptrabajan ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+#ptrabajan li{position:relative;display:flex;gap:7px;align-items:center;max-width:100%;padding:3px 24px 3px 4px;border-radius:11px;background:var(--hondo);box-shadow:inset 0 0 0 1.5px var(--c);font-size:14px;line-height:1.2}
+#ptrabajan .cara{flex:none;width:36px;min-width:0;min-height:36px;padding:0;border-radius:9px;background:none}#ptrabajan .cara i{width:36px}.movil #ptrabajan .cara{width:44px;min-height:44px}#ptrabajan li span{min-width:0;overflow-wrap:anywhere}#ptrabajan b{font-weight:600}#ptrabajan small{display:block;color:var(--mute);font-size:12.5px}
+@media(max-width:860px),(max-height:500px){#ptrabajan ul{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#ptrabajan li{flex:none;max-width:75%;padding-block:0}#ptrabajan li b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}}
+.vivo{position:absolute;right:9px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c);box-shadow:0 0 7px 1px var(--c);animation:vivo 2s steps(10) infinite alternate}@keyframes vivo{to{opacity:.35}}html.quieto .vivo{animation:none}
+#ptrabajan .asig{min-height:42px;padding:3px 10px;box-shadow:none;opacity:.7}#ptrabajan .asig b::before{content:'';display:inline-block;width:7px;height:7px;margin:0 6px 1px 0;border-radius:50%;background:var(--c)}
