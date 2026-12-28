@@ -452,7 +452,7 @@ export function posar(avs, caja, file, bots, hecho, mudan, relevos = []) {
     while (sitios.length > 3) { const i = sitios.findIndex(s => van.includes(s[0]) && !s[1]); van.splice(van.indexOf(sitios[i][0]), 1)[0].fuera(); sitios.splice(i, 1); }
     sitios.forEach((s, i) => { const [x, z, k] = LUGAR[sitios.length][i]; for (const a of s) a.casa = { p: V(x, 0, z), k }; }); avs = [...son, ...van];
   }
-  for (const a of avs) { a.piel.userData.f = file; a.vive(caja.v.g, a.casa.p.setY(caja.v.h), a.casa.k); }
+  for (const a of avs) { a.piel.userData.f = file; a.vive(caja.v.cima, a.casa.p.setY(caja.v.h), a.casa.k); }
   return avs;
 }
 // Un bot fuera de las cajas, en el sitio que le den

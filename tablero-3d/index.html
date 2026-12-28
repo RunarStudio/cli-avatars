@@ -102,6 +102,7 @@ import {guarda,cuelga,acorta,olvida,brilla} from './brillo.js';
 import {crearCambios} from './cambios.js';
 import {crearEstelas} from './estela.js';
 import {alza} from './signo.js';
+import {cuenta as cuentaPisos,crece} from './pisos.js';
 import {crearAros} from './aro.js';
 import {crearAjustes} from './ajustes.js';
 import {crearVestidor} from './vestidor.js';
@@ -236,15 +237,15 @@ function glowOf(who){const key=who.join();if(glows[key])return glows[key];const 
   const rim=gRim.clone(),p=rim.attributes.position,col=new Float32Array(p.count*3),c=new T.Color();for(let i=0;i<p.count;i++)c.set(IA[who[at(p.getX(i)/BW+.5)]]).toArray(col,i*3);rim.setAttribute('color',new T.BufferAttribute(col,3));return glows[key]={map,rim}}
 function build(t){
   const who=ias(t);let glow=null;
-  const g=new T.Group(),c=t.chat,lay=new T.Group(),n=c&&!c.archived?Math.max(1,Math.ceil((c.ctx||0)/50e3)):1;
+  const g=new T.Group(),cima=new T.Group(),c=t.chat,lay=new T.Group(),n=c&&!c.archived?Math.max(1,Math.ceil((c.ctx||0)/50e3)):1;
   for(let i=0;i<Math.min(n,10);i++){const m=new T.Mesh(G.piso[i%G.piso.length],!c?M.none:c.archived?M.old:c.ia!=='Claude'?M.none:i>=3?M.full:i>=2?M.mid:M.ok);m.position.y=i*LH;lay.add(m)}
   const H=Math.min(n,10)*LH,lid=new T.Mesh(G.tapa[t.title.length%G.tapa.length],SKIN.matTapa(t)),LID=SKIN.LID;lid.position.y=H;
   const top=new T.Mesh(gTop,new T.MeshBasicMaterial({map:face(t),transparent:true}));top.position.y=H+LID+.004;
-  g.add(lay,lid,top);g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top;o.receiveShadow=o!==top}});
-  let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.1,H+LID-.03,-BD/2+.42);g.add(pin)}
-  const x=tuyas.de(t),tu=x&&cartel(x.por);if(tu){tu.position.set(0,H+LID,-BD/2+.3);g.add(tu)}
-  if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.05;halo.raycast=()=>{};g.add(halo,rim);glow={halo,rim}}
-  return{g,h:H+LID,lid,top,glow,pin,tu,who,canto:H+.05}
+  cima.add(lid,top);g.add(lay,cima);g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top;o.receiveShadow=o!==top}});
+  let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.1,H+LID-.03,-BD/2+.42);cima.add(pin)}
+  const x=tuyas.de(t),tu=x&&cartel(x.por);if(tu){tu.position.set(0,H+LID,-BD/2+.3);cima.add(tu)}
+  if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.05;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
+  return{g,h:H+LID,lid,top,glow,pin,tu,who,cima,pisos:lay.children,canto:H+.05}
 }
 const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks]]);
 function drop3d(b){funde(b.v.g,1);scene.remove(b.v.g);b.v.lid.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();b.v.tu?.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
@@ -289,7 +290,7 @@ function syncBoxes(){const now=performance.now();if(mov.seco)cambios.olvida();
   const mudan=new Set(vistas.flatMap(t=>{const l=estan(boxes.get(t.file));return enCaja(t).map(b=>b.id).filter(id=>!l.some(b=>b.id===id))}));
   vistas.forEach((t,i)=>{let b=boxes.get(t.file);const s=sig(t);
     if(!b){b={p:new T.Vector3(0,calm||mov.suave?0:7+i*.6,0),v3:new T.Vector3(),to:new T.Vector3(),rx:0,rz:0,s:1,fresh:1,avs:[],funde:mov.suave&&!mov.seco&&asoma(performance.now())};boxes.set(t.file,b)}
-    if(b.sig!==s){if(b.v){if(calm||mov.seco)olvida(b);else guarda(b,ias(t),now);drop3d(b);wake()}b.v=build(t);cuelga(b);b.v.g.traverse(o=>o.userData.f=t.file);scene.add(b.v.g);b.sig=s}b.t=t;
+    if(b.sig!==s){if(b.v){if(calm||mov.seco)olvida(b);else guarda(b,ias(t),now);drop3d(b);wake()}b.v=build(t);cuelga(b);cuentaPisos(b,now);b.v.g.traverse(o=>o.userData.f=t.file);scene.add(b.v.g);b.sig=s}b.t=t;
     b.bots=enCaja(t);const pares=calm||mov.seco||t.status==='done'?[]:cambios.mira(t.file,estan(b),b.bots,now);b.avs=posar(b.avs,b,t.file,b.bots,t.status==='done',mudan,pares);if(b.va?.t===now)acorta(b)});reparte();
 }
 /* ---------- disposición del suelo ---------- */
@@ -390,7 +391,7 @@ function frame(now){if(lista.si)return raf=0;
     b.v.g.position.copy(b.p);b.v.g.rotation.set(b.rx,0,b.rz);
     const dim=filtros.fuera(b.t);
     if(b.v.glow||b.va){glowing=true;const s=calm?1:.72+.28*Math.sin(now/4e3*2*Math.PI);if(brilla(b,now,gl=>SKIN.pulsa(gl,dim,s)))moving=true}
-    const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.copy(hora.papel).multiplyScalar(dim?.45:1);if(b.v.pin)b.v.pin.visible=!dim;b.v.tu?.userData.mide(lejos,dim,b.velo);if(alza(b,now))moving=true;
+    const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.copy(hora.papel).multiplyScalar(dim?.45:1);if(b.v.pin)b.v.pin.visible=!dim;b.v.tu?.userData.mide(lejos,dim,b.velo);if(alza(b,now))moving=true;if(crece(b,now,LH))moving=true;
     if(b.avs.some(a=>a.adios&&now>a.adios)){b.avs=posar(b.avs,b,b.t.file,b.bots,b.t.status==='done');reparte()}for(const a of b.avs)siesta(a.tick(now,b,dim,calm));
     if(b.v3.lengthSq()>.0004||Math.abs(ds-b.s)>.005||d||b.shake>0)moving=true}
   siesta(poule.tick(now,dt,filtros.hay,calm));siesta(lava.tick(now,filtros.hay,calm));siesta(pico.tick(dt,calm||mov.suave));siesta(seVan(now));siesta(estelas.tick(now,calm||mov.suave));siesta(aros.tick(now,calm));
