@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'copiar-titulo',fecha:'2026-12-29',titulo:'El título, en un toque',pasos:[
+    {en:'#ptitulo',t:'Copia el título exacto de la tarea, sin comillas ni «.md», para pegarlo en «tarea.js» o en un mensaje.'}]},
   {id:'preguntas-extra',fecha:'2026-12-28',titulo:'Preguntas, aparcar y fotos',pasos:[
     {en:'#preg-por-ia',t:'Junto a las IAs ves cuántas preguntas abiertas tiene cada una. Un clic te lleva a esa IA. Las pospuestas no cuentan.'},
     {en:'#ppreg',t:'En una pregunta, «Posponer» la aparta un rato y debajo puedes contestar con tus palabras. Lo contestado queda en «Preguntas respondidas».'},

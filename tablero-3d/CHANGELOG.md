@@ -3,6 +3,9 @@
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
 ## Sin publicar
+**Fácil de leer y de manejar**
+- **Copia el título de una tarea en un toque**: el botón junto a él lo deja exacto, sin comillas ni «.md», listo para `tarea.js`.
+
 **Preguntas, aparcar y fotos**
 - En una pregunta abierta, «Posponer» la aparta hasta +1 h, +3 h, mañana a las 9:00 o la hora que elijas. Sale «Pospuesta hasta HH:MM» y vuelve sola. No cuenta mientras espera.
 - Al contestar, la nota guarda la pregunta, tu respuesta, la IA y la hora. En «Resumen» e «Historial», «Preguntas respondidas» las enseña plegadas.

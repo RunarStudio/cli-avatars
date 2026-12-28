@@ -83,7 +83,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `conexion.js`, `conexion.css` | La franja «Sin conexión con el servidor» |
 | `cabecera.js` | Qué le pasa a la cabecera de una nota que parece una tarea y no se lee bien, lado servidor |
 | `cabecera.test.js` | `node --test`: qué está roto y qué no, y que en una nota rota no se escribe. Pásalo si tocas `cabecera.js`, `parse()` o `patch()` |
-| `enlace.js` | «Copiar enlace» y abrir la tarea al llegar con `#tarea=<nombre>` |
+| `enlace.js` | «Copiar enlace», copiar el título exacto y abrir la tarea al llegar con `#tarea=<nombre>` |
 | `enlace.test.js` | `node --test`: nombres raros, enlaces cortados y a qué tarea llevan. Pásalo si tocas `enlace.js` |
 | `firma.js`, `firma.css` | Las firmas en la columna de una tarea: cuánto lleva cada una (`hace()`, `lleva()`), si caduca (`estado()`, el reloj de la caja y los dos botones), su historial y quién creó la tarea |
 | `actividad.js` | En «Por IA», la última actividad y la última lectura de cada una |
