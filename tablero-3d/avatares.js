@@ -392,6 +392,7 @@ class Avatar {
     else if ((s - v.d1) * v.vel < v.L) { let d = (s - v.d1) * v.vel, i = 1, l; f = d; while (d > (l = llano(v.r[i - 1], v.r[i])) && i < v.r.length - 1) { d -= l; i++; } R.position.lerpVectors(v.r[i - 1], v.r[i], min(1, d / (l || 1))); }
     else { const q = v.r.length ? (s - v.d1 - v.L / v.vel) / v.d2 : 1; if (q >= 1) { this.posa(); this.desde = this.llego = now; this.muelle[1] -= 3; this.cae?.(); return; } salta(v.r.at(-1), fin, q, v.h2); e = mez(ESC, k, q); gesto = 'vuela'; if (q > .5) obj = g.rotation.y; }
     const dx = R.position.x - x, dz = R.position.z - z; obj ??= hypot(dx, dz) > 1e-4 ? Math.atan2(dx, dz) : this.rumbo; this.rumbo += (((obj - this.rumbo + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI) * (1 - exp(-dt * 11));
+    if (v.prisa && gesto === 'camina') avisos.pisa?.(this);
     R.rotation.y = this.rumbo; R.scale.setScalar(e); return [gesto, gesto === 'camina' ? f / ZANCADA * 2 * PI : now / 1e3, v.prisa];
   }
   // Devuelve en cuántos ms quiere el próximo fotograma: 0 = ya, Infinity = duerme
@@ -464,6 +465,8 @@ export function seVan(now) { for (const a of [...sombras]) { const k = 1 - (now 
 export const alLlegar = f => { avisos.llega = f; };
 // Y quien quiera adornar un cambio de avatar: recibe dónde y de qué IA
 export const alEstallar = f => { avisos.estalla = f; };
+// Cada paso por el suelo de quien va a una tarea
+export const alAndar = pisa => { avisos.pisa = pisa; };
 // A nombre de quién se guarda el cuerpo de un avatar: el suyo o el de quien se lo presta
 const rolDe = a => a.rol ??= a.alias ?? a.id;
 export const rol = id => { const a = [...vivos].find(a => a.id === id); return a ? rolDe(a) : id; };
