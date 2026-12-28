@@ -115,6 +115,6 @@ export function crearSonido({store}){
   function elige(p){ponPerfil(store,p);if(p==='silencioso')calla();else{abre();breve('guardar')}pinta()}
   b.onclick=()=>pon(!si());addEventListener('storage',e=>{if(e.key==='sonido'||e.key==='sonido-perfil'||e.key===null){if(!si())calla();pinta()}});pinta();
   return{pico:s=>toca('pico',s),hecho:()=>toca('hecho'),...crearCriba({suena:breve}),alterna:()=>pon(!si()),
-    parte:{html:`<section id="sonido"><h3 id="sonido-t">Sonido</h3><div class="lados" role="radiogroup" aria-labelledby="sonido-t">${Object.entries(PERFILES).map(([p,[t]])=>`<label><input type="radio" name="sonido" value="${p}">${t}</label>`).join('')}</div><p role="status"></p><p>Suena bajito lo que haces tú. Picar el suelo y pasar una tarea a «Hecho» suenan como la skin que tengas. Se recuerda en este navegador, y se quita al momento con el altavoz de arriba${MOVIL?'':' o la tecla M'}.</p></section>`,
+    parte:{html:`<section id="sonido"><h3 id="sonido-t">Sonido</h3><div class="lados" role="radiogroup" aria-labelledby="sonido-t">${Object.entries(PERFILES).map(([p,[t]])=>`<label><input type="radio" name="sonido" value="${p}">${t}</label>`).join('')}</div><p role="status"></p><p>Suena bajito lo que haces tú, y una pregunta nueva si estás mirando el tablero. Picar el suelo y pasar una tarea a «Hecho» suenan como la skin que tengas. Se recuerda en este navegador, y se quita al momento con el altavoz de arriba${MOVIL?'':' o la tecla M'}.</p></section>`,
       lista(){$('#sonido .lados').onchange=e=>elige(e.target.value);pinta()}}};
 }

@@ -390,7 +390,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - El brillo de una IA que trabaja no se atenúa nunca.
 
 ## Sonido
-- Suena solo lo que hace el dueño, y bajito. Los avisos de una IA (`avisos.js`) no suenan nunca, y cargar el tablero tampoco.
+- Suena lo que hace el dueño, bajito, y una pregunta nueva con el tablero a la vista (`avisos.js`): una vez por tanda, y nunca al cargar, al volver a la página o si ya la dijo un aviso del sistema, que sale sin sonido. Nada más de lo que hace una IA suena.
 - Nada suena antes del primer clic, con la página detrás o con el sonido quitado. No depende de «Animaciones». Se guarda por navegador: `sonido` es si suena y `sonido-perfil`, el último perfil que sonaba (`suave` o `arcade`), al que vuelven el altavoz y la tecla M. El perfil solo cambia los sonidos cortos; picar y «Hecho» son de la skin.
 - Un sonido corta al anterior, así que muchos golpes seguidos no se suman. Los cortos (`breve()`) van aparte: se cortan entre ellos, pero no cortan ni el golpe ni la melodía de «Hecho». Cuando no suena nada, el audio se apaga solo a los 2,5 s.
 - Sin archivos de audio: cada sonido es una función en `SONIDOS[skin]`, con `tono` y `ruido`. Una skin nueva pone ahí los suyos; los que no traiga son los de Pradera. Los cortos son iguales en todas: están en `PALETA`, acaban antes de 150 ms y su pico queda por debajo del de picar. `pico` recibe lo que dice `sitio()`: `de`, `n` (la columna, si es una zona) y `cal` si da en un rótulo.

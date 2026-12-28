@@ -720,7 +720,7 @@ const bandeja=crearBandeja({esc,fuente,pregunta,tarea:f=>byF(f)||fuente.deSuelto
 const entregas=crearPorEntregar({esc,IA,estado:()=>S,tarea:byF,open,orq,when:t=>when(t),carta:pregunta.cartas,deliver,post,load,say,quieto,abre:t=>abreEn(t),espera:(t,ia)=>relevos.pon(t.file,ia,invocar.asignada(t)&&iaOf(t)!==ia)});
 // La bandeja, y en ella esa pregunta
 function responde(ids){select(null);bandeja.muestra();return!ids||bandeja.ve(ids)}
-const avisos=crearAvisos({fuente,estado:()=>S,store,say,ve:responde,llegan(ids){if(!mov.notas||mov.seco)return;for(const t of vistas){const b=boxes.get(t.file);if(b&&fuente.de(t).some(q=>q.ids.some(i=>ids.has(i))))b.salto=performance.now()}}});
+const avisos=crearAvisos({fuente,estado:()=>S,store,say,ve:responde,suena:()=>sonido.da('pregunta'),llegan(ids){if(!mov.notas||mov.seco)return;for(const t of vistas){const b=boxes.get(t.file);if(b&&fuente.de(t).some(q=>q.ids.some(i=>ids.has(i))))b.salto=performance.now()}}});
 addEventListener('storage',e=>e.key==='contestadas'&&refresh()); // contestada en otra pestaña
 function select(f){f=byF(f)?.file??f;vestidor.cierra();if(f)bandeja.cierra();if(f!==sel){acciones.olvida();avAll='';linea='';columna.olvida();pregunta.olvida(sel);visor.deja(sel);ficha.olvida()}sel=f;panel();visor.pinta();loadAv(f);if(aparta())refresh();const b=f&&boxes.get(f);if(b)foco.pon(b,SKIN.id);else foco.quita();wake()}
 const opt=(o,v)=>Object.entries(o).map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('');

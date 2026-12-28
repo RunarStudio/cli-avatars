@@ -30,7 +30,7 @@ test('quitar el silencio vuelve al último perfil que sonaba', async () => {
 });
 
 // Una criba con reloj de mentira: oye lo que deja pasar
-async function criba() { const { crearCriba } = await abre, r = { t: 0, l: [], pasa(ms) { r.t += ms; } }; return Object.assign(r, crearCriba({ suena: q => r.l.push(q), ahora: () => r.t })); }
+async function criba() { const { crearCriba } = await abre, r = { t: 0, l: [], cola: [], pasa(ms) { r.t += ms; for (const f of r.cola.splice(0)) f(); } }; return Object.assign(r, crearCriba({ suena: q => r.l.push(q), ahora: () => r.t, luego: f => r.cola.push(f) })); }
 test('el mismo sonido dos veces casi a la vez es uno', async () => {
   const c = await criba(); c.da('guardar'); c.pasa(40); c.da('guardar'); ok.deepEqual(c.l, ['guardar']);
   c.pasa(300); c.da('guardar'); ok.deepEqual(c.l, ['guardar', 'guardar']); c.da(''); ok.equal(c.l.length, 2);
@@ -45,4 +45,8 @@ test('guardar suena con la nota, el siguiente paso y el nombre, y con nada más'
   ok.equal(va('/api/task', { set: { next: 'x' } }), 'guardar'); ok.equal(va('/api/task', { set: { priority: 'low' } }), '');
   ok.equal(va('/api/task', { set: { status: 'active' } }, 'soltar'), 'soltar'); ok.equal(va('/api/task', { set: { next: 'x', ia: 'Claude' } }, ''), '');
   ok.equal(va('/api/buscar', {}), '');
+});
+test('una pregunta que llega a la vez que otro sonido espera, y suena una vez', async () => {
+  const c = await criba(); c.da('guardar'); c.pasa(30); c.da('pregunta'); ok.deepEqual(c.l, ['guardar']);
+  c.pasa(220); ok.deepEqual(c.l, ['guardar', 'pregunta']); c.pasa(900); c.da('pregunta'); ok.equal(c.l.length, 3);
 });
