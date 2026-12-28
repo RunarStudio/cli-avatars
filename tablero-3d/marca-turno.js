@@ -9,6 +9,6 @@ const ALTO={turno:.9,pregunta:1.15},MINIMO={turno:22,pregunta:27},telas={}; // u
 function tela(por){return telas[por]??=(()=>{const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=256;g.scale(8,8);g.translate(2,3);dibuja(g,por);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t})()}
 // Mira siempre a la cámara y se dibuja sobre todo lo demás. Está quieta: no pide fotogramas
 export function cartel(por){const s=new T.Sprite(new T.SpriteMaterial({map:tela(por),depthTest:false,transparent:true}));s.center.set(.5,.1);s.renderOrder=6;
-  s.userData.mide=(unidad,tenue)=>{s.scale.setScalar(Math.min(1.9,Math.max(1,MINIMO[por]/(ALTO[por]*unidad)))*ALTO[por]*1.25);s.material.opacity=tenue?.25:1};return s}
+  s.userData.mide=(unidad,tenue,velo=1)=>{s.scale.setScalar(Math.min(1.9,Math.max(1,MINIMO[por]/(ALTO[por]*unidad)))*ALTO[por]*1.25);s.material.opacity=(tenue?.25:1)*velo};return s}
 // En el minimapa, con la punta en x,y. px: su alto
 export function enMapa(g,por,x,y,px,k){const e=px/k/26;g.save();g.translate(x-14*e,y-25*e);g.scale(e,e);dibuja(g,por,false);g.restore()}

@@ -97,7 +97,7 @@ import {camino,trazar} from './paseo.js';
 import {Pico} from './picar.js';
 import {mov,lee,crearMovimiento} from './movimiento.js';
 import {funde} from './fundido.js';
-import {salta,asoma,entera} from './viaje.js';
+import {salta,asoma,entera,sale,desliza} from './viaje.js';
 import {guarda,cuelga,acorta,olvida,brilla} from './brillo.js';
 import {crearCambios} from './cambios.js';
 import {crearEstelas} from './estela.js';
@@ -347,7 +347,13 @@ const slotsIn=q=>Math.round((q.d-.6+GAP)/(BD+GAP))*q.cols;
 function freeSlot(q,pt,skip){const used=new Set(cellTasks(q.n,q.p,skip).map(slotOf));let b=-1,m=1e9;for(let i=0;i<slotsIn(q);i++){if(used.has(i))continue;const[x,z]=slotPos(q,i),d=Math.hypot(x-pt.x,z-pt.z);if(d<m){m=d;b=i}}if(b<0){b=0;while(used.has(b))b++}return b}
 // Dónde caería una caja si se suelta ahí
 const caeEn=(q,pt,t)=>t.fijada||q.n==='done'&&t.status!=='done'?puesto(t,cellTasks(q.n,q.p,t)):q.n!=='done'?freeSlot(q,pt,t):slotOf(t);
-function place(){for(const q of lay.zones)for(const t of cellTasks(q.n,q.p)){const b=boxes.get(t.file),[x,z]=slotPos(q,slotOf(t));b.to.set(x,0,z);if(b.fresh){b.p.x=x;b.p.z=z;b.fresh=0;if(mov.seco&&arrancado)b.p.y=0}else if(mov.seco){b.p.copy(b.to);b.v3.set(0,0,0)}}wake()}
+// Cambiar de sitio por lo que dicen las notas: la caja se desliza. En «Hecho» las demás se corren a la vez. Muchas a la vez no son un espectáculo: se funden
+const MUCHAS=5;
+function viaja(l,now){const nuevas=l.filter(x=>x.de!==x.b.celda),muchas=nuevas.length>MUCHAS,todas=[...boxes.values()],alto=b=>b.v.h+(b.avs.length?.9:0);
+  for(const{b,de}of l){if(muchas){b.ruta=null;b.funde||={t:now};continue}const cambia=de!==b.celda;sale(b,b.to,now,cambia?todas.filter(o=>o!==b).map(o=>({x:o.to.x,z:o.to.z,h:alto(o)})):[],!cambia&&Math.abs(b.to.z-b.p.z)>.1?b.v.h+.12:0)}}
+function place(){const now=performance.now(),van=[];for(const q of lay.zones)for(const t of cellTasks(q.n,q.p)){const b=boxes.get(t.file),[x,z]=slotPos(q,slotOf(t));const antes=b.sitio,de=b.celda,quieta=b.plano===lay.key;b.to.set(x,0,z);b.celda=cellKey(q.n,q.p);b.sitio=b.celda+slotOf(t);b.plano=lay.key;
+  if(mov.notas&&!mov.seco&&!calm&&!mov.suave&&!b.fresh){if(antes!==b.sitio||b.ruta&&!quieta){if(Math.hypot(x-b.p.x,z-b.p.z)>.5)van.push({b,de})}else if(!quieta&&!b.ruta){b.p.copy(b.to);b.v3.set(0,0,0)}}
+  if(b.fresh){b.p.x=x;b.p.z=z;b.fresh=0;if(mov.seco&&arrancado)b.p.y=0}else if(mov.seco){b.ruta=null;b.p.copy(b.to);b.v3.set(0,0,0)}}viaja(van,now);wake()}
 let hole=null;
 const mark=new T.Mesh(slab(BW,BD,.06,.13,.02),new T.MeshBasicMaterial({transparent:true,opacity:.75}));mark.visible=false;scene.add(mark);
 const hilos=crearHilos(scene,{BW});
@@ -374,7 +380,7 @@ function frame(now){if(lista.si)return raf=0;
   mira();mapa.pinta();if(MOVIL)atajos.marca();
   const lejos=porUnidad(view.dist);for(const b of boxes.values()){
     const d=drag?.on&&drag.t===b.t,hot=drag?.over===b||(!drag&&hover===b)||sel===b.t.file,to=d?drag.at:b.to,ty=to.y+(hot&&!d?.22:0);
-    if(calm||mov.suave){if(calm){entera(b);b.p.set(to.x,ty,to.z)}else if(salta(b,to,ty,now,d))moving=true;b.v3.set(0,0,0)}else{entera(b);
+    if(calm||mov.suave){if(calm){entera(b);b.p.set(to.x,ty,to.z)}else if(salta(b,to,ty,now,d))moving=true;b.ruta=null;b.v3.set(0,0,0)}else if(b.ruta&&!d){entera(b);moving=true;desliza(b,now)}else if(b.funde&&!d){moving=true;salta(b,to,ty,now);b.v3.set(0,0,0)}else{entera(b);b.ruta=null;
       const K=d?260:120,C=d?26:15;b.v3.x+=((to.x-b.p.x)*K-b.v3.x*C)*dt;b.v3.z+=((to.z-b.p.z)*K-b.v3.z*C)*dt;
       const far=Math.hypot(to.x-b.p.x,to.z-b.p.z),hop=d?0:Math.min(1.6,far*.35);b.v3.y+=((ty+hop-b.p.y)*K-b.v3.y*(d?C:11))*dt;b.p.addScaledVector(b.v3,dt);
       if(!d&&b.p.y<0){if(b.v3.y<-5)puff(b);b.p.y=0;b.v3.y*=-.32}}
@@ -383,7 +389,7 @@ function frame(now){if(lista.si)return raf=0;
     b.v.g.position.copy(b.p);b.v.g.rotation.set(b.rx,0,b.rz);
     const dim=filtros.fuera(b.t);
     if(b.v.glow||b.va){glowing=true;const s=calm?1:.72+.28*Math.sin(now/4e3*2*Math.PI);if(brilla(b,now,gl=>SKIN.pulsa(gl,dim,s)))moving=true}
-    const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.copy(hora.papel).multiplyScalar(dim?.45:1);if(b.v.pin)b.v.pin.visible=!dim;b.v.tu?.userData.mide(lejos,dim);
+    const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.copy(hora.papel).multiplyScalar(dim?.45:1);if(b.v.pin)b.v.pin.visible=!dim;b.v.tu?.userData.mide(lejos,dim,b.velo);
     if(b.avs.some(a=>a.adios&&now>a.adios)){b.avs=posar(b.avs,b,b.t.file,b.bots,b.t.status==='done');reparte()}for(const a of b.avs)siesta(a.tick(now,b,dim,calm));
     if(b.v3.lengthSq()>.0004||Math.abs(ds-b.s)>.005||d||b.shake>0)moving=true}
   siesta(poule.tick(now,dt,filtros.hay,calm));siesta(lava.tick(now,filtros.hay,calm));siesta(pico.tick(dt,calm||mov.suave));siesta(seVan(now));siesta(estelas.tick(now,calm||mov.suave));siesta(aros.tick(now,calm));
