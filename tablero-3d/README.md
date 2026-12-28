@@ -136,6 +136,8 @@ node tarea.js empezar Claude "Write the README"
 node tarea.js soltar Claude "Write the README" --status done
 node tarea.js preguntar Claude "Write the README" "Which license?" --recomendada "MIT" --otras "Apache 2.0 | None yet"
 node tarea.js respuestas Claude
+node tarea.js nueva Claude "Run" --permanente --repite times_per_week --times-per-week 3
+node tarea.js hecha Claude "Run" --nota "5 km"
 ```
 
 `lista` with an empty folder exits 0. The name is optional: with it, the board shows when that AI last read the list.

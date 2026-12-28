@@ -27,6 +27,21 @@
 #panel.historial :is(#presumen,#peditar,#pcomposer){display:none}
 #panel.lee #pmano,#panel.historial #pmano{position:static;margin:0;padding:0;background:none}
 #presumen h3,#phistorial h3,#peditar h3{margin:10px 0 5px}
+.perm-caja{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--hondo)}
+.perm-linea{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.perm-linea span,.perm-linea .prog{display:inline-flex;align-items:center;min-height:26px;padding:2px 9px;border-radius:12px;background:var(--slab);font-size:13px}
+.perm-linea .tarde{background:#b3203a;color:#fff}
+.hecha-vez-caja{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.hecha-vez-caja input{flex:1;min-width:140px}
+.iters{list-style:none;margin:0 0 10px;padding:0}
+.iters li{display:grid;grid-template-columns:9.5em minmax(4em,auto) minmax(0,1fr);gap:6px 10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.iters time{color:var(--mute);font-size:12.5px}
+.prog-edita{margin:10px 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.diasem{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.diasem label{display:flex;gap:4px;align-items:center;margin:0;padding:4px 8px;border-radius:8px;background:var(--hondo);color:var(--ink);font-size:13px}
+.diasem input{width:auto;min-height:0}
+.nperm{display:flex;gap:8px;align-items:center}
+.nperm input{width:auto;min-height:0}
 #presumen .cierre{margin:0 0 6px}
 #presumen .md{margin:0 0 8px}
 #presumen #pnota{padding:0}
