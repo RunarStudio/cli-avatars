@@ -13,6 +13,10 @@
 #panel .preg .posponer,#panel .preg .resp-corta{margin-top:8px}
 #pcomposer .preg .posponer,#pcomposer .preg .resp-corta,#pcomposer .preg .posponer-ops{flex:none;position:relative;z-index:1}
 #pcomposer #ppreg.abierta.con-corta{overflow-x:hidden;overflow-y:auto}
+html:not(.movil) #panel.lee:has(#pcomposer #ppreg.abierta)>#pcuerpo{min-height:4.5em;max-height:26%}
+html:not(.movil) #pcomposer:has(#ppreg.abierta.con-corta){max-height:min(84%,50em)}
+html:not(.movil) #pcomposer #ppreg.abierta.con-corta{min-height:13.5em}
+html:not(.movil) #pcomposer:has(#ppreg.abierta) #ppaso{position:static}
 .preg-hist{margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
 .preg-hist summary{cursor:pointer;font-weight:600}
 .preg-hist ol{margin:8px 0 0;padding:0 0 0 18px}
