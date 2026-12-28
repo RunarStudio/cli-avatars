@@ -42,6 +42,6 @@ export function crearFicha(){
     ponEdita(f){edita=f||'';if(f)tab='resumen'},
     olvida(){tab='resumen';edita=''},
     muda(c){if(edita)edita=c(edita)},
-    paraNovedad(en,file){if(!/^#p/.test(en||''))return;if(en==='#pfirmas'||en==='#pav'||en==='#pversiones'||en==='#pavm'){tab='historial';edita=''}else{tab='resumen';edita=FORM.test(en)?file||edita:''}},
+    paraNovedad(en,file){if(!/^#p/.test(en||''))return;if(en==='#pfirmas'||en==='#pav'||en==='#pversiones'||en==='#pavm'||en==='#plinea-tiempo'){tab='historial';edita=''}else{tab='resumen';edita=FORM.test(en)?file||edita:''}},
   };
 }

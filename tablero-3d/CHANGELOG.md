@@ -12,6 +12,16 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - «Foto» abre la cámara o la fototeca del móvil, con un botón de 44 px, miniatura y aviso al terminar.
 - Junto a «Por IA», cuántas preguntas abiertas tiene cada una. Un clic lleva a esa IA.
 
+**Seguimiento y cola**
+- Al volver, «Qué cambió» resume las tareas que se movieron, las que preguntaron y las que se cerraron desde tu última visita. Un clic abre la tarea; «Marcar visto» lo da por visto.
+- «>48h sin cambios» deja a la vista las tareas activas cuya nota no se ha tocado en más de dos días.
+- «Cola sugerida» lista lo que te toca, la más antigua primero, y un clic la abre.
+- «Bloqueos» junta lo que está en «Otros / espera» según de quién depende, o «Sin responsable».
+- En «Historial», la línea de tiempo de la tarea: cuándo se creó, las firmas, las preguntas, las respuestas y el cierre. Lo que la nota no dice, no sale.
+- «Solo lo mío de hoy» deja tu turno, lo tocado o previsto para hoy y las permanentes de hoy. La pastilla de arriba lo quita.
+- Si una tarea lleva más de un día en «IAs» sin cambiar el siguiente paso, un aviso discreto lo dice en la caja, en la lista y en la tarea.
+- «Exportar lo que me toca» copia un texto con título, prioridad, siguiente paso y pregunta abierta. En Safari del iPhone también copia. «.txt» lo descarga.
+
 **A tu manera**
 - En «Vista», «Ocultar los libres» deja solo a los bots que trabajan o te preguntan. Los que están en la lava siguen a la vista, y las cuentas no cambian. Se guarda en cada aparato.
 - Las tareas permanentes llevan en su placa una moneda con ↻, para distinguirlas de un vistazo.

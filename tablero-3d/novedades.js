@@ -8,6 +8,11 @@ const NOVEDADES=[
     {en:'#pfoto',t:'«Foto» abre la cámara o las fotos del móvil. El botón mide 44 px y, al subirla, ves la miniatura.'}]},
   {id:'ocultar-libres',fecha:'2026-12-28',titulo:'Deja solo a los que trabajan',pasos:[
     {en:'#mi-libres',t:'«Ocultar los libres» vacía el estanque: quedan los que trabajan, los que te preguntan y los que están en la lava. Se guarda en este aparato, y las cuentas no cambian.'}]},
+  {id:'seguimiento',fecha:'2026-12-28',titulo:'Qué cambió, qué te toca y qué está parado',pasos:[
+    {en:'#seg-visita',t:'Al volver, «Qué cambió» dice qué se movió, qué preguntaron y qué se cerró desde tu última visita. Un clic abre la tarea.'},
+    {en:'#seg-cola',t:'«Cola sugerida» pone lo que te toca, la más antigua primero. «Bloqueos» junta lo que espera, según de quién depende.'},
+    {en:'#seg-hoy',t:'«Solo lo mío de hoy» deja tu turno y lo de hoy. «Exportar lo que me toca» copia la lista; «.txt» la descarga.'},
+    {en:'#plinea-tiempo',t:'En «Historial», la línea de tiempo de la tarea: creación, firmas, preguntas y cierre, con lo que la nota ya tiene.'}]},
   {id:'icono-permanente',fecha:'2026-12-28',titulo:'Las que vuelven llevan su moneda',pasos:[
     {en:'permanente',t:'Una tarea permanente lleva una moneda con ↻ en el borde de atrás: se distingue de las demás sin leerla.'}]},
   {id:'recuerda-vista',fecha:'2026-12-28',titulo:'El tablero se abre como lo dejaste',pasos:[
