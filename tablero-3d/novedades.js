@@ -2,6 +2,9 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'orden-a-mano',fecha:'2026-12-28',titulo:'Ordena cada columna a tu manera',pasos:[
+    {en:'suelo',t:'Suelta una caja entre otras dos: se abre hueco y las demás se corren. El orden se guarda en este aparato. Las fijadas siguen delante y «Hecho» va por fecha.'},
+    {en:'#psube',t:'También sin arrastrar: en «Editar», «Subir» y «Bajar» la cambian con la de al lado, también en la lista del móvil. «Deshacer» la devuelve a su sitio.'}]},
   {id:'tactil',fecha:'2026-12-28',titulo:'El tablero responde al tocarlo',pasos:[
     {en:'suelo',t:'Al pasar el ratón, la caja se alza y lleva un contorno. Al pulsarla se hunde un poco. Al arrastrarla ves la sombra, el hueco y el nombre de la zona donde va a caer.'},
     {en:'#paddg',t:'Al guardar, el botón enseña un ✓ y la caja destella. La respuesta elegida se marca mientras se envía. «Deshacer» enciende la caja y la devuelve si cambió de zona.'}]},

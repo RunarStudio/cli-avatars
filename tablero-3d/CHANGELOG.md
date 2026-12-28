@@ -3,6 +3,9 @@
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
 ## Sin publicar
+**A tu manera**
+- Puedes ordenar a mano cada columna: suelta una caja entre otras dos, se abre hueco y las demás se corren. «Subir» y «Bajar», en «Editar» de la tarea, hacen lo mismo sin arrastrar. «Deshacer» lo devuelve. El orden se guarda en cada aparato: no viaja a los demás. Las fijadas siguen delante y «Hecho» va por fecha.
+
 **Al tocar una tarea**
 - Al pulsar una caja, se hunde un poco y vuelve: se nota que el toque ha llegado. En «Quietas» o con calma no se mueve; el panel se abre igual.
 - Al pasar el ratón, además de alzarse, la caja lleva un contorno fino para saber cuál vas a abrir o a coger.

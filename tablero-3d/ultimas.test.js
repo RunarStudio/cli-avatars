@@ -9,7 +9,7 @@ test('dice lo que se hizo, no lo que había', () => {
   ok.equal(de({ priority: 'low' }, z('mine', 'Me toca')), 'Prioridad alta'); ok.equal(de({ next: 'x' }), 'Siguiente paso'); ok.equal(de({ fijada: '' }), 'Fijada'); ok.equal(de({ proxima: '', iteraciones: '', status: 'active' }), 'Hecha esta vez'); ok.equal(de({ loquesea: 1 }), 'Guardada');
 });
 test('lo que no es un campo de la nota también tiene nombre', () => {
-  const de = u => U.dice(u); ok.equal(de({ text: {} }), 'Nota guardada'); ok.equal(de({ titulo: 'B' }), 'Otro nombre'); ok.equal(de({ papelera: 'id' }), 'A la papelera'); ok.equal(de({ copia: 1 }), 'Duplicada'); ok.equal(de({ vuelta: {} }), 'Vuelve a una versión de antes'); ok.equal(de({ lote: {} }), 'Archivadas'); ok.equal(de({ avatares: [1, 2] }), 'Avatares cambiados'); ok.equal(de({ avatares: [1] }), 'Avatar cambiado');
+  const de = u => U.dice(u); ok.equal(de({ text: {} }), 'Nota guardada'); ok.equal(de({ titulo: 'B' }), 'Otro nombre'); ok.equal(de({ papelera: 'id' }), 'A la papelera'); ok.equal(de({ copia: 1 }), 'Duplicada'); ok.equal(de({ orden: {} }), 'Cambia de sitio'); ok.equal(de({ vuelta: {} }), 'Vuelve a una versión de antes'); ok.equal(de({ lote: {} }), 'Archivadas'); ok.equal(de({ avatares: [1, 2] }), 'Avatares cambiados'); ok.equal(de({ avatares: [1] }), 'Avatar cambiado');
 });
 test('las cinco últimas, la más nueva primero, y solo esa se deshace', () => {
   const l = [1, 2, 3, 4, 5, 6, 7].map(n => ({ file: n + '.md', que: 'q' + n, hora: n })), u = U.ultimas(l, f => 'T' + f[0]);
