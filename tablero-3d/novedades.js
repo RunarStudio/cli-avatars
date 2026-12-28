@@ -2,6 +2,10 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'presencia',fecha:'2026-12-28',titulo:'Quién trabaja ahora',pasos:[
+    {en:'#presencia-n',t:'Arriba ves cuántos bots trabajan ahora. Púlsalo para dejar claras solo las cajas donde hay alguien. Otro clic lo quita.'},
+    {en:'#presencia-ias',t:'Cada IA lleva su cuenta. Un clic filtra el tablero por ella. Los retratos son de quien trabaja: un clic te lleva a su avatar.'},
+    {en:'#presencia-sigue',t:'«Siguiente», o la tecla B, pasa de un bot activo al siguiente y centra la cámara en él.'}]},
   {id:'enviar-indice',fecha:'2026-12-28',titulo:'Enviar el paso y copiar el índice',pasos:[
     {en:'#ppaso-guarda',t:'Escribe el siguiente paso, elige Claude, Cursor, Grok o un bot y pulsa «Enviar a …». Se guarda y se abre o continúa con esa IA. «Solo guardar» no abre nada.'},
     {en:'#pcopia-indice',t:'«Copiar índice» deja en el portapapeles el título, el turno, el paso y la ruta de la nota, listo para pegar en un chat.'},
