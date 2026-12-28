@@ -9,7 +9,9 @@ export function crearCamara(view){let visto='',vuelo=null,vel={...V0};
   return{get vuela(){return!!vuelo},
     planta(){visto=''}, // el siguiente paso, de golpe
     // La mano del dueño manda desde ya
-    mano(V){vuelo=null;vel={...V0};visto=firma(V)},
+    mano(V){vuelo=null;vel={...V0};visto=firma(V);this.alMano()},alMano(){},
+    // V cambia sin ser otro destino: el vuelo que haya sigue hacia ahí
+    acompaña(V){visto=firma(V)},
     // Un paso de dt segundos; g: adónde ir. Devuelve si vuela
     paso(V,g,dt,calma){const f=firma(V),a=en({...g,az:V.az,el:V.el});if(calma||!visto){visto=f;vuelo=null;Object.assign(view,g,{az:V.az,el:V.el});return false}
       if(f!==visto){visto=f;const de=en(view);vuelo={de,a,v:{...vel},t:0,T:dura(de,a),d:{...V0}}}

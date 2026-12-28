@@ -1,0 +1,10 @@
+// node --test : la cámara que acompaña a un bot y cuándo lo suelta. Sin escena.
+const test=require('node:test'),ok=require('node:assert/strict');
+let crearSeguir,andando,crearCamara;test.before(async()=>{({crearSeguir,andando}=await import('./seguir.js'));({crearCamara}=await import('./camara.js'))});
+const monta=()=>{const V={az:0,el:.8,zoom:2,cx:1,cz:1},view={az:0,el:.8,dist:20,x:1,z:1},camara=crearCamara(view),av={id:'a',viaje:{},x:0,z:0},l=[av],s=crearSeguir({V,camara,avatares:()=>l,punto:a=>({x:a.x,z:a.z})});return{V,view,camara,av,l,s}};
+test('anda lo mismo que él y suelta al llegar',()=>{const{V,av,s}=monta();s.empieza(av);av.x=2;av.z=-1;s.paso();ok.deepEqual([V.cx,V.cz],[3,0]);ok.equal(s.id,'a');av.x=3;av.viaje=null;s.paso();ok.equal(V.cx,4);ok.equal(s.id,'');av.x=9;s.paso();ok.equal(V.cx,4)});
+test('otro salto manda: no lo pisa',()=>{const{V,av,s}=monta();s.empieza(av);V.cx=7;av.x=2;s.paso();ok.equal(V.cx,7);ok.equal(s.id,'')});
+test('si se va del tablero o se suelta, para',()=>{const{V,av,l,s}=monta();s.empieza(av);l.length=0;s.paso();ok.equal(s.id,'');l.push(av);s.empieza(av);ok.equal(s.suelta(),true);ok.equal(s.suelta(),false);av.x=5;s.paso();ok.equal(V.cx,1)});
+test('acompañar no corta el vuelo ni empieza otro, y la mano avisa',()=>{const{V,camara}=monta(),g=()=>({dist:20,x:V.cx,z:V.cz});let n=0;camara.alMano=()=>n++;camara.paso(V,g(),.016,false);V.cx=5;camara.paso(V,g(),.016,false);ok.equal(camara.vuela,true);
+  V.cx=5.1;camara.acompaña(V);camara.paso(V,g(),.016,false);ok.equal(camara.vuela,true);for(let i=0;i<90;i++)camara.paso(V,g(),.016,false);ok.equal(camara.vuela,false);V.cx=5.2;camara.acompaña(V);camara.paso(V,g(),.016,false);ok.equal(camara.vuela,false);camara.mano(V);ok.equal(n,1)});
+test('el que anda más cerca del puntero; los quietos no cuentan',()=>{const l=[{n:1,viaje:{},p:[0,0]},{n:2,viaje:{},p:[10,0]},{n:3,p:[12,0]}],e={clientX:12,clientY:0};ok.equal(andando(l,e,a=>a.p,20).n,2);ok.equal(andando(l,{clientX:90,clientY:0},a=>a.p,20),null)});
