@@ -3,6 +3,16 @@
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
 ## Sin publicar
+**Quién trabaja, dónde, y qué acabas de hacer**
+- En el minimapa, cada bot que trabaja es un punto del color de su IA sobre su caja, y cada zona dice cuántos tiene.
+- Al abrir una tarea, arriba sale quién la está trabajando ahora, separado de quien solo la tiene asignada. Si no trabaja nadie, no sale nada.
+- En «Lista», cada tarjeta dice cuántos bots trabajan en ella y de qué IA. En el móvil, el botón «IAs» lleva el total.
+- La última caja que tocas, mueves o guardas lleva un aro fino unos segundos.
+- Abajo sale lo último que has hecho, con «Deshacer». Púlsalo y ves las cinco últimas. Al recargar se vacía.
+- «Modo calma», en «Ajustes», debajo de «Animaciones»: los bots libres se quedan quietos y saltan menos partículas. Quien trabaja se mueve igual.
+- La leyenda enseña los tres estados de un avatar: trabaja, te pregunta y libre.
+- Al soltar una caja con el dedo en otro sitio, el móvil vibra un instante. En iPhone no: Safari no lo permite. Tampoco con las animaciones en «Quietas» ni si tu sistema pide menos movimiento.
+
 **Sonidos muy cortos para lo que haces**
 - En «Ajustes», «Sonido» tiene tres perfiles: silencioso, suave (el de siempre si no eliges) y arcade. Al elegir uno se oye una muestra. Si tenías el sonido quitado, sigue quitado.
 - El altavoz que lo quita y lo pone está ahora en la cabecera, siempre a mano: también en la lista, que antes no lo tenía. Vuelve al último perfil con sonido, igual que la tecla M.

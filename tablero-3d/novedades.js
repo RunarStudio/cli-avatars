@@ -2,6 +2,11 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'quien-trabaja',fecha:'2026-12-28',titulo:'Quién trabaja y qué acabas de hacer',pasos:[
+    ...(MOVIL?[{en:telefono()?'#ir':'#modo',t:`${telefono()?'El número sobre «IAs» son los bots que trabajan ahora mismo. ':''}En «Lista», cada tarjeta dice cuántos bots trabajan en ella y de qué IA. Al abrirla, arriba ves quiénes son.`}]
+      :[{en:'#con-mapa',t:'En el minimapa, cada punto es un bot trabajando, del color de su IA, y cada zona dice cuántos tiene. Al abrir una tarea, arriba ves quiénes son.'},
+        {en:'#legend',t:'Los tres estados de un avatar: trabaja, te pregunta o está libre. Encima saldrá lo último que hagas, con «Deshacer». Un aro fino marca la caja que acabas de tocar.'}]),
+    {en:'#calma',t:'«Modo calma»: los bots libres se quedan quietos y saltan menos partículas. Quien trabaja se sigue moviendo.'}]},
   {id:'sonidos',fecha:'2026-12-28',titulo:'El tablero te contesta al oído',pasos:[
     {en:'#sonido',t:'Lo que haces suena muy bajito: abrir, soltar, guardar, deshacer, invocar. También una pregunta nueva y lo que no se pudo. Elige «Suave», «Arcade» o «Silencioso» y lo oyes.'},
     {en:'#silencio',t:`El altavoz está siempre arriba, también en la lista${MOVIL?'':', y la tecla M hace lo mismo'}. Al volver a ponerlo sigues con tu último perfil.`}]},
