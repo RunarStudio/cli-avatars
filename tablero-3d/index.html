@@ -149,6 +149,7 @@ import {crearVista} from './vista.js';
 import {crearRotas} from './rotas.js';
 import {crearCierre} from './cerrar.js';
 import {crearEnlace} from './enlace.js';
+import {crearEnlaceFiltro} from './enlace-filtro.js';
 import {crearMedio,crearAviso,crearPaso} from './medio.js';
 import {etiquetas,dibuja,crearEtiquetas} from './etiquetas.js';
 import {crearEspera,dibujaCinta} from './espera.js';
@@ -946,6 +947,7 @@ function despeja(){novedades.para();if($('#big').open){if(!bigOff())return false
   $('#cerrar').close();anteriores.cierra();dia.cierra();comparar.cierra();eliminadas.cierra();ajustes.cerrar();visor.minimiza();vista.cierra();return true}
 const enlace=crearEnlace({esc,estado:()=>S,load,say,select,repinta:()=>repinta(),despeja,rotas,enfoca:t=>{if(lista.si)return lista.ve(t.file);const b=boxes.get(t.file);if(b){volver.antes();enfoca(b.to,$('#panel'),claro()*1.3)}},
   porque:t=>!(lista.si?vistas.some(v=>v.file===t.file):boxes.has(t.file))?{fuera:1,dice:archivada(t)?'Su caja no se ve porque está archivada.':'Su caja no se ve porque has ocultado lo que está en pausa.'}:filtros.fuera(t)?{dice:'Su caja se ve apagada porque no cumple los filtros que tienes puestos.'}:null});
+const enlaceFiltro=crearEnlaceFiltro({FIL,filtros,say,despeja,hay:f=>(f.startsWith('e:')?S.tasks:vistas).some(FIL[f][1])});
 /* ---------- refresco ---------- */
 // Una tarea con otro nombre es la misma: conserva su caja, su sitio, sus borradores y sus pestañas
 function muda(a,b){const{c,pasa}=mudanza(a,b),i=store.get('invocadas',{});for(const x of[drafts,avs,avRefs,slots,boxes,prestados])pasa(x);if(pasa(i))store.set('invocadas',i);
@@ -1027,7 +1029,7 @@ const novedades=crearNovedades({store,aMedias,ajustes,
   sitio(en){const f=SITIOS[en];if(!f)return $(en)?.getBoundingClientRect();const l=f();if(!l)return;const r=cv.getBoundingClientRect(),p=l.map(q=>q.project(cam)),X=p.map(q=>r.left+(q.x+1)/2*r.width),Y=p.map(q=>r.top+(1-q.y)/2*r.height);
     const x=Math.max(r.left,Math.min(...X)),y=Math.max(r.top,Math.min(...Y));return new DOMRect(x,y,Math.min(r.right,Math.max(...X))-x,Math.min(r.bottom,Math.max(...Y))-y)}});
 sistema.onchange=()=>{animaciones.mide();calm=mov.quieto;ajustes.pinta();wake()};
-await document.fonts.ready;resize();await load();resize();repone();arrancado=true;aligera();ajustes.avisa();if(await enlace.llega())novedades.cuenta();else novedades.alAbrir();setInterval(load,4000);addEventListener('focus',load);addEventListener('online',load);
+await document.fonts.ready;resize();await load();resize();repone();arrancado=true;aligera();ajustes.avisa();if(enlaceFiltro.llega()||await enlace.llega())novedades.cuenta();else novedades.alAbrir();setInterval(load,4000);addEventListener('focus',load);addEventListener('online',load);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();loadAv(sel);wake()}});cv.addEventListener('webglcontextrestored',()=>wake()); // al volver de otra app o de la pantalla apagada
 $('#toast').addEventListener('click',e=>{if(MOVIL&&!e.target.closest('button'))$('#toast').hidden=true});
 </script></body></html>

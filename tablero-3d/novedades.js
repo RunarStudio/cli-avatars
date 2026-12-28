@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'enlace-filtro',fecha:'2026-12-29',titulo:'Guarda o comparte un filtro',pasos:[
+    {en:'#q',t:'Con algo filtrado o buscado, «Copiar enlace» da una dirección que abre el tablero así. Guárdala en tus marcadores o ábrela en otro de tus aparatos.'}]},
   {id:'copiar-titulo',fecha:'2026-12-29',titulo:'El título, en un toque',pasos:[
     {en:'#ptitulo',t:'Copia el título exacto de la tarea, sin comillas ni «.md», para pegarlo en «tarea.js» o en un mensaje.'}]},
   {id:'preguntas-extra',fecha:'2026-12-28',titulo:'Preguntas, aparcar y fotos',pasos:[

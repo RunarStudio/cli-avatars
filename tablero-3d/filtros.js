@@ -20,7 +20,8 @@ export function crearFiltros({FIL,IA,tareas,archivo,verArchivo,pausadas,verPausa
   function coloca(){if(el.hidden)return;const a=$('#ias'),x=a.offsetLeft+a.offsetWidth+8,w=($('#modo')||$('#shuffle')).offsetLeft-x-8,cabe=w>280;el.style.left=(cabe?x:a.offsetLeft)+'px';el.style.top=(cabe?a.offsetTop:a.offsetTop+a.offsetHeight+6)+'px';el.style.maxWidth=cabe?w+'px':''}
   $('#enarchivo').onclick=()=>verArchivo();$('#enpausadas').onclick=()=>verPausadas();
   el.lastChild.onclick=()=>{puestos.clear();$('#q').value='';repinta()};
-  return{pinta,coloca,cumple:t=>cumple(t),fuera:t=>fuera.has(t.file),tiene:f=>puestos.has(f),get hay(){return !el.hidden},
+  return{pinta,coloca,cumple:t=>cumple(t),fuera:t=>fuera.has(t.file),tiene:f=>puestos.has(f),get hay(){return !el.hidden},get puestos(){return[...puestos]},get texto(){return $('#q').value.trim()},
+    pon(l,q){puestos.clear();for(const f of l)puestos.add(f);$('#q').value=q;repinta()},
     pulsa(f){puestos.delete(f)||puestos.add(f);repinta()},
     limpia(){textos=new Map();for(const f of puestos)if(!tareas().some(FIL[f][1])&&!(f.startsWith('e:')&&[...archivo(),...pausadas()].some(FIL[f][1])))puestos.delete(f)}};
 }
