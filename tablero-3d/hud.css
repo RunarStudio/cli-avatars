@@ -1,0 +1,2 @@
+/* Lo que se lee de un vistazo alrededor del tablero: la tarjeta recién tocada, las últimas acciones, quién trabaja y la leyenda. */
+.tar.tocada{box-shadow:inset 0 0 0 1px var(--line),0 0 0 2px var(--ink)}
