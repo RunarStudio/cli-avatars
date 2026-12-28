@@ -9,12 +9,12 @@ function icono(marca,lado=32){const c=document.createElement('canvas'),x=c.getCo
   if(marca){x.fillStyle='#fff';x.beginPath();x.arc(23,9,9,0,7);x.fill();x.fillStyle='#e0243f';x.beginPath();x.arc(23,9,7,0,7);x.fill()}return c.toDataURL()}
 
 // ve(ids) abre la bandeja por esa pregunta
-export function crearAvisos({fuente,estado,store,say,ve}){
+export function crearAvisos({fuente,estado,store,say,ve,llegan}){
   const nuevas=crearNuevas(),pegado=document.head.appendChild(Object.assign(document.createElement('link'),{rel:'icon',href:icono()}));
   let puede=!MOVIL&&isSecureContext&&'Notification'in window,vuelta=false,llegadas=[],vivos=[]; // llegadas: sin que nadie mirase
   const permiso=()=>puede?Notification.permission:'denied',si=()=>permiso()==='granted'&&store.get('avisos',false),abiertas=ids=>fuente.todas().some(q=>q.ids.some(i=>ids.includes(i)));
 
-  function mira(){const l=fuente.todas(),n=nuevas.mira(l);document.title=(l.length?`(${l.length}) `:'')+(estado().test?'PRUEBA · ':'')+'Tablero 3D';ofrece();
+  function mira(){const l=fuente.todas(),n=nuevas.mira(l);document.title=(l.length?`(${l.length}) `:'')+(estado().test?'PRUEBA · ':'')+'Tablero 3D';ofrece();if(n.length)llegan(new Set(n.flatMap(q=>q.ids)));
     for(const v of vivos)if(!abiertas(v.ids))v.n.close();vivos=vivos.filter(v=>abiertas(v.ids));
     if(!n.length||!document.hidden&&!vuelta)return;llegadas.push(...n);if(!document.hidden)return;pegado.href=icono(1);if(si())avisa(n)}
   // Con dos pestañas avisa una, y ninguna si en la otra se está mirando

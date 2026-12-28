@@ -41,6 +41,6 @@ export function crearVestidor({esc,IA,say,apila,animaciones,despierta,enfoca,cam
   $('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-cara]');if(b){e.preventDefault();abre(gente.get(b.dataset.cara))}});
   boton.onclick=()=>{const antes=baraja(!animaciones.si);if(!antes.length)return say('Aún no hay ningún avatar en el tablero.',[],5000);
     if(antes.every(([id,c])=>(c??'goblin')===(elenco.tiene(id)??'goblin')))return say('Solo hay un avatar marcado en «Ajustes». Marca más para poder barajar.',[],7000);
-    if(animaciones.si)boton.firstChild.animate([{rotate:'0deg',scale:1},{scale:1.3},{rotate:'360deg',scale:1}],{duration:600,easing:'cubic-bezier(.3,1.4,.5,1)'});hecho(antes)};
+    if(animaciones.nivel==='completas')boton.firstChild.animate([{rotate:'0deg',scale:1},{scale:1.3},{rotate:'360deg',scale:1}],{duration:600,easing:'cubic-bezier(.3,1.4,.5,1)'});hecho(antes)};
   return{abre,cierra,cara,pinta,deshace:l=>{muda(l,!animaciones.si);pinta();despierta()}};
 }
