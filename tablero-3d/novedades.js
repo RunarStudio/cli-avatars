@@ -2,6 +2,12 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'permanentes',fecha:'2026-12-28',titulo:'Tareas que vuelven',pasos:[
+    {en:'#counts [data-f=perm]',t:'«Permanentes» junta las tareas que se repiten: el horario, cuándo toca y la racha. «Hecha esta vez» la deja lista para la siguiente, sin pasar a «Hecho».'},
+    {en:'#phecha',t:'En «Resumen» ves el horario y marcas «Hecha esta vez». El registro completo está en «Historial». La programación se cambia en «Editar».'}]},
+  {id:'ficha-limpia',fecha:'2026-12-28',titulo:'La tarea, más clara',pasos:[
+    {en:'#ptab-resumen',t:'«Resumen» se lee sin formularios: de qué va, quién la ha trabajado, qué archivos tiene y la nota. «Historial» guarda los avances y las firmas.'},
+    {en:'#peditar-tarea',t:'«Editar» abre zona, prioridad, fecha, etiquetas, archivos y la nota. Abajo, el compositor sirve para una nota, una foto o contestar a una IA.'}]},
   {id:'movimiento',fecha:'2026-12-28',titulo:'Se ve quién hace qué',pasos:[
     {en:'trabaja',t:'Quien va a una tarea deja un rastro de luz de su color. Si releva a otra IA, esa saluda y se va. Y cuando alguien para, su luz se apaga poco a poco.'},
     {en:'#animaciones',t:'Elige cuánto se mueve el tablero. En «Suaves» nada se desplaza ni salta: lo que cambia de sitio se funde. En «Quietas», todo cambia de golpe.'}]},
@@ -10,7 +16,7 @@ const NOVEDADES=[
       :{en:'turno',t:'Esta etiqueta marca lo que te espera: «TÚ» si es tu turno, «?» si una IA te pregunta. Abre la tarea y la primera línea te lleva a contestar.'}]},
   {id:'fotos-notas',fecha:'2026-12-26',titulo:'Fotos y notas en cada tarea',pasos:[
     {en:'#pmano',t:MOVIL?'Escribe en la tarea, empieza una nota en blanco o añade una foto del móvil. La foto se ve en la nota y se abre en grande.':'Escribe en la tarea, empieza una nota en blanco o añade una foto. También puedes pegarla o soltarla aquí. Se ve en la nota y se abre en grande.'},
-    {en:'#prefg',t:'Pega una ruta o un enlace y pulsa «Añadir». Para una línea en la nota, «Guardar». Ya no hace falta Intro.'}]},
+    {en:'#paddg',t:'Escribe una línea y pulsa «Guardar». Ya no hace falta Intro. Los archivos se añaden en «Editar».'}]},
   {id:'playa',fecha:'2026-12-25',titulo:'Baja a la Playa',pasos:[
     {en:'#skins',t:'Una skin nueva: toallas a rayas, olas, una poza y un castillo de arena. Elige «Playa» y el tablero cambia al momento. Anochece con tu reloj. Pica la arena, el mar y el castillo.'}]},
   {id:'cyberpunk',fecha:'2026-12-25',titulo:'Sube a la azotea Cyberpunk',pasos:[

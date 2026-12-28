@@ -1,7 +1,7 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js'), dependencias = require('./dependencias.js'), historial = require('./firmas.js'), lecturas = require('./lecturas.js'), permisos = require('./permisos.js'), entregas = require('./entregas.js'), { zip, notas: todas, adjuntos: conFotos } = require('./zip.js'), guardado = require('./guardado.js')(cfg);
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js'), dependencias = require('./dependencias.js'), historial = require('./firmas.js'), lecturas = require('./lecturas.js'), permisos = require('./permisos.js'), entregas = require('./entregas.js'), permanentes = require('./permanentes.js'), { zip, notas: todas, adjuntos: conFotos } = require('./zip.js'), guardado = require('./guardado.js')(cfg);
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const VERSION = (() => { try { return fs.readFileSync(path.join(__dirname, 'VERSION'), 'utf8').trim(); } catch { return ''; } })();
@@ -11,7 +11,7 @@ const PORT = cfg.port;
 const REGISTER = cfg.chatRegisterPath;
 const OWNER = cfg.owner;
 const PROJ = path.join(os.homedir(), '.claude', 'projects');
-const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos', 'cerrada', 'archivada', 'etiquetas', 'fijada', 'espera'];
+const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos', 'cerrada', 'archivada', 'etiquetas', 'fijada', 'espera', 'permanente', 'repite', 'weekdays', 'times_per_week', 'every_n_days', 'proxima', 'racha', 'veces', 'iteraciones'];
 const IAS = ['Claude', 'Cursor', 'Grok'], copias = require('./copias.js')({ TASKS, guardado });
 const ALLOWED = { status: ['active', 'waiting', 'parked', 'done'], priority: ['high', 'medium', 'low'], ia: ['', ...IAS], puente: ['', 'Claude'] };
 
@@ -44,7 +44,7 @@ function patch(txt, set) {
     if (lista && i >= 0) while (ITEM.test(lines[i + 1] ?? 'x')) lines.splice(i + 1, 1);
     const sig = i >= 0 ? lines.slice(i + 1).find(l => !/^\s*(?:#.*)?$/.test(l)) : lines.find(l => new RegExp(`^(?:"${k}"|'${k}'|${k})\\s*:`).test(l));
     if (sig && (i < 0 || /^(?:\s|-(?:\s|$))/.test(sig))) throw new Bad(422, `«${k}» ${i < 0 ? 'está escrito de otra forma' : 'ocupa varias líneas'} en la nota: cámbialo allí`);
-    if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos|antes|cerrada|archivada|etiquetas|fijada|firmas|espera|entregas)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
+    if (i >= 0) { if (/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos|antes|cerrada|archivada|etiquetas|fijada|firmas|espera|entregas|permanente|repite|weekdays|times_per_week|every_n_days|proxima|racha|veces|iteraciones)$/.test(k) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
     else if (set[k] !== '') lines.push(line);
   }
   return m[1] + lines.join(nl) + m[3] + txt.slice(m[0].length);
@@ -160,7 +160,7 @@ function state(conRuta) {
       used.add(m.id); return { ...pub(x), firma: m.firma, puente: m.puente };
     });
     const texto = title + '\n' + (p.o.next || '') + '\n' + p.body, suyos = archivos.deTarea(texto, p.o.archivos, carpetas(c, team, all));
-    tasks.push({ file: name, title, antes, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '', cerrada: p.o.cerrada || '', archivada: p.o.archivada || '', etiquetas: p.o.etiquetas || '', fijada: p.o.fijada || '', espera: p.o.espera || '', firmas: firmas.ver(p.o), ...(p.o.status === 'done' ? cuando(file, p.o) : { cierre: 0, aprox: false }),
+    tasks.push({ file: name, title, antes, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '', cerrada: p.o.cerrada || '', archivada: p.o.archivada || '', etiquetas: p.o.etiquetas || '', fijada: p.o.fijada || '', espera: p.o.espera || '', ...permanentes.publico(p.o), firmas: firmas.ver(p.o), ...(p.o.status === 'done' ? cuando(file, p.o) : { cierre: 0, aprox: false }),
       ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', creada_por: p.o.creada_por || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', duda: duda(p.o), entregas: entregas.lista(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file });
   }
   // A quién espera cada una, y si se esperan en círculo
@@ -241,6 +241,25 @@ const firmas = historial.crear({ IAS, equipo, stamp, bots: otras.grok });
 const conHistorial = (txt, l) => { if (l === null) return txt; try { return patch(txt, { firmas: l }); } catch (e) { if (e.code !== 422) throw e; return txt; } };
 const adjuntos = require('./adjuntos.js').crear({ TASKS, Bad, stamp });
 const { cuando, sella, alCambiar } = hechas.crear({ parse, patch });
+function alPermanente(o, set) {
+  const n = { ...o, ...set };
+  if ('permanente' in set && !permanentes.si(set.permanente)) return Object.fromEntries(permanentes.CAMPOS.map(k => [k, '']));
+  if (!permanentes.si(n.permanente) && !permanentes.CONFIG.some(k => k !== 'permanente' && k in set)) return {};
+  if (permanentes.CONFIG.some(k => k in set) || permanentes.si(n.permanente) && !o.proxima) {
+    try { return permanentes.programa({ ...n, permanente: '1', iteraciones: n.iteraciones || o.iteraciones || '' }); }
+    catch (e) { throw new Bad(e.code || 400, e.message); }
+  }
+  return {};
+}
+function iteracion({ file, nota, por }, quien) {
+  file = actual(file);
+  const f = path.join(TASKS, file), txt = abre(f), p = parse(txt);
+  if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
+  if (!permanentes.es(p.o)) throw new Bad(400, 'Esta tarea no es permanente');
+  let r; try { r = permanentes.completar(p.o, { por: por || (quien ? quien.ia + (quien.bot && ' · ' + quien.bot) : OWNER), nota }); } catch (e) { throw new Bad(e.code || 400, e.message); }
+  const prev = {}; for (const k of Object.keys(r.set)) prev[k] = p.o[k] || '';
+  save(f, patch(txt, r.set), quien); return { prev, ...r };
+}
 const versiones = require('./versiones.js')({ TASKS, OWNER, Bad, guardado, parse, antiguos: nombres.antiguos, titular: nombres.titular });
 const { actual, renombrar, duplicar, descopiar } = nombres.crear({ versiones, TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp });
 const papelera = require('./papelera.js')({ TASKS, Bad, guardado, versiones, actual, parse, igual: nombres.igual, antiguos: nombres.antiguos });
@@ -267,6 +286,8 @@ function clean(set) {
     if (k === 'fijada' && v) { if (v !== '1' && !hechas.FECHA.test(v)) throw new Bad(400, 'Fecha no válida'); o[k] = v === '1' ? hechas.sello() : v; continue; }
     if (k === 'etiquetas') { const l = marcas.limpias(v); if (l.length > marcas.TOPE) throw new Bad(400, `Máximo ${marcas.TOPE} etiquetas`); o[k] = l.join(' | '); continue; }
     if (k === 'ia_bot' && v.length > 40) throw new Bad(400, 'Nombre de bot demasiado largo');
+    if (k === 'iteraciones') { const raw = String(set[k] ?? '').replace(/[\r\n]+/g, ' ').trim(); if (raw.length > 20000) throw new Bad(400, 'Registro de iteraciones demasiado largo'); permanentes.valida({ iteraciones: raw }, Bad); o[k] = raw; continue; }
+    if (permanentes.CAMPOS.includes(k)) { permanentes.valida({ [k]: v }, Bad); o[k] = k === 'weekdays' && v ? permanentes.weekdaysTxt(v) : k === 'permanente' && v ? '1' : v; continue; }
     o[k] = v;
   }
   // Asignar una IA no es firmar: ia_desde solo lo pone tarea.js, cuando la IA empieza de verdad, y el dueño al renovarla (firma).
@@ -281,7 +302,8 @@ function update({ file, set, expect }, por) {
   if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
   for (const k in expect || {}) if ((p.o[k] || '') !== expect[k]) throw new Bad(409, 'Otro chat cambió esta nota antes que tú');
   if (set.espera) dependencias.valida(tareas(), file, p.o.espera, set.espera, Bad);
-  txt = sella(f, txt); p = parse(txt); Object.assign(set, alCambiar(p.o, set));
+  if (permanentes.es(p.o) && set.status === 'done') throw new Bad(400, 'Una tarea permanente no pasa a «Hecho»: márcala con «Hecha esta vez»');
+  txt = sella(f, txt); p = parse(txt); Object.assign(set, alCambiar(p.o, set), alPermanente(p.o, set));
   const prev = {}; for (const k in set) prev[k] = p.o[k] || '';
   save(f, conHistorial(patch(txt, set), firmas.tras(p.o, { ...p.o, ...set }, por)), por); return { prev };
 }
@@ -356,17 +378,18 @@ function create({ title, set }, por) {
   if (!title) throw new Bad(400, 'Falta el título');
   ensureTasks();
   const s = { status: 'active', toca: OWNER, priority: 'medium', next: '', ...clean(set || {}) }, d = new Date();
-  Object.assign(s, alCambiar({}, s)); s.firmas = firmas.tras({}, s, por); s.creada_por = por ? por.ia + (por.bot && ' · ' + por.bot) : OWNER;
+  Object.assign(s, alCambiar({}, s), alPermanente({}, s)); if (permanentes.es(s) && s.status === 'done') throw new Bad(400, 'Una tarea permanente no nace en «Hecho»');
+  s.firmas = firmas.tras({}, s, por); s.creada_por = por ? por.ia + (por.bot && ' · ' + por.bot) : OWNER;
   const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const area = cfg.defaultArea ? `\narea: ${JSON.stringify(cfg.defaultArea)}` : '';
-  const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'cerrada', 'etiquetas', 'fijada', 'firmas', 'creada_por'].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
+  const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:${s.due ? enc(s.due) : ''}\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'cerrada', 'etiquetas', 'fijada', 'firmas', 'creada_por', 'permanente', 'repite', 'weekdays', 'times_per_week', 'every_n_days', 'proxima', 'racha', 'veces', 'iteraciones'].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
   try { fs.writeFileSync(path.join(TASKS, title + '.md'), txt, { flag: 'wx' }); } catch (e) { throw e.code === 'EEXIST' ? new Bad(409, 'Ya hay una tarea con ese nombre') : e; }
   versiones.nueva(title + '.md', txt, por); return { file: title + '.md' };
 }
 
 /* ---------- http ---------- */
 let entra; if (require.main === module) try { entra = acceso(PORT, cfg.origin); } catch (e) { console.error(e.message); process.exit(1); }
-module.exports = { equipo, stamp, TASKS, IAS, parse, update, firma, archivar, text, contestada, create, renombrar, duplicar, descopiar, versiones, volver, papelera, entregas: respuestas, state, OWNER };
+module.exports = { equipo, stamp, TASKS, IAS, parse, update, firma, archivar, text, contestada, create, renombrar, duplicar, descopiar, versiones, volver, papelera, entregas: respuestas, state, OWNER, iteracion, permanentes };
 if (require.main === module && cfg.claudeFolder && CLAUDE !== cfg.claudeFolder) console.error(`"claudeFolder" no es una carpeta: ${cfg.claudeFolder}. Los chats nuevos de Claude se abrirán en ${ROOT}`);
 if (require.main === module) vigilar(http.createServer((q, r) => {
   const send = (c, b, t = 'application/json') => { const h = { 'Content-Type': t + (t.startsWith('image/') ? '' : '; charset=utf-8'), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }; if (t === 'application/json') b = JSON.stringify(b); if (entra.deFuera(q)) [c, b] = ligero(q, c, h, b); r.writeHead(c, h); r.end(b); };
@@ -385,8 +408,8 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|preguntas|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos|notas|turno|marca-turno|movimiento|fundido|viaje|brillo|cambios|estela|aro|signo|pisos|camara)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
-    if (/^\/(skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma|espera|varias|dia|comparar|por-entregar|fotos|notas|turno)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
+    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|preguntas|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos|notas|turno|marca-turno|ficha|movimiento|fundido|viaje|brillo|cambios|estela|aro|signo|pisos|camara)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma|espera|varias|dia|comparar|por-entregar|fotos|notas|turno|ficha)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (/^\/icono-(180|192|512|maskable)\.png$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/png');
     if (q.url === '/manifest.webmanifest') return send(200, fs.readFileSync(path.join(__dirname, 'manifest.webmanifest')), 'application/manifest+json');
     if (/^\/(elenco|skins)\.webp$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/webp');
@@ -413,5 +436,5 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
   if (cfg.soloLectura) return send(403, { error: 'el tablero está en solo lectura' });
   if (foto) return run(async () => adjuntos.foto(await adjuntos.recibe(q)));
   let b = ''; q.on('data', d => { b += d; if (b.length > 1e6) q.destroy(); });
-  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/firma') return firma(j); if (q.url === '/api/archivar') return archivar(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/notanueva') return adjuntos.nueva(j, cola => text({ file: j.file, cola })); if (q.url === '/api/nota') return adjuntos.guarda(tareaDe(j.file).archivos.find(x => x.id === j.id), j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/guardada') return respuestas.guarda(j); if (q.url === '/api/entrega') return respuestas.cambia(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/duplicar') return duplicar(j); if (q.url === '/api/descopiar') return descopiar(j); if (q.url === '/api/volver') return volver(j); if (q.url === '/api/eliminar') return papelera.elimina(j); if (q.url === '/api/restaurar') return papelera.restaura(j); if (q.url === '/api/borrar') return papelera.borra(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/permiso') return permisos.pon(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
+  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/task') return update(j); if (q.url === '/api/iteracion') return iteracion(j); if (q.url === '/api/firma') return firma(j); if (q.url === '/api/archivar') return archivar(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/notanueva') return adjuntos.nueva(j, cola => text({ file: j.file, cola })); if (q.url === '/api/nota') return adjuntos.guarda(tareaDe(j.file).archivos.find(x => x.id === j.id), j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/guardada') return respuestas.guarda(j); if (q.url === '/api/entrega') return respuestas.cambia(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/duplicar') return duplicar(j); if (q.url === '/api/descopiar') return descopiar(j); if (q.url === '/api/volver') return volver(j); if (q.url === '/api/eliminar') return papelera.elimina(j); if (q.url === '/api/restaurar') return papelera.restaura(j); if (q.url === '/api/borrar') return papelera.borra(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/permiso') return permisos.pon(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
 })).listen(PORT, '127.0.0.1', () => { console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})${entra.fuera ? `\nTambién en ${entra.fuera}, a través de tailscale serve` : ''}`); copias.haz(); setInterval(copias.haz, 36e5); });

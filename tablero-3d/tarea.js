@@ -2,16 +2,18 @@
 //   node tarea.js lista [Claude|Cursor|Grok] [--tasks <dir>] [--config <file>]
 //   node tarea.js empezar <Claude|Cursor|Grok> "<título>" [--bot <nombre>] [--next "<paso>"] [--puente Claude]
 //   node tarea.js soltar  <Claude|Cursor|Grok> "<título>" [--toca <persona>] [--status active|waiting|parked|done] [--next "<paso>"]
-//   node tarea.js nueva   <Claude|Cursor|Grok> "<título>" [--bot <nombre>] [--next "<paso>"] [--priority high|medium|low] [--puente Claude]
+//   node tarea.js nueva   <Claude|Cursor|Grok> "<título>" [--bot <nombre>] [--next "<paso>"] [--priority high|medium|low] [--puente Claude] [--permanente] [--repite weekdays|times_per_week|every_n_days] [--weekdays 1,3,5] [--times-per-week 3] [--every-n-days 4]
 //   node tarea.js preguntar <Claude|Cursor|Grok> "<título>" "<pregunta>" [--recomendada "<respuesta>"] [--otras "<respuesta> | <respuesta>"] [--bot <nombre>]
 //   node tarea.js respuestas <Claude|Cursor|Grok> ["<título>"] [--bot <nombre>]
+//   node tarea.js permanente <Claude|Cursor|Grok> "<título>" [--repite weekdays|times_per_week|every_n_days] [--weekdays 1,3,5] [--times-per-week 3] [--every-n-days 4] [--quita]
+//   node tarea.js hecha   <Claude|Cursor|Grok> "<título>" [--nota "<texto>"] [--bot <nombre>]
 // «respuestas» te da lo que te contestaron desde el móvil y lo apunta como recogido: sale una sola vez.
 // «lista» con tu nombre apunta que la has leído: el tablero lo enseña. Sin él funciona igual.
 // Repetir "empezar" renueva la señal: a las 4 h sin renovar, la caja deja de brillar.
 // --puente Claude: solo Grok, mientras dirige a un Claude. Dura lo que la firma; repetir "empezar" sin él lo quita.
-const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER, papelera, entregas } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js'), { LIMITE } = require('./firmas.js'), { apunta } = require('./lecturas.js'), { crean } = require('./permisos.js'), dependencias = require('./dependencias.js'), { espera, suya } = require('./entregas.js');
+const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER, papelera, entregas, iteracion } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js'), { LIMITE } = require('./firmas.js'), { apunta } = require('./lecturas.js'), { crean } = require('./permisos.js'), dependencias = require('./dependencias.js'), { espera, suya } = require('./entregas.js'), permanentes = require('./permanentes.js');
 const a = process.argv.slice(2), opt = {}, pos = [];
-for (let i = 0; i < a.length; i++) a[i].startsWith('--') ? opt[a[i].slice(2)] = a[++i] : pos.push(a[i]);
+for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) { const k = a[i].slice(2); opt[k] = a[i + 1] && !a[i + 1].startsWith('--') ? a[++i] : '1'; } else pos.push(a[i]);
 const [cmd, who, title, pregunta] = pos, die = m => { console.error('ERROR: ' + m); process.exit(1); };
 const all = () => { try { return fs.readdirSync(TASKS).filter(f => f.endsWith('.md')).map(f => ({ f, t: f.slice(0, -3), ...(parse(fs.readFileSync(path.join(TASKS, f), 'utf8')) || {}) })).filter(x => x.o && x.o.type === 'task'); } catch { return []; } };
 function find(q) {
@@ -29,6 +31,26 @@ function esperas(l = all()) {
   return x => { const c = x.o.espera && x.o.status !== 'done' && m.circulo(x.f); return { circulo: c ? dependencias.frase(c) : '', l: x.o.status === 'done' ? [] : m.de(x.o.espera).filter(d => d.f && m.estado(d.f) === 'abierta').map(d => ({ t: m.titulo(d.f), ia: ia.get(d.f) })) }; };
 }
 const pick = (...ks) => Object.fromEntries(ks.filter(k => opt[k] !== undefined).map(k => [k, opt[k]]));
+const flag = (...ks) => ks.map(k => opt[k] ?? opt[k.replace(/-/g, '_')]).find(v => v !== undefined);
+function programaCli() {
+  const quita = 'quita' in opt; if (quita) return { permanente: '' };
+  const set = { permanente: '1' };
+  const repite = flag('repite'); if (repite) set.repite = String(repite).replace(/-/g, '_');
+  const weekdays = flag('weekdays'); if (weekdays) set.weekdays = weekdays;
+  const veces = flag('times-per-week', 'times_per_week'); if (veces) set.times_per_week = veces;
+  const cada = flag('every-n-days', 'every_n_days'); if (cada) set.every_n_days = cada;
+  if (!set.repite) {
+    if (set.weekdays) set.repite = 'weekdays';
+    else if (set.times_per_week) set.repite = 'times_per_week';
+    else if (set.every_n_days) set.repite = 'every_n_days';
+  }
+  if (!set.repite) die('indica --repite weekdays, times_per_week o every_n_days');
+  return set;
+}
+function lineaPerm(o) {
+  if (!permanentes.es(o)) return '';
+  const v = permanentes.vista(o); return `permanente: ${v.badge} · ${v.cuando} · racha ${v.racha} · ${v.veces} veces`;
+}
 // Deja una pregunta en la nota. Una de otra IA sin contestar no se pisa.
 function preguntar(x, ia) {
   const una = s => String(s || '').replace(/\s+/g, ' ').trim(), low = s => una(s).toLowerCase(), q = una(pregunta), b = ia === 'Grok' && opt.bot && otras.grok().find(b => low(b.title) === low(opt.bot)), de = b ? b.id : ia;
@@ -58,13 +80,17 @@ function respuestas(ia) {
   if (!n && !otras.some(x => espera(x.o, ia).length)) console.log(`No hay respuestas esperando a ${ia}.`);
 }
 function main() {
-  if (cmd === 'lista') { const yo = IAS.find(x => x.toLowerCase() === String(who).toLowerCase()); if (yo) apunta(yo); else if (who) console.error(`No conozco a «${who}»: tu lectura no queda apuntada. Usa ${IAS.join(', ')}.`); const l = all(), de = esperas(l); for (const { f, t, o } of l) if (o.status !== 'done') { const e = de({ f, o }); console.log([t, o.status, 'toca: ' + o.toca, o.priority, o.ia ? `IA: ${o.ia}${o.ia_bot ? ' · ' + o.ia_bot : ''} desde ${o.ia_desde}${o.puente ? ', dirige a ' + o.puente : ''}` : 'sin IA', o.equipo ? 'equipo: ' + equipo(o.equipo).map(m => m.ia + (m.puente && ' (dirige a ' + m.puente + ')')).join(', ') : '', ...(e.l.length ? ['espera a: ' + e.l.map(d => `«${d.t}»`).join(', ') + (e.circulo && ' (en círculo)')] : []), o.next || ''].join(' | ')); } if (yo) avisa(l, yo); return; }
-  if (!['empezar', 'soltar', 'nueva', 'preguntar', 'respuestas'].includes(cmd)) die('usa lista, empezar, soltar, nueva, preguntar o respuestas');
+  if (cmd === 'lista') { const yo = IAS.find(x => x.toLowerCase() === String(who).toLowerCase()); if (yo) apunta(yo); else if (who) console.error(`No conozco a «${who}»: tu lectura no queda apuntada. Usa ${IAS.join(', ')}.`); const l = all(), de = esperas(l); for (const { f, t, o } of l) if (o.status !== 'done') { const e = de({ f, o }); console.log([t, o.status, 'toca: ' + o.toca, o.priority, o.ia ? `IA: ${o.ia}${o.ia_bot ? ' · ' + o.ia_bot : ''} desde ${o.ia_desde}${o.puente ? ', dirige a ' + o.puente : ''}` : 'sin IA', o.equipo ? 'equipo: ' + equipo(o.equipo).map(m => m.ia + (m.puente && ' (dirige a ' + m.puente + ')')).join(', ') : '', ...(e.l.length ? ['espera a: ' + e.l.map(d => `«${d.t}»`).join(', ') + (e.circulo && ' (en círculo)')] : []), lineaPerm(o), o.next || ''].filter(Boolean).join(' | ')); } if (yo) avisa(l, yo); return; }
+  if (!['empezar', 'soltar', 'nueva', 'preguntar', 'respuestas', 'permanente', 'hecha'].includes(cmd)) die('usa lista, empezar, soltar, nueva, preguntar, respuestas, permanente o hecha');
   const ia = IAS.find(x => x.toLowerCase() === String(who).toLowerCase()); if (!ia) die('la IA debe ser ' + IAS.join(', ')); if (cmd === 'respuestas') return respuestas(ia); if (!title) die('falta el título');
   const por = { ia, bot: opt.bot || '' }, puente = 'puente' in opt ? 'Claude' : ''; if (puente && (ia !== 'Grok' || String(opt.puente).toLowerCase() !== 'claude')) die('--puente es para un Grok que dirige a Claude: --puente Claude');
   if (cmd === 'nueva' && !crean()[ia]) die(`${ia} no puede crear tareas: ${OWNER} lo ha apagado en «Ajustes». No la crees de otra forma. Puedes pedírsela en tu chat, o en una tarea tuya: node tarea.js preguntar ${ia} "<tu tarea>" "¿Creas la tarea «${title}»?"`);
-  if (cmd === 'nueva') { const r = create({ title, set: { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next', 'priority') } }, por); console.log('creada: ' + r.file); return; }
-  const x = find(title), pende = cmd === 'empezar' ? esperas()(x) : { l: [] };
+  if (cmd === 'nueva') { const extra = ('permanente' in opt || opt.repite || opt.weekdays || flag('times-per-week') || flag('every-n-days')) ? programaCli() : {}; const r = create({ title, set: { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next', 'priority'), ...extra } }, por); console.log('creada: ' + r.file); return; }
+  const x = find(title);
+  if (cmd === 'permanente') { const set = programaCli(); update({ file: x.f, set }, por); const o = parse(fs.readFileSync(path.join(TASKS, x.f), 'utf8')).o; console.log((permanentes.es(o) ? 'permanente: ' : 'ya no es permanente: ') + x.t + (permanentes.es(o) ? '\n' + lineaPerm(o) : '')); return; }
+  if (cmd === 'hecha') { const r = iteracion({ file: x.f, nota: opt.nota || '', por: ia + (opt.bot && ' · ' + opt.bot) }, por); console.log(`hecha esta vez: ${x.t}\npróxima: ${r.proxima} · racha ${r.racha} · ${r.veces} veces`); return; }
+  if (cmd === 'soltar' && permanentes.es(x.o) && (opt.status === 'done' || pick('status').status === 'done')) die('una tarea permanente no pasa a «Hecho»: usa node tarea.js hecha ' + ia + ' "' + x.t + '"');
+  const pende = cmd === 'empezar' ? esperas()(x) : { l: [] };
   if (pende.l.length) console.log(`OJO: «${x.t}» espera a ${pende.l.map(d => `«${d.t}»` + (d.ia ? ` (la lleva ${d.ia})` : '')).join(', ')}, sin terminar.${pende.circulo ? ` Se esperan en círculo: ${pende.circulo}.` : ''} Firmas igual, pero haz solo lo que no dependa de eso, o pregunta a ${OWNER}.`);
   if (cmd === 'empezar') avisa([x], ia);
   if (cmd === 'preguntar') return preguntar(x, ia);

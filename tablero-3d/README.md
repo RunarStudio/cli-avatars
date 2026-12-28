@@ -12,6 +12,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `index.html` | 3D scene (three.js from jsDelivr), side panel, drag and drop |
 | `skins.js`, `skins.css`, `mazmorra.js`, `mimic.js`, `forja.js`, `cyberpunk.js`, `koi.js`, `ciber.js`, `playa.js`, `castillo.js`, `orilla.js` | The board's five looks, Pradera (meadow, default), Synthwave, Mazmorra (dungeon, with its Mimic), Cyberpunk (a wet rooftop at night, with its hologram koi) and Playa (a beach, with its sand castle): 3D scene and page colours |
 | `columna.js`, `columna.css` | The side column: left or right (“Ajustes”), as wide as half the screen (drag its edge), and for an open task its zone, priority and date in one row, one list of who works on it, and the folded note |
+| `ficha.js`, `ficha.css` | The clean task card: list excerpt, files and AI times; read-only Summary, Edit, History tab and the bottom composer |
 | `pregunta.js`, `pregunta.css`, `abiertas.js` | “Última pregunta”: the open question of an AI on top of the task, up to five answers, one box to reply and who gets it |
 | `preguntas.js`, `bandeja.js`, `bandeja.css` | “Por responder”: every open question in one list, the one that has waited longest first, each with its answers and its box |
 | `turno.js`, `marca-turno.js`, `turno.css`, `turno.test.js` | “Te toca a ti”: what waits for you, your turn or a question, as one tag on the box, in the panel, the list, the minimap and the phone button |
@@ -136,6 +137,8 @@ node tarea.js empezar Claude "Write the README"
 node tarea.js soltar Claude "Write the README" --status done
 node tarea.js preguntar Claude "Write the README" "Which license?" --recomendada "MIT" --otras "Apache 2.0 | None yet"
 node tarea.js respuestas Claude
+node tarea.js nueva Claude "Run" --permanente --repite times_per_week --times-per-week 3
+node tarea.js hecha Claude "Run" --nota "5 km"
 ```
 
 `lista` with an empty folder exits 0. The name is optional: with it, the board shows when that AI last read the list.

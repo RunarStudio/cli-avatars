@@ -60,13 +60,15 @@ module.exports = { igual, limpiaTitulo, antiguos, titular, crear({ versiones, TA
     return { file: nuevo, enlaces, sin };
   }
   // Una copia es el encargo sin lo ya hecho: ni firmas, ni chats, ni pregunta, ni líneas con fecha, y los pasos sin marcar
-  const NADA = Object.fromEntries(['due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'archivos', 'pregunta', 'respuestas', 'pregunta_de', 'antes', 'cerrada', 'archivada', 'fijada', 'firmas', 'entregas'].map(k => [k, ''])), copias = new Set();
+  const NADA = Object.fromEntries(['due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'archivos', 'pregunta', 'respuestas', 'pregunta_de', 'antes', 'cerrada', 'archivada', 'fijada', 'firmas', 'entregas', 'proxima', 'racha', 'veces', 'iteraciones'].map(k => [k, ''])), copias = new Set();
   function duplicar({ file }) {
     file = actual(file); const { txt, p } = abre(de(file)), viejo = file.slice(0, -3), base = viejo.replace(/ \(\d{1,2}\)$/, '');
     const usados = new Set(notas().flatMap(f => { let a = []; try { a = antiguos(parse(fs.readFileSync(de(f), 'utf8'))?.o || {}); } catch {} return [f.slice(0, -3), ...a].map(igual); }));
     let n = 2, title; do { const s = ` (${n++})`; title = base.slice(0, 110 - s.length).trim() + s; } while (usados.has(igual(title)));
     const nl = txt.includes('\r\n') ? '\r\n' : '\n', body = titular(p.body, viejo, title).replace(/\r\n?/g, '\n').replace(/^[ \t]*[-*] \d\d\/\d\d \d\d:\d\d: .*\n?(?:  .+\n?)*/gm, '').replace(/^- Chat:.*(?:local|grok|cursor)_[0-9a-f-]{8}.*\n?/gm, '').replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[xX]\]/gm, '$1 ]').replace(/\n*$/, '\n');
-    const copia = patch(txt.slice(0, txt.length - p.body.length) + body.replace(/\n/g, nl), { status: 'active', toca: OWNER, created: stamp().slice(0, 10), creada_por: OWNER, ...NADA });
+    const perm = require('./permanentes.js'), baseSet = { status: 'active', toca: OWNER, created: stamp().slice(0, 10), creada_por: OWNER, ...NADA };
+    if (perm.es(p.o)) Object.assign(baseSet, perm.programa({ ...p.o, permanente: '1', racha: '0', veces: '0', iteraciones: '', proxima: '' }));
+    const copia = patch(txt.slice(0, txt.length - p.body.length) + body.replace(/\n/g, nl), baseSet);
     try { fs.writeFileSync(de(title + '.md'), copia, { flag: 'wx' }); } catch (e) { throw e.code === 'EEXIST' ? new Bad(409, 'Ya hay una tarea con ese nombre') : e; }
     versiones.nueva(title + '.md', copia); copias.add(copia); return { file: title + '.md' };
   }

@@ -2,6 +2,19 @@
 
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
+## Sin publicar
+**Tareas permanentes**
+- En la lista hay una sección «Permanentes», con el horario, cuándo toca, la racha y cuántas veces se ha hecho.
+- «Hecha esta vez» apunta la iteración y deja la tarea para la siguiente fecha. Nunca pasa a «Hecho».
+- El historial guarda cada vez: cuándo, quién y la nota. La programación se cambia en «Editar».
+- En el tablero 3D, una permanente es una placa baja de esquinas cortadas, del color del suelo de cada skin, con el título grabado y el horario. Sigue en su zona, se arrastra y se aparca como las demás.
+- Arriba solo se ve «Te tocan» y «Resumen del día». El resto de recuentos sale al pasar o pulsar el chevron.
+
+**La columna, más clara**
+- En la lista, cada tarjeta dice el título, de qué va, qué archivos tiene y cuándo trabajó cada IA.
+- Al abrir una tarea, «Resumen» se lee sin formularios. «Editar» abre zona, prioridad, fecha, etiquetas, archivos y la nota. El historial va en su pestaña. Abajo, un compositor para notas, fotos y las respuestas de una pregunta.
+- En la lista, el botón que pliega la columna ya no tapa la primera letra de las tarjetas.
+
 ## 0.6.0
 2026-12-28
 
