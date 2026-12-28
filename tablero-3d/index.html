@@ -149,6 +149,7 @@ import {crearVista} from './vista.js';
 import {crearRotas} from './rotas.js';
 import {crearCierre} from './cerrar.js';
 import {crearEnlace} from './enlace.js';
+import {crearSalud} from './salud-ajustes.js';
 import {crearVersionNueva} from './version-nueva.js';
 import {crearPasos} from './pasos.js';
 import {contraste,crearContraste} from './contraste.js';
@@ -1007,7 +1008,7 @@ async function load(){if(busy||drag)return;const mio=turno;let txt;
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on){endDrag();sonido.da('no')}else if(!document.querySelector('dialog[open]')&&!seguir.suelta()&&!visor.escape()&&!vestidor.cierra()&&!vista.cierra()&&!bandeja.cierra()&&!seguimiento.cierra()&&!seleccion.limpia()&&sel)select(null)}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
 // Lo que se perdería al recargar la página
 const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':fotos.va?'espera a que suba la foto':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||nt.falta||acciones.aMedias()||etis.aMedias()||paso.aMedias()?'guarda o borra el texto que tienes a medias':'';
-const ajustes=crearAjustes({partes:[crearContraste({cambia(){lay.cuentas=poule.cuenta=lava.dice='';viste(SKIN.id);repinta()}}).parte,crearLetra({cambia:()=>resize()}).parte,crearCrean({post,estado:()=>S}),crearRespaldo({esc}),eliminadas.parte,crearSolo({aMedias:()=>aMedias(),cambia(){if(!arrancado)return;repinta();refresh();relevos.mira()}}),hora.parte,sonido.parte,calma.parte],say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,version:()=>S.version,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
+const ajustes=crearAjustes({partes:[crearSalud({estado:()=>S,post}).parte,crearContraste({cambia(){lay.cuentas=poule.cuenta=lava.dice='';viste(SKIN.id);repinta()}}).parte,crearLetra({cambia:()=>resize()}).parte,crearCrean({post,estado:()=>S}),crearRespaldo({esc}),eliminadas.parte,crearSolo({aMedias:()=>aMedias(),cambia(){if(!arrancado)return;repinta();refresh();relevos.mira()}}),hora.parte,sonido.parte,calma.parte],say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,version:()=>S.version,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
 const nueva=crearVersionNueva({estado:()=>S,aMedias:()=>aMedias(),reinicia:()=>ajustes.abrir('','#actualizaciones')});
 /* ---------- recorrido de novedades ---------- */
 // Sitios del suelo 3D que puede señalar un paso: puntos en el espacio que encierran la cosa

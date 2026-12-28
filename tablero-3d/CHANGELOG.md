@@ -11,6 +11,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - **Alto contraste**, en «Ajustes»: textos, bordes y cajas más marcados sobre cualquier skin. Si tu sistema ya lo pide, sale encendido hasta que elijas.
 - **Marca un paso sin abrir la tarea**: un toque en el «3/5» de la caja saca su lista ahí mismo. También en la lista del móvil. Se guarda en la nota y «Deshacer» lo quita.
 - **Aviso de versión nueva**: si el tablero se actualiza con la pestaña abierta, una franja lo dice y «Recargar» la pone al día. No recarga sola, avisa si dejas algo a medias y, si lo que cambió es el servidor, lleva a reiniciarlo.
+- **Salud del tablero**, en «Ajustes»: la versión, el último reinicio y un botón que prueba si `tarea.js` responde. Si no, dice por qué. Solo lee, y solo al pulsarlo.
 
 **Preguntas, aparcar y fotos**
 - En una pregunta abierta, «Posponer» la aparta hasta +1 h, +3 h, mañana a las 9:00 o la hora que elijas. Sale «Pospuesta hasta HH:MM» y vuelve sola. No cuenta mientras espera.

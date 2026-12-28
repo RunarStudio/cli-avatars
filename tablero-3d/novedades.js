@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'salud',fecha:'2026-12-29',titulo:'¿Está todo en marcha?',pasos:[
+    {en:'#salud',t:'Aquí ves la versión y desde cuándo está encendido el tablero. «Comprobar» prueba si «tarea.js», con lo que firman tus IAs, responde. Solo lee.'}]},
   {id:'version-nueva',fecha:'2026-12-29',titulo:'Te avisa si se queda antiguo',pasos:[
     {en:'#nueva',t:'Esto es una muestra. Si el tablero se actualiza con esta pestaña abierta, sale esta franja. Nunca recarga sola, y si tienes algo a medias te lo dice.'}]},
   {id:'pasos-caja',fecha:'2026-12-29',titulo:'Marca pasos sin abrir la tarea',pasos:[
