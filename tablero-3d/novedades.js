@@ -2,6 +2,9 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'permanentes',fecha:'2026-12-28',titulo:'Tareas que vuelven',pasos:[
+    {en:'#counts [data-f=perm]',t:'«Permanentes» junta las tareas que se repiten: el horario, cuándo toca y la racha. «Hecha esta vez» la deja lista para la siguiente, sin pasar a «Hecho».'},
+    {en:'#phecha',t:'En «Resumen» ves el horario y marcas «Hecha esta vez». El registro completo está en «Historial». La programación se cambia en «Editar».'}]},
   {id:'ficha-limpia',fecha:'2026-12-28',titulo:'La tarea, más clara',pasos:[
     {en:'#ptab-resumen',t:'«Resumen» se lee sin formularios: de qué va, quién la ha trabajado, qué archivos tiene y la nota. «Historial» guarda los avances y las firmas.'},
     {en:'#peditar-tarea',t:'«Editar» abre zona, prioridad, fecha, etiquetas, archivos y la nota. Abajo, el compositor sirve para una nota, una foto o contestar a una IA.'}]},
