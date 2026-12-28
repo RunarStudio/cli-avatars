@@ -4,6 +4,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 
 ## Sin publicar
 **A tu manera**
+- En «Vista», «Ocultar los libres» deja solo a los bots que trabajan o te preguntan. Los que están en la lava siguen a la vista, y las cuentas no cambian. Se guarda en cada aparato.
 - Las tareas permanentes llevan en su placa una moneda con ↻, para distinguirlas de un vistazo.
 - El tablero se abre como lo dejaste: recuerda el zoom, el ángulo y el sitio en cada aparato. Guarda donde lo pones tú, no los saltos. Si el tablero ha cambiado, va a la zona con cajas más cercana. «Centrar» lo olvida.
 - Después de saltar a un bot, a una zona o a una tarea sale «Volver a mi vista», que te devuelve a donde estabas antes del primer salto. Se va al usarlo o en cuanto mueves tú el tablero.

@@ -90,7 +90,7 @@ export class Poule {
     const usados = new Set([...this.plazas.values()].map(s => s.i));
     for (const [id, bot] of conocidos) if (!ocupados.has(id) && !this.plazas.has(id)) {
       let i = 0; while (usados.has(i)) i++; usados.add(i); const s = { i, p: new T.Vector3(), v3: new T.Vector3(), v: { g: new T.Group(), h: 0 }, aro: new T.Mesh(this.gAro, this.mAro) }; s.aro.visible = false; s.av = suelta(bot, s);
-      s.av.cae = () => { s.aro.visible = true; this.salpica(s.p, s.agua ? 16 : 5); }; this.scene.add(s.v.g, s.aro); this.plazas.set(id, s);
+      s.av.cae = () => { s.mojado = true; if (s.fuera) return; s.aro.visible = true; this.salpica(s.p, s.agua ? 16 : 5); }; this.scene.add(s.v.g, s.aro); this.plazas.set(id, s);
     }
     if (this.clave) { this.sienta(); this.rotula(); }
   }
@@ -99,6 +99,8 @@ export class Poule {
   // Uno que acaba y no se queda: viene a pie, se mete en el agua (o donde diga p) y desaparece
   despide({ id, bot }, p = this.hondo()) { const s = { v3: new T.Vector3(), v: { g: new T.Group(), h: 0 }, p }; s.v.g.position.copy(s.p); s.av = suelta(bot, s); s.av.alias = id; s.av.estado('remojo', performance.now()); s.av.cae = () => { s.fin = 1.6; this.salpica(s.p, 16); }; this.scene.add(s.v.g); this.visitas.set(id, s); }
   echa(id, s, mudo) { s.av.fuera(mudo); s.v.g.removeFromParent(); this.visitas.delete(id); }
+  // Está libre de verdad: ni trabaja ni pregunta. Con «oculta» (libres.js) no se le ve
+  descansa(id, s) { return !s.color && !this.bots.get(id)?.chat?.asks; }
   sienta() {
     const enBorde = i => this.sitios[i % this.sitios.length].y === BORDE;
     for (const [id, s] of this.plazas) {
@@ -115,7 +117,9 @@ export class Poule {
   // Igual que Avatar.tick(). Siempre hay alguien moviéndose, por turnos; los demás duermen. reposo: nadie toma turno y el vapor se para
   tick(now, dt, tenue, calma, reposo) {
     const n = this.plazas.size, periodo = max(4.4, GESTO * n / (1.5 + n / 8)); let pide = Infinity; if (!reposo) this.t += dt;
-    for (const s of this.plazas.values()) {
+    for (const [id, s] of this.plazas) {
+      const fuera = !!this.oculta && this.descansa(id, s); if (fuera !== !!s.fuera) { s.fuera = fuera; s.v.g.visible = !fuera; s.aro.visible = !fuera && !!s.mojado; s.duerme = false; }
+      if (fuera && s.av.acc && !s.av.nuevo && !s.av.viaje) continue; // el que vuelve andando se ve hasta que llega
       const fase = (now / 1e3 + s.i * .618 * periodo) % periodo, toca = !calma && !reposo && !s.color && fase < GESTO; s.av.vivo = toca ? suave(0, .4, fase) * suave(GESTO, GESTO - .5, fase) : 0; if (!calma && !reposo && !s.color) pide = min(pide, toca ? 66 : (periodo - fase) * 1e3);
       s.v.g.matrixWorldAutoUpdate = toca || !s.duerme || s.av.recien || s.av.hechizo || s.tenue !== tenue; if (!s.v.g.matrixWorldAutoUpdate) continue;
       const n = s.av.tick(now, s, tenue, calma); if (s.luz) s.luz.visible = !!s.color && !s.av.viaje; s.tenue = tenue; s.duerme = n === Infinity; pide = min(pide, n); if (toca && s.aro.visible) s.aro.scale.setScalar(s.talla * (1 + .22 * s.av.vivo * (1 + sin(now / 210))));
@@ -125,5 +129,5 @@ export class Poule {
     return pide;
   }
   // El bot bajo el puntero, si hay alguno
-  quien(rayo) { for (const [id, s] of this.plazas) if (rayo.distanceSqToPoint(s.aro.position.clone().setY(.55)) < .3) return this.bots.get(id); }
+  quien(rayo) { for (const [id, s] of this.plazas) if (!s.fuera && rayo.distanceSqToPoint(s.aro.position.clone().setY(.55)) < .3) return this.bots.get(id); }
 }

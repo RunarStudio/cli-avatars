@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'ocultar-libres',fecha:'2026-12-28',titulo:'Deja solo a los que trabajan',pasos:[
+    {en:'#mi-libres',t:'«Ocultar los libres» vacía el estanque: quedan los que trabajan, los que te preguntan y los que están en la lava. Se guarda en este aparato, y las cuentas no cambian.'}]},
   {id:'icono-permanente',fecha:'2026-12-28',titulo:'Las que vuelven llevan su moneda',pasos:[
     {en:'permanente',t:'Una tarea permanente lleva una moneda con ↻ en el borde de atrás: se distingue de las demás sin leerla.'}]},
   {id:'recuerda-vista',fecha:'2026-12-28',titulo:'El tablero se abre como lo dejaste',pasos:[
