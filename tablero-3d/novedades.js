@@ -2,6 +2,9 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'tactil',fecha:'2026-12-28',titulo:'El tablero responde al tocarlo',pasos:[
+    {en:'suelo',t:'Al pasar el ratón, la caja se alza y lleva un contorno. Al pulsarla se hunde un poco. Al arrastrarla ves la sombra, el hueco y el nombre de la zona donde va a caer.'},
+    {en:'#paddg',t:'Al guardar, el botón enseña un ✓ y la caja destella. La respuesta elegida se marca mientras se envía. «Deshacer» enciende la caja y la devuelve si cambió de zona.'}]},
   {id:'presencia',fecha:'2026-12-28',titulo:'Quién trabaja ahora',pasos:[
     {en:'#presencia-n',t:'Arriba ves cuántos bots trabajan ahora. Púlsalo para dejar claras solo las cajas donde hay alguien. Otro clic lo quita.'},
     {en:'#presencia-ias',t:'Cada IA lleva su cuenta. Un clic filtra el tablero por ella. Los retratos son de quien trabaja: un clic te lleva a su avatar.'},

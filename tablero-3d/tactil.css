@@ -1,0 +1,8 @@
+/* Feedback táctil: ✓ al guardar, respuesta elegida, pregunta que se pliega, rótulo de zona al arrastrar. */
+#tactil-zona{position:fixed;z-index:8;transform:translate(-8%,-120%);padding:4px 10px;border-radius:8px;background:var(--slab,#1b2d20);color:var(--ink,#f4f1e8);font:600 13px/1.2 "Segoe UI",sans-serif;box-shadow:0 4px 16px #0008,0 0 0 1px #ffffff33;pointer-events:none;white-space:nowrap}
+button.tactil-ok,button.tactil-ok:disabled{background:var(--si,#7dce4a)!important;color:#12200a!important;font-weight:700}
+.pills button.elegida,.pills button.elegida:disabled{opacity:1;border-color:var(--si);box-shadow:0 0 0 2px var(--hondo),0 0 0 4px var(--si)}
+.pills button.elegida .sug-act{color:var(--si);font-weight:700;font-size:16px}
+.preg.plega{overflow:hidden;max-height:0!important;opacity:0;padding-top:0;padding-bottom:0;margin-top:0;border-width:0;transition:max-height .28s ease,opacity .22s ease,padding .22s ease,margin .22s ease}
+html:is(.quieto,.suave) .preg.plega{transition:none}
+:is(.invoca) button.tactil-ok{background:var(--c);color:#150a04}
