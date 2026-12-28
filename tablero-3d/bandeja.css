@@ -1,6 +1,6 @@
 /* «Por responder»: ocupa el sitio de la columna; en un móvil, la misma hoja de abajo que una tarea. Las fichas son .preg, de pregunta.css. */
 #cuentas #abre-bandeja{flex:none}#cuentas #abre-bandeja.hay b{color:var(--duda)}#cuentas #abre-bandeja[aria-expanded=true]{background:var(--slab);color:var(--ink);box-shadow:inset 0 -2px var(--duda)}
-#bandeja{grid-area:2/1;z-index:3;padding:0 18px 18px;overflow-y:auto;overflow-anchor:none;background:var(--slab);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#bandeja{grid-area:3/1;z-index:3;padding:0 18px 18px;overflow-y:auto;overflow-anchor:none;background:var(--slab);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #bandeja .arriba{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:0 -18px;padding:8px 18px 4px;background:var(--slab)}#bandeja h2{font:600 22px/1.15 var(--disp);margin:0}#bandeja .x{min-height:32px;padding:4px 10px;background:none;font-size:18px}#bandeja>.m{margin:0 0 12px;color:var(--mute);font-size:14px}
 #bofrece:not(:empty){margin:0 0 12px;padding:9px 12px;border-radius:12px;background:var(--campo);font-size:14px}#bofrece p{margin:0 0 7px}#bofrece button{min-height:32px;padding:4px 12px}.movil #bofrece button{min-height:44px}
 .pide{margin:0 0 12px;scroll-margin:58px 8px 8px}.pide.hecha{padding:6px 12px;margin-bottom:8px}.pide .lin{margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mute);font-size:13.5px}.pide .lin b{color:var(--ink)}
