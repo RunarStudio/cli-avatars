@@ -192,7 +192,7 @@ const firma=t=>t.ia&&t.ia_desde&&!iaOld(t)&&{...(t.ia_bot?S.bots.find(b=>b.title
 const dirige=c=>c.ia==='Grok'&&!!c.puente&&Date.now()-new Date(c.firma)<S.limite;
 // Los que trabajan ahora en la tarea. De aquí salen el brillo y los avatares: una caja no puede tener uno sin el otro
 const curran=t=>t.status==='done'?[]:[firma(t),...[t.chat,...t.team].map(c=>c&&mateOn(c)&&(c.nochat?{...c,id:c.ia+'@'+t.file}:c))].filter(Boolean);
-const ias=t=>[...new Set(curran(t).map(c=>c.ia))],presencia=crearPresencia({curran});
+const ias=t=>[...new Set(curran(t).map(c=>c.ia))],presencia=crearPresencia({curran,zona:t=>zoneOf(t)});
 // Todos los chats abiertos de la tarea: el principal y los del equipo
 const open=t=>[t.chat,...t.team].filter(c=>c&&!c.archived&&!c.nochat&&!c.missing);
 const tok=c=>c.id+(c.firma?'@'+c.firma+(c.puente?'>'+c.puente:''):''),without=(t,c)=>t.team.filter(m=>m.id!==c.id&&!(m.nochat&&m.ia===c.ia)).map(tok);
@@ -521,7 +521,7 @@ function enfoca(p,tapa,tope=150){if(pliegue.deRato)resize();const r=stage.getBou
 const atajos=crearAtajos({zona:vuela,preguntan:()=>vistas.filter(FIL.ask[1]),tocan:()=>tuyas.lista(vistas),columna:()=>lista.si?lista.zona():porUnidad(view.dist)<claro()*.7?'':lay.zones.slice(0,3).reduce((a,q)=>Math.abs(q.x+q.w/2-view.x)<Math.abs(a.x+a.w/2-view.x)?q:a).n});
 // El minimapa: una zona entera en lo que dejan libre la tira y la leyenda, o un punto al centro
 const esquina=new T.Vector3(),mapa=crearMapa({store,
-  datos:()=>({lay,skin:SKIN,libres:poule.clave?[{x:poule.obra.position.x,z:poule.obra.position.z,w:poule.w,d:poule.d},...(lava.obra.visible?[{x:lava.obra.position.x-FOSA.w/2,z:lava.obra.position.z-FOSA.d/2,w:FOSA.w,d:FOSA.d}]:[])]:[],
+  datos:()=>({lay,skin:SKIN,trabajan:presencia.cuenta(vistas).zonas,libres:poule.clave?[{x:poule.obra.position.x,z:poule.obra.position.z,w:poule.w,d:poule.d},...(lava.obra.visible?[{x:lava.obra.position.x-FOSA.w/2,z:lava.obra.position.z-FOSA.d/2,w:FOSA.w,d:FOSA.d}]:[])]:[],
     cajas:[...boxes.values()].map(b=>({x:b.to.x-BW/2,z:b.to.z-BD/2,w:BW,d:BD,trabajan:presencia.de(b.t).map(c=>IA[c.ia]),pide:tuyas.de(b.t)?.por==='pregunta'?'pregunta':'',fuera:filtros.fuera(b.t)}))}),
   vista(){cam.updateMatrixWorld();return[[-1,1],[1,1],[1,-1],[-1,-1]].map(([x,y])=>{const o=cam.position,d=esquina.set(x,y,.5).unproject(cam).sub(o),n=d.y<-1e-3?Math.min(-o.y/d.y,400/d.length()):400/d.length();return[o.x+d.x*n,o.z+d.z*n]})},
   aZona(q){const arriba=lay.sobre+34,u=porUnidad();V.az=0;V.zoom=T.MathUtils.clamp(V.zoom*Math.min(stage.clientWidth*.86/q.w,(stage.clientHeight-arriba-lay.bot)/(q.d+1)/Math.sin(V.el))/u,.7,6);const g=goal();V.cx+=q.x+q.w/2-g.x;V.cz+=q.z+(q.d-lay.d)/2-g.z+(lay.bot-arriba)/2/porUnidad(g.dist)/Math.sin(V.el);bound();hover=null;wake()},

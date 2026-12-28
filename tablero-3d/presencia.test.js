@@ -7,3 +7,11 @@ test('uno por bot: la firma y su chat son el mismo', () => {
   ok.deepEqual(P.de(tarea('claude', bot('a'), bot('a'), bot('b', 'Cursor'))).map(c => c.id), ['a', 'b']);
   ok.deepEqual(P.de(tarea('mine')), []);
 });
+test('por zona y en total, sin las zonas donde no trabaja nadie', () => {
+  const l = [tarea('mine', bot('a')), tarea('claude', bot('b'), bot('c', 'Grok')), tarea('claude', bot('d')), tarea('wait')];
+  ok.deepEqual(P.cuenta(l), { n: 4, zonas: { mine: 1, claude: 3 } }); ok.deepEqual(P.cuenta([]), { n: 0, zonas: {} });
+});
+test('el total es siempre la suma de las tareas, también con un bot en dos', () => {
+  const l = [tarea('mine', bot('a')), tarea('wait', bot('a'), bot('b'))], { n, zonas } = P.cuenta(l);
+  ok.equal(n, 3); ok.equal(n, Object.values(zonas).reduce((a, b) => a + b)); ok.equal(n, l.reduce((a, t) => a + P.de(t).length, 0));
+});
