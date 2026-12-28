@@ -17,7 +17,11 @@ button.main{background:var(--rose);color:var(--tinta);font-weight:600}
 input,select,textarea{background:var(--campo);border:1px solid var(--borde);border-radius:7px;padding:8px 10px;width:100%;min-height:38px}
 header{grid-column:1/-1;display:flex;gap:8px 18px;align-items:center;padding:12px 18px;flex-wrap:wrap}
 h1{font:600 25px/1 var(--disp);margin:0}
-#cuentas{display:flex;gap:4px;flex:1}#counts{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}#counts button{flex:none}
+#cuentas{display:flex;gap:4px;flex:1;align-items:center;min-width:0}#tocan-grupo{display:flex;align-items:center;flex:none;gap:2px}#counts{display:flex;flex-direction:column;gap:2px}#counts button,#cuentas-pop>button{flex:none;width:100%;justify-content:flex-start}
+#cuentas-mas{flex:none;min-width:32px;min-height:32px;padding:2px 8px;background:none;color:var(--mute);font-size:13px}
+#cuentas-pop{position:fixed;z-index:20;min-width:240px;max-width:min(320px,calc(100vw - 16px));padding:8px;border-radius:12px;background:var(--slab);box-shadow:0 12px 32px #0009,inset 0 0 0 1px var(--line)}
+#cuentas-pop button{display:flex;gap:8px;align-items:baseline;width:100%;background:none;color:var(--mute);padding:7px 10px}
+#cuentas-pop button:hover,#cuentas-pop [aria-pressed=true]{background:var(--alza);color:var(--ink)}
 #cuentas button{background:none;padding:4px 10px;color:var(--mute);display:flex;gap:7px;align-items:baseline}
 #cuentas b{font:600 21px/1 var(--disp);color:var(--ink)}
 #cuentas button:hover,#cuentas [aria-pressed=true]{background:var(--slab);color:var(--ink)}
@@ -74,7 +78,7 @@ dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:blo
  header{padding:10px 14px}#legend{display:none}}
 html.quieto #dock{transition:none}
 </style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="plegar.css"><link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="por-entregar.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="firma.css"><link rel="stylesheet" href="espera.css"><link rel="stylesheet" href="varias.css"><link rel="stylesheet" href="dia.css"><link rel="stylesheet" href="comparar.css"><link rel="stylesheet" href="fotos.css"><link rel="stylesheet" href="notas.css"><link rel="stylesheet" href="movil.css"><link rel="stylesheet" href="lista.css"><link rel="stylesheet" href="turno.css"><link rel="stylesheet" href="ficha.css"></head><body>
-<header><h1>Mis tareas</h1><div id="cuentas"><button id="tocan" data-f="mine"></button><div id="counts"></div></div>
+<header><h1>Mis tareas</h1><div id="cuentas"><span id="tocan-grupo"><button id="tocan" data-f="mine"></button><button type="button" id="cuentas-mas" aria-expanded="false" aria-controls="cuentas-pop" aria-label="Más recuentos">▾</button></span><div id="cuentas-pop" hidden role="menu"><div id="counts"></div></div></div>
 <input id="q" type="search" placeholder="Buscar" aria-label="Buscar en tareas, notas y chats"><button id="nov" class="main" hidden></button><button id="abrir-ajustes">Ajustes</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main" title="Tecla N">Nueva tarea</button></header>
 <aside id="tray"><h2>Chats y bots</h2><p>Arrastra uno sobre una caja para sumarlo a esa tarea, o al suelo para crear una tarea nueva con él.</p><div id="list"></div></aside>
 <main id="stage"><div id="legend"><span>Cada piso = 50k de contexto</span><span><i style="background:var(--ok)"></i>bien</span><span><i style="background:var(--mid)"></i>desde 100k</span><span><i style="background:var(--full)"></i>desde 150k, renovar</span><span>Brilla = trabajando ahora</span><span>Mayús + clic amplía la nota, rueda acerca, botón derecho mueve, Mayús + botón derecho gira</span></div>
@@ -201,7 +205,7 @@ const cielo=new T.HemisphereLight(),sun=new T.DirectionalLight();scene.add(cielo
 const BW=3,BD=1.9,GAP=.28,LH=.2;
 const rr=(w,d,r)=>{const s=new T.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s};
 const slab=(w,d,h,r,b=.03)=>{const g=new T.ExtrudeGeometry(rr(w-b*2,d-b*2,r),{depth:h-b*2,bevelSize:b,bevelThickness:b,bevelSegments:2,curveSegments:5});g.rotateX(-Math.PI/2);g.translate(0,b,0);return g};
-const gTop=new T.PlaneGeometry(BW-.1,BD-.1).rotateX(-Math.PI/2);
+const gTop=new T.PlaneGeometry(BW-.1,BD-.1).rotateX(-Math.PI/2),gTopLosa=new T.PlaneGeometry(BW-.72,BD-.52).rotateX(-Math.PI/2);
 const mat=(c,r=.75)=>new T.MeshStandardMaterial({color:c,roughness:r});
 // De la skin puesta: G, las piezas de una caja; M, el color de sus pisos
 const piezas={};let G,M;
@@ -228,6 +232,7 @@ const face=t=>tex(1024,640,(g,w,h)=>{
   if(et.length){if(varios)dibuja(g,et,45,baja+(L.length>1?214:112),cuantos>2?270:485,56,{tinta,letra:FD});else if(!pw)dibuja(g,et,45,h-246,libre,76,{tinta,letra:FD});else if(L.length<3)dibuja(g,et,45,h-342,w-90-av*420,58,{tinta,letra:FD});else if(libre-pw>190)dibuja(g,et,61+pw,h-246,libre-pw-16,76,{tinta,letra:FD})}
   if(cinta)dibujaCinta(g,w,baja,cinta,{letra:FD});
   SKIN.remate(g,w,h,t);
+  if(t.permanente==='1'){g.save();g.strokeStyle=tinta;g.globalAlpha=.55;g.lineWidth=10;g.lineCap='round';g.beginPath();g.arc(w-78,58,28,0.4,5.4);g.stroke();g.beginPath();g.moveTo(w-58,36);g.lineTo(w-46,52);g.lineTo(w-70,54);g.stroke();g.restore()}
 },MOVIL?.625:1); // en el móvil, menos memoria
 const gHalo=new T.PlaneGeometry(BW+2.2,BD+2.2).rotateX(-Math.PI/2),tHalo=tex(520,410,(g,w,h)=>{g.shadowColor='#fff';g.fillStyle='#fff';for(const b of[70,40,18]){g.shadowBlur=b;g.beginPath();g.roundRect(105,105,w-210,h-210,16);g.fill()}}),gRim=slab(BW+.13,BD+.13,.1,.17,.02);
 const glows={};
@@ -235,6 +240,7 @@ function glowOf(who){const key=who.join();if(glows[key])return glows[key];const 
   const map=tex(520,410,(g,w,h)=>{g.drawImage(tHalo.image,0,0);g.globalCompositeOperation='source-in';const q=g.createLinearGradient(105,0,w-105,0);who.forEach((a,i)=>{q.addColorStop(Math.min(1,i/n+(i?.06:0)),IA[a]);q.addColorStop(Math.max(0,(i+1)/n-(i<n-1?.06:0)),IA[a])});g.fillStyle=q;g.fillRect(0,0,w,h)});
   const rim=gRim.clone(),p=rim.attributes.position,col=new Float32Array(p.count*3),c=new T.Color();for(let i=0;i<p.count;i++)c.set(IA[who[at(p.getX(i)/BW+.5)]]).toArray(col,i*3);rim.setAttribute('color',new T.BufferAttribute(col,3));return glows[key]={map,rim}}
 function build(t){
+  if(t.permanente==='1')return buildLosa(t);
   const who=ias(t);let glow=null;
   const g=new T.Group(),c=t.chat,lay=new T.Group(),n=c&&!c.archived?Math.max(1,Math.ceil((c.ctx||0)/50e3)):1;
   for(let i=0;i<Math.min(n,10);i++){const m=new T.Mesh(G.piso[i%G.piso.length],!c?M.none:c.archived?M.old:c.ia!=='Claude'?M.none:i>=3?M.full:i>=2?M.mid:M.ok);m.position.y=i*LH;lay.add(m)}
@@ -246,7 +252,18 @@ function build(t){
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.05;halo.raycast=()=>{};g.add(halo,rim);glow={halo,rim}}
   return{g,h:H+LID,lid,top,glow,pin,tu}
 }
-const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks]]);
+function buildLosa(t){
+  const who=ias(t);let glow=null;
+  const g=new T.Group(),H=SKIN.losaH??.09,lid=new T.Mesh(G.losa||slab(BW,BD,H,.12,.02),SKIN.matLosa?SKIN.matLosa(t):SKIN.matTapa(t));
+  const top=new T.Mesh(gTopLosa,new T.MeshBasicMaterial({map:face(t),transparent:true}));top.position.y=H+.006;
+  g.add(lid,top);if(SKIN.losaFilo){const filo=new T.Mesh(slab(BW+.12,BD+.12,.055,.12,.016),new T.MeshBasicMaterial({color:SKIN.losaFilo,transparent:true,opacity:.95}));filo.position.y=.006;filo.raycast=()=>{};g.add(filo)}
+  g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top;o.receiveShadow=o!==top}});
+  let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.1,H-.03,-BD/2+.42);g.add(pin)}
+  const x=tuyas.de(t),tu=x&&cartel(x.por);if(tu){tu.position.set(0,H+.08,-BD/2+.3);g.add(tu)}
+  if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.02;halo.raycast=()=>{};g.add(halo,rim);glow={halo,rim}}
+  return{g,h:H,lid,top,glow,pin,tu,losa:1}
+}
+const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge]);
 function drop3d(b){scene.remove(b.v.g);b.v.lid.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();b.v.tu?.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
 // Avatares de una caja: uno por cada IA que brilla, en el orden del brillo, y los chats que preguntan. Caben tres
 function enCaja(t){if(t.status==='done')return[];const l=curran(t),m=new Map();
@@ -804,7 +821,22 @@ function refresh(){
   ajustes.pinta();visor.pinta();vista.pinta();enlace.pinta();firmas.cuenta();
   const s=JSON.stringify([sel,S.tasks.find(t=>t.file===sel),sel&&rotas.de({file:sel}),espera.sig(byF(sel)),S.chats.map(c=>c.id),S.bots.map(c=>c.id)]);const ae=document.activeElement;if($('#panel').matches(':active'))last='';else if(s!==psig&&!($('#panel').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){psig=s;const id=$('#panel').contains(ae)&&ae.id;panel();if(id)$('#'+id)?.focus({preventScroll:true})}
 }
-$('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b?.id==='abre-vista')vista.alterna();else if(b?.id==='abre-bandeja'){if(!bandeja.cierra())responde()}else if(b?.id==='abre-entregas'){responde();entregas.ve()}else if(b?.id==='abre-dia')dia.muestra();else if(b?.id==='enpausa')pausa.muestra();else if(b?.id==='norotas')rotas.abre();else if(b)filtros.pulsa(b.dataset.f)};
+const cuentasPop=(()=>{const pop=$('#cuentas-pop'),mas=$('#cuentas-mas'),grupo=$('#tocan-grupo');let cierraT=0;
+  const sitio=()=>{const r=grupo.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(r.left,innerWidth-pop.offsetWidth-8))+'px';pop.style.top=Math.min(r.bottom+6,innerHeight-pop.offsetHeight-8)+'px'};
+  const abre=()=>{clearTimeout(cierraT);pop.hidden=false;mas.setAttribute('aria-expanded','true');sitio()};
+  const cierra=()=>{pop.hidden=true;mas.setAttribute('aria-expanded','false')};
+  const tarde=()=>{clearTimeout(cierraT);cierraT=setTimeout(cierra,180)};
+  grupo.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')abre()});
+  grupo.addEventListener('click',e=>{if(e.target.closest('#cuentas-mas'))return;if(matchMedia('(pointer:coarse)').matches)abre()});
+  grupo.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')tarde()});
+  pop.addEventListener('pointerenter',()=>clearTimeout(cierraT));
+  pop.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')tarde()});
+  mas.onclick=e=>{e.stopPropagation();pop.hidden?abre():cierra()};
+  addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!grupo.contains(e.target))cierra()});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden)cierra()});
+  addEventListener('resize',()=>{if(!pop.hidden)sitio()});
+  return{abre,cierra,get abierto(){return !pop.hidden}}})();
+$('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b?.id==='abre-vista')vista.alterna();else if(b?.id==='cuentas-mas')return;else if(b?.id==='abre-bandeja'){cuentasPop.cierra();if(!bandeja.cierra())responde()}else if(b?.id==='abre-entregas'){cuentasPop.cierra();responde();entregas.ve()}else if(b?.id==='abre-dia')dia.muestra();else if(b?.id==='enpausa')pausa.muestra();else if(b?.id==='norotas')rotas.abre();else if(b?.dataset.f){filtros.pulsa(b.dataset.f);if(b.closest('#cuentas-pop'))cuentasPop.cierra()}};
 $('#keys').onclick=e=>{if(e.target.dataset.k){select(e.target.dataset.k);$('#panel button,#panel textarea')?.focus()}};
 $('#q').oninput=()=>{filtros.pinta();vista.pinta();enlace.pinta()};
 let last='',marca='',cuerpo='',turno=0; // marca: si nada ha cambiado, el servidor no lo manda otra vez
@@ -840,7 +872,7 @@ const tareaPara=en=>{const l=[byFile(sel),...(en==='#ppreg'?[...S.tasks.filter(t
   return l.find(t=>/^#v/.test(en)?t.archivos.some(x=>x.estado==='ok'):en==='#pquien .cara'?t.status!=='done'&&open(t).some(c=>!c.orq):en==='#pcopia'?!!t.next:en==='#pespera'?t.status!=='done':en==='#pfirmas'?t.firmas.length>0:en==='#pcreada'?!!t.created:/data-e/.test(en)?!!firmas.vence(t):/\.pfirma/.test(en)?t.status!=='done'&&t.firmas.some(r=>r.viva):en==='#preabre'?t.status==='done':en==='#parchiva'?t.status==='done'&&!t.archivada:!/^#ppreg/.test(en)||t.status!=='done'||open(t).length)};
 const novedades=crearNovedades({store,aMedias,ajustes,
   hay:en=>solo.tapa(en)?false:en==='#teclas'?!MOVIL:en==='#ir'?!!$('#ir [data-z]').offsetParent:/^#(borde|pliega|mapa|foto|silencio)$/.test(en)?!!$(en).offsetParent:en==='#mi-foto'?!lista.si:en==='#modo'?true:en==='#app'?MOVIL:SITIOS[en]?!lista.si&&!!SITIOS[en]():!/^#[pv]/.test(en)||!!tareaPara(en),
-  prepara(en){vestidor.cierra();bandeja.cierra();conexion.ensena(en==='#caida');if(rotas.ensena(en==='#norotas'))refresh();vista.abre(/^#mi-/.test(en));if(/^#v/.test(en)){const t=tareaPara(en);if(t){if(t.file!==sel)select(t.file);visor.abre(t.archivos.find(x=>x.estado==='ok').id,0)}return}visor.minimiza();if(/^#p/.test(en)){const t=tareaPara(en);if(t){if(t.file!==sel)select(t.file);ficha.paraNovedad(en,t.file);panel()}}else if(sel)select(null);if(en==='#bandeja')bandeja.muestra();if(SITIOS[en])centra(en!=='dedos');
+  prepara(en){vestidor.cierra();bandeja.cierra();conexion.ensena(en==='#caida');if(rotas.ensena(en==='#norotas'))refresh();vista.abre(/^#mi-/.test(en));if(/^#v/.test(en)){const t=tareaPara(en);if(t){if(t.file!==sel)select(t.file);visor.abre(t.archivos.find(x=>x.estado==='ok').id,0)}return}visor.minimiza();if(/^#p/.test(en)){const t=tareaPara(en);if(t){if(t.file!==sel)select(t.file);ficha.paraNovedad(en,t.file);panel()}}else if(sel)select(null);if(en==='#bandeja')bandeja.muestra();if(/#counts|#abre-bandeja|#abre-entregas|#cuentas-pop/.test(en))cuentasPop.abre();if(SITIOS[en])centra(en!=='dedos');
     if(en==='suelo')setTimeout(()=>{const[x,z]=hueco(),r=new T.Raycaster(),p=new T.Vector3(x,0,z).project(cam);r.setFromCamera(new T.Vector2(p.x,p.y),cam);pico.golpea(r,view.az,view.dist,calm);wake()},900)},
   recuerda(){const s=sel,a=bandeja.abierta,v={...V},w=visor.guarda(),e=entero;return()=>{conexion.ensena(false);if(rotas.ensena(false))refresh();if(sel!==s)select(s);if(a)bandeja.muestra();else bandeja.cierra();w();centra(e);Object.assign(V,v);wake()}},
   sitio(en){const f=SITIOS[en];if(!f)return $(en)?.getBoundingClientRect();const l=f();if(!l)return;const r=cv.getBoundingClientRect(),p=l.map(q=>q.project(cam)),X=p.map(q=>r.left+(q.x+1)/2*r.width),Y=p.map(q=>r.top+(1-q.y)/2*r.height);

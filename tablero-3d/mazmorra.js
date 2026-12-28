@@ -121,7 +121,9 @@ export const mazmorra = {
   fondo: '#0b0908', gris: '#6d6353', camino: -.05, toca: 'mimic', sobre: '#6a4a12', bits: ['#e6cf95', '#8a7a62', '#ff6a1f', '#5c5346'], hemi: ['#c3cbdc', '#2b2623', 1.15], sol: ['#ffe9cc', 1.55], LV: { ok: '#2fc07a', mid: '#ffd21f', full: '#ee2f2f' }, LID: .46, yRotulo: .06, marca: '#e6cf95', pin: '#e5262c', cinta: ['#e6cf95', '#241a10'], hilo: { falta: '#ffd21f', hecha: '#35c07d', mal: '#e5262c' },
   piedra: ['#0e0b09', '#2a241d', '#51483b', '#857861', '#c9b893'], basalto: ['#0c0a09', '#241e1a', '#453b33', '#6e6156', '#a89880'], losaPoule: '#2a2420', losaLava: '#1c1714', vapor: .05, espuma: '#8fb7a8', cable: '#8a6a3c',
   lava: { viva: '#ff6a1f', costra: '#1d1410', vino: '#7a2206', blanca: '#ffd29a', luz: '255,106,31', brasa: '255,190,110', gota: '#ff6a1f', rescoldo: .5 },
-  geo({ BW, BD, LH, LID }) { return { tapa: [1, 2, 3].map(s => sillar(BW, LID, BD, s * 17)), piso: [gemas(BW, LH, BD)] }; },
+  geo({ slab, BW, BD, LH, LID }) { return { tapa: [1, 2, 3].map(s => sillar(BW, LID, BD, s * 17)), piso: [gemas(BW, LH, BD)], losa: slab(BW, BD, .09, .1, .02) }; },
+  losaH: .09, losaFilo: '#c9a24a',
+  matLosa: t => alumbra(new T.MeshStandardMaterial({ vertexColors: true, map: tallada(), color: t.status === 'parked' ? '#4a453c' : '#5a5144', roughness: .9, emissive: '#6a4a12', emissiveIntensity: .32 }), { grano: 0, fuerza: .9 }),
   matTapa: t => alumbra(new T.MeshStandardMaterial({ vertexColors: true, map: tallada(), color: t.status === 'done' ? '#8b9468' : t.status === 'parked' ? '#8d8880' : '#b3a58c', roughness: .9 }), { grano: 0, fuerza: .8 }),
   matPiso(k) { const c = this.LV[k] || { old: '#5d554a', none: '#6d6353' }[k]; return new T.MeshStandardMaterial({ vertexColors: true, color: c, roughness: .22, emissive: c, emissiveIntensity: this.LV[k] ? .26 : .04 }); },
   cara(g, w, h, t) { // pergamino

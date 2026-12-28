@@ -160,7 +160,9 @@ export const cyberpunk = {
   fondo: '#0a0d10', gris: '#4d5b63', camino: SUELO, sobre: '#1c3a3c', bits: [acido, turquesa, '#dfeff0', '#3b494f'], hemi: ['#b7ccd6', '#1a2428', 1.25], sol: ['#dcecf2', 1.5], LV: { ok: '#2fc98a', mid: '#ffb81f', full: '#ff4236' }, LID: .4, yRotulo: .07, atras: .42, marca: acido, pin: acido, cinta: [acido, '#0d1215'], hilo: { falta: '#ffb81f', hecha: '#2fc98a', mal: '#ff4236' },
   piedra: ['#0b1013', '#1a2328', '#2f3c43', '#53646c', '#9fb2ba'], basalto: ['#0b1013', '#1a2328', '#2b363c', '#4b5a62', '#8c9aa2'], losaPoule: '#141b1f', losaLava: '#12181b', vapor: .36, espuma: '#8ffcf0', cable: '#e3ea2a',
   lava: { viva: alarma, costra: '#171d20', vino: '#5e0f24', blanca: '#ffd6da', luz: '255,47,85', brasa: '255,160,175', gota: alarma, rescoldo: .4 },
-  geo({ BW, BD, LH, LID }) { return { tapa: [1, 2, 3].map(s => rack(BW, LID, BD, s * 17)), piso: [cajon(BW, LH, BD)] }; },
+  geo({ slab, BW, BD, LH, LID }) { return { tapa: [1, 2, 3].map(s => rack(BW, LID, BD, s * 17)), piso: [cajon(BW, LH, BD)], losa: slab(BW, BD, .08, .08, .016) }; },
+  losaH: .08, losaFilo: '#e3ea2a',
+  matLosa: t => chapa({ luz: 1, grano: 0, fuerza: .7 }, { color: t.status === 'parked' ? '#3a464c' : '#4d6168', emissive: '#1a3a28', emissiveIntensity: .35 }),
   matTapa: t => chapa({ luz: 1, grano: 0, fuerza: .7 }, { color: t.status === 'done' ? '#a9c4b8' : t.status === 'parked' ? '#8f9aa0' : '#ffffff' }),
   matPiso(k) { const c = this.LV[k] || { old: '#5d6b72', none: '#6d7c84' }[k], m = new T.MeshStandardMaterial({ vertexColors: true, color: c, roughness: .35 }), q = lin(c, this.LV[k] ? .62 : .12); return moja(m, { luz: 1, grano: 0, fuerza: .3, extra: `totalEmissiveRadiance+=vLuz*(vec3(${[q.x, q.y, q.z].map(n => n.toFixed(4)).join()})-1.);` }); },
   cara(g, w, h, t) { // carbono: trama fina, luz fría abajo a la derecha, donde se pone el avatar

@@ -3,7 +3,7 @@
 const $=s=>document.querySelector(s),alFinal=r=>{r.focus({preventScroll:true});r.setSelectionRange(r.value.length,r.value.length)};
 
 export function crearBandeja({esc,fuente,pregunta,tarea,abre}){
-  $('#tocan').insertAdjacentHTML('afterend','<button id="abre-bandeja" aria-expanded="false" aria-controls="bandeja"></button>');
+  $('#counts').insertAdjacentHTML('beforebegin','<button id="abre-bandeja" aria-expanded="false" aria-controls="bandeja"></button>');
   $('#panel').insertAdjacentHTML('afterend','<aside id="bandeja" aria-label="Preguntas por responder" hidden><div class="arriba"><h2>Por responder</h2><button class="x" aria-label="Cerrar">✕</button></div><p class="m" id="bcuantas" role="status"></p><div id="bofrece"></div><div id="blista"></div><p class="m" id="bviejas"></p></aside>');
   const el=$('#bandeja'),lista=$('#blista'),boton=$('#abre-bandeja'),{firma,pastillas,caja,para,aviso,quita}=pregunta.partes;
   let cartas=[],pulsa=false; // en el orden en que se ven: no cambia hasta que se cierra la bandeja

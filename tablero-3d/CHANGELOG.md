@@ -7,6 +7,8 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - En la lista hay una sección «Permanentes», con el horario, cuándo toca, la racha y cuántas veces se ha hecho.
 - «Hecha esta vez» apunta la iteración y deja la tarea para la siguiente fecha. Nunca pasa a «Hecho».
 - El historial guarda cada vez: cuándo, quién y la nota. La programación se cambia en «Editar».
+- En el tablero 3D, una permanente es una losa pegada al suelo, distinta en cada skin. Sigue en su zona, se arrastra y se aparca como las demás.
+- Arriba solo se ve «Te tocan» y «Resumen del día». El resto de recuentos sale al pasar o pulsar el chevron.
 
 **La columna, más clara**
 - En la lista, cada tarjeta dice el título, de qué va, qué archivos tiene y cuándo trabajó cada IA.

@@ -28,7 +28,9 @@ const synthwave = {
   id: 'synthwave', nombre: 'Synthwave', que: 'Neón y atardecer', barra: '#0f0529', caja: '#8a74d8', plano: q => ['#1d0d48', NEON[q.p || q.n]],
   fondo: '#0a0320', gris: '#6a50b8', camino: -.32, sobre: '#5a1470', bits: ['#ff4fb8', '#ffd0f4', '#ffc23d', '#2fe0ae'], hemi: ['#c9b4ff', '#3a1478', 1.5], sol: ['#ffd9f2', 2.1], LV: { ok: '#2fe0ae', mid: '#ffc23d', full: '#ff3d55' }, LID: .26, yRotulo: .05, marca: '#ff3fb4', pin: '#ffffff', cinta: ['#ffc23d', '#240a48'], hilo: { falta: '#ffc23d', hecha: '#2fe0ae', mal: '#ff3d55' },
   piedra: ['#090320', '#1b0e47', '#372079', '#6340b4', '#b592ff'], basalto: ['#07021a', '#140933', '#29155c', '#48298c', '#8f63dc'], losaPoule: '#120833', losaLava: '#0d0626', vapor: .5, espuma: '#ffd0f4', cable: '#ff3fb4',
-  geo({ slab, BW, BD, LH, LID }) { return { tapa: [slab(BW, BD, LID, .13)], piso: [slab(BW - .1, BD - .1, LH - .04, .1)] }; },
+  geo({ slab, BW, BD, LH, LID }) { return { tapa: [slab(BW, BD, LID, .13)], piso: [slab(BW - .1, BD - .1, LH - .04, .1)], losa: slab(BW, BD, .09, .14, .02) }; },
+  losaH: .09, losaFilo: '#ff3fb4',
+  matLosa: t => new T.MeshStandardMaterial({ color: t.status === 'parked' ? '#2a2150' : '#241056', roughness: .35, emissive: '#3a1488', emissiveIntensity: .45 }),
   matTapa: t => new T.MeshStandardMaterial({ color: t.status === 'done' ? '#3a2a5c' : t.status === 'parked' ? '#2a2150' : '#3a1a86', roughness: .3, emissive: t.status === 'active' || t.status === 'waiting' ? '#2a0d70' : '#0d0626' }),
   matPiso(k) { const c = this.LV[k] || { old: '#5a4a86', none: '#35208a' }[k]; return new T.MeshStandardMaterial({ color: c, roughness: .35, emissive: c, emissiveIntensity: this.LV[k] ? .55 : .25 }); },
   // Carátula de cinta: vinilo oscuro, franja de atardecer y tornillos
@@ -120,7 +122,9 @@ const pradera = {
   id: 'pradera', nombre: 'Pradera', que: 'Césped, tierra y piedra', barra: '#1b2d20', caja: '#d8d2c0', plano: q => [TIERRA[q.p || q.n][0]], hierba: 1,
   fondo: '#4f8a2b', gris: '#6f6853', camino: ALTO, sobre: '#7a5c10', bits: ['#fffdf4', '#b8966a', '#f0c23c', '#8fc64a'], hemi: ['#e6f3ff', '#66702c', 1.75], sol: ['#fff0cc', 2.9], LV: { ok: '#3fae7c', mid: '#f0a62c', full: '#d63a2e' }, LID: .46, yRotulo: .15, marca: '#fff6cf', pin: '#e0458f', cinta: ['#f3c12f', '#201c12'], hilo: { falta: '#ffcf33', hecha: '#3fae7c', mal: '#d63a2e' },
   piedra: ['#2b2c22', '#57584a', '#8a8b7c', '#b7b6a5', '#e0ddcb'], basalto: ['#141210', '#2a2623', '#494340', '#6d6560', '#a39a92'], losaPoule: '#6d5738', losaLava: '#241d1a', vapor: .12, espuma: '#e4f7f6', cable: '#5b4632',
-  geo({ BW, BD, LH, LID }) { return { tapa: [1, 2, 3, 4].map(s => bloque(BW, LID, BD, s * 17)), piso: [5, 6, 7].map(s => hilada(BW - .12, LH - .015, BD - .12, s * 13)) }; },
+  geo({ slab, BW, BD, LH, LID }) { return { tapa: [1, 2, 3, 4].map(s => bloque(BW, LID, BD, s * 17)), piso: [5, 6, 7].map(s => hilada(BW - .12, LH - .015, BD - .12, s * 13)), losa: slab(BW, BD, .09, .12, .022) }; },
+  losaH: .09, losaFilo: '#6e6248',
+  matLosa: t => new T.MeshStandardMaterial({ color: t.status === 'parked' ? '#6f6858' : '#8a816c', roughness: .96 }),
   matTapa: t => new T.MeshStandardMaterial({ vertexColors: true, color: t.status === 'done' ? '#98a07c' : t.status === 'parked' ? '#a39c8d' : '#d6cebb', roughness: .95 }),
   matPiso(k) { return new T.MeshStandardMaterial({ vertexColors: true, color: this.LV[k] || { old: '#8f8879', none: '#a19a89' }[k], roughness: .8 }); },
   cara(g, w, h, t) { // cara de piedra alisada

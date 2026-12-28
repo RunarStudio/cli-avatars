@@ -69,7 +69,9 @@ export const playaSkin = {
   fondo: '#0f7f93', gris: '#8f8672', camino: SUELO, toca: 'castillo', tinte: LUZ, sobre: '#7a4a10', bits: ['#f6e7c4', '#d9b478', '#ff8f6b', '#8fd6cc'], hemi: ['#d8efff', '#b98f58', 1.55], sol: ['#fff0d2', 3.0], LV: { ok: '#1fa273', mid: '#f5a51c', full: '#dc2f27' }, LID: .46, yRotulo: SUELO + .03, atras: .15, marca: '#fff6dc', pin: '#e2503c', cinta: ['#ffb02e', '#14283a'], hilo: { falta: '#ffb02e', hecha: '#1fa273', mal: '#dc2f27' },
   piedra: ['#6d6350', '#a89a7f', '#cdbf9f', '#e6dabd', '#f8f0da'], basalto: ['#0f0d0e', '#211c1d', '#3a3233', '#5a4e4d', '#8a7a75'], losaPoule: '#c2a271', losaLava: '#1d1819', vapor: 0, espuma: '#eafffb', cable: '#3c5566',
   lava: { viva: '#ff5a14', costra: '#1a1314', vino: '#6d1a06', blanca: '#ffd49a', luz: '255,84,24', brasa: '255,176,90', gota: '#ff5a14', rescoldo: .5 },
-  geo({ BW, BD, LH, LID }) { return { tapa: [1, 2, 3].map(s => bloque(BW, LID, BD, s)), piso: [1, 2].map(s => vidrios(BW, LH, BD, s * 9)) }; },
+  geo({ slab, BW, BD, LH, LID }) { return { tapa: [1, 2, 3].map(s => bloque(BW, LID, BD, s)), piso: [1, 2].map(s => vidrios(BW, LH, BD, s * 9)), losa: slab(BW, BD, .09, .11, .02) }; },
+  losaH: .09, losaFilo: '#c4a06a',
+  matLosa: t => parche(new T.MeshStandardMaterial({ vertexColors: true, color: t.status === 'parked' ? '#b08958' : '#c4a06a', roughness: .9 }), { clave: 'losa', color: 'vec3 q=vMu;float a=nn(q.xz*7.+q.y*3.),b=nn(vec2(q.x+q.z,q.y*3.)*vec2(16.,30.));diffuseColor.rgb*=.72+.28*a+.18*b;' }),
   matTapa: t => parche(new T.MeshStandardMaterial({ vertexColors: true, color: t.status === 'done' ? '#d9e0be' : t.status === 'parked' ? '#d6cdb9' : '#ffffff', roughness: .95 }), { clave: 'tapa', color: 'vec3 q=vMu;float a=nn(q.xz*7.+q.y*3.),b=nn(vec2(q.x+q.z,q.y*3.)*vec2(16.,30.));diffuseColor.rgb*=.80+.22*a+.20*b;' }),
   matPiso(k) { const c = this.LV[k] || { old: '#8f8672', none: '#a99f8a' }[k]; return new T.MeshStandardMaterial({ vertexColors: true, color: c, roughness: .42, emissive: c, emissiveIntensity: this.LV[k] ? .34 : .06 }); },
   cara(g, w, h, t) { // arenisca alisada: capas muy suaves y la huella de una concha
