@@ -213,7 +213,10 @@ const cielo=new T.HemisphereLight(),sun=new T.DirectionalLight();scene.add(cielo
 const BW=3,BD=1.9,GAP=.28,LH=.2;
 const rr=(w,d,r)=>{const s=new T.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s};
 const slab=(w,d,h,r,b=.03)=>{const g=new T.ExtrudeGeometry(rr(w-b*2,d-b*2,r),{depth:h-b*2,bevelSize:b,bevelThickness:b,bevelSegments:2,curveSegments:5});g.rotateX(-Math.PI/2);g.translate(0,b,0);return g};
-const gTop=new T.PlaneGeometry(BW-.1,BD-.1).rotateX(-Math.PI/2),gTopLosa=new T.PlaneGeometry(BW-.72,BD-.52).rotateX(-Math.PI/2);
+const octa=(w,d,c)=>{const s=new T.Shape(),x=-w/2,y=-d/2;s.moveTo(x+c,y);s.lineTo(x+w-c,y);s.lineTo(x+w,y+c);s.lineTo(x+w,y+d-c);s.lineTo(x+w-c,y+d);s.lineTo(x+c,y+d);s.lineTo(x,y+d-c);s.lineTo(x,y+c);s.closePath();return s};
+const placa=(w,d,h,c,b=.01)=>{const g=new T.ExtrudeGeometry(octa(w-b*2,d-b*2,c),{depth:Math.max(.004,h-b*2),bevelSize:b,bevelThickness:b,bevelSegments:1,curveSegments:1});g.rotateX(-Math.PI/2);g.translate(0,b,0);return g};
+const tapaLosa=(w,d,c)=>{const g=new T.ShapeGeometry(octa(w,d,c)),p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/w+.5,p.getY(i)/d+.5);g.rotateX(-Math.PI/2);return g};
+const gTop=new T.PlaneGeometry(BW-.1,BD-.1).rotateX(-Math.PI/2),gTopLosa=tapaLosa(BW-.34,BD-.26,.3);
 const mat=(c,r=.75)=>new T.MeshStandardMaterial({color:c,roughness:r});
 // De la skin puesta: G, las piezas de una caja; M, el color de sus pisos
 const piezas={};let G,M;
@@ -240,8 +243,21 @@ const face=t=>tex(1024,640,(g,w,h)=>{
   if(et.length){if(varios)dibuja(g,et,45,baja+(L.length>1?214:112),cuantos>2?270:485,56,{tinta,letra:FD});else if(!pw)dibuja(g,et,45,h-246,libre,76,{tinta,letra:FD});else if(L.length<3)dibuja(g,et,45,h-342,w-90-av*420,58,{tinta,letra:FD});else if(libre-pw>190)dibuja(g,et,61+pw,h-246,libre-pw-16,76,{tinta,letra:FD})}
   if(cinta)dibujaCinta(g,w,baja,cinta,{letra:FD});
   SKIN.remate(g,w,h,t);
-  if(t.permanente==='1'){g.save();g.strokeStyle=tinta;g.globalAlpha=.55;g.lineWidth=10;g.lineCap='round';g.beginPath();g.arc(w-78,58,28,0.4,5.4);g.stroke();g.beginPath();g.moveTo(w-58,36);g.lineTo(w-46,52);g.lineTo(w-70,54);g.stroke();g.restore()}
 },MOVIL?.625:1); // en el móvil, menos memoria
+const horarioLosa=t=>(t.perm?.badge||'').replace(/ días$/,' d').replace(/ día$/,' d');
+const faceLosa=t=>tex(1024,640,(g,w,h)=>{
+  const{tinta,sombra,marco,luz}=SKIN.caraLosa(g,w,h,t),m=36,c=70;
+  g.strokeStyle=marco;g.lineWidth=16;g.beginPath();g.moveTo(m+c,m);g.lineTo(w-m-c,m);g.lineTo(w-m,m+c);g.lineTo(w-m,h-m-c);g.lineTo(w-m-c,h-m);g.lineTo(m+c,h-m);g.lineTo(m,h-m-c);g.lineTo(m,m+c);g.closePath();g.stroke();
+  if(luz){g.strokeStyle=luz;g.lineWidth=5;g.beginPath();g.moveTo(m+c+8,m+12);g.lineTo(w-m-c-8,m+12);g.stroke()}
+  g.fillStyle=tinta;g.textAlign='left';g.textBaseline='alphabetic';
+  let z=148,L;do{g.font=`700 ${z}px ${FD}`;L=wrap(g,t.title,w-150,2);z-=8}while(z>96&&L.some(l=>l.endsWith('…')));
+  if(sombra){g.fillStyle=sombra;L.forEach((l,i)=>g.fillText(l,72,196+i*(z+16)+7))}
+  g.fillStyle=tinta;L.forEach((l,i)=>g.fillText(l,72,196+i*(z+16)));
+  const badge=horarioLosa(t);g.font=`700 78px ${FD}`;const bw=g.measureText(badge).width;
+  g.strokeStyle=tinta;g.lineWidth=10;g.lineCap='round';g.beginPath();g.arc(96,h-92,30,.45,5.5);g.stroke();g.beginPath();g.moveTo(118,h-120);g.lineTo(132,h-98);g.lineTo(104,h-96);g.stroke();
+  g.fillStyle=tinta;g.fillText(badge,146,h-70);
+  if(t.perm?.cuando){g.font=`600 56px ${FD}`;g.globalAlpha=.92;g.fillText(cut(g,t.perm.cuando,w-230-bw),176+bw,h-74);g.globalAlpha=1}
+},MOVIL?.625:1);
 const gHalo=new T.PlaneGeometry(BW+2.2,BD+2.2).rotateX(-Math.PI/2),tHalo=tex(520,410,(g,w,h)=>{g.shadowColor='#fff';g.fillStyle='#fff';for(const b of[70,40,18]){g.shadowBlur=b;g.beginPath();g.roundRect(105,105,w-210,h-210,16);g.fill()}}),gRim=slab(BW+.13,BD+.13,.1,.17,.02);
 const glows={};
 function glowOf(who){const key=who.join();if(glows[key])return glows[key];const n=who.length,at=x=>Math.min(n-1,Math.max(0,Math.floor(x*n)));
@@ -262,17 +278,18 @@ function build(t){
 }
 function buildLosa(t){
   const who=ias(t);let glow=null;
-  const g=new T.Group(),cima=new T.Group(),H=SKIN.losaH??.09,lid=new T.Mesh(G.losa||slab(BW,BD,H,.12,.02),SKIN.matLosa?SKIN.matLosa(t):SKIN.matTapa(t));
-  const top=new T.Mesh(gTopLosa,new T.MeshBasicMaterial({map:face(t),transparent:true}));top.position.y=H+.006;
-  cima.add(lid,top);g.add(cima);if(SKIN.losaFilo){const filo=new T.Mesh(slab(BW+.12,BD+.12,.055,.12,.016),new T.MeshBasicMaterial({color:SKIN.losaFilo,transparent:true,opacity:.95}));filo.position.y=.006;filo.raycast=()=>{};g.add(filo)}
-  g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top;o.receiveShadow=o!==top}});
-  let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.1,H-.03,-BD/2+.42);cima.add(pin)}
-  const x=tuyas.de(t),tu=x&&cartel(x.por);if(tu){tu.position.set(0,H+.08,-BD/2+.3);cima.add(tu)}
-  if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.02;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
-  return{g,h:H,lid,top,glow,pin,tu,who,cima,pisos:[],canto:H+.02,losa:1}
+  const g=new T.Group(),cima=new T.Group(),H=SKIN.losaH??.05,lid=new T.Mesh(G.losa||placa(BW,BD,H,.42,.012),SKIN.matLosa?SKIN.matLosa(t):SKIN.matTapa(t));
+  const top=new T.Mesh(gTopLosa,new T.MeshBasicMaterial({map:faceLosa(t),transparent:true}));top.position.y=H+.006;
+  const collar=new T.Mesh(G.collar||placa(BW+.22,BD+.22,.028,.48,.008),SKIN.matCollar?SKIN.matCollar(t):new T.MeshStandardMaterial({color:SKIN.losaFilo||'#585449',roughness:.95}));collar.raycast=()=>{};
+  cima.add(lid,top);g.add(collar,cima);if(SKIN.losaFilo){const filo=new T.Mesh(placa(BW+.1,BD+.1,.03,.44,.008),new T.MeshBasicMaterial({color:SKIN.losaFilo,transparent:true,opacity:.9}));filo.position.y=.004;filo.raycast=()=>{};g.add(filo)}
+  g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top&&o!==collar;o.receiveShadow=o!==top}});
+  let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.16,H-.02,-BD/2+.38);cima.add(pin)}
+  const x=tuyas.de(t),tu=x&&cartel(x.por);if(tu){tu.position.set(0,H+.1,-BD/2+.28);cima.add(tu)}
+  if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.015;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
+  return{g,h:H,lid,top,glow,pin,tu,who,cima,pisos:[],canto:H+.02,losa:1,collar}
 }
 const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge]);
-function drop3d(b){funde(b.v.g,1);scene.remove(b.v.g);b.v.lid.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();b.v.tu?.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
+function drop3d(b){funde(b.v.g,1);scene.remove(b.v.g);b.v.lid.material.dispose();b.v.collar?.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();b.v.tu?.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
 // Avatares de una caja: uno por cada IA que brilla, en el orden del brillo, y los chats que preguntan. Caben tres
 function enCaja(t){if(t.status==='done')return[];const l=curran(t),m=new Map();
   for(const c of[...ias(t).map(ia=>{const s=l.filter(c=>c.ia===ia);return s.find(dirige)||s.find(c=>quien(c).piel!==ia)||s[0]}),...open(t).filter(c=>c.asks)].filter(c=>!lava.caida(S,c.ia))){const q=quien(c);m.set(q.id,{...q,estado:c.asks?'pregunta':'trabaja',puente:dirige(c),brilla:l.includes(c)})}
@@ -432,7 +449,7 @@ const puff=b=>{if(b.dropped){burst(b.p.x,.1,b.p.z+BD/2,7,[mBits[1]],1.6,.4);b.dr
 /* ---------- skin ---------- */
 const hora=crearHora({store,cielo,sol:sun,resto({fondo,piso}){scene.background.set(fondo);floor.material.color.set(fondo);floor.visible=!SKIN.abismo;if(piso!==undefined)for(const k of['ok','mid','full']){M[k].emissive.copy(M[k].color);M[k].emissiveIntensity=piso}},despierta:wake});
 function viste(id){
-  if(id)ponSkin(id);for(const k in M)M[k].dispose();G=piezas[SKIN.id]??=SKIN.geo({slab,BW,BD,LH,LID:SKIN.LID});M=Object.fromEntries(['ok','mid','full','old','none'].map(k=>[k,SKIN.matPiso(k)]));
+  if(id)ponSkin(id);for(const k in M)M[k].dispose();G=piezas[SKIN.id]??=SKIN.geo({slab,placa,BW,BD,LH,LID:SKIN.LID});M=Object.fromEntries(['ok','mid','full','old','none'].map(k=>[k,SKIN.matPiso(k)]));
   mark.material.color.set(SKIN.marca);mAgua.color.set(SKIN.espuma);mLava.color.set((SKIN.lava??LAVA).gota);mBits.forEach((m,i)=>m.color.set(SKIN.bits[i]));
   hora.pon();
   clearTimeout(tibio);tibio=setTimeout(()=>{if(lista.si)return;const r=new T.Raycaster();r.setFromCamera(new T.Vector2(-.9,0),cam);pico.calienta(r,()=>R.render(scene,cam))},1500); // que el primer golpe no espere a la gráfica
