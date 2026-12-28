@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'volver-vista',fecha:'2026-12-28',titulo:'Salta sin perder el sitio',pasos:[
+    {en:MOVIL?'#ir':'#presencia-ias',t:'Al saltar a un bot, a una zona o a una tarea sale abajo «Volver a mi vista»: te deja donde estabas antes del primer salto. Si mueves tú el tablero, se va.'}]},
   {id:'seguir-bot',fecha:'2026-12-28',titulo:'Acompaña a un bot hasta su caja',pasos:[
     {en:'#presencia-ias',t:`Cuando un bot vaya de camino, toca su retrato o a él mismo: la cámara va con él hasta que llega. Se suelta en cuanto mueves el tablero${MOVIL?'':' o con Esc'}.`}]},
   {id:'mover-varias',fecha:'2026-12-28',titulo:'Mueve varias tareas de una vez',pasos:[

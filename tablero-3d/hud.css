@@ -9,6 +9,10 @@
 .movil #ultimas{left:calc(12px + var(--sl));bottom:calc(66px + var(--sb));max-width:min(290px,100% - 24px - var(--sl) - var(--sr))}.movil #ultimas button{min-height:40px}
 .lista #stage:has(#ultimas:not([hidden])) #lista{padding-bottom:calc(118px + var(--sb))}
 @media(max-height:500px){.movil #ultimas{bottom:calc(8px + var(--sb))}}
+/* «Volver a mi vista»: junto a «Centrar»; en un teléfono, encima de la barra */
+#ir #regresa{background:var(--ink);color:var(--letra);font-weight:600}#ir #regresa[hidden],.lista #ir #regresa{display:none}#stage:has(#regresa:not([hidden])) #legend{max-width:min(60%,100% - 460px)}
+@media(max-width:860px),(max-height:500px){.movil #ir #regresa{position:absolute;left:0;bottom:calc(100% + 11px);max-width:none;background:var(--ink)}.movil #stage:has(:is(#ultimas,#elegidas):not([hidden])) #regresa{bottom:calc(100% + 65px)}}
+@media(max-height:500px){.movil #stage #ir #regresa{left:auto;right:calc(100% + 8px);bottom:0;min-height:42px;padding:0 10px}}
 #calma{margin-top:16px}
 /* La tarea abierta: los que trabajan ahora, en la fila de la ✕ para no quitarle alto a la tarea */
 #ptrabajan{margin:-40px 0 0 44px}.movil #ptrabajan{margin-top:-46px}#ptrabajan ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
