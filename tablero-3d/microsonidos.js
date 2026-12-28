@@ -15,7 +15,9 @@ export function crearCriba({suena,ahora=()=>performance.now(),luego=setTimeout})
   // Una pregunta que llega a la vez que otro sonido espera a que acabe
   function da(que){const hace=ahora()-en;if(que==='pregunta'&&hace<200)return void luego(()=>da(que),220);if(!que||hace<150&&que===ult||hace<400&&que==='abrir'&&ult!=='abrir')return;ult=que;en=ahora();suena(que)}
   // son: el que toca si no es el de su envío; '' es ninguno
-  return{da,bien(url,body,son=delEnvio(url,body)){da(son)}}}
+  return{da,bien(url,body,son=delEnvio(url,body)){da(son)},
+    // Buscar una versión nueva no es algo del dueño que se pierda
+    mal(url){if(!/(buscar|actualizar)$/.test(url))da('no')}}}
 
 export const PALETA={
   suave:{

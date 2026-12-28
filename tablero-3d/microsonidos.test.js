@@ -50,3 +50,7 @@ test('una pregunta que llega a la vez que otro sonido espera, y suena una vez', 
   const c = await criba(); c.da('guardar'); c.pasa(30); c.da('pregunta'); ok.deepEqual(c.l, ['guardar']);
   c.pasa(220); ok.deepEqual(c.l, ['guardar', 'pregunta']); c.pasa(900); c.da('pregunta'); ok.equal(c.l.length, 3);
 });
+test('lo que no se pudo suena una vez, y buscar una versión nueva, nunca', async () => {
+  const c = await criba(); c.mal('/api/task'); c.da('no'); ok.deepEqual(c.l, ['no']);
+  c.pasa(900); c.mal('/api/buscar'); c.mal('/api/actualizar'); ok.equal(c.l.length, 1); c.mal('/api/enviar'); ok.equal(c.l.length, 2);
+});

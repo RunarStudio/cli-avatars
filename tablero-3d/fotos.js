@@ -17,7 +17,7 @@ async function achica(f){
 }
 
 // alFinal(file,texto): lo añade al final de la nota. editor(): el texto que se está escribiendo, si lo hay. ve(ruta): la abre en el visor. tareas(): dónde buscar una foto
-export function crearFotos({esc,say,corta,tareas,sel,alFinal,editor,ve}){
+export function crearFotos({esc,say,no,corta,tareas,sel,alFinal,editor,ve}){
   let va=0;
   async function sube(f){const b=await achica(f);let r,j;try{r=await fetch('/api/foto',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:b});j=await r.json()}catch{corta();throw Error('no hay conexión con el tablero')}if(!r.ok)throw Error(j.error);return j.ruta}
   // ed: el editor donde se pegó. Si al acabar ya se ha cerrado, van al final de la nota
@@ -30,7 +30,7 @@ export function crearFotos({esc,say,corta,tareas,sel,alFinal,editor,ve}){
     try{if(bien.length){if(ed?.vive())ed.mete(bien.map(enlaceFoto).join('\n\n'),l.filter(f=>!mal.includes(f)));else await alFinal(file,bien.map(enlaceFoto).join('\n\n'))}}
     catch(e){va--;const x=bien.map(enlaceFoto).join('\n');return di(`${bien.length>1?'Las fotos están guardadas':'La foto está guardada'}, pero la nota no se pudo cambiar: ${e.message}.`,[['Reintentar',()=>alFinal(file,x).then(()=>di('Foto añadida a la nota.',[],4000)).catch(e=>di(`Sigue sin poder ser: ${e.message}. Pega esto en la nota: ${x}`,[],6e4)),1]],6e5)}
     va--;
-    if(mal.length)return di(`No se ha subido ${cuantas(mal.length)}: ${por}.`+(bien.length?` ${bien.length===1?'La otra sí está':`Las otras ${bien.length} sí están`} en la nota.`:''),[['Reintentar',()=>pon(mal,file,ed?.vive()?ed:null),1],['Dejarlo',()=>di('')]],6e5);
+    if(mal.length){no();return di(`No se ha subido ${cuantas(mal.length)}: ${por}.`+(bien.length?` ${bien.length===1?'La otra sí está':`Las otras ${bien.length} sí están`} en la nota.`:''),[['Reintentar',()=>pon(mal,file,ed?.vive()?ed:null),1],['Dejarlo',()=>di('')]],6e5)}
     if(ed?.vive())return ed.dice(bien.length>1?'Fotos puestas en el texto. Falta guardar.':'Foto puesta en el texto. Falta guardar.');
     say((bien.length>1?`${bien.length} fotos añadidas a la nota.`:'Foto añadida a la nota.')+(otros?' Lo que no era una foto se ha quedado fuera.':''),[[bien.length>1?'Verlas':'Verla',()=>ve(bien[0]),1]],8000)}
   // El navegador pregunta en un móvil: cámara o fototeca
