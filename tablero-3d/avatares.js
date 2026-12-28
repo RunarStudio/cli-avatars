@@ -306,6 +306,8 @@ const GESTOS = {
   // f: fase del paso, un giro por zancada. prisa: 1 si va a trabajar, 0 si vuelve de paseo
   camina: (f, prisa) => { const s = sin(f), c = cos(f); return { y: -.03 + .07 * abs(s), cad: [0, .12 * c, .07 * s], pecho: [.06 + .16 * prisa, -.16 * c, -.07 * s], cab: [-.36, .1 * c, .08 * s], ore: [.1 + .3 * abs(s), .1 + .3 * abs(s)],
     mL: [.46 - .1 * prisa, -.08 + .3 * prisa, .12 + .22 * prisa - .24 * c * (1 - prisa)], mR: [-.42, -.1 + .1 * prisa, .1 + .28 * c], pL: [.12, .06 + .17 * max(0, -s), .3 * c], pR: [-.12, .06 + .17 * max(0, s), -.3 * c], punta: .2 * abs(s), gafas: prisa, parp: .05, pompas: .3 * prisa }; },
+  // Se despide de quien lo releva
+  saluda: t => { const s = sin(t * 9); return { giro: .12, pecho: [-.06, -.05, .07 * s], cab: [-.36, -.08, .1 * s], ore: [.34, .3 + .1 * s], mL: [.36, -.12, .2], mR: [-.5 - .17 * s, .74, .12], largo: .3, parp: -.05 }; },
   // De paso: al terminar, y mientras la caja vuela o la arrastran
   celebra: t => { const b = abs(sin(t * 7)); return { y: .2 * b, cab: [-.45, 0, .1 * sin(t * 7)], ore: [.4, .4], mL: [.42, .64, .15], mR: [-.42, .64, .15], pL: [.15, .06 + .2 * b, .02], pR: [-.15, .06 + .2 * b, .02], punta: .5 * b, parp: 0, pompas: 1 }; },
   vuela: t => ({ y: .1, pecho: [.1, 0, .1 * sin(t * 13)], cab: [-.35, 0, -.1 * sin(t * 13)], ore: [.75, .75], mL: [.44, .6, .1 + .1 * sin(t * 15)], mR: [-.44, .6, .1 - .1 * sin(t * 15)], pL: [.18, .17, .1 * sin(t * 15)], pR: [-.18, .17, -.1 * sin(t * 15)], punta: .6, parp: -.1 }),
@@ -366,22 +368,25 @@ class Avatar {
   sueltaAcc() { if (this.tenue) funde(this.raiz, 1); this.acc?.g.removeFromParent(); if (this.acc && !this.acc.comun) this.acc.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
   estado(e, now) { if (e === this.e) return; this.antes = this.e; this.e = e; this.desde = now; const m = { pregunta: '?', aparcado: 'z', lava: 'sin' }[e]; this.aviso.material.map = m ? letrero(m) : null; this.aviso.material.needsUpdate = true; }
   // Deja dicho dónde estaba: quien aparezca luego con su id, o con su alias, sale de ahí
-  fuera(mudo) { const t = performance.now(); while (idos[0] && t - idos[0].t > 5e3) idos.shift(); if (!mudo) idos.push({ id: this.alias ?? this.id, bot: this.bot, p: this.raiz.getWorldPosition(V()), k: this.raiz.scale.x, t }); vivos.delete(this);
+  fuera(mudo) { const t = performance.now(); while (idos[0] && t - idos[0].t > 5e3) idos.shift(); if (!mudo) idos.push({ id: this.alias ?? this.id, era: this.id, debe: this.debe, bot: this.bot, p: this.raiz.getWorldPosition(V()), k: this.raiz.scale.x, t }); vivos.delete(this);
     if (mov.suave && !mov.seco && this.acc && this.raiz.parent) { camino.suelo.attach(this.raiz); this.seVa = t; sombras.add(this); } else this.borra(); }
   borra() { sombras.delete(this); funde(this.raiz, 1); this.raiz.removeFromParent(); this.piel.skeleton.dispose(); this.mat.dispose(); this.aviso.material.dispose(); this.quitaAro(); this.quitaAura(); this.sueltaAcc(); }
   // Su sitio: grupo, punto y escala. De camino va suelto por el suelo y se queda en él al llegar
   vive(g, p, k) { this.casa = { g, p, k }; if (!this.viaje) this.posa(); }
-  posa() { const { g, p, k } = this.casa; this.viaje = null; if (this.raiz.parent !== g) g.add(this.raiz); this.raiz.position.copy(p); this.raiz.rotation.y = 0; this.raiz.scale.setScalar(k); }
+  posa() { const { g, p, k } = this.casa; this.viaje = null; this.debe = false; if (this.raiz.parent !== g) g.add(this.raiz); this.raiz.position.copy(p); this.raiz.rotation.y = 0; this.raiz.scale.setScalar(k); }
   // Sale de "o" ({ p, k }) hacia su sitio: salta al suelo, camina y salta a su sitio. Los que salen a la vez se separan un poco
   parte(o, now, sigue) {
     const { g, p } = this.casa; g.updateWorldMatrix(true, false); const a = o.p.clone(), fin = g.localToWorld(V().copy(p)), r = ruta(a, fin), pie = r.length && abs(a.y - camino.y) < .02, d1 = llano(a, r[0] ?? fin), d2 = r.length ? llano(r.at(-1), fin) : 0, prisa = +['trabaja', 'pregunta'].includes(this.e);
     let L = 0; for (let i = 1; i < r.length; i++) L += llano(r[i - 1], r[i]); const vel = 3.3 + 1.1 * prisa;
     this.viaje = { a, r, L, vel, prisa, fin, k: o.k, version: camino.version, t: sigue ? now : salida = max(now, salida + 380), d1: pie ? d1 / vel : .44 + .05 * d1, h1: pie ? 0 : .5 + .1 * d1, d2: .44 + .05 * d2, h2: .6 + .1 * d2 };
+    const v = this.viaje; if (!sigue && this.espera) v.t = max(v.t, this.espera - (v.d1 + L / vel + (r.length ? v.d2 : 0)) * 1e3); // que no llegue antes de que se vaya a quien releva
     const q = r[0] ?? fin; if (!sigue) this.rumbo = Math.atan2(q.x - a.x, q.z - a.z); camino.suelo.add(this.raiz); this.raiz.position.copy(a);
   }
   // Un paso del viaje. Si su sitio se mueve o cambian los pasillos, sigue desde donde está
   anda(now, dt) {
     const { g, p, k } = this.casa, R = this.raiz; let v = this.viaje; g.updateWorldMatrix(true, false); const fin = g.localToWorld(_a.copy(p)); if (now > v.t && (v.version !== camino.version || llano(fin, v.fin) > .8)) { this.parte({ p: R.position, k: R.scale.x }, now, true); v = this.viaje; }
+    if (this.debe && now > v.t + v.d1 * 1e3) { this.debe = false; this.para = now + 950; }
+    if (now < this.para) { v.t += dt * 1e3; this.rumbo -= Math.atan2(sin(this.rumbo), cos(this.rumbo)) * (1 - exp(-dt * 11)); R.rotation.y = this.rumbo; return ['saluda', now / 1e3, 0]; }
     const s = (now - v.t) / 1e3, x = R.position.x, z = R.position.z, salta = (a, b, q, h) => { R.position.lerpVectors(a, b, q); R.position.y += h * 4 * q * (1 - q); }; let e = ESC, obj, gesto = 'camina', f = 0;
     if (s < v.d1) { const q = v.d1 ? max(0, s) / v.d1 : 1; salta(v.a, v.r[0] ?? fin, q, v.h1); e = mez(v.k, ESC, q); if (s > 0 && v.h1) gesto = 'vuela'; else f = q * v.d1 * v.vel; }
     else if ((s - v.d1) * v.vel < v.L) { let d = (s - v.d1) * v.vel, i = 1, l; f = d; while (d > (l = llano(v.r[i - 1], v.r[i])) && i < v.r.length - 1) { d -= l; i++; } R.position.lerpVectors(v.r[i - 1], v.r[i], min(1, d / (l || 1))); }
@@ -392,13 +397,13 @@ class Avatar {
   // Devuelve en cuántos ms quiere el próximo fotograma: 0 = ya, Infinity = duerme
   tick(now, caja, tenue, calma) {
     if (!this.clave) this.viste(); if (!this.acc) return Infinity; this.recien = false; const dt = lim((now - (this.ult ?? now)) / 1e3, 0, .1); if (this.hechizo || this.forja || this.vuelta) this.muda(now, dt, calma); const E = this.E;
-    if (this.nuevo) { this.nuevo = false; this.llego = now; const i = idos.findLastIndex(o => o.id === (this.alias ?? this.id) && now - o.t < 5e3), o = i < 0 ? this.origen : idos.splice(i, 1)[0]; if (o && !calma && !mov.suave && !this.mudo) { this.parte(o, now); this.viene = true; } else { if (o && mov.suave) this.llego = now + FUNDE; } }
+    if (this.nuevo) { this.nuevo = false; this.llego = now; const i = idos.findLastIndex(o => o.id === (this.alias ?? this.id) && now - o.t < 5e3), o = i < 0 ? this.origen : idos.splice(i, 1)[0]; this.era = o?.era; this.debe = o?.debe; if (o && !calma && !mov.suave && !this.mudo) { this.parte(o, now); this.viene = true; } else { if (o && mov.suave) this.llego = now + FUNDE; if (!calma) this.llego = max(this.llego, this.espera ?? 0); } }
     if (this.viaje && (calma || mov.suave)) this.posa();
     const va = this.viaje && this.anda(now, dt), t = now / 1e3 + this.t0, edad = now - this.desde, aire = !calma && !va && caja.p.y > .4, fiesta = !calma && (this.e === 'hecho' && this.antes && edad < 1900 || now < this.alegre && !va), s = calma || this.viene ? 1 : lim((now - this.llego) / 450), crece = mov.suave ? 1 : s; this.ult = now;
-    const ronda = edad % 7e3, descansa = this.e === 'pregunta' && ronda > 2600, gesto = va ? va[0] : aire ? 'vuela' : fiesta ? 'celebra' : this.e, tt = va ? va[1] : calma ? ({ trabaja: 2.9, pregunta: .17 }[this.e] ?? 1) : fiesta ? edad / 1e3 : descansa ? .17 : t;
+    const ronda = edad % 7e3, descansa = this.e === 'pregunta' && ronda > 2600, gesto = va ? va[0] : aire ? 'vuela' : now < this.saluda ? 'saluda' : fiesta ? 'celebra' : this.e, tt = va ? va[1] : calma ? ({ trabaja: 2.9, pregunta: .17 }[this.e] ?? 1) : fiesta ? edad / 1e3 : descansa ? .17 : t;
     // Mezcla hacia la pose del gesto
     const si = gesto === 'trabaja', suyo = si ? E.trabaja : gesto === 'camina' && E.camina, o = { ...BASE, ...(suyo ? si ? E.trabaja(calma ? E.foto : t) : E.camina(tt, va[2]) : GESTOS[gesto](tt, va ? va[2] : this.vivo)) }, c = this.c, k = calma || !this.listo ? 1 : 1 - exp(-dt * (gesto === 'vuela' || va ? 20 : 13)); this.listo = true;
-    if (E.pose && !suyo) adapta(E, o, t, calma ? 0 : va || ['pregunta', 'lava', 'vuela', 'celebra'].includes(gesto) ? 1 : this.vivo, !!va || gesto === 'vuela');
+    if (E.pose && !suyo) adapta(E, o, t, calma ? 0 : va || ['pregunta', 'saluda', 'lava', 'vuela', 'celebra'].includes(gesto) ? 1 : this.vivo, !!va || gesto === 'vuela');
     if (mov.suave && ['trabaja', 'pregunta', 'celebra'].includes(gesto)) { o.y = min(o.y, E.flota ?? 0); for (const p of ['pL', 'pR']) o[p] = [o[p][0], min(o[p][1], .06), o[p][2]]; } // la pose cambia, los pies no dejan el suelo
     c.giro -= 2 * PI * Math.round((c.giro - o.giro) / 2 / PI);
     for (const n in o) if (typeof o[n] === 'number') c[n] += (o[n] - c[n]) * k; else for (let i = 0; i < o[n].length; i++) c[n][i] += (o[n][i] - c[n][i]) * k;
@@ -432,16 +437,17 @@ class Avatar {
 // Sitio de cada avatar según cuántos haya: [x, z, escala]. Con varios, entre el título y la franja del equipo
 const LUGAR = [[], [[1.1, .74, ESC]], [[.34, .41, .62], [1.1, .41, .62]], [[-.3, .41, .58], [.4, .41, .58], [1.1, .41, .58]]];
 // Deja en la caja a "bots" (identidad y estado) y devuelve sus avatares. Al terminar la tarea lo celebran allí antes de irse ("adios").
-// Quien deja de trabajar sigue en su sitio lo que tarda en apagarse su luz, salvo si estrena otra caja ("mudan").
-export function posar(avs, caja, file, bots, hecho, mudan) {
+// Quien deja de trabajar sigue en su sitio lo que tarda en apagarse su luz, salvo si estrena otra caja ("mudan"). relevos: parejas [quien se va, quien llega], que comparten sitio
+export function posar(avs, caja, file, bots, hecho, mudan, relevos = []) {
   const now = performance.now();
   if (hecho) avs = avs.filter(a => { if (mov.seco) { a.fuera(); return false; } a.estado('hecho', now); a.adios ||= now + 1900; return now <= a.adios || a.fuera(); });
   else {
-    const antes = new Map(avs.map(a => [a.id, a])), aqui = new Set(bots.map(b => b.id));
-    const van = avs.filter(a => { if (aqui.has(a.id)) return false; if (mov.quieto || mov.seco || !a.brilla || mudan?.has(a.id)) return a.fuera(); a.adios ||= now + APAGA; return now <= a.adios || a.fuera(); });
-    const son = bots.map(b => { const a = antes.get(b.id) ?? new Avatar(b); a.adios = 0; a.puente = b.puente; a.brilla = b.brilla; a.estado(b.estado, now); return a; });
+    const antes = new Map(avs.map(a => [a.id, a])), aqui = new Set(bots.map(b => b.id)), releva = new Map();
+    for (const [sale, entra] of relevos) { const a = antes.get(sale) ?? [...vivos, ...idos].findLast(a => a.era === sale && (a.viaje || !a.raiz)); if (a && !aqui.has(sale)) { a.debe = true; releva.set(entra, a); } }
+    const van = avs.filter(a => { if (aqui.has(a.id)) return false; if (mov.quieto || mov.seco || !a.brilla || mudan?.has(a.id)) return a.fuera(); if (a.debe) { a.debe = false; a.saluda = a.adios = now + 1100; } a.adios ||= now + APAGA; return now <= a.adios || a.fuera(); });
+    const son = bots.map(b => { const a = antes.get(b.id) ?? new Avatar(b), s = releva.get(b.id); if (s?.adios) a.espera = s.adios + 350; a.adios = 0; a.puente = b.puente; a.brilla = b.brilla; a.estado(b.estado, now); return a; });
     // Mientras alguien se va, los demás no cambian de sitio
-    const sitios = van.length ? avs.filter(a => van.includes(a) || aqui.has(a.id)).map(a => [a]) : []; for (const a of son) if (!sitios.some(s => s.includes(a))) sitios.push([a]);
+    const sitios = van.length ? avs.filter(a => van.includes(a) || aqui.has(a.id)).map(a => [a]) : []; for (const a of son) if (!sitios.some(s => s.includes(a))) (sitios.find(s => s[0] === releva.get(a.id)) ?? sitios[sitios.push([]) - 1]).push(a);
     while (sitios.length > 3) { const i = sitios.findIndex(s => van.includes(s[0]) && !s[1]); van.splice(van.indexOf(sitios[i][0]), 1)[0].fuera(); sitios.splice(i, 1); }
     sitios.forEach((s, i) => { const [x, z, k] = LUGAR[sitios.length][i]; for (const a of s) a.casa = { p: V(x, 0, z), k }; }); avs = [...son, ...van];
   }

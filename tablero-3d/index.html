@@ -99,6 +99,7 @@ import {mov,lee,crearMovimiento} from './movimiento.js';
 import {funde} from './fundido.js';
 import {salta,asoma,entera} from './viaje.js';
 import {guarda,cuelga,acorta,olvida,brilla} from './brillo.js';
+import {crearCambios} from './cambios.js';
 import {crearAjustes} from './ajustes.js';
 import {crearVestidor} from './vestidor.js';
 import {crearNovedades} from './novedades.js';
@@ -278,14 +279,14 @@ const conTexto=f=>['','r:','a:'].some(k=>drafts[k+f]?.trim())||etis.conTexto(f)|
 const sinAparcado=()=>pausa.si&&!vistas.some(t=>t.status==='parked');
 function aparta(){const fuera=new Set(S.tasks.filter(t=>oculta(t)&&!((lista.si?vistas.some(v=>v.file===t.file):boxes.has(t.file))&&(sel===t.file||drag?.t?.file===t.file||conTexto(t.file)))));vistas=S.tasks.filter(t=>!fuera.has(t));ocultas=[...fuera];
   const k=ocultas.map(t=>t.file).sort().join('|')+sinAparcado();if(k===guardado)return false;guardado=k;for(const g in grown)delete grown[g];cols=0;return true} // sin ellas, el suelo se ajusta
-const estan=b=>b?.avs.filter(a=>!a.adios).map(a=>a.bot)??[];
-function syncBoxes(){const now=performance.now();
+const cambios=crearCambios(),estan=b=>b?.avs.filter(a=>!a.adios).map(a=>a.bot)??[];
+function syncBoxes(){const now=performance.now();if(mov.seco)cambios.olvida();
   const alive=new Set(vistas.map(t=>t.file));for(const[f,b]of boxes)if(!alive.has(f)){b.avs.forEach(a=>a.fuera());olvida(b);drop3d(b);boxes.delete(f)}
   const mudan=new Set(vistas.flatMap(t=>{const l=estan(boxes.get(t.file));return enCaja(t).map(b=>b.id).filter(id=>!l.some(b=>b.id===id))}));
   vistas.forEach((t,i)=>{let b=boxes.get(t.file);const s=sig(t);
     if(!b){b={p:new T.Vector3(0,calm||mov.suave?0:7+i*.6,0),v3:new T.Vector3(),to:new T.Vector3(),rx:0,rz:0,s:1,fresh:1,avs:[],funde:mov.suave&&!mov.seco&&asoma(performance.now())};boxes.set(t.file,b)}
     if(b.sig!==s){if(b.v){if(calm||mov.seco)olvida(b);else guarda(b,ias(t),now);drop3d(b);wake()}b.v=build(t);cuelga(b);b.v.g.traverse(o=>o.userData.f=t.file);scene.add(b.v.g);b.sig=s}b.t=t;
-    b.bots=enCaja(t);b.avs=posar(b.avs,b,t.file,b.bots,t.status==='done',mudan);if(b.va?.t===now)acorta(b)});reparte();
+    b.bots=enCaja(t);const pares=calm||mov.seco||t.status==='done'?[]:cambios.mira(t.file,estan(b),b.bots,now);b.avs=posar(b.avs,b,t.file,b.bots,t.status==='done',mudan,pares);if(b.va?.t===now)acorta(b)});reparte();
 }
 /* ---------- disposición del suelo ---------- */
 let lay={zones:[],w:1,d:1,cols:2,lm:1.35,x1:.5,z0:-.5,top:50,bot:52,pts:[[0,0]]};

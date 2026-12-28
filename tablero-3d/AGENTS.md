@@ -119,6 +119,8 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `elenco.webp` | Los retratos: una columna por cuerpo, en el orden de `ELENCO`, y una fila por color: Claude, Cursor, Grok y, solo el duende, el verde de los `goblinBots` |
 | `movimiento.js` | Los tres niveles de «Animaciones» y `mov`, lo que mira quien dibuja: `quieto`, `suave`, `notas` y `seco` |
 | `movimiento.test.js` | `node --test`: que lo elegido antes siga valiendo y cuándo se coloca todo sin más. Pásalo si tocas `movimiento.js` |
+| `cambios.js` | Cuándo una IA releva a otra en una tarea |
+| `cambios.test.js` | `node --test`: qué cuenta como relevo y qué no. Pásalo si tocas `cambios.js` |
 | `brillo.js` | El brillo de una caja y el que se apaga cuando alguien deja de trabajar en ella |
 | `viaje.js`, `fundido.js` | Cómo cambia de sitio una caja, y fundir algo entero, con copias de sus materiales mientras dura |
 | `paseo.js` | Por dónde andan: los pasillos y el camino más corto entre dos puntos |
@@ -233,6 +235,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 
 ## Reglas de funcionamiento
 - **Brilla = trabajando ahora**, no «asignada», y siempre con su avatar encima: los dos salen de `curran()`. No los separes. Claude y Cursor: actividad en 3 min. Grok: 10 min. O una firma de menos de 4 h. El latido da una vuelta cada 4 s, a 20 fotogramas por segundo: más rápido pide atención. Cuando una firma caduca, se suelta o se para, su luz se apaga en 1,5 s (`APAGA`, `brillo.js`) y su avatar se queda ese rato y se va con ella (`adios` en `posar()`); con dos IAs solo se apaga la que se va. Si se ha ido a otra tarea, no espera. En «quietas», al abrir y al volver, de golpe.
+- **Relevo** (`cambios.js`): si en una tarea se va una IA y llega otra, juntas o con menos de 10 s entre las dos, la que se va saluda 1 s y la nueva ocupa su mismo sitio, nunca antes de que quede libre (`espera`). Si la primera ya iba de camino, se para y saluda desde allí. No lo es que una firma suelta resulte ser un chat de su misma IA. El brillo es de quien trabaja ahora: el nuevo sube mientras el otro baja.
 - Color: naranja Claude, azul Cursor, morado Grok. Cada piso de una caja = 50k de contexto; ámbar desde 100k, rojo desde 150k.
 - **«Sin conexión con el servidor»** (`conexion.js`) sale con dos lecturas seguidas falladas, o al momento si `post()` no llega, y se va con la primera buena, que trae todo de nuevo. Tiene su sitio en la cabecera: ningún aviso (`say`) la quita ni la tapa. Un error con el formato del servidor (JSON) no es falta de conexión y lo dice; otra respuesta sí, porque Tailscale contesta 502 si el tablero no está abierto. Durante «Actualizar» no se lee, así que no sale.
 - **Notas que no se leen bien** (`cabecera.js`, `rotas.js`): solo se avisa de una nota que parece una tarea y tiene la cabecera rota, con su línea. Una nota corriente no sale nunca. YAML válido que el tablero no lee entero (un valor en varias líneas) tampoco está roto, pero ese campo no se cambia desde aquí. En una nota rota no se escribe nada (422) y nadie la arregla sola; las demás siguen igual. El fallo tiene que durar 3 s: hasta entonces vale lo último que se leyó bien, porque otro programa puede estar a medio guardarla.
