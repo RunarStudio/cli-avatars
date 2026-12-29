@@ -190,8 +190,9 @@ export function marcaElegida(chip) {
 
 export function pliegaPregunta(el, quieto) {
   if (!el) return Promise.resolve();
-  if (quieto) { el.classList.add('plega'); return Promise.resolve(); }
-  el.style.maxHeight = el.scrollHeight + 'px';
-  el.classList.add('plega');
+  if (quieto) { el.style.transition = 'none'; el.classList.add('plega'); return Promise.resolve(); }
+  // Hay que medir entre el alto y la clase: si no, el navegador salta de «sin límite» a 0
+  el.style.setProperty('max-height', el.offsetHeight + 'px', 'important'); void el.offsetHeight;
+  el.classList.add('plega'); el.style.removeProperty('max-height');
   return new Promise(r => setTimeout(r, PLIEGA_MS));
 }

@@ -165,7 +165,7 @@ import {viaDestino,grokUrl as grokPrompt,newUrl as urlNueva} from './envio.js';
 import {indiceTarea} from './indice.js';
 import {crearFoco} from './foco.js';
 import {crearTocada} from './tocada.js';
-import {crearTactil,pintaCheck,pintaInvocado} from './tactil.js';
+import {crearTactil,pintaCheck,pintaInvocado,pliegaPregunta} from './tactil.js';
 import {Pila} from './pila.js';
 import {crearUltimas} from './ultimas.js';
 import {crearCalma} from './calma.js';
@@ -779,6 +779,7 @@ const paso=crearPaso({esc,tarea:byF,write,say,no:noSePudo});
 const relevos=crearRelevos({store,estado:()=>S,tarea:byF,say,viendo:()=>$('#toast').hidden?'':$('#toast p').textContent,vincula:linkChat,suma:addMate,quieto:()=>solo.si});
 const invocar=crearInvocar({esc,IA,store,iaOf,ias,open,orq,toOrq,mateOn,without,write,tarea:byF,say,deliver,sel:()=>sel,openOne,relay,passTo,joinText,relayText,fit,repinta,alInvocar:(t,w)=>invocado(t.file,w,document.querySelector(`#pinvoca [data-inv="${w}"]`))});
 const pregunta=crearPregunta({esc,IA,open,iaOf,orq,estado:()=>S,fuente,drafts,sending,deliver,post,write:(t,set)=>write(t,set,0,undefined,set.ia&&set.next?'':undefined),say,load,openOne,tarea:f=>byF(f)||fuente.deSuelto(f),raiz:ROOTU,contestada:q=>avisos.olvida(q.ids),alHecho:(file,ia)=>invocado(file,ia),alContestar:x=>{if(!x.nota)extra.registra(x)},repinta(){repinta();refresh()},
+  async pliega(el){busy++;try{await pliegaPregunta(el,!fisicoTactil())}finally{busy--}}, // busy: que nada relea las tareas a mitad
   apunta:(file,add)=>saveText(file,{add}),quitaGuardada:(f,ids)=>sonido.deshaciendo(()=>entregas.quita(f,ids)),
   espera(t,ia){relevos.pon(t.file,ia,invocar.asignada(t)&&iaOf(t)!==ia)},apila(u){undo.push(u);$('#undo').disabled=false}});
 const bandeja=crearBandeja({esc,fuente,pregunta,tarea:f=>byF(f)||fuente.deSuelto(f),abre:t=>t.suelto?openOne(t.suelto):abreEn(t)});

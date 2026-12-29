@@ -67,6 +67,16 @@ test('guardar y la respuesta elegida marcan ✓; al confirmar se pliega', () => 
   ok.equal(marcaRespuesta({}).check, false);
 });
 
+test('la pregunta se pliega desde su alto, y sin movimiento desaparece ya', async () => {
+  const { pliegaPregunta } = globalThis;
+  const caja = () => { const hecho = [], el = { style: { setProperty: (p, v) => hecho.push(p + ' ' + v), removeProperty: p => hecho.push('sin ' + p), set transition(v) { hecho.push('transición ' + v); } }, get offsetHeight() { hecho.push('mide'); return 240; }, classList: { add: c => hecho.push(c) } }; return { el, hecho }; };
+  const a = caja(); await pliegaPregunta(a.el, false);
+  // Sin medir entre el alto y la clase, el navegador salta de «sin límite» a 0 y no hay plegado
+  ok.deepEqual(a.hecho, ['mide', 'max-height 240px', 'mide', 'plega', 'sin max-height']);
+  const b = caja(); await pliegaPregunta(b.el, true);
+  ok.deepEqual(b.hecho, ['transición none', 'plega']);
+});
+
 test('deshacer señala la caja y, si cambió de zona, vuelve', () => {
   const { senalDeshacer, luzDeshacer, UNDO_MS, reaccionInvoca } = globalThis;
   ok.deepEqual(senalDeshacer({ file: 'a.md', zonaAntes: 'mine', zonaAhora: 'done' }), { file: 'a.md', luz: true, vuelve: true, ms: UNDO_MS });

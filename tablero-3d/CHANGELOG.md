@@ -8,6 +8,8 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - En el móvil, al pasar a «Lista» ya no queda flotando el «×3» del tablero.
 - En la «Lista» del móvil, los botones de abajo ya no asoman entre las tarjetas: van delante, y se pueden pulsar.
 - «Desde tu última visita» dice el nombre de las columnas («Me toca → IAs»). Si una tarea cambia de estado sin cambiar de columna, no sale como movida.
+- Al responder con un clic, la pregunta se pliega en vez de desaparecer de golpe: en la columna, en la lista y al guardarla para una IA desde el móvil. Con animaciones suaves o quietas, o en modo calma, sigue sin moverse.
+- En «Por responder», al contestar se queda a la vista «✓ Contestada» con tu respuesta.
 
 ## 0.7.0
 2026-12-29

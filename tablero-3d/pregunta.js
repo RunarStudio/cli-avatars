@@ -2,11 +2,11 @@
 import {MOVIL,llega,crece} from './movil.js';
 import {htmlSugeridas} from './sugeridas.js';
 import {puedeGuardar,payloadPaso,frasePaso,opcionesBot,botElegido} from './compositor.js';
-import {marcaElegida,pliegaPregunta} from './tactil.js';
+import {marcaElegida} from './tactil.js';
 const $=s=>document.querySelector(s);
 const hace=ms=>{if(!ms)return'';const m=Math.round((Date.now()-ms)/6e4);return m<1?'ahora mismo':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:m<2880?'hace 1 día':`hace ${Math.round(m/1440)} días`};
 
-export function crearPregunta({esc,IA,open,iaOf,orq,estado,fuente,drafts,sending,deliver,post,write,say,load,openOne,tarea,raiz,espera,apila,apunta,contestada,quitaGuardada,repinta,alHecho,alContestar}){
+export function crearPregunta({esc,IA,open,iaOf,orq,estado,fuente,drafts,sending,deliver,post,write,say,load,openOne,tarea,raiz,espera,apila,apunta,contestada,quitaGuardada,repinta,pliega,alHecho,alContestar}){
   // Una vista es una pregunta con su caja: la de la columna o una ficha de la bandeja. fijo: a qué pregunta y a quién responde el texto a medias de cada tarea
   const fijo={},yendo=new Map(),fichas=new Set(); // yendo: lo que se está enviando, por pregunta
   const clave=t=>'r:'+t.file,borrador=t=>drafts[clave(t)]||'',id=v=>v.file+'|'+(v.k??v.q?.k??'');
@@ -84,19 +84,20 @@ ${quita(v)}</section>`}
     if(enSuChat(v)){let ok=!s;if(s)try{await navigator.clipboard.writeText(s);ok=true}catch{}openOne(a);if(ok&&!op)borra(v);v.pinta();return say(s?`Elige allí «${s}»${ok?', o pégalo: está copiado':''}. La pregunta sigue aquí hasta que la contestes.`:'Elige allí tu respuesta. La pregunta sigue aquí hasta que la contestes.')}
     if(!s)return r.focus();
     if(!q){const bot=a.ia?{id:a.id,ia:a.ia,title:a.title||a.ia,l:a.l||a.title||a.ia}:null,set=payloadPaso({texto:s,bot});if(Object.keys(set).length)try{await write(t,set);t=tarea(file)||t}catch{}}
-    if(v.k==null)fijo[file]={k:q?.k||'',a:a.id};yendo.set(y,s);boton();if(v.sale){listo=Date.now()+700;v.sale(s,a,!op)}let ok=false;
+    if(v.k==null)fijo[file]={k:q?.k||'',a:a.id};yendo.set(y,s);boton();if(v.sale){listo=Date.now()+700;v.sale(s,a,!op)}let ok=false,porPlegar=op&&!v.sale; // la bandeja ya la ha plegado en sale()
+    const dobla=async()=>{if(porPlegar){porPlegar=false;await pliega(v.el)}};
     try{ok=await deliver(a,carta(t,q,a,s),t.suelto?[]:[['Guardarla para '+a.ia,()=>deja(v,tarea(v.file),q,a,s,!op),1]]);if(!ok)return;
       if(['',s].includes(texto(v).trim()))borra(v);
       if(q)contestada(q);if(q&&q.de===a.id&&!a.nochat)fuente.contesta(a.id);
       if(a.nochat&&!open(t).some(c=>c.ia===a.ia))espera(t,a.ia);
       if(q)alContestar?.({file:v.file,pregunta:q.texto,respuesta:s,ia:q.ia||a.ia,cuando:Date.now(),nota:!!q.nota});
-      if(q?.nota)try{const r=await post('/api/contestada',{file:v.file,pregunta:q.nota,linea:`${q.ia?q.ia+' preguntó':'Pregunta'}: «${q.texto}» Respuesta, a ${a.l}: ${s}`});if(r.prev.pregunta)apila({file:v.file,set:r.prev});await load()}catch(e){say('El mensaje salió, pero la nota no se pudo actualizar: '+e.message+'.')}
-    }finally{yendo.delete(y);v.llega?.(ok,s,a);if(ok&&v.k==null)listo=Date.now()+700;if(ok){alHecho?.(file,a?.ia);if(op)await pliegaPregunta(v.el,document.documentElement.classList.contains('quieto')||document.documentElement.classList.contains('suave'));repinta()}else{v.el?.querySelectorAll('.elegida').forEach(p=>{p.classList.remove('elegida','va');p.setAttribute('aria-pressed','false')});boton()}}}
+      if(q?.nota)try{const r=await post('/api/contestada',{file:v.file,pregunta:q.nota,linea:`${q.ia?q.ia+' preguntó':'Pregunta'}: «${q.texto}» Respuesta, a ${a.l}: ${s}`});if(r.prev.pregunta)apila({file:v.file,set:r.prev});await dobla();await load()}catch(e){say('El mensaje salió, pero la nota no se pudo actualizar: '+e.message+'.')}
+    }finally{yendo.delete(y);v.llega?.(ok,s,a);if(ok&&v.k==null)listo=Date.now()+700;if(ok){alHecho?.(file,a?.ia);await dobla();repinta()}else{v.el?.querySelectorAll('.elegida').forEach(p=>{p.classList.remove('elegida','va');p.setAttribute('aria-pressed','false')});boton()}}}
   // La respuesta espera en su tarea y la pregunta se cierra. nro: el mismo si se repite porque se cortó la conexión
   const nro=new Map();
   async function deja(v,t,q,a,s,caja){const y=id(v),k=y+'|'+a.id+'|'+s;if(!t||yendo.has(y))return;if(!nro.has(k))nro.set(k,Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8));const n=nro.get(k);yendo.set(y,s);boton();let ok=false;
     try{await post('/api/guardada',{file:t.file,id:n,...(q?.nota&&{pregunta:q.nota}),q:q?.texto,de:q?.ia,propia:q?.de===a.id,para:a.id,ia:a.ia,l:a.l,bot:a.ia==='Grok'?a.title:'',s});ok=true;nro.delete(k);if(caja)borra(v);if(q)contestada(q);if(q)alContestar?.({file:t.file,pregunta:q.texto,respuesta:s,ia:q.ia||a.ia,cuando:Date.now(),nota:!!q.nota});
-      say(`Guardada. ${a.ia} aún no la ha recibido: la recoge al volver a la tarea, o la abres tú en tu PC.`,[['Deshacer',()=>quitaGuardada(t.file,[n])]],12000);await load()}
+      say(`Guardada. ${a.ia} aún no la ha recibido: la recoge al volver a la tarea, o la abres tú en tu PC.`,[['Deshacer',()=>quitaGuardada(t.file,[n])]],12000);if(!caja)await pliega(v.el);await load()}
     catch(e){say('No se guardó: '+e.message+'.')}finally{yendo.delete(y);v.llega?.(ok,s,a,1);listo=Date.now()+700;repinta();if(!ok&&v.k!=null)v.pinta()}}
   // Deja la respuesta escrita en la nota, sin quitar la pregunta: la IA aún no la ha recibido
   async function anota(v,t,q,a,s,caja){const y=id(v);if(!t||yendo.has(y))return;yendo.set(y,s);boton();
