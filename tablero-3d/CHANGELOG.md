@@ -2,7 +2,9 @@
 
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
-## Sin publicar
+## 0.7.0
+2026-12-29
+
 **Fácil de leer y de manejar**
 - **Copia el título de una tarea en un toque**: el botón junto a él lo deja exacto, sin comillas ni «.md», listo para `tarea.js`.
 - **Guarda o comparte un filtro**: con filtros o una búsqueda puestos, «Copiar enlace» da una dirección que abre el tablero igual. Si alguno ya no existe, lo dice y pone los demás.
