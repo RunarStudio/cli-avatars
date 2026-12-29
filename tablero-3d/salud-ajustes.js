@@ -1,0 +1,11 @@
+// «Salud del tablero», en Ajustes: versión, desde cuándo está en marcha y si tarea.js, con lo que firman tus IAs, responde. Solo lo prueba al pulsar.
+import {CAIDO} from './movil.js';
+const hace=ms=>{const m=Math.floor(ms/6e4);return m<1?'hace un momento':m<60?`hace ${m} min`:m<1440?`hace ${Math.floor(m/60)} h`:`hace ${Math.floor(m/1440)} ${m<2880?'día':'días'}`};
+export function crearSalud({estado,post}){let e,b,p;
+  const alAbrir=()=>{const s=estado(),d=new Date(s.desde);e.querySelector('dl').innerHTML=`<dt>Versión</dt><dd></dd><dt>Último reinicio</dt><dd></dd>`;const[v,r]=e.querySelectorAll('dd');v.textContent=s.version||'sin número';r.textContent=s.desde?`${d.toLocaleString('es',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}, ${hace(Date.now()-s.desde)}`:'no se sabe'};
+  async function comprueba(){b.disabled=true;p.className='';p.textContent='Probando «tarea.js»…';
+    try{const r=await post('/api/salud',{});p.className=r.bien?'si':'no';p.textContent=r.bien?`«tarea.js» responde: ${r.tareas===1?'1 tarea':r.tareas+' tareas'} en ${(r.ms/1e3).toLocaleString('es',{maximumFractionDigits:1})} s.`:`«tarea.js» no responde: ${r.por.replace(/\.$/,'')}. Tus IAs no pueden firmar hasta que se arregle.`}
+    catch(x){p.className='no';p.textContent=x instanceof TypeError?CAIDO:`No se pudo probar: ${x.message}.`}b.disabled=false}
+  return{parte:{html:'<section id="salud"><h3>Salud del tablero</h3><dl></dl><button>Comprobar</button><p role="status">Prueba si «tarea.js», con lo que firman tus IAs, responde. Solo lee.</p></section>',alAbrir,
+    lista(){e=document.querySelector('#salud');b=e.querySelector('button');p=e.querySelector('p');b.onclick=comprueba}}}}
+document.head.insertAdjacentHTML('beforeend',`<style>#salud dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:0 0 12px;font-size:15px}#salud dt{color:var(--mute)}#salud dd{margin:0}#salud p{margin:10px 0 0;color:var(--mute);font-size:14px;overflow-wrap:anywhere}#salud p:is(.si,.no){color:var(--ink)}#salud p:is(.si,.no)::before{content:'';display:inline-block;width:10px;height:10px;margin-right:9px;border-radius:50%;background:var(--ok)}#salud p.no::before{background:none;box-shadow:inset 0 0 0 2px var(--full)}.movil #salud button{min-height:44px}</style>`);

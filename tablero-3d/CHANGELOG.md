@@ -1,0 +1,216 @@
+# Cambios
+
+Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
+
+## 0.7.0
+2026-12-29
+
+**Fácil de leer y de manejar**
+- **Copia el título de una tarea en un toque**: el botón junto a él lo deja exacto, sin comillas ni «.md», listo para `tarea.js`.
+- **Guarda o comparte un filtro**: con filtros o una búsqueda puestos, «Copiar enlace» da una dirección que abre el tablero igual. Si alguno ya no existe, lo dice y pone los demás.
+- **Las cajas, con el teclado**: Intro o Tab elige una, las flechas pasan a la de al lado, Intro la abre y Esc vuelve a ella y luego la suelta. Con Mayús, las flechas mueven el tablero. Un lector de pantalla dice el título y la zona.
+- **La letra de la columna, en tres tamaños**: normal, grande y muy grande, en «Ajustes». En un móvil agranda la hoja de la tarea. El tablero no cambia.
+- **Alto contraste**, en «Ajustes»: textos, bordes y cajas más marcados sobre cualquier skin. Si tu sistema ya lo pide, sale encendido hasta que elijas.
+- **Marca un paso sin abrir la tarea**: un toque en el «3/5» de la caja saca su lista ahí mismo. También en la lista del móvil. Se guarda en la nota y «Deshacer» lo quita.
+- **Aviso de versión nueva**: si el tablero se actualiza con la pestaña abierta, una franja lo dice y «Recargar» la pone al día. No recarga sola, avisa si dejas algo a medias y, si lo que cambió es el servidor, lleva a reiniciarlo.
+- **Salud del tablero**, en «Ajustes»: la versión, el último reinicio y un botón que prueba si `tarea.js` responde. Si no, dice por qué. Solo lee, y solo al pulsarlo.
+
+**Más sitio donde hace falta**
+- En el móvil, «Qué cambió», «Bloqueos» y los demás botones van en una sola fila que se desliza, igual que los bots que trabajan: el tablero gana ese alto.
+- En el móvil, «Editar» e «Historial» usan toda la hoja de la tarea.
+- «Foto», «Nota nueva» y «Escribir» ya no quedan encima de «Siguiente paso»: si la pantalla es baja, la columna se desliza, con la pregunta abierta delante.
+
+**Preguntas, aparcar y fotos**
+- En una pregunta abierta, «Posponer» la aparta hasta +1 h, +3 h, mañana a las 9:00 o la hora que elijas. Sale «Pospuesta hasta HH:MM» y vuelve sola. No cuenta mientras espera.
+- Al contestar, la nota guarda la pregunta, tu respuesta, la IA y la hora. En «Resumen» e «Historial», «Preguntas respondidas» las enseña plegadas.
+- Debajo de las respuestas sugeridas hay un campo corto para contestar con tus palabras, también en la lista del móvil.
+- Al aparcar, puedes decir si es «Luego», «Bloqueada» o «Descartada por ahora». «Saltar» cierra sin pedir nada. El motivo queda en una pastilla.
+- En «Nueva tarea», si el título se parece a otra abierta, un aviso la nombra y deja abrirla. Crear sigue permitido.
+- «Foto» abre la cámara o la fototeca del móvil, con un botón de 44 px, miniatura y aviso al terminar.
+- Junto a «Por IA», cuántas preguntas abiertas tiene cada una. Un clic lleva a esa IA.
+
+**Seguimiento y cola**
+- Al volver, «Qué cambió» abre una ventana pequeña con lo que se movió, preguntó o cerró desde tu última visita, sin empujar el tablero. Un clic abre la tarea; «Cerrar» la deja para luego y «Aceptar» lo da por visto.
+- «>48h sin cambios» deja a la vista las tareas activas cuya nota no se ha tocado en más de dos días.
+- «Cola sugerida» lista lo que te toca, la más antigua primero, y un clic la abre.
+- «Bloqueos» junta lo que está en «Otros / espera» según de quién depende, o «Sin responsable».
+- En «Historial», la línea de tiempo de la tarea: cuándo se creó, las firmas, las preguntas, las respuestas y el cierre. Lo que la nota no dice, no sale.
+- «Solo lo mío de hoy» deja tu turno, lo tocado o previsto para hoy y las permanentes de hoy. La pastilla de arriba lo quita.
+- Si una tarea lleva más de un día en «IAs» sin cambiar el siguiente paso, un aviso discreto lo dice en la caja, en la lista y en la tarea.
+- «Exportar lo que me toca» copia un texto con título, prioridad, siguiente paso y pregunta abierta. En Safari del iPhone también copia. «.txt» lo descarga.
+
+**A tu manera**
+- En «Vista», «Ocultar los libres» deja solo a los bots que trabajan o te preguntan. Los que están en la lava siguen a la vista, y las cuentas no cambian. Se guarda en cada aparato.
+- Las tareas permanentes llevan en su placa una moneda con ↻, para distinguirlas de un vistazo.
+- El tablero se abre como lo dejaste: recuerda el zoom, el ángulo y el sitio en cada aparato. Guarda donde lo pones tú, no los saltos. Si el tablero ha cambiado, va a la zona con cajas más cercana. «Centrar» lo olvida.
+- Después de saltar a un bot, a una zona o a una tarea sale «Volver a mi vista», que te devuelve a donde estabas antes del primer salto. Se va al usarlo o en cuanto mueves tú el tablero.
+- Puedes seguir a un bot: si va de camino, pulsa su retrato o a él y la cámara lo acompaña hasta su caja. En cuanto mueves el tablero, o con Esc, lo suelta. Con movimientos «Suaves» o «Quietas» nadie anda, y la cámara va a su caja.
+- Puedes mover varias cajas juntas: elígelas con Ctrl o Cmd + clic, o con «Seleccionar» en «Vista», y arrastra una. Conservan su orden y un solo «Deshacer» las devuelve todas. Si alguna no se puede guardar, el aviso dice cuál. Antes de pasarlas a «Hecho» se pregunta una sola vez. Al aparcar varias no se pide el motivo.
+- Puedes ordenar a mano cada columna: suelta una caja entre otras dos, se abre hueco y las demás se corren. «Subir» y «Bajar», en «Editar» de la tarea, hacen lo mismo sin arrastrar. «Deshacer» lo devuelve. El orden se guarda en cada aparato: no viaja a los demás. Las fijadas siguen delante y «Hecho» va por fecha.
+
+**Al tocar una tarea**
+- Al pulsar una caja, se hunde un poco y vuelve: se nota que el toque ha llegado. En «Quietas» o con calma no se mueve; el panel se abre igual.
+- Al pasar el ratón, además de alzarse, la caja lleva un contorno fino para saber cuál vas a abrir o a coger.
+- Al arrastrar, una sombra suave sigue a la caja en el suelo y el hueco de destino queda marcado. Al lado, un rótulo dice la zona: «Me toca», «IAs», «Otros / espera», «Aparcado» o «Hecho».
+- Al soltarla en un hueco, se asienta con un rebote corto. En «Quietas» o «Suaves» queda en su sitio sin salto.
+- Al guardar una nota, el siguiente paso o el nombre, el botón enseña un ✓ un momento y la caja destella una vez.
+- Al cambiar la prioridad, la caja se desliza a su fila y las de al lado se corren para dejarle sitio.
+- Al pulsar una respuesta sugerida, el botón se queda con ✓ mientras se envía y la pregunta se pliega al confirmarse.
+- Al enviar o invocar a una IA, su avatar se gira hacia la caja y da un paso corto, y el botón dice «Invocado».
+- «Deshacer» o Ctrl+Z enciende la caja afectada y, si había cambiado de zona, la desliza de vuelta a su hueco.
+
+**Quién trabaja ahora**
+- Arriba, cuántos bots trabajan ahora, no cuántas tareas. El número da un salto si sube o baja.
+- Al lado, Claude, Cursor y Grok con su cuenta. Un clic filtra por esa IA.
+- Los retratos de quien trabaja: un clic lleva la cámara a su avatar. Si uno está en varias tareas, el retrato lleva ese número.
+- Si hay quien trabaja sin tarea, el recuento lo dice: «2 en tareas · 1 sin tarea». Un clic en esa línea lleva al que espera en el borde.
+- Encima del avatar, su nombre, al acercarte o al señalarlo. En una caja con dos o más, ×2 o ×3 junto a ellos.
+- «Siguiente» y la tecla B pasan de un bot activo al siguiente. El recuento, al pulsarlo, deja en claro solo las cajas donde alguien trabaja.
+
+**Arreglado**
+- Abrir una tarea ya no cuenta como tener un texto a medias, que no dejaba «Actualizar» ni «Solo lectura».
+- El tablero ya no da un salto con cada cambio por el recuento de preguntas de cada IA, que además tapaba medio tablero en un móvil.
+- El borde para cambiar el ancho de la columna vuelve a estar en su sitio, a los dos lados: tapaba «Solo lo mío de hoy». Al abrir «Por responder» o al cambiar de avatar, el tablero ya no se queda sin alto.
+- En una tarea abierta, «↗» (abrir su chat) y «Chat nuevo con relevo» o «Pasar encargo» vuelven a funcionar. No hacían nada desde la 0.5.0.
+- En el ordenador, «Shuffle» ya no queda tapado por «3D / Lista»: está justo debajo.
+- Con el móvil en horizontal, «Te toca» cabe entero en su botón.
+
+**Quién trabaja, dónde, y qué acabas de hacer**
+- En el minimapa, cada bot que trabaja es un punto del color de su IA sobre su caja, y cada zona dice cuántos tiene.
+- Al abrir una tarea, arriba sale quién la está trabajando ahora, separado de quien solo la tiene asignada. Si no trabaja nadie, no sale nada.
+- En «Lista», cada tarjeta dice cuántos bots trabajan en ella y de qué IA. En el móvil, el botón «IAs» lleva el total.
+- La última caja que tocas, mueves o guardas lleva un aro fino unos segundos.
+- Abajo sale lo último que has hecho, con «Deshacer». Púlsalo y ves las cinco últimas. Al recargar se vacía.
+- «Modo calma», en «Ajustes», debajo de «Animaciones»: los bots libres se quedan quietos y saltan menos partículas. Quien trabaja se mueve igual.
+- La leyenda enseña los tres estados de un avatar: trabaja, te pregunta y libre.
+- Al soltar una caja con el dedo en otro sitio, el móvil vibra un instante. En iPhone no: Safari no lo permite. Tampoco con las animaciones en «Quietas» ni si tu sistema pide menos movimiento.
+
+**Sonidos muy cortos para lo que haces**
+- En «Ajustes», «Sonido» tiene tres perfiles: silencioso, suave (el de siempre si no eliges) y arcade. Al elegir uno se oye una muestra. Si tenías el sonido quitado, sigue quitado.
+- El altavoz que lo quita y lo pone está ahora en la cabecera, siempre a mano: también en la lista, que antes no lo tenía. Vuelve al último perfil con sonido, igual que la tecla M.
+- Abrir una tarea da un toque muy corto. Solo cuando la abres tú: con un enlace, en el recorrido o al leer la carpeta no suena.
+- Soltar una caja en otro sitio suena a golpe bajo y suave. Si la dejas donde estaba, no suena; y en «Hecho» sigue sonando solo su celebración.
+- Guardar una nota, el siguiente paso o el nombre son dos notas bajas que suben, cuando ya está guardado.
+- Si llega una pregunta mientras miras el tablero, suena una nota suave, una sola vez aunque lleguen varias. Con el tablero detrás no suena nada: de eso avisa el sistema, sin sonido.
+- Lo que no se pudo hacer suena corto, seco y bajo: no se guardó, la nota había cambiado fuera, o soltaste con Esc o cancelaste un cambio de sitio.
+- Deshacer son las dos notas de guardar, al revés.
+- Invocar a una IA o mandarle algo es un tono corto que se va hacia arriba. Suena cuando el mensaje sale de verdad, no al abrir el menú; si no se entrega, suena el de «no se pudo».
+
+**Enviar a una IA y copiar el índice**
+- Abajo, con un bot elegido, «Enviar a Claude» (o Cursor, Grok o el bot) guarda el siguiente paso y abre o continúa con esa IA. «Solo guardar» deja el paso en la nota sin abrir nada. Sin bot, «Guardar paso» solo guarda.
+- «Claude (chat nuevo)» abre un chat nuevo. Ya no intenta escribir en un chat que no está abierto.
+- Contestar o mandar un paso a una IA vuelve a enviarlo de verdad. Las tres respuestas sugeridas siguen saliendo con un clic.
+- «Copiar índice», arriba en la tarea, copia un bloque listo para pegar en cualquier chat. En el móvil el botón mide 44 px y copia también en Safari.
+- En el móvil, el compositor y las tres respuestas sugeridas caben enteros. Si la IA no se puede abrir desde el teléfono, se guarda el paso y se dice que hay que seguir en el PC.
+- En el tablero 3D ya no flota «TÚ» sobre las cajas. Sigue el «?» cuando una IA pregunta, y arriba sigue el recuento de lo que te toca.
+
+**La tarea abierta y el compositor**
+- Las respuestas sugeridas se leen enteras. La recomendada lleva su insignia; las otras dos quedan como alternativas. Un clic la envía y lo dice.
+- La caja abierta brilla con un haz de color que sube desde el suelo, también si es una losa permanente.
+- El haz de la tarea abierta sigue de color alrededor de la caja, y el título de arriba se lee entero.
+
+**Tareas permanentes**
+- En la lista hay una sección «Permanentes», con el horario, cuándo toca, la racha y cuántas veces se ha hecho.
+- «Hecha esta vez» apunta la iteración y deja la tarea para la siguiente fecha. Nunca pasa a «Hecho».
+- El historial guarda cada vez: cuándo, quién y la nota. La programación se cambia en «Editar».
+- En el tablero 3D, una permanente es una placa baja de esquinas cortadas, del color del suelo de cada skin, con el título grabado y el horario. Sigue en su zona, se arrastra y se aparca como las demás.
+- Arriba solo se ve «Te tocan» y «Resumen del día». El resto de recuentos sale al pasar o pulsar el chevron.
+
+**La columna, más clara**
+- En la lista, cada tarjeta dice el título, de qué va, qué archivos tiene y cuándo trabajó cada IA.
+- Al abrir una tarea, «Resumen» se lee sin formularios. «Editar» abre zona, prioridad, fecha, etiquetas, archivos y la nota. El historial va en su pestaña. Abajo, un compositor para notas, fotos y las respuestas de una pregunta.
+- En la lista, el botón que pliega la columna ya no tapa la primera letra de las tarjetas.
+
+## 0.6.0
+2026-12-28
+
+**Se ve qué acaba de cambiar y quién lo ha hecho**
+- Quien va andando a una tarea deja un rastro de luz del color de su IA, y al llegar se abre un aro alrededor de la caja.
+- Si una IA releva a otra, la que se va saluda y la nueva ocupa su sitio.
+- Cuando una firma caduca, se suelta o se para, su luz se apaga poco a poco y su avatar se va con ella.
+- Una caja que cambia de zona se desliza hasta su sitio, con sus avatares encima.
+- El «?» de una pregunta nueva sube y baja una vez.
+- Si un chat gana contexto, su piso nuevo crece desde abajo.
+
+**Con calma**
+- «Animaciones», en «Ajustes», tiene tres niveles: completas, suaves y quietas. En «suaves» nada se desplaza ni salta: lo que cambia de sitio se funde. Lo que tenías elegido sigue valiendo.
+- El brillo de quien trabaja late más despacio.
+- La cámara arranca y frena con suavidad, y se para en cuanto tocas el tablero.
+- Al abrir el tablero, o al volver a él, todo está ya en su sitio.
+
+Si lo tienes abierto, hay que parar el servidor y volver a arrancarlo.
+
+## 0.5.0
+2026-12-26
+
+**Fotos en una tarea**
+- Pega una foto, suéltala en la columna o elígela con «Foto», también desde el móvil. Se ve en la nota y se abre en grande.
+- «Descargar todas las notas» se lleva las fotos. Las copias de cada hora, no: llenarían el disco.
+
+**Escribir sin buscar**
+- «Escribir», «Nota nueva» y «Foto», arriba en cada tarea. Una nota nueva empieza en blanco y se vuelve a editar cuando quieras.
+- «Guardar» junto a «Añadir una línea» y «Añadir» en «Archivos y datos relacionados»: en el móvil ya no hace falta Intro.
+
+**Te toca a ti**
+- Una etiqueta clara sobre cada caja que te espera: «TÚ» si es tu turno, «?» si una IA te pregunta. Se ve con el tablero entero y desde el móvil.
+- Al abrir la tarea, la primera línea lo dice, y un clic te lleva a contestar.
+- En el móvil, «Te toca» va de una a la siguiente, las preguntas primero.
+- «Te tocan» cuenta ahora también las preguntas de las tareas que lleva una IA.
+
+## 0.4.0
+2026-12-25
+
+- Una skin nueva, Playa: toallas a rayas, una tarima, el mar con sus olas, una poza y un castillo de arena que la marea se está comiendo. Se elige en «Ajustes».
+- Amanece, atardece y anochece con el reloj de tu aparato, como en Pradera.
+- Al picar vuela arena que luego resbala al hoyo, la tarima suelta astillas y el agua salpica. Si picas el castillo, cae un hilo de arena; nunca se rompe. Tiene sus propios sonidos.
+
+## 0.3.0
+2026-12-25
+
+- Una skin nueva, Cyberpunk: una azotea mojada de noche, neones, cajas como servidores y un koi holográfico. Se elige en «Ajustes».
+- Al picar saltan chispas, asfalto o chapa, los charcos salpican y el koi colea. Tiene sus propios sonidos.
+
+## 0.2.0
+2026-12-25
+
+**Desde el móvil**
+- Contesta a Cursor y a Grok: la respuesta espera en la tarea hasta que la IA la recoge o tú la abres en tu PC con un clic. Ves cuál de las dos pasó y cuándo.
+- Las tareas en una lista, además del 3D. Un toque abre siempre su tarea, y hay atajos a cada columna y a la siguiente pregunta.
+- El tablero se instala en la pantalla de inicio, con su icono y a pantalla completa.
+
+**Preguntas**
+- «Por responder»: todas las preguntas abiertas juntas, la que más espera primero. Su número sale también en el título de la pestaña.
+- Un aviso, si lo enciendes, cuando llega una pregunta y no estás mirando.
+
+**Tareas**
+- Renombrar, duplicar, fijar, archivar y reabrir. Etiquetas, plantillas y «Copiar enlace».
+- Papelera: lo eliminado vuelve tal como era.
+- Una tarea puede esperar a otra, y el tablero te dice cuándo queda libre.
+- Comparar dos tareas, y un resumen de cada día para leer o copiar.
+- Las casillas hechas se ven en su caja. Pasar a «Hecho» pregunta si queda algo a medias.
+- Ocultar lo que está en pausa.
+
+**Tus IAs**
+- Quién ha tenido cada tarea, desde cuándo, y qué firmas van a caducar.
+- Llamar a varias a la vez, y elegir cuáles pueden crear tareas.
+- Cada una lleva el avatar que elijas. Hay nueve más, los «Clásicos», y un Grok que dirige a Claude arde en naranja y morado.
+- `claudeFolder`, en `config.json`: la carpeta en la que se abre un chat nuevo de Claude.
+- `goblinBots`, en `config.json`: los bots de Grok que llevan el duende verde. Antes iba en el código.
+
+**El tablero**
+- Una skin nueva, la Mazmorra: piedra, antorchas, cajas de pergamino con pisos de gemas y un Mimic que vigila su oro. Se elige en «Ajustes».
+- Pradera amanece y anochece con tu reloj, o se queda como prefieras.
+- Picar el suelo suena, y terminar una tarea también. Un altavoz lo calla.
+- Minimapa, foto del tablero en PNG, y la columna se ensancha o se pliega.
+- Los filtros se suman, y la búsqueda mira también el texto de las notas.
+- Atajos de teclado: N, P y M.
+
+**Tus notas, a salvo**
+- Copias automáticas, versiones anteriores de cada nota y todas las notas en un ZIP.
+- Nada se pisa si otro cambia una nota mientras la editas, y se avisa de una nota con la cabecera rota.
+- «Solo lectura», para enseñar el tablero sin miedo.
+
+## 0.1.0
+2026-12-24
+
+La primera versión pública: el tablero en 3D con tus tareas y las IAs que las trabajan, dos skins (Pradera y Synthwave), la columna con cada tarea y sus archivos, contestar preguntas, invocar IAs, elegir avatares y abrirlo desde el móvil por tu red privada de Tailscale.

@@ -1,0 +1,12 @@
+/* Alto contraste, sobre cualquier skin: fondos negros, texto blanco y todo lo que se pulsa con su borde. El acento es el de cada skin. */
+:root[data-contraste]{--bg:#000;--slab:#000;--hondo:#000;--campo:#000;--ink:#fff;--mute:#dedede;--line:#8c8c8c;--borde:#b4b4b4;--alza:#404040;--boton:#1c1c1c;--velo:#000000d0;--papel:#e8e8e8;--letra:#000;--tinta:#000;--ok:#35d79b;--mid:#ffc23d;--full:#ff7467;--si:#b4f03c;--duda:#ffc23d;--claude:#ff9a3d;--cursor:#62b0ff;--grok:#c793ff}
+[data-contraste] :is(body,header){background:#000}[data-contraste] header::after{height:2px;bottom:0;background:#fff;box-shadow:none}
+[data-contraste] h1{background:none;color:#fff;filter:none}[data-contraste] #tray h2{color:#fff}
+[data-contraste] button{border:1.5px solid var(--borde)}[data-contraste] button.main:not(#toast *){border-color:#fff;background:var(--rose)!important;color:#000!important}[data-contraste] button:disabled{opacity:.75;border-style:dashed}
+[data-contraste] :is(#tray,#panel,#bandeja,#vestidor,dialog){border:1.5px solid var(--borde)!important}[data-contraste] :is(#legend,#ias,#tip){background:#000;box-shadow:0 0 0 1.5px var(--borde)}
+[data-contraste][data-skin] .chip{background:#000;color:#fff;box-shadow:inset 0 0 0 1.5px var(--borde)}[data-contraste][data-skin] .chip.on{box-shadow:inset 0 0 0 3px var(--c)}[data-contraste][data-skin] .chip:hover{background:#2a2a2a}[data-contraste][data-skin] .chip small{color:var(--mute)}
+[data-contraste] :focus-visible{outline:3px solid #fff!important;outline-offset:2px;box-shadow:0 0 0 2px #000,0 0 0 7px #000}
+[data-contraste] ::placeholder{color:var(--mute);opacity:1}
+[data-contraste] #ias .fijo button:not(:hover,[aria-expanded=true]){background:var(--boton)}
+[data-contraste] section>label>input[role=switch]{box-shadow:0 0 0 1.5px var(--borde)}
+[data-contraste] :is(#pclose,#ptitulo){border-color:#0000}

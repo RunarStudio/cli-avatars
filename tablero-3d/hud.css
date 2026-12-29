@@ -1,0 +1,31 @@
+/* Lo que se lee de un vistazo alrededor del tablero: la tarjeta recién tocada, las últimas acciones, quién trabaja y la leyenda. */
+.tar.tocada{box-shadow:inset 0 0 0 1px var(--line),0 0 0 2px var(--ink)}
+/* Encima de la leyenda y debajo de los avisos (#toast, z5) y de la columna */
+#ultimas{position:absolute;z-index:1;left:14px;bottom:var(--pie,58px);width:max-content;max-width:max(230px,min(400px,50% - 264px));border-radius:9px;background:var(--slab);font-size:13.5px;box-shadow:0 2px 8px #0005}#ultimas[hidden],html.solo #ultimas{display:none}
+#ultimas>div{display:flex}#ultimas button{min-height:32px;padding:4px 10px;background:none;font-size:13.5px}#ultimas button:hover:enabled{background:var(--alza)}
+#ultimas [data-abre]{display:flex;flex:1;align-items:center;min-width:0;border-radius:9px 0 0 9px;color:var(--ink);opacity:1;text-align:left}#ultimas [data-deshace]{flex:none;border-left:1px solid var(--line);border-radius:0 9px 9px 0;font-weight:600}
+#ultimas b{font-weight:600}#ultimas span,#ultimas time{color:var(--mute)}#ultimas i{flex:none;width:6px;height:6px;margin:3px 2px 0 9px;border:solid var(--mute);border-width:2px 0 0 2px;rotate:45deg}#ultimas [aria-expanded=true] i{rotate:225deg;margin-top:-3px}
+#ultimas ol{margin:0;padding:7px 10px 5px;list-style:none;border-bottom:1px solid var(--line)}#ultimas li{display:flex;gap:9px;padding:3px 0}#ultimas p{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.movil #ultimas{left:calc(12px + var(--sl));bottom:calc(66px + var(--sb));max-width:min(290px,100% - 24px - var(--sl) - var(--sr))}.movil #ultimas button{min-height:40px}
+.lista #stage:has(#ultimas:not([hidden])) #lista{padding-bottom:calc(118px + var(--sb))}
+@media(max-height:500px){.movil #ultimas{bottom:calc(8px + var(--sb))}}
+/* «Volver a mi vista»: junto a «Centrar»; en un teléfono, encima de la barra */
+#ir #regresa{background:var(--ink);color:var(--letra);font-weight:600}#ir #regresa[hidden],.lista #ir #regresa{display:none}#stage:has(#regresa:not([hidden])) #legend{max-width:min(60%,100% - 460px)}
+@media(max-width:860px),(max-height:500px){.movil #ir #regresa{position:absolute;left:0;bottom:calc(100% + 11px);max-width:none;background:var(--ink)}.movil #stage:has(:is(#ultimas,#elegidas):not([hidden])) #regresa{bottom:calc(100% + 65px)}}
+@media(max-height:500px){.movil #stage #ir #regresa{left:auto;right:calc(100% + 8px);bottom:0;min-height:42px;padding:0 10px}}
+#calma{margin-top:16px}
+/* La tarea abierta: los que trabajan ahora, en la fila de la ✕ para no quitarle alto a la tarea */
+#ptrabajan{margin:-40px 0 0 44px}.movil #ptrabajan{margin-top:-46px}#ptrabajan ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+#ptrabajan li{position:relative;display:flex;gap:7px;align-items:center;max-width:100%;padding:3px 24px 3px 4px;border-radius:11px;background:var(--hondo);box-shadow:inset 0 0 0 1.5px var(--c);font-size:14px;line-height:1.2}
+#ptrabajan .cara{flex:none;width:36px;min-width:0;min-height:36px;padding:0;border-radius:9px;background:none}#ptrabajan .cara i{width:36px}.movil #ptrabajan .cara{width:44px;min-height:44px}#ptrabajan li span{min-width:0;overflow-wrap:anywhere}#ptrabajan b{font-weight:600}#ptrabajan small{display:block;color:var(--mute);font-size:12.5px}
+@media(max-width:860px),(max-height:500px){#ptrabajan ul{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#ptrabajan li{flex:none;max-width:75%;padding-block:0}#ptrabajan li b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}}
+.vivo{position:absolute;right:9px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c);box-shadow:0 0 7px 1px var(--c);animation:vivo 2s steps(10) infinite alternate}@keyframes vivo{to{opacity:.35}}html.quieto .vivo{animation:none}
+#ptrabajan .asig{min-height:42px;padding:3px 10px;box-shadow:none;opacity:.7}#ptrabajan .asig b::before{content:'';display:inline-block;width:7px;height:7px;margin:0 6px 1px 0;border-radius:50%;background:var(--c)}
+/* Los bots que trabajan en una tarjeta de la lista */
+.bots{display:inline-flex;gap:4px;align-items:center;padding:2px 8px;border-radius:12px;background:var(--hondo);font:700 13.5px/20px "Segoe UI",sans-serif}.bots i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 6px 1px var(--c)}.bots b{margin-left:3px}
+.tit .bots{float:right;margin:0 -4px 2px 9px}
+/* La barra del móvil: el mismo redondel con número del minimapa, en la esquina de «IAs» */
+.movil #ir [data-z=claude]{position:relative}.cuantos{position:absolute;right:-5px;top:-8px;min-width:22px;padding:0 5px;border-radius:11px;background:#101418;box-shadow:0 0 0 1.5px #ffffffb0;color:#fff;font:700 13px/21px "Segoe UI",sans-serif;text-align:center}
+/* La leyenda: los tres estados */
+#legend #estados{gap:4px 14px}#estados span{position:relative}#legend #estados i{width:30px;height:30px;margin:-3px 0;border-radius:8px;background:url(elenco.webp) calc(var(--n)*100%) calc(var(--f)*100%/3)/3000% 400%}
+#legend #estados .trabaja i{box-shadow:inset 0 0 0 1.5px var(--claude),0 0 9px 1px var(--claude)}#legend #estados .libre i{border-radius:50%;background-color:#2f8f9c;opacity:.85}#estados .tu{position:absolute;left:19px;top:-6px;width:17px;height:16px;margin:0}#estados .pregunta{padding-right:0}#estados .pregunta i{margin-right:4px!important}

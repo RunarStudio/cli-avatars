@@ -1,0 +1,53 @@
+// La lista de un móvil: las mismas tareas del tablero en tarjetas, sin dibujar el 3D. Qué se ve, su orden y sus preguntas los dicen index.html, preguntas.js y pregunta.js.
+import {marca as marcaTurno} from './marca-turno.js';
+import {extracto,archivosDe,iasDe} from './ficha.js';
+import {puntos} from './presencia.js';
+import {cuenta} from './casillas.js';
+const $=s=>document.querySelector(s),d=document.documentElement,PR=['high','medium','low'],HECHAS=6;
+
+export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,puesto,asigna,quienes,trabajan,vence,espera,dia,fuente,pregunta,entrega,filtros,tarea,abre,cambia,marca,turno,hecha}){
+  $('#stage').insertAdjacentHTML('beforeend','<section id="lista" aria-label="Lista de tareas"></section><div id="modo" role="group" aria-label="Cómo ver las tareas"><button data-lista="">3D</button><button data-lista="1">Lista</button></div>');
+  const el=$('#lista'),{firma,pastillas,para,aviso}=pregunta.partes,cartas=new Map();let si=d.classList.contains('lista'),pedido=0,pulsa=false,todas=false,orden='',cab='';
+  const botones=()=>document.querySelectorAll('#modo button').forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.lista===si));
+
+  // La respondida se queda en su sitio, dicho lo que se envió, hasta que se vuelve a entrar
+  const pide=(t,c)=>fuente.de(t).length>0||!!c?.hecha;
+  function linea(t,c){const l=fuente.de(t),v=c.v&&l.find(q=>q.k===c.v.k||q.ids.includes(c.v.k)),q=v||l[0];
+    if(!q&&c.v&&!pregunta.va(c.v)){pregunta.suelta(c.v);c.v=null}else if(q&&(!c.v||!v&&!pregunta.va(c.v))){if(c.v)pregunta.suelta(c.v);c.v={file:t.file,k:q.k,pinta(){c.visto='';pinta()},llega(ok,s){if(ok)c.hecha=s;c.v.dicho=ok?'':'No salió. Prueba otra vez.'}}}
+    if(c.v)pregunta.ficha(c.v);return l.length}
+  function html(t,c){const n=linea(t,c),{v}=c,z=zonaDe(t),q=v?.q,quien=quienes(t),viva=z!=='done'&&z!=='parked',txt=extracto(t),arch=archivosDe(t,3),ias=iasDe(t),perm=t.perm,pasos=perm?{}:cuenta(t.body);
+    const quienHtml=ias.length?ias.map(x=>`<span class="ia${quien.some(c=>c.ia===x.ia&&c.on)?' on':''}" style="--c:${IA[x.ia]||'var(--mute)'}">${esc(x.bot||x.ia)}${x.hace?` · ${esc(x.hace)}`:''}</span>`).join(''):quien.length?quien.map(c=>`<span class="ia${c.on?' on':''}" style="--c:${IA[c.ia]||'var(--mute)'}">${esc(c.l)}</span>`).join(''):viva?'<span>Sin chat</span>':'';
+    const permHtml=perm?`<p class="perm"><span class="prog">${esc(perm.badge)}</span><span class="${perm.vencida?'tarde':''}">${esc(perm.cuando)}</span><span>Racha ${perm.racha} · ${perm.veces} ${perm.veces===1?'vez':'veces'}</span></p>${viva&&hecha?`<button type="button" class="hecha-vez" data-hecha>Hecha esta vez</button>`:''}`:'';
+    return`<button class="tit" data-abre>${puntos(trabajan(t),IA)}${turno(t)?marcaTurno(turno(t).por):''}${t.fijada?'<i class="fija" title="Fijada"></i>':''}${esc(t.title)}</button>${permHtml}<p class="datos">${viva&&!perm?`<span class="pr ${t.priority}">${prioridades[t.priority]||''}</span>`:''}${t.due&&z!=='done'&&!perm?`<span class="${vence(t)?'tarde':''}">${vence(t)?'Venció el ':''}${esc(dia(t.due))}</span>`:''}${espera(t)?`<span class="espera">${esc(espera(t))}</span>`:''}${quienHtml}${pasos.total?`<button data-pasos aria-label="Pasos: ${pasos.hechas} de ${pasos.total}">${pasos.hechas===pasos.total?'✓ ':''}${pasos.hechas}/${pasos.total}</button>`:''}</p>
+${viva&&txt?`<p class="sig">${esc(txt)}</p>`:''}${arch.n?`<p class="arch">${arch.chips.map(x=>`<span class="fchip${x.estado!=='ok'?' falta':''}">${esc(x.l)}</span>`).join('')}${arch.mas?`<span class="masf">+${arch.mas}</span>`:''}</p>`:''}${entrega(t)?`<p class="dicho">${esc(entrega(t))}</p>`:c.hecha&&!q?`<p class="dicho">✓ Contestada: «${esc(c.hecha)}»</p>`:''}
+${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${pastillas(v)}${v.a?'':para(v)}<div class="acc"><p class="m">${esc(v.dicho||(q.ops.length?aviso(v):''))}</p><button data-abre="1">${q.ops.length?'Escribir otra':'Responder'}${n>1?` · y ${n-1} más`:''}</button></div></div>`:''}`}
+
+  // Lo primero que se ve no se mueve de su sitio aunque cambie lo de arriba
+  function quieto(fn){const y=e=>e.getBoundingClientRect().top,a=y(el),v=[...el.querySelectorAll('.tar')].find(e=>e.getBoundingClientRect().bottom>a+4),antes=v&&el.scrollTop>0&&y(v);fn();if(antes!==undefined&&antes!==false&&v.isConnected)el.scrollTop+=y(v)-antes}
+  function pinta(){if(!si||pulsa)return;coloca();const l=vistas(),q=new Map(l.map(t=>[t.file,t]));for(const[f,c]of cartas)if(!q.has(f)){if(c.v)pregunta.suelta(c.v);c.el.remove();cartas.delete(f)}
+    const grupos=Object.keys(zonas).map(z=>{const suyas=l.filter(t=>zonaDe(t)===z),ve=suyas.filter(t=>!filtros().fuera(t)).sort((a,b)=>pide(b,cartas.get(b.file))-pide(a,cartas.get(a.file))||(z==='done'||z==='parked'?0:PR.indexOf(a.priority)-PR.indexOf(b.priority))||puesto(a)-puesto(b)),corta=z==='done'&&!todas&&!filtros().hay&&ve.length>HECHAS;return{z,n:suyas.length,hay:ve.length,ve:corta?ve.slice(0,HECHAS):ve,corta}});
+    const o=JSON.stringify(grupos.map(g=>[g.z,g.ve.map(t=>t.file)])),k=JSON.stringify(grupos.map(g=>[g.n,g.hay,g.corta]));
+    quieto(()=>{
+      if(cab!==k||orden!==o){if(orden&&orden!==o)pregunta.frena();cab=k;orden=o;
+        for(const g of grupos){let s=el.querySelector(`[data-zona=${g.z}]`);if(!s){s=document.createElement('section');s.dataset.zona=g.z;s.innerHTML='<h2></h2><div class="tars"></div><button class="mas" data-mas></button>';el.append(s)}
+          s.hidden=g.z==='parked'&&!g.n||filtros().hay&&!g.hay;s.querySelector('h2').innerHTML=`${esc(zonas[g.z].t)} <b>${g.hay===g.n?g.n:g.hay+' de '+g.n}</b>`;const m=s.querySelector('.mas');m.hidden=!g.corta;m.textContent=`Ver las ${g.hay}`;
+          const nuevas=g.ve.map(t=>{let c=cartas.get(t.file);if(!c){c={el:document.createElement('article')};c.el.className='tar';cartas.set(t.file,c)}return c.el}),caja=s.querySelector('.tars');
+          if(nuevas.length!==caja.children.length||nuevas.some((e,i)=>e!==caja.children[i]))caja.replaceChildren(...nuevas)}
+        const ve=new Set(grupos.flatMap(g=>g.ve.map(t=>t.file)));for(const[f,c]of cartas)if(!ve.has(f))c.el.remove()}
+      for(const g of grupos)for(const t of g.ve){const c=cartas.get(t.file),h=html(t,c);c.el.dataset.f=t.file;c.el.classList.toggle('breve',g.z==='done'||g.z==='parked');if(h!==c.visto){c.visto=h;c.el.innerHTML=h;if(c.v)pregunta.enlaza(c.v,c.el.querySelector('.preg'))}}});
+    pregunta.boton();marca()}
+  // Varios avisos seguidos, una sola pintada
+  const pideCarta=()=>{if(!pedido)pedido=requestAnimationFrame(()=>{pedido=0;asigna();pinta()})};
+  function coloca(){const a=$('#ias'),f=$('#filtrado');el.style.top=Math.max(a.offsetTop+a.offsetHeight,f.hidden?0:f.offsetTop+f.offsetHeight)+6+'px'}
+  const zona=()=>{const y=el.getBoundingClientRect().top+60,l=[...el.children].filter(s=>!s.hidden);return(l.filter(s=>s.getBoundingClientRect().top<=y).at(-1)||l[0])?.dataset.zona||''};
+
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&'mas'in b.dataset){todas=true;return pinta()}if(b&&'hecha'in b.dataset){e.preventDefault();e.stopPropagation();const f=e.target.closest('.tar')?.dataset.f;if(f&&hecha)hecha(f);return}if(b&&!('abre'in b.dataset))return;const f=e.target.closest('.tar')?.dataset.f,c=cartas.get(f);if(!c||!b&&getSelection().toString())return;if(c.v?.q&&b?.dataset.abre)pregunta.fija(c.v);abre(f)});
+  el.addEventListener('pointerdown',()=>pulsa=true);for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(pulsa){pulsa=false;setTimeout(pinta)}}); // repintar bajo el dedo se come el toque
+  el.addEventListener('scroll',()=>marca(),{passive:true});
+  $('#modo').onclick=e=>{const b=e.target.closest('button');if(!b||!!b.dataset.lista===si)return;si=!si;store.set('lista',si);d.classList.toggle('lista',si);botones();for(const c of cartas.values())c.hecha='';todas=false;cambia()};
+  botones();
+  return{get si(){return si},pide:pideCarta,pinta,zona,
+    // La tarjeta de una tarea, o el principio de una zona, a la vista
+    ve(f,z){pinta();if(f&&tarea(f)?.status==='done'&&!cartas.get(f)?.el.isConnected){todas=true;pinta()}const e=f?cartas.get(f)?.el:el.querySelector(`[data-zona=${z}]`);e?.scrollIntoView({block:'start'});marca()},
+    muda(pasa){pasa(cartas)}};
+}

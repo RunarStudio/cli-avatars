@@ -1,0 +1,25 @@
+{
+  "owner": "Me",
+  "port": 8770,
+  "origin": "",
+  "tasksDir": "./tasks",
+  "respaldoDir": "",
+  "soloLectura": false,
+  "vaultName": "",
+  "chatRegisterPath": "",
+  "defaultArea": "",
+  "coordinator": "",
+  "claudeBin": "",
+  "claudeFolder": "",
+  "goblinBots": [],
+  "trackers": [
+    {
+      "prefixes": ["PROJ"],
+      "urlTemplate": "https://tracker.example.com/browse/{id}"
+    }
+  ],
+  "prs": {
+    "urlTemplate": "https://git.example.com/org/repo/pull/{n}",
+    "prsFile": "./prs.json"
+  }
+}
