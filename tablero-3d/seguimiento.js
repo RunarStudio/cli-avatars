@@ -1,5 +1,6 @@
 // Seguimiento y cola: qué cambió, lo parado, lo que te toca y los bloqueos. La lógica no toca el DOM: seguimiento.test.js.
 import {lineaTiempo, htmlLinea} from './linea-tiempo.js';
+import {ZONAS} from './tactil.js';
 
 export const H48 = 48 * 36e5, H24 = 24 * 36e5;
 const IAS = ['Claude', 'Cursor', 'Grok'];
@@ -27,11 +28,15 @@ export function diffVisita(antes, ahora) {
   for (const [file, n] of Object.entries(ahora || {})) {
     const a = antes[file]; if (!a) continue;
     if (!a.d && n.d) cerradas.push({ file, title: n.title, de: a.z, a: n.z });
-    else if (a.z !== n.z || a.s !== n.s) movidas.push({ file, title: n.title, de: a.z || a.s, a: n.z || n.s });
+    else if (a.z && n.z ? a.z !== n.z : a.s !== n.s) movidas.push({ file, title: n.title, de: a.z || a.s, a: n.z || n.s });
     if (n.q && n.q !== a.q) preguntadas.push({ file, title: n.title, q: n.q });
   }
   return { movidas, preguntadas, cerradas, n: movidas.length + preguntadas.length + cerradas.length };
 }
+
+// La foto guarda claves; el nombre de la columna, solo al enseñarlo. Sin columna, x.de y x.a son estados
+const NOMBRES = { ...ZONAS, waiting: ZONAS.wait, active: 'Activa' };
+export const htmlMovida = x => ` <small>${NOMBRES[x.de] || ''} → ${NOMBRES[x.a] || ''}</small>`;
 
 export function esVieja(t, ahora = Date.now(), tope = H48) {
   if (!viva(t)) return false;
@@ -178,7 +183,7 @@ export function crearSeguimiento({ esc = escHtml, store, tareas, zona, dueño, p
   function htmlDiff() {
     const bloques = [];
     const grupo = (tit, l, extra) => l.length ? `<li><b>${tit}</b><ul>${l.map(x => `<li><button type="button" data-f="${esc(x.file)}">${esc(x.title)}</button>${extra ? extra(x) : ''}</li>`).join('')}</ul></li>` : '';
-    bloques.push(grupo('Se movieron', diff.movidas, x => ` <small>${esc(x.de)} → ${esc(x.a)}</small>`));
+    bloques.push(grupo('Se movieron', diff.movidas, htmlMovida));
     bloques.push(grupo('Preguntaron', diff.preguntadas, x => ` <small>${esc(x.q)}</small>`));
     bloques.push(grupo('Se cerraron', diff.cerradas));
     return bloques.filter(Boolean).join('');

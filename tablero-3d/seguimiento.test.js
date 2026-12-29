@@ -44,6 +44,19 @@ test('#1 ventana flotante: Cerrar deja el diff, Aceptar lo da por visto, sin emp
   ok.doesNotMatch(css, /#seg-aviso\{flex:1 1 100%/);
 });
 
+test('#1 los movimientos dicen el nombre de la columna, y cambiar de estado sin cambiar de columna no es moverse', async () => {
+  const { fotoTablero, diffVisita, htmlMovida } = await mods();
+  const dice = (a, b) => diffVisita(fotoTablero([a], zona), fotoTablero([b], zona)).movidas.map(htmlMovida).join();
+  ok.equal(dice(tarea(), tarea({ toca: 'Claude' })), ' <small>Me toca → IAs</small>');
+  ok.equal(dice(tarea({ status: 'waiting' }), tarea({ status: 'parked' })), ' <small>Otros / espera → Aparcado</small>');
+  ok.equal(dice(tarea({ status: 'done' }), tarea()), ' <small>Hecho → Me toca</small>');
+  ok.equal(diffVisita({ 'a.md': { s: 'active', z: 'wait' } }, { 'a.md': { s: 'waiting', z: 'wait' } }).n, 0);
+  // Sin columna, el estado
+  ok.equal(diffVisita({ 'a.md': { s: 'waiting', z: '' } }, { 'a.md': { s: 'active', z: '' } }).movidas.map(htmlMovida).join(), ' <small>Otros / espera → Activa</small>');
+  // La foto guardada sigue con sus claves: la de antes de actualizar se compara igual
+  ok.equal(fotoTablero([tarea()], zona)['a.md'].z, 'mine');
+});
+
 test('#1 foto y diff desde la última visita: movidas, preguntadas y cerradas', async () => {
   const { fotoTablero, diffVisita } = await mods();
   const a = tarea({ file: 'm.md', title: 'Mover' }), b = tarea({ file: 'p.md', title: 'Pregunta', toca: 'Claude' }), c = tarea({ file: 'c.md', title: 'Cerrar' });
