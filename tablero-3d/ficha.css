@@ -82,9 +82,9 @@
 .movil #pcopia-indice{min-width:44px;white-space:nowrap}
 @media(max-width:860px),(max-height:500px){
  .movil #panel.ficha{height:min(88%,calc(100dvh - var(--kb) - 8px));max-height:min(88%,calc(100dvh - var(--kb) - 8px));padding:4px 12px 0}
- .movil #panel.ficha>#pcuerpo{flex:0 1 auto;min-height:3.2em;max-height:22%}
+ .movil #panel.ficha>#pcuerpo{flex:0 1000 auto;min-height:3.2em;max-height:22%}
  .movil #panel:is(.edita,.historial)>#pcuerpo{flex:1 1 auto;max-height:none}
- .movil #panel.lee:has(#ppreg.abierta)>#pcuerpo{min-height:0;max-height:4.2em}
+ .movil #panel.lee:has(#ppreg.abierta)>#pcuerpo{min-height:4.2em;max-height:4.2em}
  .movil #panel.lee:has(#ppreg.abierta) #pturno{display:none}
  .movil #panel.ficha>#pcomposer{flex:1 1 auto;min-height:0}
  .movil #panel.ficha h2{margin:4px 0 6px}
