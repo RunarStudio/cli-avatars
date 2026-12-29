@@ -70,6 +70,19 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 
 There is no database. Each task is a Markdown file with YAML frontmatter (`type: task`).
 
+## Claude usage per card
+
+`consumo.js` (with `consumo-ui.js` and `consumo.test.js`) adds up the tokens of the Claude Code sessions you link to a card, subagents included, each message counted once. The card shows the figure and the **Consumo** button lists cards from most to least. Tokens only: no quota percentages.
+
+```bash
+node consumo.js asociar <session_id> "<exact card title>" [--desde 2030-01-01T10:00] [--hasta 2030-01-01T12:00]
+node consumo.js lista
+```
+
+- A session that serves several cards gets one entry per time range. Where ranges overlap, the one that started later wins.
+- Repeating a command with the same session, title and `--desde` replaces that range (use it to add `--hasta`). To remove one, edit the file.
+- The registry is local: `~/.claude/consumo-tarjetas.json`, or `consumoFile` in `config.json`, or `TABLERO_CONSUMO_FILE`. Keep it outside the repository.
+
 ## Quick start
 
 ```bash

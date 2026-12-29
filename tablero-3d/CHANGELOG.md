@@ -4,6 +4,9 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 
 ## Sin publicar
 
+**Nuevo**
+- Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
+
 **Arreglado**
 - En el móvil, al pasar a «Lista» ya no queda flotando el «×3» del tablero.
 - En la «Lista» del móvil, los botones de abajo ya no asoman entre las tarjetas: van delante, y se pueden pulsar.

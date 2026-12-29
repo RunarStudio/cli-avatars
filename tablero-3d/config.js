@@ -40,8 +40,13 @@ function load() {
     urlTemplate: String(file.prs.urlTemplate || '').trim(),
     prsFile: file.prs.prsFile ? resolveFrom(DIR, String(file.prs.prsFile)) : '',
   } : { urlTemplate: '', prsFile: '' };
+  // Consumo por tarjeta: el registro va fuera del repositorio
+  const home = require('os').homedir();
+  const consumoRaw = process.env.TABLERO_CONSUMO_FILE || file.consumoFile;
+  const consumoFile = consumoRaw ? resolveFrom(DIR, String(consumoRaw)) : path.join(home, '.claude', 'consumo-tarjetas.json');
+  const projectsDir = path.join(home, '.claude', 'projects');
   return {
-    dir: DIR, configPath, tasksDir, defaultTasksDir: path.resolve(DIR, './tasks'),
+    consumoFile, projectsDir, dir: DIR, configPath, tasksDir, defaultTasksDir: path.resolve(DIR, './tasks'),
     port: Number.isFinite(port) && port > 0 ? port : 8770,
     owner, vaultName, chatRegisterPath, respaldoDir, soloLectura, defaultArea, coordinator, origin, claudeBin, claudeFolder, goblinBots, trackers, prs,
   };

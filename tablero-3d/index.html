@@ -140,6 +140,7 @@ import {crearInvocar} from './invocar.js';
 import {crearRelevos} from './relevos.js';
 import {crearCrean} from './crean.js';
 import {crearDia} from './dia.js';
+import {crearConsumo} from './consumo-ui.js';
 import {crearComparar} from './comparar.js';
 import {crearFranja,icono} from './franja.js';
 import {crearVisor} from './visor.js';
@@ -852,7 +853,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   const cuerpo=$('#pcuerpo'),top=cuerpo?cuerpo.scrollTop:el.scrollTop,abajo=$('#pcomposer')?.scrollTop||0,todo=el.scrollTop;el.hidden=false;
   const edita=ficha.edita===t.file,tab=edita?'resumen':ficha.tab;
   el.className='ficha '+(edita?'edita':tab==='historial'?'historial':'lee');
-  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button>${edita?'':trabajan.html(t)}<h2>${esc(t.title)}${edita?'':`<button id="ptitulo" title="Copiar el título" aria-label="Copiar el título">${icono('copia')}</button>`}</h2>${seguimiento?.htmlParada(t)||''}${lineaTurno(t)}${rotas.html(t)}${edita?'':acciones.html(t)}
+  el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button>${edita?'':trabajan.html(t)}<h2>${esc(t.title)}${edita?'':`<button id="ptitulo" title="Copiar el título" aria-label="Copiar el título">${icono('copia')}</button>`}</h2>${seguimiento?.htmlParada(t)||''}${lineaTurno(t)}${consumo.linea(t)}${rotas.html(t)}${edita?'':acciones.html(t)}
 <div class="ficha-barra"><div class="ficha-tabs" role="tablist"><button id="ptab-resumen" role="tab" aria-selected="${tab!=='historial'}">Resumen</button><button id="ptab-historial" role="tab" aria-selected="${tab==='historial'}">Historial</button></div><div class="ficha-barra-acc"><button type="button" id="pcopia-indice" aria-label="Copiar índice">Copiar índice</button>${edita?'<button id="plisto2">Listo</button>':solo.si?'':'<button id="peditar-tarea" class="main">Editar</button>'}</div></div>
 <div id="pcuerpo">${edita?'':enlace.html(t)}${htmlResumen(t)}${htmlHistorial(t)}${htmlEditar(t)}${eliminadas.boton}</div>${htmlComposer(t)}`;
   const sc=$('#pcuerpo');if(sc)sc.scrollTop=el.dataset.f===t.file?top:0;$('#pcomposer').scrollTop=el.dataset.f===t.file?abajo:0;el.scrollTop=el.dataset.f===t.file?todo:0;el.dataset.f=t.file;panel.t=t;const nota=$('#pnota');if(nota)nota.cuerpo=t.body;const era={toca:t.toca,due:t.due};
@@ -922,6 +923,7 @@ const fotos=crearFotos({esc,say,no:noSePudo,corta:()=>conexion.corta(),tareas:()
 const notas=crearNotas({esc,post,tarea:byF,tareas:()=>[byF(sel),...S.tasks].filter(Boolean),edita:(t,n)=>bigNote(t,true,n),ve:verFoto,apila(u){undo.push(u);$('#undo').disabled=false}});
 const vista=crearVista();
 const dia=crearDia({esc,estado:()=>S,dueño:()=>OWNER,abiertas:t=>fuente.de(t),tarea:byF,abre:t=>abreEn(t),vista});
+const consumo=crearConsumo({esc,estado:()=>S,abre:f=>abreEn(byF(f))});
 const rotas=crearRotas({esc,estado:()=>S,tarea:byF,select:abreTarea,vista});
 let filtros;
 const seguimiento=crearSeguimiento({esc,store,tareas:()=>S.tasks,zona:zoneOf,dueño:()=>OWNER,pregunta:t=>fuente.de(t)[0]?.texto||t.pregunta||'',abre:f=>abreTarea(f),pulsa:f=>filtros.pulsa(f),tiene:f=>filtros.tiene(f),repinta:()=>refresh(),say});
@@ -956,7 +958,7 @@ const lista=crearLista({esc,store,zonas:ZLISTA,prioridades:PT,IA,vistas:()=>vist
 crearFoto({si:()=>!lista.si,R,vista,say,limpia(){hover=null;mark.visible=false;wake()},dibuja:()=>R.render(scene,cam)});
 // Lo que tapa el tablero se cierra. Con un texto a medias pregunta, y si no, se queda todo como está
 function despeja(){novedades.para();if($('#big').open){if(!bigOff())return false;$('#big').close()}if($('#dlg').open){if(($('#ntitle').value+$('#nnext').value).trim()&&!confirm('Tienes una tarea nueva a medias. ¿Descartarla?'))return false;$('#dlg').close('')}
-  $('#cerrar').close();anteriores.cierra();dia.cierra();comparar.cierra();eliminadas.cierra();ajustes.cerrar();visor.minimiza();vista.cierra();return true}
+  $('#cerrar').close();anteriores.cierra();dia.cierra();consumo.cierra();comparar.cierra();eliminadas.cierra();ajustes.cerrar();visor.minimiza();vista.cierra();return true}
 const enlace=crearEnlace({esc,estado:()=>S,load,say,select,repinta:()=>repinta(),despeja,rotas,enfoca:t=>{if(lista.si)return lista.ve(t.file);const b=boxes.get(t.file);if(b){volver.antes();enfoca(b.to,$('#panel'),claro()*1.3)}},
   porque:t=>!(lista.si?vistas.some(v=>v.file===t.file):boxes.has(t.file))?{fuera:1,dice:archivada(t)?'Su caja no se ve porque está archivada.':'Su caja no se ve porque has ocultado lo que está en pausa.'}:filtros.fuera(t)?{dice:'Su caja se ve apagada porque no cumple los filtros que tienes puestos.'}:null});
 const enlaceFiltro=crearEnlaceFiltro({FIL,filtros,say,despeja,hay:f=>(f.startsWith('e:')?S.tasks:vistas).some(FIL[f][1])});
@@ -972,7 +974,7 @@ $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.targ
 function refresh(){
   pregunta.asienta();aparta();etis.apunta();filtros.limpia();bandeja.pinta();entregas.pinta();avisos.mira();paso.mira();acciones.mira();bigMira();
   atajos.cuenta();ultimas.pinta();const mias=vistas.filter(FIL.mine[1]).length,toc=$('#tocan');toc.innerHTML=`${marcaTurno('turno')}<b>${mias}</b>${mias===1?'te toca':'te tocan'}`;toc.disabled=!mias;toc.setAttribute('aria-pressed',filtros.tiene('mine'));const nperm=vistas.filter(t=>t.permanente==='1'&&t.status!=='done'&&t.status!=='parked').length;$('#counts').innerHTML=`<button data-f="perm"${nperm?'':' disabled'} aria-pressed="${filtros.tiene('perm')}"><b>${nperm}</b>permanentes</button>`+TOP.filter(id=>id!=='mine').map(id=>[id,FIL[id][0],vistas.filter(FIL[id][1]).length]).map(([id,l,n])=>`<button${n?'':' disabled'} data-f="${id}"${id==='ask'&&!MOVIL?' title="Tecla P: abre la siguiente"':''} aria-pressed="${filtros.tiene(id)}"><b>${n}</b>${l}</button>`).join('');
-  $('#ias').innerHTML='<span class="fijo"><button id="abre-vista" aria-expanded="false" aria-controls="mirador">Vista</button>'+rotas.boton()+pausa.boton()+'</span><span>Por IA</span>'+Object.keys(IA).map(n=>{const c=vistas.filter(FIL[n][1]).length,w=S.tasks.filter(t=>ias(t).includes(n)).length;const u=[...S.chats,...S.bots.filter(b=>!S.tasks.some(t=>t.status!=='done'&&[t.chat,...t.team].some(c=>c?.id===b.id)))].filter(x=>x.working&&x.ia===n).length;return`<button data-f="${n}" aria-pressed="${filtros.tiene(n)}" title="${esc(actividad.titulo(n))}"${c?'':' disabled'}><span><i style="background:${IA[n]}"></i>${n} <b>${c}</b>${w||u?`<small>${w?w+' trabajando'+(u?`, +${u} sin tarea`:''):u+' trabajando sin tarea'}</small>`:''}</span>${actividad.html(n)}</button>`}).join('');filtros.pinta();
+  $('#ias').innerHTML='<span class="fijo"><button id="abre-vista" aria-expanded="false" aria-controls="mirador">Vista</button>'+consumo.boton()+rotas.boton()+pausa.boton()+'</span><span>Por IA</span>'+Object.keys(IA).map(n=>{const c=vistas.filter(FIL[n][1]).length,w=S.tasks.filter(t=>ias(t).includes(n)).length;const u=[...S.chats,...S.bots.filter(b=>!S.tasks.some(t=>t.status!=='done'&&[t.chat,...t.team].some(c=>c?.id===b.id)))].filter(x=>x.working&&x.ia===n).length;return`<button data-f="${n}" aria-pressed="${filtros.tiene(n)}" title="${esc(actividad.titulo(n))}"${c?'':' disabled'}><span><i style="background:${IA[n]}"></i>${n} <b>${c}</b>${w||u?`<small>${w?w+' trabajando'+(u?`, +${u} sin tarea`:''):u+' trabajando sin tarea'}</small>`:''}</span>${actividad.html(n)}</button>`}).join('');filtros.pinta();
   if(!ghost){const nt={};for(const t of S.tasks)if(t.status!=='done')for(const c of open(t))nt[c.id]=(nt[c.id]||0)+1;
   const chip=c=>`<div class="chip${c.working?' on':''}" style="--c:${IA[c.ia]}" data-id="${esc(c.id)}">${esc(c.title)}<small><i class="dot" style="background:${IA[c.ia]}"></i>${c.ia}${c.ctx==null?'':` <i class="dot ${lvl(c.ctx)}"></i>${k(c.ctx)}`}${c.working?' · trabajando':c.asks?' · te pregunta':''}${nt[c.id]?` · ${nt[c.id]} tarea${nt[c.id]>1?'s':''}`:''}</small></div>`;
   const fold=(id,name,list,body,def)=>{const n=list.filter(c=>c.working).length;return`<details data-g="${esc(id)}"${(folds[id]??def)?' open':''}><summary>${esc(name)} <span>${list.length}</span>${n?`<span class="w">${n} trabajando</span>`:''}</summary>${body}</details>`};
@@ -998,7 +1000,7 @@ const cuentasPop=(()=>{const pop=$('#cuentas-pop'),mas=$('#cuentas-mas'),grupo=$
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden)cierra()});
   addEventListener('resize',()=>{if(!pop.hidden)sitio()});
   return{abre,cierra,get abierto(){return !pop.hidden}}})();
-$('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b?.id==='abre-vista')vista.alterna();else if(b?.id==='cuentas-mas')return;else if(b?.id==='abre-bandeja'){cuentasPop.cierra();if(!bandeja.cierra())responde()}else if(b?.id==='abre-entregas'){cuentasPop.cierra();responde();entregas.ve()}else if(b?.id==='abre-dia')dia.muestra();else if(b?.id==='enpausa')pausa.muestra();else if(b?.id==='norotas')rotas.abre();else if(b?.dataset.f){filtros.pulsa(b.dataset.f);if(b.closest('#cuentas-pop'))cuentasPop.cierra()}};
+$('#ias').onclick=$('#cuentas').onclick=e=>{const b=e.target.closest('button');if(b?.id==='abre-vista')vista.alterna();else if(b?.id==='cuentas-mas')return;else if(b?.id==='abre-bandeja'){cuentasPop.cierra();if(!bandeja.cierra())responde()}else if(b?.id==='abre-entregas'){cuentasPop.cierra();responde();entregas.ve()}else if(b?.id==='abre-dia')dia.muestra();else if(b?.id==='abre-consumo')consumo.muestra();else if(b?.id==='enpausa')pausa.muestra();else if(b?.id==='norotas')rotas.abre();else if(b?.dataset.f){filtros.pulsa(b.dataset.f);if(b.closest('#cuentas-pop'))cuentasPop.cierra()}};
 $('#q').oninput=()=>{filtros.pinta();vista.pinta();enlace.pinta()};
 let last='',marca='',cuerpo='',turno=0; // marca: si nada ha cambiado, el servidor no lo manda otra vez
 async function load(){if(busy||drag)return;const mio=turno;let txt;

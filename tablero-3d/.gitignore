@@ -2,6 +2,7 @@ config.json
 prs.json
 lecturas.json
 permisos.json
+consumo-tarjetas*.json
 tasks/*.md
 adjuntos/
 .respaldo/
