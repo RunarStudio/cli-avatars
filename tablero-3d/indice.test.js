@@ -22,7 +22,7 @@ test('una tarea normal lleva título, estado, turno, IA, paso, resumen y nota', 
 });
 
 test('con pregunta abierta sale la pregunta y no el resumen', () => {
-  const t = { title: 'Duda', status: 'waiting', priority: 'medium', toca: 'Daniel', ia: 'Grok', ia_bot: 'Nora', next: '', body: '# Duda\nTexto largo de la nota.', path: '/vault/Duda.md', pregunta: '¿Seguimos con Cursor?' };
+  const t = { title: 'Duda', status: 'waiting', priority: 'medium', toca: 'Alex', ia: 'Grok', ia_bot: 'Nora', next: '', body: '# Duda\nTexto largo de la nota.', path: '/vault/Duda.md', pregunta: '¿Seguimos con Cursor?' };
   const s = I.indiceTarea(t, { zona: 'Otros / espera', pregunta: '¿Seguimos con Cursor?' });
   ok.match(s, /^Tarea: «Duda»$/m);
   ok.match(s, /^IA: Grok · Nora$/m);
