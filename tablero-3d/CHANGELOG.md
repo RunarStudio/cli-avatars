@@ -2,6 +2,12 @@
 
 Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «Ajustes».
 
+## Sin publicar
+
+**Arreglado**
+- En el móvil, al pasar a «Lista» ya no queda flotando el «×3» del tablero.
+- En la «Lista» del móvil, los botones de abajo ya no asoman entre las tarjetas: van delante, y se pueden pulsar.
+
 ## 0.7.0
 2026-12-29
 
