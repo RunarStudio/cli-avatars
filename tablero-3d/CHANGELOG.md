@@ -13,6 +13,11 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - **Aviso de versión nueva**: si el tablero se actualiza con la pestaña abierta, una franja lo dice y «Recargar» la pone al día. No recarga sola, avisa si dejas algo a medias y, si lo que cambió es el servidor, lleva a reiniciarlo.
 - **Salud del tablero**, en «Ajustes»: la versión, el último reinicio y un botón que prueba si `tarea.js` responde. Si no, dice por qué. Solo lee, y solo al pulsarlo.
 
+**Más sitio donde hace falta**
+- En el móvil, «Qué cambió», «Bloqueos» y los demás botones van en una sola fila que se desliza, igual que los bots que trabajan: el tablero gana ese alto.
+- En el móvil, «Editar» e «Historial» usan toda la hoja de la tarea.
+- «Foto», «Nota nueva» y «Escribir» ya no quedan encima de «Siguiente paso»: si la pantalla es baja, la columna se desliza, con la pregunta abierta delante.
+
 **Preguntas, aparcar y fotos**
 - En una pregunta abierta, «Posponer» la aparta hasta +1 h, +3 h, mañana a las 9:00 o la hora que elijas. Sale «Pospuesta hasta HH:MM» y vuelve sola. No cuenta mientras espera.
 - Al contestar, la nota guarda la pregunta, tu respuesta, la IA y la hora. En «Resumen» e «Historial», «Preguntas respondidas» las enseña plegadas.

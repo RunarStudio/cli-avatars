@@ -1,7 +1,7 @@
 /* La ficha de una tarea: pestañas, resumen de lectura, edición y el compositor de abajo. */
 #panel.ficha{display:flex;flex-direction:column;padding:4px 18px 0;overflow:hidden;min-height:0;height:100%}
 #panel.ficha>:not(#pcuerpo):not(#pcomposer){flex:none}
-#panel.ficha>#pcuerpo{flex:1 1 auto;min-height:8em;overflow-y:auto;padding-bottom:10px}
+#panel.ficha>#pcuerpo{flex:1 1000 auto;min-height:8em;overflow-y:auto;padding-bottom:10px}
 #panel.lee #phistorial,#panel.edita #phistorial{display:none}
 #panel.lee #pacc,#panel.historial #pacc,#panel.lee #pfin,#panel.historial #pfin{display:none}
 #panel.ficha h2{margin:8px 0 8px}
@@ -50,11 +50,12 @@
 #presumen .foto img{max-height:120px;width:auto}
 #psiguiente-lee{margin:0 0 8px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
 #psiguiente-lee:empty{display:none}
-#pcomposer{flex:1 1 auto;min-height:12em;display:flex;flex-direction:column;max-height:min(74%,44em);overflow:hidden;margin:0 -18px 0;padding:8px 18px calc(10px + var(--sb,0px));border-top:1px solid var(--line);background:var(--slab);box-shadow:0 -10px 24px #0003}
+/* Si no cabe, se desliza entero: nada se encoge ni queda encima de otra cosa */
+#pcomposer{flex:0 1 auto;min-height:12em;display:flex;flex-direction:column;max-height:min(74%,44em);overflow:hidden auto;margin:0 -18px 0;padding:8px 18px calc(10px + var(--sb,0px));border-top:1px solid var(--line);background:var(--slab);box-shadow:0 -10px 24px #0003}
 #pcomposer #ppreg:not(.abierta){display:none}
-#pcomposer #ppreg{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow-y:auto;margin:0 0 6px;padding:8px 10px}
+#pcomposer #ppreg{flex:none;display:flex;flex-direction:column;margin:0 0 6px;padding:8px 10px}
 #pcomposer .preg .cab{flex:none;margin:0 0 4px}
-#pcomposer .preg .texto{flex:none;max-height:3.4em;margin:0 0 6px;overflow-y:auto;font-size:14.5px;line-height:1.35}
+#pcomposer .preg .texto{flex:none;margin:0 0 6px;font-size:14.5px;line-height:1.35}
 #pcomposer .pills{flex:none;margin-bottom:6px}
 #pcomposer .preg>p.m,#pcomposer .preg .quita{display:none}
 #pcomposer .preg .sug-estado{display:block}
@@ -65,7 +66,7 @@
 #pcomposer .pista{display:none}
 #pcomposer .conb{flex:none;margin-top:0}
 #pcomposer #padd{margin-top:0;min-height:38px}
-#ppaso{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(7.5em,9.5em);gap:7px;align-items:end;margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--slab)}
+#ppaso{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(7.5em,9.5em);gap:7px;align-items:end;margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--line);background:var(--slab)}
 #ppaso .paso-txt{grid-column:1/-1}
 #ppaso label{display:flex;flex-direction:column;gap:3px;margin:0;color:var(--mute);font-size:12px}
 #ppaso textarea,#ppaso select{margin:0;min-height:40px}
@@ -82,6 +83,7 @@
 @media(max-width:860px),(max-height:500px){
  .movil #panel.ficha{height:min(88%,calc(100dvh - var(--kb) - 8px));max-height:min(88%,calc(100dvh - var(--kb) - 8px));padding:4px 12px 0}
  .movil #panel.ficha>#pcuerpo{flex:0 1 auto;min-height:3.2em;max-height:22%}
+ .movil #panel:is(.edita,.historial)>#pcuerpo{flex:1 1 auto;max-height:none}
  .movil #panel.lee:has(#ppreg.abierta)>#pcuerpo{min-height:0;max-height:4.2em}
  .movil #panel.lee:has(#ppreg.abierta) #pturno{display:none}
  .movil #panel.ficha>#pcomposer{flex:1 1 auto;min-height:0}
@@ -93,10 +95,10 @@
  .movil .ficha-tabs button{flex:1 1 auto;padding:4px 8px;font-size:13.5px}
  .movil .ficha-barra-acc{margin-left:0;gap:6px}
  .movil #pcopia-indice,.movil #peditar-tarea,.movil #plisto2{padding:6px 10px;font-size:13.5px}
- .movil #pcomposer{margin:0 -12px 0;padding:6px 12px calc(10px + var(--sb) + var(--kb));max-height:none;overflow:hidden}
+ .movil #pcomposer{margin:0 -12px 0;padding:6px 12px calc(10px + var(--sb) + var(--kb));max-height:none}
  .movil #pcomposer #ppreg{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 8px}
  .movil #pcomposer .preg .cab{display:none}
- .movil #pcomposer .preg .texto{max-height:2.8em;font-size:15px}
+ .movil #pcomposer .preg .texto{max-height:2.8em;overflow-y:auto;font-size:15px}
  .movil #pcomposer .preg>p.m{display:block;margin:4px 0 0;font-size:12.5px;line-height:1.35}
  .movil #pcomposer .pills{gap:5px;margin-bottom:6px}
  .movil #pcomposer .pills button{min-height:44px;padding:6px 10px;gap:1px}
@@ -112,3 +114,11 @@
  .movil #ppaso select{min-height:44px}
  .movil #ppaso-guarda,.movil #ppaso-solo{flex:1 1 0;width:auto;min-height:44px;height:auto;white-space:nowrap}
 }
+/* Con poca altura no caben dos zonas: la columna se desliza entera */
+@media(max-height:500px),(min-width:861px) and (max-height:820px){
+ #panel.ficha{overflow-y:auto}
+ #panel.ficha>*{flex:none!important}
+ #panel.lee:has(#ppreg.abierta)>#pcuerpo{order:1} /* la pregunta, antes que el resumen */
+ #panel.ficha :is(#pcuerpo,#pcomposer,#ppreg,.preg .texto){min-height:0!important;max-height:none!important;overflow:visible!important}
+}
+@media(max-height:500px){.movil #panel.ficha{height:calc(100dvh - var(--kb));max-height:none}}
