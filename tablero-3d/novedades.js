@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'consumo',fecha:'2026-12-29',titulo:'Cuánto Claude gasta cada tarjeta',pasos:[
+    {en:'#abre-consumo',t:'«Consumo» ordena las tarjetas por tokens de Claude, de más a menos. Las sesiones se apuntan con «node consumo.js asociar».'}]},
   {id:'salud',fecha:'2026-12-29',titulo:'¿Está todo en marcha?',pasos:[
     {en:'#salud',t:'Aquí ves la versión y desde cuándo está encendido el tablero. «Comprobar» prueba si «tarea.js», con lo que firman tus IAs, responde. Solo lee.'}]},
   {id:'version-nueva',fecha:'2026-12-29',titulo:'Te avisa si se queda antiguo',pasos:[
