@@ -23,7 +23,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - Junto a «Por IA», cuántas preguntas abiertas tiene cada una. Un clic lleva a esa IA.
 
 **Seguimiento y cola**
-- Al volver, «Qué cambió» resume las tareas que se movieron, las que preguntaron y las que se cerraron desde tu última visita. Un clic abre la tarea; «Marcar visto» lo da por visto.
+- Al volver, «Qué cambió» abre una ventana pequeña con lo que se movió, preguntó o cerró desde tu última visita, sin empujar el tablero. Un clic abre la tarea; «Cerrar» la deja para luego y «Aceptar» lo da por visto.
 - «>48h sin cambios» deja a la vista las tareas activas cuya nota no se ha tocado en más de dos días.
 - «Cola sugerida» lista lo que te toca, la más antigua primero, y un clic la abre.
 - «Bloqueos» junta lo que está en «Otros / espera» según de quién depende, o «Sin responsable».
