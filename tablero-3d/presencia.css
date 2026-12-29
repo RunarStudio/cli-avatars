@@ -30,7 +30,8 @@ html.solo-activos #stage canvas{filter:none}
 html:is(.quieto,.suave) #presencia.salta #presencia-n,html.quieto #presencia.pulso #presencia-n{animation:none}
 html.quieto .presencia-ia.flash{box-shadow:0 0 0 2px var(--c)}
 @media(max-width:860px),(max-height:500px){
-  #presencia{flex:1 1 100%;order:8;gap:4px 6px}
+  #presencia{flex:1 1 100%;order:8;gap:4px 6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;white-space:nowrap}
+  #presencia>*,#presencia :is(#presencia-ias,#presencia-caras){flex:none;flex-wrap:nowrap}
   #presencia-n{min-height:40px;padding:4px 8px}
   #presencia-n span{font-size:13px}
   #presencia-n,#presencia-desglose,#presencia-ias,#presencia-caras,#presencia-sigue{max-width:100%}
@@ -38,5 +39,6 @@ html.quieto .presencia-ia.flash{box-shadow:0 0 0 2px var(--c)}
   .presencia-cara i{width:32px;height:32px}
   #presencia-sigue{min-height:40px}
 }
+@media(max-height:500px){.movil #presencia{flex:1 1 60px}.movil #cuentas{flex:none}}
 .movil #presencia{max-width:100%}
 .movil header{overflow-x:hidden;overflow-y:visible}
