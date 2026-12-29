@@ -5,7 +5,7 @@ const c = (id, ia = 'Claude', o = {}) => ({ id, ia, title: id, ...o });
 
 test('asignados: los de la tarea que no trabajan, sin archivados ni repetidos', () => {
   const t = { ia: 'Claude', chat: c('a'), team: [c('b', 'Cursor'), c('viejo', 'Cursor', { archived: true }), c('Grok', 'Grok', { nochat: 1 })] };
-  ok.deepEqual(M.asignados(t, [c('a')]).map(x => x.id), ['b', 'Grok']); ok.deepEqual(M.asignados(t, [c('b', 'Cursor'), c('Grok@a.md', 'Grok')]).map(x => x.id), ['a']);
+  ok.deepEqual(M.asignados(t, [c('a')]).map(x => x.id), ['b', 'Grok']); ok.deepEqual(M.asignados(t, [c('b', 'Cursor'), c('Grok@a', 'Grok')]).map(x => x.id), ['a']);
   ok.deepEqual(M.asignados({ ia: 'Cursor', chat: null, team: [] }, [c('a')]).map(x => x.ia), ['Cursor'], 'una IA elegida sin chat');
 });
 test('sin nadie trabajando no hay bloque', () => {
