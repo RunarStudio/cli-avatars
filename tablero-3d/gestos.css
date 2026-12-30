@@ -1,0 +1,8 @@
+/* La tarjeta que sigue al dedo, con lo que va a pasar escrito en el hueco que deja */
+.movil .tar{touch-action:pan-y pinch-zoom}.movil #lista{overflow-x:hidden}
+.tar[style*="--dx"]{position:relative;translate:var(--dx) 0;cursor:grabbing}.tar{transition:translate .17s ease-out}.tar.desliza,html:is(.quieto,.suave) .tar{transition:none}
+.tar:is(.desliza,.sale)::before,.tar:is(.desliza,.sale)::after{content:attr(data-tira);position:absolute;top:0;bottom:0;width:100vw;display:flex;align-items:center;color:var(--mute);font:600 16px/1 var(--disp)}
+.tar:is(.desliza,.sale)::before{right:100%;justify-content:flex-end;padding-right:18px}.tar:is(.desliza,.sale)::after{left:100%;padding-left:18px}
+.tar.listo::before,.tar.listo::after{color:var(--rose)}.tar.listo{box-shadow:inset 0 0 0 2px var(--rose)}
+/* Con un solo botón, el aviso va en una línea y no tapa la primera tarjeta */
+@media(max-width:860px),(max-height:500px){.movil.lista #toast:has(.row>button:only-child){display:flex;gap:10px;align-items:center;padding:6px 6px 6px 14px}.lista #toast:has(.row>button:only-child) p{flex:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.25}.lista #toast:has(.row>button:only-child) .row{flex:none;margin:0}}

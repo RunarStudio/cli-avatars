@@ -217,6 +217,8 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `conexiones.js` | Estado de la conexión con cada IA y el texto para conectarla |
 | `novedades.js` | Recorrido por lo nuevo. La lista de entradas está al principio |
 | `movil.js`, `movil.css` | El tablero en un móvil o una tableta: qué aparato es, los dedos sobre el suelo 3D, a qué tarea apunta un toque, la barra de pestañas, el teclado y el aspecto. Lo que cambia, en «Desde el móvil» |
+| `gestos.js`, `gestos.css` | Deslizar una tarjeta de la lista del móvil: cuándo es de lado, qué hace cada lado y la tarjeta que sigue al dedo |
+| `gestos.test.js` | `node --test`: el eje, el borde, el tercio y a qué zona lleva cada lado. Pásalo si tocas `gestos.js` |
 | `manifest.webmanifest`, `icono-*.png` | El tablero como aplicación en la pantalla de inicio: nombre, colores e icono. Los pasos y «Recargar el tablero», en `ajustes.js` |
 | `ligero.js` | Lo que sale hacia el móvil, comprimido y solo si ha cambiado |
 | `acceso.js` | Desde qué direcciones se puede pedir algo: este PC y, si está puesto, `origin` |
@@ -547,6 +549,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - **Nunca `tailscale funnel`** ni escuchar en otra dirección que 127.0.0.1. Lo que llega por Funnel trae su propia cabecera y recibe 403.
 - `origin` es una sola dirección, exacta: con `http`, comodines o ruta, el servidor no arranca y dice por qué. Con ese Host solo vale ese Origin. No escribas la de nadie en el repositorio.
 - **La lista** (`html.lista`, antes de pintar) no tiene reglas propias: qué se ve sale de `vistas` y `filtros`, el orden de `slots`, las preguntas de `preguntas.js` y el envío de `pregunta.js`. Con ella `wake()` repinta tarjetas en vez de pedir un fotograma, y no se hacen cajas. Con la barra de abajo (`conBarra()`) se ve solo la columna de `pestana`, con sus permanentes delante; en una pantalla ancha, todas. `lista.ve()` cambia de pestaña si la tarea está en otra. Lo que busque una caja (`boxes`) tiene que mirar antes `lista.si`. three.js se carga igual.
+- **Deslizar una tarjeta** (`gestos.js`): a la izquierda, `parked`; a la derecha, `mine`; donde ya está así no se mueve, y una hecha no se aparca. Se cumple desde un tercio de su ancho. Gana el desplazamiento vertical, y lo que empieza a menos de `ORILLA` del borde es del «atrás» del teléfono. No va en las cajas 3D, donde un dedo mueve la cámara. Lo guarda `pasaA()`, sin preguntar nada.
 - **Móvil es el aparato, no el ancho**: lo dice la clase `movil` de `html`, puesta antes de pintar (`MOVIL` en `movil.js`). Una ventana estrecha en el PC sigue abriendo Cursor y Obsidian. Lo de pantalla estrecha va en las medidas de cada archivo; lo de dedos, bajo `.movil`.
 - **Instalado** (`APP` en `movil.js`) no hay barra del navegador: ni atrás ni recargar. No abras ahí una página del propio tablero, que no tendría salida (por eso el visor no ofrece «Texto tal cual»), y deja «Recargar el tablero» en «Ajustes». Los enlaces de fuera se abren en el navegador.
 - **Sin service worker**: las notas no se guardan en el teléfono. Con el PC apagado, la aplicación no abre.
