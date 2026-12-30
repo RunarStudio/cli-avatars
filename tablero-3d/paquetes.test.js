@@ -27,7 +27,9 @@ test('la página de verdad se junta y el hash cambia si cambia un módulo', t =>
   ok.match(a.css, /url\(\//);
   const p = crear({ dir: __dirname });
   const h1 = p.html(html); ok.match(h1, /\/b\/[0-9a-f]{12}\/tablero\.js/); ok.doesNotMatch(h1, /href="skins\.css"/);
+  ok.match(h1, /import '\.\/primera\.js'/); ok.doesNotMatch(h1, /from 'three'/);
   const hash = p.estado().hash; ok.equal(p.archivo('/b/' + hash + '/tablero.js').t, 'text/javascript');
+  ok.match(p.archivo('/b/' + hash + '/tablero.js').b.toString(), /from '\/primera\.js'/);
   ok.equal(p.archivo('/b/000000000000/tablero.js'), null);
 });
 

@@ -22,3 +22,17 @@ test('quieto un rato, la mitad de fotogramas; al primer toque, los de siempre', 
 test('lo que se mueve de verdad no baja nunca', t => { const { r, corre } = monta(t, () => ({ mueve: true })); r.despierta(1); corre(2e4); ok.equal(corre(1600), 100); });
 test('un turno lejano se respeta: no se adelanta', t => { const { r, corre } = monta(t, () => ({ en: 3e3 })); r.despierta(1); corre(2e4); ok.ok(corre(9e3) <= 3); });
 test('sabe cuáles van seguidos: los sueltos no cuentan para medir tirones', t => { const { e, r, corre } = monta(t, () => ({ en: 50 })); r.despierta(1); corre(500); e.seguidos = 0; ok.ok(corre(3e3) > 40); ok.equal(e.seguidos, 0); r.despierta(1500); corre(1500); ok.ok(e.seguidos > 80); });
+test('con el ahorro, 30 por segundo como mucho', async () => {
+  const { crearRitmo } = await import('./ritmo.js'); let f, t = 1e3, n = 0;
+  const r = crearRitmo({ pinta: now => { n++; r.paso(now); r.sigue(now, { mueve: true }); }, oculta: () => false, ahora: () => t, pide: g => { f = g; return 1; }, deja() {}, poco: () => true });
+  r.despierta(); for (let i = 0; i < 60; i++) { t += 1000 / 60; f(t); }
+  ok.ok(n >= 29 && n <= 31, `${n}`);
+});
+test('cuenta los dibujos por segundo solo mientras algo se mueve, y luego está en reposo', async () => {
+  const { crearRitmo } = await import('./ritmo.js'); let f, t = 1e3, mueve = true;
+  const r = crearRitmo({ pinta: now => { r.paso(now); r.sigue(now, { mueve }); }, oculta: () => false, ahora: () => t, pide: g => { f = g; return 1; }, deja() {} });
+  ok.deepEqual([r.enReposo, r.porSegundo], [true, 0]);
+  r.despierta(0); for (let i = 0; i < 60; i++) { t += 20; f(t); }
+  ok.deepEqual([r.enReposo, r.porSegundo], [false, 50]);
+  mueve = false; f(t += 20); t += 5e3; ok.deepEqual([r.enReposo, r.porSegundo], [true, 50]);
+});

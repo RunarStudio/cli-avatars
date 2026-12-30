@@ -94,6 +94,7 @@ html:is(.quieto,.suave) #dock{transition:none}
 <label id="nvecesl" hidden>Veces por semana<input id="nveces" type="number" min="1" max="7" value="3"></label><label id="ncadal" hidden>Cada N días<input id="ncada" type="number" min="1" max="365" value="4"></label></div>
 <p id="nchat" style="font-size:14px"></p><div class="row"><button class="main" value="ok">Crear</button><button value="no" formnovalidate>Cancelar</button></div></form></dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv"}}</script>
+<script type="module">import './primera.js'</script>
 <script type="module">
 import * as T from 'three';
 import {posar,pielDe,conDuende,quien,sinSitio,seVan,alLlegar,alEstallar,alAndar,rol,reaccionaInvoca} from './avatares.js';
@@ -203,8 +204,10 @@ import './leyenda.js';
 import {porFijada,puesto,chincheta,fija} from './fijar.js';
 import * as orden from './orden.js';
 import {crearPausa} from './pausa.js';
+import {quita as quitaPrimera} from './primera.js';
 import {crearRitmo} from './ritmo.js';
 import {crearCalidad} from './calidad.js';
+import {crearAhorro} from './ahorro.js';
 import {crearRendimiento} from './rendimiento.js';
 import {crearJunta} from './junta.js';
 import {crearLibres} from './libres.js';
@@ -232,7 +235,8 @@ import {anchas,enTiras,escala,INCLINA} from './reparto.js';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get:(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},set:(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}}};
 // Sin movimiento: lo que diga el sistema, en vivo, hasta que se elija en «Ajustes»
-const sistema=matchMedia('(prefers-reduced-motion:reduce)'),animaciones=crearMovimiento({store,sistema,cambia(){calm=mov.quieto;wake()}});let calm=mov.quieto;const calma=crearCalma({store,cambia:()=>wake()});
+const ahorro=crearAhorro({store,cambia(){animaciones.mide();calm=mov.quieto;calidad.repasa();ajustes.pinta();wake()}});
+const sistema=matchMedia('(prefers-reduced-motion:reduce)'),animaciones=crearMovimiento({store,sistema,ahorra:()=>ahorro.si,cambia(){calm=mov.quieto;wake()}});let calm=mov.quieto;const calma=crearCalma({store,ahorra:()=>ahorro.si,cambia:()=>wake()});
 /* ---------- modelo ---------- */
 let OWNER='Me';
 const ZONES={mine:{t:'Me toca',set:{status:'active',toca:'Me'}},claude:{t:'IAs',set:{status:'active',toca:'Claude'}},wait:{t:'Otros / espera',set:{status:'waiting'}},parked:{t:'Aparcado',set:{status:'parked'}},done:{t:'Hecho',set:{status:'done'}}};
@@ -521,7 +525,7 @@ const borde=crearBorde(resize),pliegue=crearPliegue({cierra(){bandeja.cierra();s
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;talla=[w,h];cam.aspect=w/h;cam.updateProjectionMatrix();if(lista.si){filtros.coloca();vista.coloca();return lista.pide()}pliegue.pinta();if(lay.key&&!drag&&!borde.tira&&!pliegue.deRato&&w!==winW){const gira=winW&&telefono();winW=w;cols=0;if(!telefono())pickCols();plan();place();if(gira&&!entero)aColumna(lista.zona())}else if(lay.key)encuadra();filtros.coloca();vista.coloca();wake()}let winW=0;
 new ResizeObserver(resize).observe(stage);
 /* ---------- bucle: solo corre mientras algo se mueve ---------- */
-const ritmo=crearRitmo({pinta:now=>frame(now)}),calidad=crearCalidad({R,sol:sun,store,skin:()=>SKIN});
+const ritmo=crearRitmo({pinta:now=>frame(now),poco:()=>ahorro.si}),calidad=crearCalidad({R,sol:sun,store,skin:()=>SKIN,ahorra:()=>ahorro.si});
 function wake(ms){if(lista.si)return lista.pide();ritmo.despierta(ms)}
 for(const e of['pointerdown','pointermove','wheel','keydown'])addEventListener(e,()=>{if(ritmo.toca()&&!lista.si)wake()},{capture:true,passive:true});
 const mira=()=>{cam.position.set(view.x+Math.sin(view.az)*Math.cos(view.el)*view.dist,Math.sin(view.el)*view.dist,view.z+Math.cos(view.az)*Math.cos(view.el)*view.dist);cam.lookAt(view.x,0,view.z)};
@@ -1134,7 +1138,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on){endDrag();sonid
 // Lo que se perdería al recargar la página
 const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':fotos.va?'espera a que suba la foto':voz.abierta?'guarda o descarta la nota de voz':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||nt.falta||acciones.aMedias()||etis.aMedias()||privada.aMedias()||paso.aMedias()?'guarda o borra el texto que tienes a medias':'';
 const proyectos=crearProyectos({esc,FIL,todas:()=>S.tasks,filtros:()=>filtros,ajustes:()=>ajustes,zonas:ZLISTA,zona:zonaLista,dueño:()=>OWNER,ia:t=>invocar.asignada(t)?iaOf(t):''});
-const ajustes=crearAjustes({partes:[fuera.parte,proyectos.parte,crearSalud({estado:()=>S,post}).parte,crearContraste({cambia(){lay.cuentas=poule.cuenta=lava.dice='';viste(SKIN.id);repinta()}}).parte,crearLetra({cambia:()=>resize()}).parte,crearCrean({post,estado:()=>S}),crearRespaldo({esc}),eliminadas.parte,crearSolo({aMedias:()=>aMedias(),cambia(){if(!arrancado)return;repinta();refresh();relevos.mira()}}),hora.parte,sonido.parte,crearRendimiento({calidad,despierta:()=>wake()}).parte,calma.parte],say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,version:()=>S.version,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
+const rendimiento=crearRendimiento({calidad,ahorro,ritmo,despierta:()=>wake()});
+const ajustes=crearAjustes({partes:[fuera.parte,proyectos.parte,crearSalud({estado:()=>S,post}).parte,crearContraste({cambia(){lay.cuentas=poule.cuenta=lava.dice='';viste(SKIN.id);repinta()}}).parte,crearLetra({cambia:()=>resize()}).parte,crearCrean({post,estado:()=>S}),crearRespaldo({esc}),eliminadas.parte,crearSolo({aMedias:()=>aMedias(),cambia(){if(!arrancado)return;repinta();refresh();relevos.mira()}}),hora.parte,sonido.parte,rendimiento.parte,calma.parte],say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,version:()=>S.version,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
 const nueva=crearVersionNueva({estado:()=>S,aMedias:()=>aMedias(),reinicia:()=>ajustes.abrir('','#actualizaciones')});
 /* ---------- recorrido de novedades ---------- */
 // Sitios del suelo 3D que puede señalar un paso: puntos en el espacio que encierran la cosa
@@ -1169,7 +1174,7 @@ const novedades=crearNovedades({store,aMedias,ajustes,
   sitio(en){const f=SITIOS[en];if(!f)return $(en)?.getBoundingClientRect();const l=f();if(!l)return;const r=cv.getBoundingClientRect(),p=l.map(q=>q.project(cam)),X=p.map(q=>r.left+(q.x+1)/2*r.width),Y=p.map(q=>r.top+(1-q.y)/2*r.height);
     const x=Math.max(r.left,Math.min(...X)),y=Math.max(r.top,Math.min(...Y));return new DOMRect(x,y,Math.min(r.right,Math.max(...X))-x,Math.min(r.bottom,Math.max(...Y))-y)}});
 sistema.onchange=()=>{animaciones.mide();calm=mov.quieto;ajustes.pinta();wake()};
-await document.fonts.ready;junta.mira();resize();await load();resize();repone();arrancado=true;aligera();ajustes.avisa();if(enlaceFiltro.llega()||await enlace.llega())novedades.cuenta();else novedades.alAbrir();setInterval(load,4000);addEventListener('focus',load);addEventListener('online',()=>{fuera.vacia();load()});
+await document.fonts.ready;junta.mira();resize();await load();resize();repone();arrancado=true;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!last)return;rendimiento.abierto();quitaPrimera({toca:abreTarea,sigue:lista.si||lista.junta?(...a)=>lista.sigue(...a):(f,z)=>telefono()&&byF(f)&&vuela(z,byF(f))})}));aligera();ajustes.avisa();if(enlaceFiltro.llega()||await enlace.llega())novedades.cuenta();else novedades.alAbrir();setInterval(load,4000);addEventListener('focus',load);addEventListener('online',()=>{fuera.vacia();load()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return ritmo.para();load();loadAv(sel);wake()});cv.addEventListener('webglcontextrestored',()=>wake()); // al volver de otra app o de la pantalla apagada
 $('#toast').addEventListener('click',e=>{if(MOVIL&&!e.target.closest('button'))$('#toast').hidden=true});
 </script></body></html>

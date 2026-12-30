@@ -5,9 +5,12 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 ## Sin publicar
 
 **Más ligero**
+- Si el tablero tarda más de un segundo en abrirse, sale antes una lista sencilla con tus tareas: columnas, siguiente paso y qué te espera. Toca una y se abrirá en cuanto esté el tablero. Al llegar el 3D o la «Lista», lo que leías sigue a la vista. Si abre deprisa, no sale. Tu elección entre 3D y «Lista» no cambia.
 - Con la pestaña oculta, el tablero deja de dibujar del todo; al volver sale entero, sin saltos. Los avisos, los recordatorios y el número de la pestaña siguen igual. En la «Lista» ya no se dibujaba.
 - Si no tocas nada durante unos segundos, el tablero dibuja la mitad de fotogramas. Las luces y los avatares siguen vivos, y al primer toque vuelve a ir como siempre. Si algo se mueve de verdad, no baja.
 - Si el tablero va a tirones un buen rato, baja solo la calidad del dibujo, paso a paso: primero las sombras, luego algo de nitidez y, en Pradera, la hierba alta. Los títulos se siguen leyendo. «Rendimiento», en «Ajustes», dice cuál hay puesta y deja tenerla siempre completa. Al recargar o cambiar de skin empieza completa.
+- «Ahorro de batería», también en «Rendimiento»: sin animaciones, partículas ni sombras, algo menos nítido y con menos dibujos por segundo. Se sigue viendo quién trabaja, quién pregunta y qué te espera. No toca lo que tengas elegido en «Animaciones», «Modo calma» o la calidad: al apagarlo vuelve. Es de cada navegador.
+- «Rendimiento» dice también cuánto tardó en abrirse el tablero esta vez y cuántos dibujos por segundo hace mientras algo se mueve, o que está en reposo.
 
 **Nuevo**
 - El teléfono puede abrir la última copia de las tareas si el PC no responde. La copia se queda en el aparato, dice su edad y no guarda notas privadas. En «Ajustes» se borra. Los cambios hechos sin conexión se envían al volver, en orden, y si la nota cambió en el PC no se pisa.

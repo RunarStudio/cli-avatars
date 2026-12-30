@@ -10,17 +10,21 @@ export function crearMedidor(){let l=[],s=0,malas=0;
 // Lo menos nítido que deja leer los títulos
 export const nitidez=(dpr,menos)=>{const n=Math.min(dpr,2);return!menos?n:n===2?1.4:n*.8};
 
-export function crearCalidad({R,sol,store,skin,dpr=()=>devicePixelRatio,ahora=()=>performance.now()}){
-  const m=crearMedidor();let nivel=0,desde=ahora()+ESPERA,sucio=true,hierba=null,de=null;
+export function crearCalidad({R,sol,store,skin,dpr=()=>devicePixelRatio,ahorra=()=>false,ahora=()=>performance.now()}){
+  // bajo: cuánto ha bajado sola. nivel: lo que se ve; con el ahorro de batería, lo más bajo
+  const m=crearMedidor();let bajo=0,desde=ahora()+ESPERA,sucio=true,hierba=null,de=null;
   const fija=()=>store.get('calidad','')==='completa',tope=()=>skin().siega?3:2;
-  function baja(a){nivel=a;sucio=true;m.olvida();desde=ahora()+ESPERA}
-  return{get nivel(){return nivel},get fija(){return fija()},
+  const ve=()=>ahorra()?tope():bajo;
+  function baja(a){bajo=a;sucio=true;m.olvida();desde=ahora()+ESPERA}
+  return{get nivel(){return ve()},get fija(){return fija()},
     pon(v){store.set('calidad',v?'completa':'');baja(0)},
+    // El ahorro se ha puesto o quitado
+    repasa(){sucio=true;m.olvida()},
     // Otra skin: empieza completa
     nueva(){baja(0)},
     // Un fotograma. seguido: lo pidió el anterior, ms después
-    mira(seguido,ms){if(!seguido)return m.corta();if(fija()||nivel>=tope()||ahora()<desde)return;if(m.suma(ms))baja(nivel+1)},
+    mira(seguido,ms){if(!seguido)return m.corta();if(ahorra()||fija()||bajo>=tope()||ahora()<desde)return;if(m.suma(ms))baja(bajo+1)},
     // Justo antes de dibujar: cambiar la nitidez borra el lienzo
-    aplica(){if(!sucio)return;sucio=false;const n=nitidez(dpr(),nivel>1),s=skin();if(R.getPixelRatio()!==n)R.setPixelRatio(n);sol.castShadow=nivel<1;
+    aplica(){if(!sucio)return;sucio=false;const nivel=ve(),n=nitidez(dpr(),nivel>1),s=skin();if(R.getPixelRatio()!==n)R.setPixelRatio(n);sol.castShadow=nivel<1;
       if(de&&(nivel<3||de!==s)){de.hierba=hierba;de.siega();de=null}if(nivel>2&&!de){de=s;hierba=s.hierba;s.hierba=0;s.siega()}}};
 }

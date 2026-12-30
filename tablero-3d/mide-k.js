@@ -133,7 +133,7 @@ async function navegador(url) {
       let usable = 0;
       while (Date.now() - t0 < 60000) {
         const r = await c.send('Runtime.evaluate', { expression: `document.body && /Demo 001/.test(document.body.innerText) && document.querySelectorAll('#stage canvas, .chip, #lista, [data-file]').length >= 0 && document.readyState`, returnByValue: true });
-        const listo = await c.send('Runtime.evaluate', { expression: `!!(window && document.body && document.body.innerText.includes('Demo 001'))`, returnByValue: true });
+        const listo = await c.send('Runtime.evaluate', { expression: `!!(window && document.body && document.body.innerText.includes('Demo 001') && !document.querySelector('#primera') && document.querySelector('#stage canvas'))`, returnByValue: true });
         if (listo.result?.result?.value) { usable = Date.now() - t0; break; }
         await new Promise(r => setTimeout(r, 100));
       }

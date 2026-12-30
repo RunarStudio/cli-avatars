@@ -82,7 +82,8 @@ function modulo(src, pide) {
 }
 
 function entrada(html) {
-  const m = /<script type="module">([\s\S]*?)<\/script>/.exec(html);
+  const todos = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
+  const m = todos.find(x => /from\s*['"]three['"]/.test(x[1])) || todos.at(-1);
   if (!m) throw new Error('la página no tiene el módulo');
   return m[1];
 }
@@ -102,9 +103,10 @@ function arma(dir, html, disco = fs) {
   }
   const page = modulo(entrada(html), '__req');
   const codigo = `import * as __three from 'three';
+import * as __primera from '/primera.js';
 const __mods=Object.create(null),__hechos=Object.create(null);
 function __def(id,fn){__mods[id]=fn}
-function __req(id){if(id==='three')return __three;if(__hechos[id])return __hechos[id];const exp={};__hechos[id]=exp;const fn=__mods[id];if(!fn)throw new Error('falta '+id);fn(exp);return exp}
+function __req(id){if(id==='three')return __three;if(id==='primera.js')return __primera;if(__hechos[id])return __hechos[id];const exp={};__hechos[id]=exp;const fn=__mods[id];if(!fn)throw new Error('falta '+id);fn(exp);return exp}
 ${defs.join('\n')}
 ${page}
 `;
@@ -153,7 +155,7 @@ function crear({ dir, disco = fs }) {
       mira(); if (!hecho) return html;
       let h = html.replace(/<link rel="stylesheet" href="[\w.-]+\.css">/g, '');
       h = h.replace('</head>', `<link rel="stylesheet" href="/b/${hecho.hash}/tablero.css"></head>`);
-      h = h.replace(/<script type="module">[\s\S]*?<\/script>/, `<script type="module" src="/b/${hecho.hash}/tablero.js"></script>`);
+      h = h.replace(/<script type="module">(?:(?!<\/script>)[\s\S])*from\s*['"]three['"](?:(?!<\/script>)[\s\S])*<\/script>/, `<script type="module" src="/b/${hecho.hash}/tablero.js"></script>`);
       return h;
     },
   };
