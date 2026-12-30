@@ -10,6 +10,8 @@ const NOVEDADES=[
     {en:'#new',t:'«+» pide solo el título y el siguiente paso, con «Crear» siempre a la vista. La IA, las plantillas y las permanentes están en «Más opciones».'},
     {en:'#tocan',t:'«TÚ» con un número: las que te esperan. Cada toque te lleva a la siguiente, las preguntas primero.'},
     {en:'#cuentas-pop #verchats',t:'En la flecha de al lado están los demás recuentos, y ahora también «Chats».'}]}]:[]),
+  {id:'enlaces-nota',fecha:'2026-12-30',titulo:'El PR, a un toque',pasos:[
+    {en:'#penlaces',t:'Si la nota lleva la dirección de un PR o de un commit, aquí tienes su botón. Se abre en otra pestaña; el tablero no la visita por su cuenta.'}]},
   {id:'privada',fecha:'2026-12-30',titulo:'Una nota solo para ti',pasos:[
     {en:'#ppriv',t:'«Nota privada»: ábrela y escribe. No va en la nota de la tarea, en la búsqueda, en el ZIP ni en lo que reciben las IAs.'},
     {en:'#ppriv',t:'No es una caja fuerte: una IA con acceso a todo el disco podría abrir ese archivo. No pongas contraseñas.'}]},

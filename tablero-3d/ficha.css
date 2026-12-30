@@ -24,6 +24,7 @@
 .fichips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .fchip{display:inline-flex;gap:6px;align-items:center;max-width:100%;min-height:30px;padding:3px 10px;border-radius:8px;background:var(--hondo);font-size:13px;overflow-wrap:anywhere;text-align:left}
 .fchip.falta{opacity:.7}
+a.fchip{color:var(--ink);text-decoration:none}.movil a.fchip{min-height:44px}
 #panel.lee #peditar{display:none}
 #panel.edita :is(#presumen,#phistorial,#pcomposer,#pturno){display:none}
 #panel.historial :is(#presumen,#peditar,#pcomposer){display:none}
