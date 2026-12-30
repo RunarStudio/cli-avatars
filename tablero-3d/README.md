@@ -58,6 +58,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `conexiones.js` | Tells whether Claude, Cursor and Grok are connected, why not, and the prompt that makes that AI sign its work here |
 | `novedades.js` | Short tour of what is new, shown once after an update. Every visible change adds an entry |
 | `actualizar.js`, `boton-actualizar.js` | “Buscar actualizaciones” fetches and counts. “Actualizar” stays grey until there is something, then fast-forwards this copy to the latest of its own branch, on click only, and restarts the server if its code changed. Local changes in the way are left untouched |
+| `gestos.js`, `plena.js`, `alta.js`, with their `.css` and tests | On a phone: swipe a card to park it, open one column full screen, and the short “Nueva tarea” |
 | `movil.js`, `movil.css`, `ligero.js` | The board on a phone: touch gestures, on-screen keyboard, layout, and compressed answers |
 | `manifest.webmanifest`, `icono-*.png`, `app.test.js` | The board as an app on the home screen: name, colours and icon |
 | `acceso.js`, `acceso.test.js` | Which addresses may talk to the server: this PC, plus one private https origin if you set it |
@@ -156,6 +157,8 @@ The server keeps listening on `127.0.0.1`. [`tailscale serve`](https://tailscale
    - **Android**: in Chrome, the ⋮ menu, then “Add to Home screen” or “Install app”.
 
 **Answering from the phone.** A Claude with a running chat gets your message at once. Cursor, Grok and new chats can only be opened on the PC, so the answer waits in the task and its question closes. The AI picks it up when it comes back to the task (`tarea.js respuestas`), or you open it on the PC from “Respuestas desde el móvil” with one click. The phone shows which of the two happened, and when.
+
+**With one thumb.** The bar at the bottom has one tab per column and “+” for a new task. Tap the active tab again to see that column full screen, and pull down to close it. In “Lista”, swipe a card left to park it or right to bring it back to “Me toca”; “Deshacer” appears at once. “TÚ”, at the top, goes to the next task waiting for you.
 
 **Voice notes.** “Voz”, in an open task, records up to 2 minutes and 5 MB. You listen to it before saving, and it plays on the PC too. The phone asks for the microphone the first time, and it only works over the https address. Nothing transcribes it: an AI cannot hear it.
 

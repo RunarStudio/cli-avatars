@@ -9,6 +9,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - **Una columna cada vez**: en la «Lista» del móvil, la pestaña elegida es la que se ve, y la última se recuerda.
 - **Desliza una tarjeta** en la «Lista» del móvil: a la izquierda la aparca y a la derecha la devuelve a «Me toca». «Deshacer» sale al momento, y el motivo sigue siendo opcional.
 - **Crear una tarea con el pulgar**: en el móvil, «+» pide solo el título y el siguiente paso, y «Crear» se queda encima del teclado. Lo demás está en «Más opciones».
+- **Una columna a pantalla completa** en el móvil: toca otra vez su pestaña. Se cierra tirando hacia abajo, con ✕ o con «atrás», y al cerrar una tarea abierta desde ahí vuelves a ella.
 - **Notas de voz desde el móvil**: «Voz», junto a «Foto», graba hasta 2 minutos. La oyes antes de guardarla, queda en la nota de la tarea y también suena en el PC. Una IA no puede oírla.
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 

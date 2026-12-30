@@ -5,10 +5,11 @@ const NOVEDADES=[
   ...(MOVIL?[{id:'pestanas',fecha:'2026-12-30',titulo:'Todo al alcance del pulgar',pasos:[
     {en:'#ir',t:'Abajo, una pestaña por columna, con cuántas tareas tiene: te lleva a ella. El «?» avisa de una pregunta, la luz en «IAs», de que alguien trabaja. «+» crea una tarea.'},
     {en:'#ir',t:'En «Lista» se ve una columna cada vez: la de la pestaña que elijas. Este aparato recuerda la última.'},
+    {en:'#ir',t:'Toca otra vez la pestaña en la que ya estás y su columna se abre a pantalla completa. Se cierra tirando hacia abajo, con ✕ o con el «atrás» del teléfono.'},
     {en:'#modo[role]',t:'En «Lista», desliza una tarjeta a la izquierda para aparcarla y a la derecha para devolverla a «Me toca». «Deshacer» sale al momento, y el motivo es opcional.'},
     {en:'#new',t:'«+» pide solo el título y el siguiente paso, con «Crear» siempre a la vista. La IA, las plantillas y las permanentes están en «Más opciones».'},
     {en:'#tocan',t:'«TÚ» con un número: las que te esperan. Cada toque te lleva a la siguiente, las preguntas primero.'},
-    {en:'#verchats',t:'En la flecha de al lado están los demás recuentos, y ahora también «Chats».'}]}]:[]),
+    {en:'#cuentas-pop #verchats',t:'En la flecha de al lado están los demás recuentos, y ahora también «Chats».'}]}]:[]),
   {id:'voz',fecha:'2026-12-30',titulo:'Apunta con la voz',pasos:[
     {en:'#pvoz',t:'Graba hasta 2 minutos, óyela y guárdala: queda en la nota de la tarea y se oye desde ahí, también en el PC. Una IA no puede oírla.'}]},
   {id:'consumo',fecha:'2026-12-29',titulo:'Cuánto Claude gasta cada tarjeta',pasos:[

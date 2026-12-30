@@ -1,0 +1,12 @@
+/* Una columna a pantalla completa. Debajo queda el tablero, que se ve al tirar de ella */
+#cima{display:none}
+.plena #lista{position:fixed;inset:0!important;z-index:4;padding:0 calc(10px + var(--sr)) calc(20px + var(--sb)) calc(10px + var(--sl))!important;background:var(--hondo);box-shadow:0 -10px 40px #000a;animation:sube .2s ease-out}@keyframes sube{from{translate:0 40%;opacity:.4}}
+.plena #lista.baja{border-radius:18px 18px 0 0}.plena #lista.vuelve{transition:translate .18s ease-out}html:is(.quieto,.suave) #lista{animation:none!important;transition:none!important}
+.plena #cima{position:sticky;z-index:2;top:0;display:flex;gap:8px;align-items:center;margin:0 -10px 6px;padding:calc(12px + var(--st)) 8px 4px 14px;background:inherit;touch-action:none;font:600 20px/1.2 var(--disp)}
+#cima::before{content:'';position:absolute;left:50%;top:calc(6px + var(--st));width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--borde)}
+#cima span{flex:1}#cima b{margin-left:5px;color:var(--mute)}#cima button{min-width:44px;padding:0;background:none;font-size:18px}.plena .tar{scroll-margin-top:calc(66px + var(--st))}
+.sobre-3d #stage>canvas:not(#mapa){display:block!important}.sobre-3d #modo{visibility:hidden}
+/* Los avisos, abajo: arriba está la ✕ */
+.plena:not(:has(:is(#panel,#bandeja):not([hidden]))) #toast{position:fixed;top:auto;bottom:calc(12px + var(--sb))!important}.plena #aparque-elige{bottom:calc(84px + var(--sb))!important}
+/* La pestaña ya elegida se abre con otro toque */
+.movil #ir [aria-pressed=true]::after{content:'';position:absolute;left:8px;top:13px;width:6px;height:6px;border:solid var(--rose);border-width:2px 0 0 2px;rotate:45deg}@media(max-height:500px){.movil #ir [aria-pressed=true]::after{left:auto;right:7px;top:auto;bottom:4px}}
