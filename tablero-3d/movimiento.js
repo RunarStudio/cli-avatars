@@ -7,7 +7,7 @@ const HACE=15e3;let leido=-1/0;
 export function lee(abierto,f,ahora=performance.now()){mov.notas=true;mov.seco=!abierto||!!globalThis.document?.hidden||ahora-leido>HACE;leido=ahora;try{f()}finally{mov.notas=mov.seco=false}}
 // Antes era un interruptor: true o false
 export const nivelDe=(v,reduce)=>v===true?'completas':v===false?'quietas':Object.hasOwn(NIVELES,v??'')?v:reduce?'quietas':'completas';
-export function crearMovimiento({store,sistema,cambia}){let nivel;
-  function mide(){nivel=nivelDe(store.get('animaciones',null),sistema.matches);mov.quieto=nivel==='quietas';mov.suave=nivel==='suaves';if(globalThis.document)for(const[c,si]of[['quieto',mov.quieto],['suave',mov.suave]])document.documentElement.classList.toggle(c,si)}mide();
-  return{mide,get nivel(){return nivel},get si(){return!mov.quieto},get elegida(){return store.get('animaciones',null)!==null},get sistema(){return!sistema.matches},pon(n){store.set('animaciones',n);mide();cambia()}};
+export function crearMovimiento({store,sistema,cambia,ahorra=()=>false}){let nivel,suyo; // suyo: lo elegido, aunque el ahorro de batería lo pare
+  function mide(){suyo=nivelDe(store.get('animaciones',null),sistema.matches);nivel=ahorra()?'quietas':suyo;mov.quieto=nivel==='quietas';mov.suave=nivel==='suaves';if(globalThis.document)for(const[c,si]of[['quieto',mov.quieto],['suave',mov.suave]])document.documentElement.classList.toggle(c,si)}mide();
+  return{mide,get nivel(){return nivel},get suyo(){return suyo},get ahorra(){return ahorra()},get si(){return!mov.quieto},get elegida(){return store.get('animaciones',null)!==null},get sistema(){return!sistema.matches},pon(n){store.set('animaciones',n);mide();cambia()}};
 }
