@@ -22,6 +22,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - **Los PR y commits de la nota, como botones**: pega su dirección en la nota y sale en «Enlaces», arriba en la tarea («PR 12 · repositorio»). No hace falta configurar nada.
 - **Tocadas hoy, ayer o esta semana**: en «Vista», para dejar solo lo que se movió. La semana empieza en lunes, cuenta también lo que escriben tus IAs y vale en el enlace del filtro.
 - **Copiar una ficha corta**: junto a «Copiar índice», tres líneas de texto para mandar a alguien: título, siguiente paso y quién la tiene. En el móvil, los dos botones dicen «Índice» y «Ficha».
+- **Modo presentación**: «Presentar», en «Vista», o la tecla F. Se queda solo el tablero, sin barras, avisos ni sonido, y las cajas no se pueden abrir ni mover. Sales con Esc o con la ✕ que asoma, y todo sigue como estaba.
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 
 **Arreglado**

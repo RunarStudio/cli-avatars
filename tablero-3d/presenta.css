@@ -1,0 +1,8 @@
+/* Modo presentación: solo el tablero. Se tapa con CSS para que al salir todo siga donde estaba. */
+#presenta-x{display:none}
+html.presenta body{grid-template:minmax(0,1fr)/minmax(0,1fr)!important;padding:0!important}
+html.presenta body>:not(#stage),html.presenta #stage>:is(:not(canvas,#presenta-x),#mapa){display:none!important}
+html.presenta #stage{grid-area:1/1;height:100%}
+html.presenta #presenta-x{display:block;position:absolute;z-index:9;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:44px;height:44px;padding:0;border-radius:50%;background:var(--slab);font-size:18px;opacity:0;pointer-events:none;transition:opacity .2s}
+html.presenta #presenta-x:is(.ve,:focus-visible){opacity:.9;pointer-events:auto}
+html:is(.quieto,.suave) #presenta-x{transition:none}

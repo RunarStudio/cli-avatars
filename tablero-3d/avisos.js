@@ -9,7 +9,7 @@ function icono(marca,lado=32){const c=document.createElement('canvas'),x=c.getCo
   if(marca){x.fillStyle='#fff';x.beginPath();x.arc(23,9,9,0,7);x.fill();x.fillStyle='#e0243f';x.beginPath();x.arc(23,9,7,0,7);x.fill()}return c.toDataURL()}
 
 // calla(q): de una tarea silenciada; su pregunta se cuenta y sale en la bandeja, pero no avisa. ve(ids) abre la bandeja por esa pregunta. suena() la da si estás mirando
-export function crearAvisos({fuente,estado,store,say,ve,llegan,suena,calla}){
+export function crearAvisos({fuente,estado,store,say,ve,llegan,suena,calla,presenta}){
   const nuevas=crearNuevas(),pegado=document.head.appendChild(Object.assign(document.createElement('link'),{rel:'icon',href:icono()}));
   let puede=!MOVIL&&isSecureContext&&'Notification'in window,vuelta=false,llegadas=[],vivos=[]; // llegadas: sin que nadie mirase
   const permiso=()=>puede?Notification.permission:'denied',si=()=>permiso()==='granted'&&store.get('avisos',false),abiertas=ids=>fuente.todas().some(q=>q.ids.some(i=>ids.includes(i)));
@@ -18,7 +18,7 @@ export function crearAvisos({fuente,estado,store,say,ve,llegan,suena,calla}){
     for(const v of vivos)if(!abiertas(v.ids))v.n.close();vivos=vivos.filter(v=>abiertas(v.ids));
     if(!n.length)return;if(!document.hidden&&!vuelta){const ya=store.get('avisadas',{});if(n.some(q=>!q.ids.some(i=>ya[i])))suena();return}llegadas.push(...n);if(!document.hidden)return;pegado.href=icono(1);if(si())avisa(n)}
   // Con dos pestañas avisa una, y ninguna si en la otra se está mirando
-  const turno=fn=>navigator.locks?navigator.locks.request('avisos',fn):fn();
+  const turno=fn=>presenta()?0:navigator.locks?navigator.locks.request('avisos',fn):fn();
   const avisa=l=>turno(()=>{if(Date.now()-store.get('mirando',0)<9000)return;const ahora=Date.now(),ya=Object.fromEntries(Object.entries(store.get('avisadas',{})).filter(([,t])=>ahora-t<6e5)),n=l.filter(q=>!q.ids.some(i=>ya[i]));
     for(const q of l){for(const i of q.ids)ya[i]=ahora;q.avisada=1}store.set('avisadas',ya);if(!n.length)return;const ids=n.flatMap(q=>q.ids),[q]=n,quien=q.ia?q.ia+' pregunta: ':'';
     try{const a=new Notification(n.length>1?`${n.length} preguntas nuevas`:corta(q.titulo,60),{body:n.length>1?n.slice(0,3).map(q=>`${corta(q.titulo,28)}: ${corta(q.texto,50)}`).join('\n')+(n.length>3?`\ny ${n.length-3} más`:''):quien+corta(q.texto,140),tag:ids[0],icon:icono(0,128),silent:true,lang:'es'});vivos.push({n:a,ids});

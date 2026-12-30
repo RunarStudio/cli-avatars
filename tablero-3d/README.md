@@ -123,7 +123,7 @@ Flags override environment variables, which override `config.json`:
 | `Shift` + arrows | Always move the board |
 | `Esc` | Closes the task and goes back to its box; again, lets go of it |
 | `+` `-` `0` | Zoom in, zoom out, whole board |
-| `N` `P` `B` `M` `/` | New task, next question, next busy bot, sound, search |
+| `N` `P` `B` `M` `F` `/` | New task, next question, next busy bot, sound, presentation (only the board; `Esc` to leave), search |
 | `Ctrl+Z` | Undo |
 
 ## `config.example.json`

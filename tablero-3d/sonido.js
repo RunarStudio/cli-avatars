@@ -92,13 +92,13 @@ export function mesa(ctx){
 }
 
 /* ---------- cuándo suena ---------- */
-export function crearSonido({store}){
+export function crearSonido({store,calla:mudo}){
   let ctx,m,voz,micro,duerme=0;const perfil=()=>perfilDe(store),si=()=>perfil()!=='silencioso',GESTOS=['pointerup','touchend','click','keydown'];
   // El navegador solo deja sonar tras un clic; el primero abre la mesa, que se apaga cuando no suena nada
   const siesta=()=>{clearTimeout(duerme);duerme=setTimeout(()=>ctx.suspend(),2500)};
   function abre(){if(!si())return;if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return cierra();if(navigator.audioSession)navigator.audioSession.type='ambient';ctx=new A;m=mesa(ctx)}ctx.resume().then(()=>{cierra();siesta()},()=>{})}
   const cierra=()=>GESTOS.forEach(g=>removeEventListener(g,abre,true));GESTOS.forEach(g=>addEventListener(g,abre,true));
-  async function lista(){if(!ctx||!si()||document.hidden)return false;clearTimeout(duerme);const t=performance.now();if(ctx.state!=='running')await ctx.resume().catch(()=>{});siesta();
+  async function lista(){if(!ctx||!si()||mudo()||document.hidden)return false;clearTimeout(duerme);const t=performance.now();if(ctx.state!=='running')await ctx.resume().catch(()=>{});siesta();
     return ctx.state==='running'&&si()&&!document.hidden&&performance.now()-t<300}
   // Un sonido corta al anterior: muchos golpes seguidos no se suman. Los cortos van por su lado y no cortan ni el golpe ni «Hecho»
   async function toca(que,dato){if(await lista()){voz?.calla();voz=m.voz();(SONIDOS[SKIN.id]?.[que]??SONIDOS.pradera[que])(dato,voz)}}
