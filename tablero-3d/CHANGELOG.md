@@ -5,6 +5,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 ## Sin publicar
 
 **Nuevo**
+- «+ Del mismo proyecto», junto a «+ Subtarea», crea una tarea que solo toma el proyecto de la que tienes abierta. El diálogo dice cuál es y deja quitarlo.
 - En la caja y en la «Lista», cuánto lleva abierta una tarea: hoy, la hora en que se creó; después, los días. Es una marca discreta y, si la caja va llena, no sale. La fecha y la hora enteras están en la tarea abierta. Las de antes no tienen hora: solo se ven los días.
 - En «Vista», qué columnas salen en la «Lista». Se recuerda en cada navegador y siempre queda una. En el 3D siguen todas. Al final de la lista se dice cuántas tareas hay en las ocultas; si abres una de ellas, su columna vuelve mientras la miras.
 - «Poner en espera», arriba en la tarea abierta, la pasa a «Otros / espera» sin arrastrarla. Pregunta de quién depende, como al arrastrarla, y ahora ese aviso trae «Deshacer».
