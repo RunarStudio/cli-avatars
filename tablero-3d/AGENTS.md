@@ -4,8 +4,9 @@ Panel local de tareas en 3D y de las IAs que trabajan en cada una. Esta carpeta 
 
 ## Abrir y parar
 - Doble clic en `Abrir Tablero.cmd` (Windows), o `node server.js` / `node server.js --tasks ./tasks`. Deja el proceso en marcha; al pararlo, se cierra. Dirección por defecto: http://localhost:8770
-- `EADDRINUSE` al arrancar: ya hay uno abierto en ese puerto. Usa ese, o cambia `--port`.
-- Necesita Node, y conexión a internet para cargar three.js 0.160.0 desde jsDelivr. No hay `npm install` ni compilación.
+- En Windows, `windows\instalar.cmd` construye `Tablero3D.exe` (csc de .NET Framework, sin más herramientas), activa «Iniciar con Windows» para este usuario y crea el acceso del menú Inicio. `windows\desinstalar.cmd` quita el inicio y el acceso. El `.exe` no se versiona: lanza `node server.js` de esta carpeta, así que `git pull` y «Actualizar» siguen valiendo. Doble clic: sin consola, abre el navegador. Con Windows: en silencio. Bandeja: Abrir tablero, Reiniciar, Iniciar con Windows, Salir. Una segunda instancia solo abre el tablero. Si el puerto de `config.json` ya es este tablero, se une. `tasksDir` puede estar fuera de la carpeta. Registro: `tablero-lanzador.log`.
+- `EADDRINUSE` al arrancar: ya hay uno abierto en ese puerto. Usa ese, o cambia `--port`. El `.exe` se une solo si ese puerto es el tablero.
+- Necesita Node, y conexión a internet para cargar three.js 0.160.0 desde jsDelivr. El tablero no tiene `npm install`. El `.exe` de Windows se construye aparte, con `windows\build.cmd`.
 
 ## Configuración
 Copia `config.example.json` a `config.json` (este último no se versiona) y ajusta solo lo que necesites.
@@ -256,6 +257,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `acceso.test.js` | `node --test`: lo que entra y lo que recibe 403. Pásalo si tocas `acceso.js` o la parte http de `server.js` |
 | `config.js` | Carga flags, entorno y `config.json`. `prueba` solo si `--tasks`, `TABLERO_TASKS_DIR` o `prueba`/`test` en la config; una `tasksDir` de `config.json` no marca la pestaña |
 | `config.test.js` | `node --test`: `claudeFolder` puesta, vacía y mal. Pásalo si tocas `config.js` |
+| `lanzador.js`, `lanzador.test.js`, `windows/` | Lanzador de Windows: lee puerto y `tasksDir`, sondea si el tablero ya escucha, reintentos. `Tablero3D.cs` es la bandeja. `windows\build.cmd` / `instalar.cmd` / `desinstalar.cmd`. `node --test` si tocas `lanzador.js` |
 | `otras-ias.js` | Actividad de Grok Bot y Cursor (solo lectura) |
 | `sesiones.js` | Las carpetas donde la app de Claude guarda sus chats |
 | `sesiones.test.js` | `node --test`: los chats de Claude salen desde cada carpeta, sin repetirse. Pásalo si tocas `sesiones.js` |

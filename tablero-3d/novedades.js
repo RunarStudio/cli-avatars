@@ -7,6 +7,8 @@ const NOVEDADES=[
     {en:'#cam',t:'«Ver todo» enseña el tablero entero, y otro toque vuelve a tu columna. Ahora está aquí arriba, donde no tapa ninguna caja.'},
     {en:'#ias',t:'Cada IA, con sus tareas, hace cuánto escribió y hace cuánto leyó, sin palabras cortadas. Un toque deja solo las suyas.'},
     {en:'#mi-baraja',t:'Shuffle se ha mudado a «Vista»: sobre el tablero tapaba el nombre de una columna.'}]}]:[]),
+  {id:'exe-windows',fecha:'2026-12-30',titulo:'El tablero, con su icono en Windows',pasos:[
+    {en:'#abrir-ajustes',t:'En Windows, «Tablero3D.exe» abre el tablero sin ventana negra. En la bandeja puedes abrirlo, reiniciarlo, iniciar con Windows o salir.'}]},
   {id:'ias-historial',fecha:'2026-12-30',titulo:'Quién la tiene y qué cambió',pasos:[
     {en:'#ppasa',t:'En la tarea abierta, «Pasar a otra IA» elige quién la lleva. No abre ningún chat.'},
     {en:'#abre-dia',t:'En «Resumen del día»: cierres de la semana, quién cerró hoy, firmas por bot y cambios de columna.'},

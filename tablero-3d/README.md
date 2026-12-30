@@ -63,6 +63,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `manifest.webmanifest`, `icono-*.png`, `app.test.js` | The board as an app on the home screen: name, colours and icon |
 | `acceso.js`, `acceso.test.js` | Which addresses may talk to the server: this PC, plus one private https origin if you set it |
 | `config.js` | Loads CLI flags, environment variables, and optional `config.json` |
+| `lanzador.js`, `windows/` | Windows launcher sources: `Tablero3D.exe` starts `server.js`, tray, optional start with Windows |
 | `tarea.js` | CLI for AIs to list, claim, release, or create tasks, to leave a question with answers, and to pick up what you answered from the phone |
 | `organiza.js`, `organizar.js`, `organizar.css`, `distintivos.js`, `subtareas.js`, `recordar.js`, with tests | What you put on a task to tell it apart at a glance: the marks on its box and its card, and their buttons. Also subtasks, and reminders: a task that comes back at an hour, told only while the board is open |
 | `privada.js`, `nota-privada.js`, `privada.test.js` | Your private note on a task, kept outside the tasks folder; the tests check that it comes out nowhere else |
@@ -95,6 +96,26 @@ node server.js --tasks ./tasks
 ```
 
 Open http://127.0.0.1:8770. On Windows you can also double-click `Abrir Tablero.cmd`.
+
+### Windows: executable, tray and start with Windows
+
+The board stays the same Node app. `Tablero3D.exe` is a small launcher: it runs `node server.js` from this folder, so a `git pull` or “Actualizar” still updates the files. The `.exe` is not in git.
+
+On a stock Windows PC (the .NET Framework compiler that ships with Windows):
+
+```bat
+windows\instalar.cmd
+```
+
+That builds `Tablero3D.exe` with the board icon, turns on **Iniciar con Windows** for this user (no admin) and adds **Tablero 3D** to the Start menu. To undo those two shortcuts, without deleting the `.exe`:
+
+```bat
+windows\desinstalar.cmd
+```
+
+To build only: `windows\build.cmd`.
+
+Double-click `Tablero3D.exe`: no console window, the server starts, the board opens in the browser. A second launch only opens the board. If a board is already listening on the port in `config.json`, the launcher attaches to it. The tray menu is **Abrir tablero**, **Reiniciar**, **Iniciar con Windows**, **Salir**. **Salir** stops the server this launcher started. When Windows starts it, it runs in silence and does not open the browser. Port and `tasksDir` come from `config.json`, including a notes folder outside this directory. If the server crashes, it retries a few times and writes `tablero-lanzador.log` (gitignored).
 
 Optional local settings:
 
