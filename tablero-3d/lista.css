@@ -31,3 +31,4 @@
  .lista #lista{padding-left:calc(40px + var(--sl))}
  [data-lado=der].lista #lista{padding-left:calc(12px + var(--sl));padding-right:calc(40px + var(--sr))}
 }
+.tar .captura{float:right;width:84px;height:63px;margin:3px 0 6px 10px;border-radius:8px;border:2px solid #fff;object-fit:cover}

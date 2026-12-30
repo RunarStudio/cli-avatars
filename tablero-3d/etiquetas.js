@@ -4,11 +4,11 @@ const $=s=>document.querySelector(s),TOPE=12,LARGO=40;
 export const etiquetas=t=>[...new Map((t.etiquetas||'').split('|').map(e=>e.trim()).filter(Boolean).reverse().map(e=>[llano(e),e])).values()].reverse();
 
 // Las que quepan en w, en una fila; las demás se cuentan
-export function dibuja(g,l,x,y,w,alto,{tinta,letra}){
+export function dibuja(g,l,x,y,w,alto,{tinta,letra}){const x0=x;
   const px=Math.round(alto*.72),hueco=12,ancho=s=>g.measureText(s).width+alto*.62;g.font=`600 ${px}px ${letra}`;let n=l.length,a;const mas=()=>n<l.length?ancho('+'+(l.length-n))+hueco:0;
   while(n>1&&l.slice(0,n).reduce((s,e)=>s+ancho(e)+hueco,mas())-hueco>w)n--;
   const pon=s=>{let e=s;while(e.length>2&&ancho(e+(e===s?'':'…'))>w-mas())e=e.slice(0,-1);if(e!==s)e=e.trimEnd()+'…';a=ancho(e);g.globalAlpha=.17;g.beginPath();g.roundRect(x,y,a,alto,alto/2);g.fill();g.globalAlpha=1;g.fillText(e,x+alto*.31,y+alto*.75);x+=a+hueco};
-  g.fillStyle=tinta;l.slice(0,n).forEach(pon);if(n<l.length)pon('+'+(l.length-n))}
+  g.fillStyle=tinta;l.slice(0,n).forEach(pon);if(n<l.length)pon('+'+(l.length-n));return x-hueco-x0}
 
 export function crearEtiquetas({esc,FIL,todas,vistas,write,say,filtros,vista,repinta}){
   const medio={},clave=e=>'e:'+llano(e); // medio: lo escrito a medias en cada tarea
