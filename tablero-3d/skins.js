@@ -171,7 +171,7 @@ const pradera = {
   },
   // En un PC justo deja solo la hierba que cabe en 28 ms por fotograma; si la lenta no es ella, la deja toda. mide() pinta uno y espera a la gráfica
   aligera(mide) { const pon = h => { this.hierba = h; this.siega(); }, con = mide(); if (con < 28) return; pon(0); const sin = mide(); pon(sin > con * .9 ? 1 : lim((28 - sin) / (con - sin))); },
-  entorno(g, { zs, W, D, x1, z0, z2, cols, LM, estanque, fosa, sillar }) {
+  entorno(g, { zs, W, D, x1, z0, z2, bajos, cols, LM, estanque, fosa, sillar }) {
     const libre = cols > 1 && estanque; // el hueco bajo la poule
     const H = ALTO, hoyos = zs.map(q => [q.w - .02, q.d - .02, .34, q.x + q.w / 2, q.z + q.d / 2 - D / 2]); if (estanque) hoyos.push([estanque.w + 1.1, estanque.d + 1.1, 1.15, estanque.x, estanque.z], [fosa.w + .84, fosa.d + .84, 1.35, fosa.x, fosa.z]);
     const { x: lx, z: lz } = fosa ?? { x: 0, z: 0 };
@@ -183,7 +183,7 @@ const pradera = {
       float q=length((u-quema.xy)*vec2(1.,.9))+1.1*nn(u*1.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.045,.035)*(.6+nn(u*9.)),quema.z*(1.-smoothstep(3.0,4.3,q)));`); };
     const t = new T.Mesh(new T.ExtrudeGeometry(f, { depth: H + .2, bevelEnabled: false }).rotateX(-PI / 2), [m, tierra]); t.position.y = -.2; t.receiveShadow = true; t.raycast = () => {}; g.add(t);
     // Dónde no crece alta: cuadros, rótulos y la figura de cal
-    const dentro = (x, z, [w, d, r, cx, cz]) => { const a = abs(x - cx) - w / 2 + r, b = abs(z - cz) - d / 2 + r; return hypot(max(a, 0), max(b, 0)) + min(max(a, b), 0) - r; }, fx = (W / 2 + x1) / 2 + .5, fz = 4.2, letras = [[-W / 2, W / 2, .15 - D / 2, 1.6 - D / 2], [-W / 2, W / 2, z2 - .92 - D / 2, z2 - .1 - D / 2], [-W / 2 - LM - .1, -W / 2 - .1, -9, z2 - 2 - D / 2]]; if (estanque) { const x = estanque.x - estanque.w / 2, z = estanque.z - estanque.d / 2; letras.push([x - .4, x1 + .3, z - 2.6, z - .75]); } if (libre) letras.push([fx - 4.2, fx + 3.5, fz - 3.2, fz + 3.2]);
+    const dentro = (x, z, [w, d, r, cx, cz]) => { const a = abs(x - cx) - w / 2 + r, b = abs(z - cz) - d / 2 + r; return hypot(max(a, 0), max(b, 0)) + min(max(a, b), 0) - r; }, fx = (W / 2 + x1) / 2 + .5, fz = 4.2, letras = [[-W / 2, W / 2, .15 - D / 2, 1.6 - D / 2], ...(bajos || [{ x: -W / 2, w: W, z: z2 }]).map(q => [q.x, q.x + q.w, q.z - .92 - D / 2, q.z - .1 - D / 2]), ...(bajos ? [] : [[-W / 2 - LM - .1, -W / 2 - .1, -9, z2 - 2 - D / 2]])]; if (estanque) { const x = estanque.x - estanque.w / 2, z = estanque.z - estanque.d / 2; letras.push([x - .4, x1 + .3, z - 2.6, z - .75]); } if (libre) letras.push([fx - 4.2, fx + 3.5, fz - 3.2, fz + 3.2]);
     const I = [], M = new T.Matrix4(), Q = new T.Quaternion(), e = new T.Euler(), F = [], X0 = -W / 2 - 13, X1 = x1 + 9, Z0 = z0 - 7, Z1 = D / 2 + 6, TOT = 60000;
     for (let i = 0; i < TOT && I.length < 17000; i++) { const x = X0 + (X1 - X0) * azar(i, 11), z = Z0 + (Z1 - Z0) * azar(i, 12), b = min(...hoyos.map(h => dentro(x, z, h))); if (b < .015) continue; const orilla = b < .26, l = letras.some(([a, c, d, f]) => x > a && x < c && z > d && z < f); if (l && !orilla) continue; const n = ruido(x * .35 + 9, z * .35 + 4); if (!orilla && azar(i, 13) > .1 + .75 * sua(.45, .8, n)) continue;
       const q = hypot(x - lx, z - lz), quema = estanque ? 1 - sua(2.9, 4.4, q) : 0, k = orilla ? .17 + .15 * azar(i, 14) : .24 + .3 * azar(i, 14) * (.5 + n); I.push([x, z, (l ? .7 : 1) * k, quema, i, orilla]); if (!orilla && !quema && n > .66 && azar(i, 15) > .86) F.push([x, z, k, i]); }

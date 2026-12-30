@@ -216,6 +216,7 @@ import {crearNotas,sinCarpeta} from './notas.js';
 import {crearAcciones,mudanza} from './acciones.js';
 import {crearConexion,esSuya} from './conexion.js';
 import {MOVIL,telefono,tumbado,barra,conBarra,enPC,llega,PULSAR,QUIETO,crearDedos,crearPunteria,crearAtajos} from './movil.js';
+import {anchas,enTiras,escala,INCLINA} from './reparto.js';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get:(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},set:(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}}};
 // Sin movimiento: lo que diga el sistema, en vivo, hasta que se elija en «Ajustes»
@@ -287,7 +288,7 @@ let porPasos;
 const FRANJA=54,face=t=>tex(1024,640,(g,w,h)=>{
   const cuantos=enCaja(t).length,av=cuantos===1?1:0,varios=cuantos>1,duda=open(t).some(c=>c.asks),hueco=!cuantos?[]:varios?[0,duda?340:0]:duda?[250,500,330]:[200,420,420],c=t.chat,old=c&&c.archived,cinta=espera.corto(t),baja=cinta?98:0,et=varios&&cinta&&late(t)?[]:etiquetas(t),pasos=cuenta(t.body),ds=distintivos(t),{tinta,sombra}=SKIN.cara(g,w,h,t),entera=w,fr0=t.proyecto?FRANJA:0;
   g.save();if(fr0){dibujaFranja(g,t.proyecto,20,24,38,h-48,tinta);g.translate(fr0,0);w-=fr0}
-  g.fillStyle=tinta;let z=cinta?84:varios?90:duda?108:126,L;do{g.font=`600 ${z}px ${FD}`;L=wrap(g,t.title,w-90,varios||cinta&&(et.length||pasos.total||ds.length)?2:3,hueco);z-=8}while(z>(cinta?62:cuantos?70:94)&&(L.some(l=>l.endsWith('…'))||(et.length||pasos.total||ds.length)&&L.length>2));
+  g.fillStyle=tinta;let z=cinta?84:varios?90:duda?108:126,L;do{g.font=`600 ${z}px ${FD}`;L=wrap(g,t.title,w-90,varios||cinta&&(et.length||pasos.total||ds.length)?2:3,hueco);z-=8}while(z>(telefono()&&(cinta||cuantos)?78:cinta?62:cuantos?70:94)&&(L.some(l=>l.endsWith('…'))||(et.length||pasos.total||ds.length)&&L.length>2));
   if(sombra)[g.shadowColor,g.shadowBlur,g.shadowOffsetY]=sombra;L.forEach((l,i)=>g.fillText(l,45,baja+(cinta?80:varios?96:118)+i*(z+14)));g.shadowColor='transparent';resalta.dibuja(g,t,L,45,baja+(cinta?80:varios?96:118),z+14,z+8);const ocupa=L.map((l,i)=>[45,baja+(cinta?80:varios?96:118)+i*(z+14)-z*.8,g.measureText(l).width,z*1.1]);if(cinta)ocupa.push([0,0,w,98]);
   if(t.team.length&&t.status!=='done'){const L=[{id:'',ia:iaOf(t),title:c?.orq?t.ia_bot||'Grok':t.ia_bot|| (c&&!old?c.title:iaOf(t))},...t.team.map(m=>({...m,title:m.title&&m.title!==m.ia?m.title:m.ia}))],n=Math.min(L.length,3),sw=w/n;
     for(let i=0;i<n;i++){const m=L[i],more=i===2&&L.length>3,fr=more?SKIN.gris:IA[m.ia];g.fillStyle=fr;g.fillRect(i*sw,h-160,sw-(i<n-1?10:0),160);g.fillStyle=legible(fr);g.font=`600 76px ${FD}`;const e=firmas.peor(t,(more?L.slice(2):[m]).map(m=>m.id)),q=e?96:0;if(e)dibujaReloj(g,e,i*sw,h-160,110,160);g.fillText(more?'+'+(L.length-2):cut(g,m.title.replace(/^(Pipeline|Release|Bug|Other) · /,''),sw-60-q-(i===n-1?av*150:0)),i*sw+30+q,h-54)}
@@ -337,7 +338,7 @@ function build(t){
   const top=new T.Mesh(gTop,new T.MeshBasicMaterial({map:face(t),transparent:true}));top.position.y=H+LID+.004;
   cima.add(lid,top);g.add(lay,cima);g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top;o.receiveShadow=o!==top}});
   let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.1,H+LID-.03,-BD/2+.42);cima.add(pin)}
-  const x=tuyas.de(t),tu=x&&x.por!=='turno'?cartel(x.por):null;if(tu){tu.position.set(0,H+LID+.42,-BD/2-.08);cima.add(tu)}
+  const x=tuyas.de(t),tu=x&&x.por!=='turno'?cartel(x.por,telefono()?.62:1):null;if(tu){tu.position.set(0,H+LID+.42,-BD/2-.08);cima.add(tu)}
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.05;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
   {const filo=new T.Mesh(gRim,new T.MeshBasicMaterial({color:colorPrio(t)}));filo.position.y=H+.02;filo.raycast=()=>{};filo.userData.prio=1;cima.add(filo)}
   return{g,h:H+LID,lid,top,glow,pin,tu,who,cima,pisos:lay.children,canto:H+.05}
@@ -351,7 +352,7 @@ function buildLosa(t){
   g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top&&o!==collar;o.receiveShadow=o!==top}});
   let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.16,H-.02,-BD/2+.38);cima.add(pin)}
   const vez=moneda();vez.position.set(-BW*.25,H+.24,-BD/2+.04);cima.add(vez);
-  const x=tuyas.de(t),tu=x&&x.por!=='turno'?cartel(x.por):null;if(tu){tu.position.set(0,H+.48,-BD/2-.08);cima.add(tu)}
+  const x=tuyas.de(t),tu=x&&x.por!=='turno'?cartel(x.por,telefono()?.62:1):null;if(tu){tu.position.set(0,H+.48,-BD/2-.08);cima.add(tu)}
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.015;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
   {const filo=new T.Mesh(gRim,new T.MeshBasicMaterial({color:colorPrio(t)}));filo.position.y=H+.01;filo.raycast=()=>{};cima.add(filo)}
   return{g,h:H,lid,top,glow,pin,tu,who,cima,pisos:[],canto:H+.02,losa:1,collar,vez}
@@ -423,42 +424,47 @@ const need=(z,p,c)=>Math.ceil((Math.max(-1,...cellTasks(z,p).map(slotOf))+1)/c);
 let carteles=[]; // dónde está el nombre de cada columna
 function flat(w,d,x,z,txt,size,menor,align='left',n){let ancho=0;const W=Math.round(w*110),H=Math.round(d*110);const m=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:tex(W*2,H*2,g=>{g.scale(2,2);g.font=`italic 800 ${size}px ${FD}`;size*=Math.min(1,(W-24)/(ancho=g.measureText(txt).width));ancho=Math.min(W-24,ancho)/110;SKIN.rotulo(g,txt,align==='left'?12:W-12,H/2,size,{letra:FD,align,menor})})}));m.renderOrder=2;m.position.set(x,SKIN.yRotulo,z);rotulos.add(m);if(n)carteles.push({n,x0:x-w/2+.1,x1:x-w/2+.1+ancho,z})}
 const vacia=g=>{for(const m of g.children){m.geometry.dispose();for(const k of[m.material].flat()){k.map?.dispose();k.dispose()}m.dispose?.()}g.clear()};
-const HD=2.85,PG=1.35,PH=2.4,grown={};let cols=0;
+const HD=2.85,PG=1.35,PH=2.4,grown={};let cols=0,calles={};
 // Filas mínimas fijas: el suelo solo crece si una zona se llena, y no encoge.
-const rowsFor=(id,n,c)=>{const g=id+c;return grown[g]=Math.max(2,grown[g]||0,n)};
-function pickCols(){const W=stage.clientWidth,H=stage.clientHeight-(lista.junta?$('#ias').offsetHeight+60:0);let m=0;if(telefono())return cols=T.MathUtils.clamp(Math.floor(W/LEGIBLE/10.6),1,3);for(const c of[1,2,3]){const n=(z,p)=>Math.ceil(cellTasks(z,p).length/c),rs=PR.reduce((a,p)=>a+Math.max(2,...['mine','claude','wait'].map(z=>n(z,p))),sinAparcado()?Math.max(2,n('done')/3):Math.max(2,n('parked')/2,n('done'))),tw=3*(c*3.28+.32)+.7,pm=poule.n?medir(poule.n,c>1?0:tw-PASO):0,w=tw+(c>1?1.35+(pm&&pm.w+PG+PASO):0),k=Math.min(W/w/1.08,H/((HD+rs*2.18+4*.48+1.05+(c>1||!pm?0:pm.d+PH))*.83+.6));if(k>=m){m=k;cols=c}}}
+const rowsFor=(id,n,c,min=2)=>{const g=id+c;return grown[g]=Math.max(min,grown[g]||0,n)};
+function pickCols(){const W=stage.clientWidth,H=stage.clientHeight-(lista.junta?$('#ias').offsetHeight+60:0);let m=0;for(const c of[1,2,3]){const n=(z,p)=>Math.ceil(cellTasks(z,p).length/c),rs=PR.reduce((a,p)=>a+Math.max(2,...['mine','claude','wait'].map(z=>n(z,p))),sinAparcado()?Math.max(2,n('done')/3):Math.max(2,n('parked')/2,n('done'))),tw=3*(c*3.28+.32)+.7,pm=poule.n?medir(poule.n,c>1?0:tw-PASO):0,w=tw+(c>1?1.35+(pm&&pm.w+PG+PASO):0),k=Math.min(W/w/1.08,H/((HD+rs*2.18+4*.48+1.05+(c>1||!pm?0:pm.d+PH))*.83+.6));if(k>=m){m=k;cols=c}}}
+// En un teléfono cada columna tiene sus filas (reparto.js); con la pantalla ancha, las tres van a la par
+const enCalles=()=>stage.clientWidth-(tumbado()?$('#ir').offsetWidth+16:0);
 function plan(){
-  assign();if(!cols)pickCols();const P=.3,ZW=cols*(BW+GAP)-GAP+P*2,ZG=.35,RD=BD+GAP,LM=1.35;
-  const top=['mine','claude','wait'],rows=PR.map(p=>rowsFor(p,Math.max(...top.map(z=>need(z,p,cols))),cols));
-  const W=ZW*3+ZG*2,x0=-W/2,zs=[];let z=HD;
+  const tel=telefono(),c0=cols;assign();if(tel)cols=Math.max(cols,anchas(enCalles(),Math.max(...Object.keys(ZONES).map(n=>vistas.filter(t=>zoneOf(t)===n).length))));else if(!cols)pickCols();if(c0!==cols)calles={};const P=.3,ZW=cols*(BW+GAP)-GAP+P*2,ZG=.35,RD=BD+GAP,LM=1.35,amplio=cols>1&&!tel;
+  const top=['mine','claude','wait'],W=ZW*3+ZG*2,x0=-W/2,zs=[],sin=sinAparcado();let z=HD,D,z2;
+  if(tel){const filas=n=>rowsFor(n,need(n,0,cols),cols,1),q=enTiras({...Object.fromEntries(top.map(n=>[n,PR.map(p=>rowsFor(n+p,need(n,p,cols),cols,1))])),parked:sin?0:filas('parked'),done:filas('done')},{alto:P*2-GAP,paso:RD,cabeza:HD-.65},calles);calles=q.calles;D=q.fondo;
+    for(const{n,p,c,z,d}of q.zs)zs.push({n,...(p!=null&&{p:PR[p]}),x:x0+c*(ZW+ZG),z,w:ZW,d,cols})}
+  else{const rows=PR.map(p=>rowsFor(p,Math.max(...top.map(z=>need(z,p,cols))),cols));
   for(let i=0;i<3;i++){const d=rows[i]*RD-GAP+P*2;top.forEach((n,j)=>zs.push({n,p:PR[i],x:x0+j*(ZW+ZG),z,w:ZW,d,cols}));z+=d+.16}
-  const sin=sinAparcado(),pw=ZW*2+ZG,pc=cols*2,dc=sin?cols*3:cols,dx=sin?x0:x0+2*(ZW+ZG),dw=sin?W:ZW,r2=rowsFor('fin',Math.max(sin?0:need('parked',0,pc),need('done',0,dc)),cols),d2=r2*RD-GAP+P*2,z2=z+1.05;
-  if(!sin)zs.push({n:'parked',x:x0,z:z2,w:pw,d:d2,cols:pc});zs.push({n:'done',x:dx,z:z2,w:dw,d:d2,cols:dc});
-  const D=z2+d2,pm=poule.n&&medir(poule.n,cols>1?0:W-PASO),key=JSON.stringify([SKIN.id,zs,pm]),cnt=n=>vistas.filter(t=>zoneOf(t)===n).length,cuentas=key+Object.keys(ZONES).map(cnt);
+  const pw=ZW*2+ZG,pc=cols*2,dc=sin?cols*3:cols,dx=sin?x0:x0+2*(ZW+ZG),dw=sin?W:ZW,r2=rowsFor('fin',Math.max(sin?0:need('parked',0,pc),need('done',0,dc)),cols),d2=r2*RD-GAP+P*2;z2=z+1.05;D=z2+d2;
+  if(!sin)zs.push({n:'parked',x:x0,z:z2,w:pw,d:d2,cols:pc});zs.push({n:'done',x:dx,z:z2,w:dw,d:d2,cols:dc})}
+  const bajos=zs.filter(q=>!q.p),pm=poule.n&&medir(poule.n,amplio?0:W-PASO),key=JSON.stringify([SKIN.id,zs,pm]),cnt=n=>vistas.filter(t=>zoneOf(t)===n).length,cuentas=key+Object.keys(ZONES).map(cnt);
   if(key!==lay.key){
     vacia(ground);pico.limpia();camino.y=SKIN.camino;
     for(const q of zs){q.m=SKIN.zona(q,{slab});q.m.position.set(q.x+q.w/2,SKIN.yZona||0,q.z+q.d/2-D/2);q.m.receiveShadow=true;ground.add(q.m)}
-    lay={zones:zs,w:W,d:D,cols,key,lm:cols>1?LM:.1};lay.x1=W/2;lay.z0=-D/2;lay.todo=[-1,1].flatMap(i=>[[-W/2-lay.lm,i*D/2],[W/2+(cols>1?0:.6),i*D/2]]);
+    lay={zones:zs,w:W,d:D,cols,key,lm:amplio?LM:.1,tel};lay.x1=W/2;lay.z0=-D/2;lay.todo=[-1,1].flatMap(i=>[[-W/2-lay.lm,i*D/2],[W/2+(amplio?0:.6),i*D/2]]);
     // La poule va a la derecha, a la altura de «Alta», y tras ella la fosa; en pantallas estrechas, encima del tablero
-    if(pm){const x=cols>1?W/2+PG:-(pm.w+PASO)/2,z=cols>1?HD-D/2:-D/2-pm.d-.7;poule.coloca({x,z,...pm,letras:cols>1?82:54});lava.coloca(x+pm.w+HUECO,z);pasillos(x,z,pm);lay.x1=Math.max(W/2,x+pm.w+PASO+.4);lay.z0=Math.min(-D/2,z-PH+.7);lay.todo.push([lay.x1,Math.max(z-PH+.7,lay.z0)],[lay.x1,z+pm.d],[x,lay.z0])}
+    if(pm){const x=amplio?W/2+PG:-(pm.w+PASO)/2,z=amplio?HD-D/2:-D/2-pm.d-(tel?2:.7);poule.coloca({x,z,...pm,letras:amplio?82:54});lava.coloca(x+pm.w+HUECO,z);pasillos(x,z,pm);lay.x1=Math.max(W/2,x+pm.w+PASO+.4);lay.z0=Math.min(-D/2,z-PH+.7);lay.todo.push([lay.x1,Math.max(z-PH+.7,lay.z0)],[lay.x1,z+pm.d],[x,lay.z0])}
     const hay=pm&&{estanque:{x:poule.obra.position.x+pm.w/2,z:poule.obra.position.z+pm.d/2,...pm},fosa:{x:lava.obra.position.x,z:lava.obra.position.z,...FOSA}};
-    SKIN.entorno(ground,{zs,W,D,z2,cols,LM:lay.lm,x1:lay.x1,z0:lay.z0,...hay,sillar:sillar()});
+    SKIN.entorno(ground,{zs,W,D,z2,bajos:tel&&bajos,cols:amplio?cols:1,LM:lay.lm,x1:lay.x1,z0:lay.z0,...hay,sillar:sillar()});
     const s=sun.shadow.camera,m=Math.max(W,D)*(SKIN.alcance??.75);s.left=s.bottom=-m;s.right=s.top=m;s.top=Math.max(m,lay.x1*.66-lay.z0*.54+1);s.near=1;s.far=70;s.updateProjectionMatrix();
   }
   if(cuentas!==lay.cuentas){lay.cuentas=cuentas;vacia(rotulos);carteles=[];
-    top.forEach((n,j)=>flat(ZW,1,x0+j*(ZW+ZG)+ZW/2,.6-D/2,ZONES[n].t+'  '+cnt(n),cols>1?82:54,0,'left',n));
-    if(!sin)flat(pw,.9,x0+pw/2,z2-.5-D/2,'Aparcado  '+cnt('parked'),70,1,'left','parked');flat(dw,.9,dx+dw/2,z2-.5-D/2,'Hecho  '+cnt('done'),cols>1?70:54,1,'left','done');
-    if(cols>1)PR.forEach((p,i)=>flat(LM,.8,x0-LM/2-.15,zs[i*3].z+zs[i*3].d/2-D/2,PT[p],50,1,'right'));
+    top.forEach((n,j)=>flat(ZW,1,x0+j*(ZW+ZG)+ZW/2,.6-D/2,ZONES[n].t+'  '+cnt(n),amplio?82:tel?62:54,0,'left',n));
+    if(tel)for(const q of bajos)flat(ZW,.9,q.x+ZW/2,q.z-.5-D/2,ZONES[q.n].t+'  '+cnt(q.n),62,1,'left',q.n);
+    else{if(!sin)flat(pw,.9,x0+pw/2,z2-.5-D/2,'Aparcado  '+cnt('parked'),70,1,'left','parked');flat(dw,.9,dx+dw/2,z2-.5-D/2,'Hecho  '+cnt('done'),amplio?70:54,1,'left','done')}
+    if(amplio)PR.forEach((p,i)=>flat(LM,.8,x0-LM/2-.15,zs[i*3].z+zs[i*3].d/2-D/2,PT[p],50,1,'right'));
   }
-  lay.sobre=Math.max(50,$('#ias').offsetTop+$('#ias').offsetHeight+(cols>1?-4:10));lay.bot=tumbado()?14:telefono()?66:Math.max(52,$('#legend').offsetHeight+16);encuadra();
+  lay.sobre=Math.max(50,$('#ias').offsetTop+$('#ias').offsetHeight+(amplio?-4:10));lay.bot=tumbado()?14:telefono()?66:Math.max(52,$('#legend').offsetHeight+16);encuadra();
 }
-// Un teléfono empieza cerca, con los títulos arriba y las filas que quepan sin que las cajas dejen de leerse. «Ver todo» lo enseña entero
-const LEGIBLE=30;let entero=false; // píxeles por unidad: una caja mide 3
-function encuadra(){if(!lay.key)return;$('#cam').textContent=!telefono()?'Centrar':entero?'Acercar':'Ver todo';lay.top=entero&&tumbado()?14:lay.sobre;stage.classList.toggle('todo',entero);lay.pts=lay.todo;lay.arriba=telefono()&&!entero;if(!lay.arriba)return;
-  const a=-lay.w/2-lay.lm,b=lay.w/2,z=-lay.d/2,cabe=f=>{lay.pts=[z,f].flatMap(z=>[[a,z],[b,z]]);return stage.clientHeight/2/(goal().dist*V.zoom*Math.tan(cam.fov*Math.PI/360))>=LEGIBLE};
-  let si=lay.zones[0].z+lay.zones[0].d-lay.d/2,no=lay.d/2;if(!cabe(no)){for(let i=0;i<7;i++){const m=(si+no)/2;if(cabe(m))si=m;else no=m}cabe(si)}}
+// Un teléfono empieza en una columna, con los títulos a tamaño de leer (aColumna). «Ver todo» enseña el tablero entero
+let entero=false;
+function encuadra(){if(!lay.key)return;$('#cam').textContent=!telefono()?'Centrar':entero?'Acercar':'Ver todo';lay.top=entero&&tumbado()?14:lay.sobre;stage.classList.toggle('todo',entero);lay.pts=lay.todo;lay.arriba=telefono()&&!entero;
+  if(lay.arriba)lay.pts=[0,1].flatMap(i=>[-1,1].map(x=>[x*lay.w/2,i-lay.d/2]))} // una medida fija: el suelo crece sin mover la cámara
 // Los pasillos del paseo: bajo los títulos, entre zonas y por el borde del tablero hasta la poule
-function pasillos(px,pz,pm){const{zones:zs,w:W,d:D,cols}=lay,x0=-W/2,A=HD-.58-D/2,B=D/2+.4,R=W/2+(cols>1?.39:.35),S=cols>1?A:.1-D/2,g=i=>zs[i].x-.175,fin=i=>zs[i*3].z+zs[i*3].d-D/2,h=(c,coste,m,b=R,a=x0+.3)=>({h:true,c,a,b,coste,m}),v=(c,a,b,coste,m)=>({h:false,c,a,b,coste,m});
+function pasillos(px,pz,pm){const{zones:zs,w:W,d:D,tel}=lay,cols=tel?1:lay.cols,x0=-W/2,A=HD-.58-D/2,B=D/2+.4,R=W/2+(cols>1?.39:.35),S=cols>1?A:.1-D/2,g=i=>zs[i].x-.175,fin=i=>zs[i*3].z+zs[i*3].d-D/2,h=(c,coste,m,b=R,a=x0+.3)=>({h:true,c,a,b,coste,m}),v=(c,a,b,coste,m)=>({h:false,c,a,b,coste,m});
+  if(tel)return trazar([h(S,1,.1,R,Math.min(x0,px)),h(B,1,.15),v(g(1),S,B,1.6,.03),v(g(2),S,B,1.6,.03),v(R,S,B,1,.14)]);
   trazar([h(A,1,.2),h(fin(0)+.08,3,.03),h(fin(1)+.08,3,.03),h(fin(2)+.1,1.3,.05),h(B,1,.15),v(g(1),S,fin(2)+.1,1.6,.03),v(g(2),S,zs.length>10?B:fin(2)+.1,1.6,.03),v(R,S,B,1,.14),cols>1?h(pz+pm.d+.95,1,.15,px+pm.w+PASO,R):h(S,1,.1,R,px)])}
 const slotPos=(q,i)=>[q.x+.3+BW/2+(i%q.cols)*(BW+GAP),q.z-lay.d/2+.3+BD/2+Math.floor(i/q.cols)*(BD+GAP)];
 const slotsIn=q=>Math.round((q.d-.6+GAP)/(BD+GAP))*q.cols;
@@ -494,7 +500,7 @@ function goal(){
     const k=Math.max((m-l)/1.95,(b-a)/(2-bot-top));best*=1+(k-1)*.8;c.x+=(l+m)/2*best*tx*.8;c.z-=(lay.arriba?b-(1-top):(a+b)/2-(bot-top)/2)*best*ty/Math.sin(V.el)*.8}
   return{dist:best/V.zoom,x:c.x+V.cx,z:c.z+V.cz}}
 const borde=crearBorde(resize),pliegue=crearPliegue({cierra(){bandeja.cierra();select(null)}});let talla=null; // el lienzo cambia de tamaño en su fotograma: antes, parpadea
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;talla=[w,h];cam.aspect=w/h;cam.updateProjectionMatrix();if(lista.si){filtros.coloca();vista.coloca();return lista.pide()}pliegue.pinta();if(lay.key&&!drag&&!borde.tira&&!pliegue.deRato&&w!==winW){winW=w;pickCols();plan();place()}else if(lay.key)encuadra();filtros.coloca();vista.coloca();wake()}let winW=0;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;talla=[w,h];cam.aspect=w/h;cam.updateProjectionMatrix();if(lista.si){filtros.coloca();vista.coloca();return lista.pide()}pliegue.pinta();if(lay.key&&!drag&&!borde.tira&&!pliegue.deRato&&w!==winW){const gira=winW&&telefono();winW=w;cols=0;if(!telefono())pickCols();plan();place();if(gira&&!entero)aColumna(lista.zona())}else if(lay.key)encuadra();filtros.coloca();vista.coloca();wake()}let winW=0;
 new ResizeObserver(resize).observe(stage);
 /* ---------- bucle: solo corre mientras algo se mueve ---------- */
 let slow=0,awake=0,raf=0,prev=0;
@@ -556,11 +562,11 @@ const zoneAt=p=>p&&lay.zones.find(q=>p.x>=q.x-.18&&p.x<=q.x+q.w+.18&&p.z>=q.z-la
 const dockAt=e=>[...document.querySelectorAll('#dock div')].find(d=>{const r=d.getBoundingClientRect();return e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom});
 let press=null,tipT=0;
 // La cámara puede centrarse en cualquier punto del suelo. "room" recoge el desplazamiento al alejar, para volver al tablero entero.
-function bound(room=1){const g=goal(),x=g.x-V.cx,z=g.z-V.cz,w=lay.w/2,d=lay.d/2;V.cx=T.MathUtils.clamp(V.cx,(-w-lay.lm-x)*room,(lay.x1-x)*room);V.cz=T.MathUtils.clamp(V.cz,(lay.z0-z)*room,(d-z)*room)}
+function bound(room=1){const g=goal(),x=g.x-V.cx,z=g.z-V.cz,w=lay.w/2,d=lay.d/2;V.cx=T.MathUtils.clamp(V.cx,(-w-lay.lm-x)*room,(lay.x1-x)*room);V.cz=T.MathUtils.clamp(V.cz,(lay.z0-z)*room,(d+(lay.tel?4:0)-z)*room)}
 // El punto del suelo que agarras sigue bajo el cursor
 const pan=manual((x0,y0,x1,y1)=>{aim({clientX:x0,clientY:y0});const a=at(0);aim({clientX:x1,clientY:y1});const b=at(0);if(!a||!b)return;const m=lay.w,dx=T.MathUtils.clamp(a.x-b.x,-m,m),dz=T.MathUtils.clamp(a.z-b.z,-m,m),ox=V.cx,oz=V.cz;V.cx+=dx;V.cz+=dz;bound();
   view.x+=V.cx-ox;view.z+=V.cz-oz;cam.position.x+=V.cx-ox;cam.position.z+=V.cz-oz;cam.updateMatrixWorld();wake()});
-const zoomBy=manual((f,e)=>{const z0=V.zoom;V.zoom=T.MathUtils.clamp(z0*f,MOVIL?.4:.7,6);if(e){aim(e);const p=at(0);if(p){const g=goal(),q=1-z0/V.zoom;V.cx+=(T.MathUtils.clamp(p.x,-lay.w,lay.w)-g.x)*q;V.cz+=(T.MathUtils.clamp(p.z,-lay.d,lay.d)-g.z)*q}}bound(f<1&&!MOVIL?T.MathUtils.clamp((V.zoom-1)*2,0,1):1);wake()});
+const zoomBy=manual((f,e)=>{const z0=V.zoom;V.zoom=T.MathUtils.clamp(z0*f,MOVIL?.4:.7,lay.tel?9:6);if(e){aim(e);const p=at(0);if(p){const g=goal(),q=1-z0/V.zoom;V.cx+=(T.MathUtils.clamp(p.x,-lay.w,lay.w)-g.x)*q;V.cz+=(T.MathUtils.clamp(p.z,-lay.d,lay.d)-g.z)*q}}bound(f<1&&!MOVIL?T.MathUtils.clamp((V.zoom-1)*2,0,1):1);wake()});
 // El nombre de columna que hay ahí, si no lo tapa una caja o un avatar
 const cartelEn=(e,caja)=>{if(caja===undefined)caja=pick(e);else aim(e);const n=bajo(carteles,at(0),e.pointerType==='touch'?.25:0);return n&&!caja&&!avatarBajo()?n:''};
 cv.addEventListener('pointerdown',e=>{if(press&&e.isPrimary&&e.pointerType==='touch')endDrag();if(press||e.button===1)return;const rotulo=e.button===2?'':cartelEn(e),b=e.button===2||presenta.si||rotulo?null:e.pointerType==='touch'?punteria(e):pick(e);press={pan:e.button===2,rot:e.button===2&&(e.shiftKey||e.ctrlKey),id:e.pointerId,x:e.clientX,y:e.clientY,b,rotulo,az:V.az,el:V.el};if(b)tactil.hunde(b.t.file);cv.setPointerCapture(e.pointerId);$('#tip').hidden=true});
@@ -574,7 +580,7 @@ cv.addEventListener('pointermove',e=>{
 function coge(){drag={on:1,t:press.b.t,at:press.b.p.clone(),q:null,con:seleccion.con(press.b.t)};tactil.arrastra({on:1,file:drag.t.file});tactil.sobre('');const sin=$('#dock [data-a=park]').hidden=lay.zones.some(q=>q.n==='parked');for(const a of['open','relay'])$(`#dock [data-a=${a}]`).hidden=!!drag.con;$('#dock').classList.toggle('on',!(sin&&drag.con));$('#toast').hidden=true;cv.style.cursor='grabbing'}
 function lleva(e){aim(dedo(e));const p=at(2+press.b.v.h);if(p)drag.at.set(p.x,2,p.z);if(drag.con)seleccion.sigue(drag.at);const dk=dockAt(e);document.querySelectorAll('#dock div').forEach(d=>d.classList.toggle('hot',d===dk));drag.dock=dk?.dataset.a;const q=dk?null:zoneAt(at(0));drag.q=q;hole=null;drag.slot=null;if(q){drag.slot=acomodo(q,at(0),drag.con?.l||[drag.t]);hole=slotPos(q,Math.min(drag.slot.i,slotsIn(q)-1))}apartan(q,drag.slot);tactil.arrastra({on:1,file:drag.t.file,zona:q?.n});wake()}
 const punteria=crearPunteria({cv,cam,boxes,pick,T,otro:()=>poule.quien(ray.ray)||lava.quien(ray.ray)});
-crearDedos(cv,{quieto:()=>solo.si,press:()=>press,drag:()=>drag,coge,mueve:lleva,pan,calma:()=>calm,
+crearDedos(cv,{quieto:()=>solo.si,press:()=>press,drag:()=>drag,coge,mueve:lleva,pan,calma:()=>calm,recto:()=>telefono()&&!entero,
   agarra:manual(agarra),
   pellizca(f,e){zoomBy(f,e);const g=goal();view.dist=g.dist;view.x=g.x;view.z=g.z;mira();cam.updateMatrixWorld()}});
 function endDrag(){const van=drag?.apartan;drag=null;press=null;if(van)place();hole=null;tactil.arrastra(null);wake();$('#dock').classList.remove('on');document.querySelectorAll('#dock .hot').forEach(d=>d.classList.remove('hot'));cv.style.cursor=''}
@@ -595,21 +601,27 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.activ
 const dondeV=()=>({...V,entero}),poneV=({entero:e,...v})=>{entero=e;encuadra();Object.assign(V,v);wake()},volver=crearVolver({alSaltar:()=>guardada.ya(),foto:dondeV,pone:poneV});
 // La de la última vez en este aparato, de golpe. En la lista espera a que se abra el tablero
 const guardada=crearVistaGuardada({V,store,saca:()=>resume(V,entero,goal(),lay)});let porReponer=true;
-function repone(){if(!porReponer||lista.si||!lay.key)return;porReponer=false;const o=poule.clave&&poule.obra.position,v=repon(store.get('vista'),lay,MOVIL?.4:.7,o&&{x:o.x,z:o.z,w:poule.w,d:poule.d});if(!v)return;
+function repone(){if(!porReponer||lista.si||!lay.key)return;porReponer=false;if(telefono()){aColumna(lista.zona());camara.planta();return}
+  const o=poule.clave&&poule.obra.position,v=repon(store.get('vista'),lay,MOVIL?.4:.7,o&&{x:o.x,z:o.z,w:poule.w,d:poule.d});if(!v)return;
   entero=v.entero;encuadra();Object.assign(V,{az:v.az,el:v.el,zoom:v.zoom,cx:0,cz:0});if('x'in v){const g=goal();V.cx=v.x-g.x;V.cz=v.z-g.z}camara.planta();wake()}
-const centra=(todo=false)=>{entero=todo;encuadra();Object.assign(V,{az:0,el:.98,zoom:1,cx:0,cz:0});wake()};
+const centra=(todo=false)=>{if(telefono()&&!todo)return aColumna(lista.zona());entero=todo;encuadra();Object.assign(V,{az:0,el:.98,zoom:1,cx:0,cz:0});wake()};
 // Un teléfono vuela a una columna, o a una tarea, con las cajas a claro() píxeles por unidad: unos 200 de ancho, algo menos tumbado para que quepa más de una fila
 const claro=()=>tumbado()?50:68,porUnidad=(d=goal().dist)=>stage.clientHeight/2/(d*Math.tan(cam.fov*Math.PI/360));
-function vuela(n,t){if(n==='parked'&&sinAparcado())pausa.muestra();if(n)lista.elige(n);if(lista.si)return lista.ve(t?.file,n);volver.antes();const b=t&&boxes.get(t.file),q=b?0:lay.zones.find(q=>q.n===n&&cellTasks(n,q.p).length)||lay.zones.find(q=>q.n===n);acerca(Math.min(claro(),q?stage.clientWidth/(q.w+.4):1/0),b?b.to.x:q.x+q.w/2,b?b.to.z-BD/2-1.2:q.z-lay.d/2-(q.p==='high'&&!tumbado()?2.1:tumbado()?1.1:.3));hover=b||null}
+// En un teléfono, una columna desde arriba y a lo ancho; o, con una de sus cajas, desde ella
+function aColumna(n,b){entero=false;encuadra();const q=lay.zones.find(q=>q.n===n)||lay.zones[0],z=b?b.to.z-BD/2-1.1:(q.p?0:q.z-1)-lay.d/2;Object.assign(V,{az:0,el:INCLINA});
+  const ancho=enCalles(),u=escala({ancho,alto:stage.clientHeight,bajo:lay.bot,cajas:cols,el:INCLINA,fov:cam.fov,tope:claro()});acerca(u,q.x+q.w/2+(stage.clientWidth-ancho)/2/u,z);hover=b||null}
+function vuela(n,t){if(n==='parked'&&sinAparcado())pausa.muestra();if(n)lista.elige(n);if(lista.si)return lista.ve(t?.file,n);if(telefono()){const b=t&&boxes.get(t.file);b?volver.antes():volver.olvida();return aColumna(b?zoneOf(t):n,b)}volver.antes();const b=t&&boxes.get(t.file),q=b?0:lay.zones.find(q=>q.n===n&&cellTasks(n,q.p).length)||lay.zones.find(q=>q.n===n);acerca(Math.min(claro(),q?stage.clientWidth/(q.w+.4):1/0),b?b.to.x:q.x+q.w/2,b?b.to.z-BD/2-1.2:q.z-lay.d/2-(q.p==='high'&&!tumbado()?2.1:tumbado()?1.1:.3));hover=b||null}
+// Del centro al borde de arriba, por el suelo
+const alBorde=({dist,el})=>{const y=(1-(tumbado()?14:lay.top)/stage.clientHeight*2)*Math.tan(cam.fov*Math.PI/360);return y*dist/(Math.sin(el)-y*Math.cos(el))};
 // A u píxeles por unidad, con x al centro y z en el borde de arriba, bajo la barra de las IAs
-function acerca(u,x,z){V.zoom=T.MathUtils.clamp(V.zoom*u/porUnidad(),.4,6);const g=goal(),y=(1-(tumbado()?14:lay.top)/stage.clientHeight*2)*Math.tan(cam.fov*Math.PI/360),alto=y*g.dist/(Math.sin(V.el)-y*Math.cos(V.el));V.cx+=x-g.x;V.cz+=z+alto-g.z;bound();wake()}
+function acerca(u,x,z){V.zoom=T.MathUtils.clamp(V.zoom*u/porUnidad(),.4,lay.tel?9:6);const g=goal();V.cx+=x-g.x;V.cz+=z+alBorde({dist:g.dist,el:V.el})-g.z;bound();wake()}
 // Una columna con su nombre arriba. mio: «Volver a mi vista» lo puso esta ida, y a la vuelta sobra
 let mio=false;const dobleToque=crearCartel({donde:dondeV,uno:()=>presenta.si||select(null),repon(v){poneV(v);if(mio)volver.olvida();mio=false},
-  acerca(n){const q=lay.zones.find(q=>q.n===n);if(!q)return;mio||=$('#regresa').hidden;volver.antes();Object.assign(V,{az:0,el:.98});acerca(Math.min(stage.clientWidth*(telefono()?.97:.6)/q.w,90),q.x+q.w/2,carteles.find(c=>c.n===n).z-.8);hover=null}});
+  acerca(n){const q=lay.zones.find(q=>q.n===n);if(!q)return;mio||=$('#regresa').hidden;volver.antes();if(telefono())return aColumna(n);Object.assign(V,{az:0,el:.98});acerca(Math.min(stage.clientWidth*.6/q.w,90),q.x+q.w/2,carteles.find(c=>c.n===n).z-.8);hover=null}});
 // Acerca un punto y lo centra en lo que «tapa», la columna o la hoja del móvil, deja a la vista
 function enfoca(p,tapa,tope=150){if(pliegue.deRato)resize();const r=stage.getBoundingClientRect(),t=tapa.getBoundingClientRect(),baja=t.top>r.top+60&&t.top<r.bottom,w=!baja&&t.left>r.left+60&&t.left<r.right?t.left-r.left:r.width,h=baja?t.top-r.top:r.height;
   Object.assign(V,{az:0,el:.8});V.zoom=T.MathUtils.clamp(V.zoom*Math.min(h/3.4,w/3,tope)/porUnidad(),.4,9);const g=goal(),y=p.y+.75,u=porUnidad(g.dist-y/Math.sin(V.el));V.cx+=p.x-g.x+(r.width-w)/2/u;V.cz+=p.z-g.z-y/Math.tan(V.el)+(r.height-h)/2/u/Math.sin(V.el);hover=null;wake()}
-const atajos=crearAtajos({zona:vuela,abre:z=>plena.abre(z),zonaDe:zoneOf,fuera:t=>filtros.fuera(t),tareas:()=>[...vistas,...ocultas.filter(t=>t.status==='parked'&&!archivada(t))],trabajan:()=>presencia.cuenta(vistas).n,preguntan:()=>vistas.filter(FIL.ask[1]),tocan:()=>tuyas.lista(vistas),columna:()=>lista.si?lista.zona():!lay.key||porUnidad(view.dist)<claro()*.6?'':lay.zones.map(q=>[Math.hypot(Math.max(q.x-view.x,0,view.x-q.x-q.w),Math.max(q.z-lay.d/2-view.z,0,view.z-q.z-q.d+lay.d/2)),q.n]).reduce((a,b)=>b[0]<a[0]?b:a)[1]});
+const atajos=crearAtajos({zona:vuela,abre:z=>plena.abre(z),zonaDe:zoneOf,fuera:t=>filtros.fuera(t),tareas:()=>[...vistas,...ocultas.filter(t=>t.status==='parked'&&!archivada(t))],trabajan:()=>presencia.cuenta(vistas).n,preguntan:()=>vistas.filter(FIL.ask[1]),tocan:()=>tuyas.lista(vistas),columna:()=>{if(lista.si)return lista.zona();if(!lay.key||porUnidad(view.dist)<claro()*.6)return'';const Z=lay.tel?view.z-alBorde(view)+3:view.z;return lay.zones.map(q=>[Math.hypot(Math.max(q.x-view.x,0,view.x-q.x-q.w),Math.max(q.z-lay.d/2-Z,0,Z-q.z-q.d+lay.d/2)),q.n]).reduce((a,b)=>b[0]<a[0]?b:a)[1]}});
 // El minimapa: una zona entera en lo que dejan libre la tira y la leyenda, o un punto al centro
 const esquina=new T.Vector3(),mapa=crearMapa({store,
   datos:()=>({lay,skin:SKIN,trabajan:presencia.cuenta(vistas).zonas,libres:poule.clave?[{x:poule.obra.position.x,z:poule.obra.position.z,w:poule.w,d:poule.d},...(lava.obra.visible?[{x:lava.obra.position.x-FOSA.w/2,z:lava.obra.position.z-FOSA.d/2,w:FOSA.w,d:FOSA.d}]:[])]:[],
