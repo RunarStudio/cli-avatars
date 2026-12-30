@@ -2,6 +2,11 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  ...(telefono()?[{id:'sesenta',fecha:'2026-12-30',titulo:'Con sesenta tareas, se lee',pasos:[
+    {en:'#ir',t:'El tablero abre en una columna, con los títulos a tamaño de leer: la última que elegiste. Baja con el dedo; para ir a otra, su pestaña.'},
+    {en:'#cam',t:'«Ver todo» enseña el tablero entero, y otro toque vuelve a tu columna. Ahora está aquí arriba, donde no tapa ninguna caja.'},
+    {en:'#ias',t:'Cada IA, con sus tareas, hace cuánto escribió y hace cuánto leyó, sin palabras cortadas. Un toque deja solo las suyas.'},
+    {en:'#mi-baraja',t:'Shuffle se ha mudado a «Vista»: sobre el tablero tapaba el nombre de una columna.'}]}]:[]),
   {id:'exe-windows',fecha:'2026-12-30',titulo:'El tablero, con su icono en Windows',pasos:[
     {en:'#abrir-ajustes',t:'En Windows, «Tablero3D.exe» abre el tablero sin ventana negra. En la bandeja puedes abrirlo, reiniciarlo, iniciar con Windows o salir.'}]},
   {id:'ias-historial',fecha:'2026-12-30',titulo:'Quién la tiene y qué cambió',pasos:[
@@ -100,11 +105,11 @@ const NOVEDADES=[
     {en:'#plinea-tiempo',t:'En «Historial», la línea de tiempo de la tarea: creación, firmas, preguntas y cierre, con lo que la nota ya tiene.'}]},
   {id:'icono-permanente',fecha:'2026-12-28',titulo:'Las que vuelven llevan su moneda',pasos:[
     {en:'permanente',t:'Una tarea permanente lleva una moneda con ↻ en el borde de atrás: se distingue de las demás sin leerla.'}]},
-  {id:'recuerda-vista',fecha:'2026-12-28',titulo:'El tablero se abre como lo dejaste',pasos:[
+  ...(telefono()?[]:[{id:'recuerda-vista',fecha:'2026-12-28',titulo:'El tablero se abre como lo dejaste',pasos:[
     {en:'suelo',t:'El zoom, el ángulo y el sitio en que dejas el tablero se guardan en este aparato, y al volver a abrirlo está igual.'},
-    {en:'#cam',t:`«${MOVIL?'Ver todo':'Centrar'}» lo pone como al principio, y así se queda guardado.`}]},
+    {en:'#cam',t:`«${MOVIL?'Ver todo':'Centrar'}» lo pone como al principio, y así se queda guardado.`}]}]),
   {id:'volver-vista',fecha:'2026-12-28',titulo:'Salta sin perder el sitio',pasos:[
-    {en:MOVIL?'#ir':'#presencia-ias',t:'Al saltar a un bot, a una zona o a una tarea sale abajo «Volver a mi vista»: te deja donde estabas antes del primer salto. Si mueves tú el tablero, se va.'}]},
+    {en:MOVIL?'#ir':'#presencia-ias',t:(telefono()?'Al saltar a un bot o a una tarea sale arriba «Volver»':'Al saltar a un bot, a una zona o a una tarea sale abajo «Volver a mi vista»')+': te deja donde estabas antes del primer salto. Si mueves tú el tablero, se va.'}]},
   {id:'seguir-bot',fecha:'2026-12-28',titulo:'Acompaña a un bot hasta su caja',pasos:[
     {en:'#presencia-ias',t:`Cuando un bot vaya de camino, toca su retrato o a él mismo: la cámara va con él hasta que llega. Se suelta en cuanto mueves el tablero${MOVIL?'':' o con Esc'}.`}]},
   {id:'mover-varias',fecha:'2026-12-28',titulo:'Mueve varias tareas de una vez',pasos:[
@@ -264,7 +269,7 @@ const NOVEDADES=[
   {id:'puente',fecha:'2026-12-24',titulo:'Un Grok al mando de Claude',pasos:[
     {en:'puente',t:'Un Grok que dirige a Claude arde en dos colores: naranja por Claude, morado por Grok. Si trabaja solo, sigue como siempre. Se apaga cuando suelta la tarea.'}]},
   {id:'shuffle',fecha:'2026-12-24',titulo:'Cada IA, con el avatar que quieras',pasos:[
-    {en:'#shuffle',t:'Shuffle cambia de golpe el avatar de todas las IAs, al azar y casi sin repetir. ¿Te gustaba más lo de antes? «Deshacer» lo devuelve.'},
+    {en:telefono()?'#mi-baraja':'#shuffle',t:'Shuffle cambia de golpe el avatar de todas las IAs, al azar y casi sin repetir. ¿Te gustaba más lo de antes? «Deshacer» lo devuelve.'},
     {en:'#pquien .cara',t:'Pulsa su retrato para elegir el avatar de una sola IA. A las que están en «Libres», púlsalas en el tablero y elige «Cambiar avatar».'}]},
   {id:'cerca',fecha:'2026-12-24',titulo:'En el móvil, a un toque',pasos:[
     {en:'#ir',t:'Un toque te acerca a esa columna, con las tareas grandes. «TÚ», arriba, salta a la siguiente que te espera. «Ver todo» vuelve al tablero entero.'},

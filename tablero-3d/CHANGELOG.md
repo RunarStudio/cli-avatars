@@ -33,6 +33,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - **Crear una tarea con el pulgar**: en el móvil, «+» pide solo el título y el siguiente paso, y «Crear» se queda encima del teclado. Lo demás está en «Más opciones».
 - **Una columna a pantalla completa** en el móvil: toca otra vez su pestaña. Se cierra tirando hacia abajo, con ✕ o con «atrás», y al cerrar una tarea abierta desde ahí vuelves a ella.
 - **Notas de voz desde el móvil**: «Voz», junto a «Foto», graba hasta 2 minutos. La oyes antes de guardarla, queda en la nota de la tarea y también suena en el PC. Una IA no puede oírla.
+- **Muchas tareas en el teléfono**: el tablero abre en una columna, la última que elegiste, con los títulos a tamaño de leer y dos cajas de ancho si es larga. Cada columna mide lo suyo: una casi vacía ya no se estira como la de al lado. «Ver todo» enseña el tablero entero.
 - **Favoritas**: una estrella en la tarea, que se ve en su caja y en su tarjeta. «Favoritas», en los recuentos, deja solo esas; el enlace del filtro también vale. No cambia el orden: para eso está «Fijar».
 - **Subtareas**: «+ Subtarea», en la tarea abierta, crea una ligada a ella. La madre enseña las suyas con cómo van y «2/3»; cada una, un enlace de vuelta. Solo hay un nivel. Cerrar la madre con alguna abierta avisa, pero deja. En «Editar» se cuelga o se suelta una que ya existía.
 - **Proyectos**: en «Editar», escribe a qué proyecto va una tarea o elige uno que ya uses. Su caja y su tarjeta llevan una franja a la izquierda, siempre del mismo color, y el nombre se lee en la tarjeta y en la tarea. También se busca por él. Ninguno se oculta.
@@ -55,6 +56,10 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 
 **Arreglado**
+- En el teléfono, ningún botón tapa ya las cajas: «Ver todo» y «Volver» están arriba, las pestañas van en su propia barra y Shuffle se ha mudado a «Vista».
+- En el teléfono, «Por IA» y la cuenta de bots de arriba se ven enteras o más cortas, nunca a medias, y el altavoz no pisa ningún número.
+- En el teléfono, la última caja de cada columna queda sobre la barra, sin pasar de largo al vacío, y una pestaña responde aunque el tablero siga deslizándose.
+- En el móvil, el «×3» de una caja ya no asoma por encima de «Vista».
 - Una caja con dos bots de la misma IA, o un Grok con `--puente Claude` y otro bot, ya no enseña un solo avatar con el ×2. El taller de cuerpos vuelve a cargar, así que las figuras se ven.
 - En el móvil, al pasar a «Lista» ya no queda flotando el «×3» del tablero.
 - En la «Lista» del móvil, los botones de abajo ya no asoman entre las tarjetas: van delante, y se pueden pulsar.

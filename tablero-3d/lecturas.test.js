@@ -25,3 +25,4 @@ test('actividad: firmar, renovar, soltar y preguntar; no lo que hace el dueño',
   tarea('empezar', 'Cursor', 'C'); reciente(de('Cursor').hizo); nota('D', { ia: 'Grok', ia_desde: '2099-01-01T10:00' }); ok.equal(de('Grok').hizo, 0);
 });
 test('una ojeada: solo la unidad mayor, y «sin datos»', async () => { const { breve } = await import('./actividad.js'); ok.deepEqual([0, 1e12 - 1, 1e12 - 5 * 6e4, 1e12 - 3.9 * HORA, 1e12 - 51 * HORA].map(t => breve(t, 1e12)), ['sin datos', 'ahora', 'hace 5 min', 'hace 3 h', 'hace 2 días']); });
+test('en un teléfono, en dos trozos cortos', async () => { const { corta } = await import('./actividad.js'); ok.deepEqual(corta({ hizo: 1e12 - 5 * 6e4, leyo: 1e12 - 2 * HORA }, 1e12), ['5 min', '· leyó 2 h']); ok.deepEqual(corta({}, 1e12), ['sin actividad', '· sin leer']); ok.deepEqual(corta({ hizo: 1e12, leyo: 1e12 }, 1e12), ['ahora', '· leyó ahora']); });

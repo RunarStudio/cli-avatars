@@ -24,25 +24,28 @@ if(MOVIL&&vv){let antes=0;const mide=()=>{if(vv.scale>1.05)return;const kb=Math.
 
 export const PULSAR=420,QUIETO=9,CERCA=26; // ms para levantar algo; píxeles que un dedo quieto puede moverse; y los que puede fallar
 // Uno mueve la vista, dos la acercan, y una caja se levanta si se mantiene pulsada. press(), drag() y pan() son los de index.html; agarra() para la cámara donde está; pellizca() la mueve sin retraso
-export function crearDedos(cv,{quieto,press,drag,coge,mueve,pan,agarra,pellizca,calma}){
+export function crearDedos(cv,{quieto,press,drag,coge,mueve,pan,agarra,pellizca,calma,recto}){
+  // Un dedo que va hacia arriba o hacia abajo no se lleva la columna de lado
+  const lleva=(p,a,b)=>{if(!p?.recto)return pan(a.x,a.y,b.x,b.y);const r=cv.getBoundingClientRect(),x=r.left+r.width/2;pan(x,a.y,x,b.y)};
   const l=new Map();let reloj=0,orilla=0,rastro=[],inercia=0,prisa=0;const P=e=>({x:e.clientX,y:e.clientY}),dedo=e=>e.pointerType==='touch',lejos=(e,p)=>Math.hypot(e.clientX-p.x,e.clientY-p.y);
   // Con una caja en la mano, el borde de la pantalla mueve el tablero
   function bordea(){const e=[...l.values()][0];if(!drag()||!e)return clearInterval(orilla);if(press().toque)return;const r=cv.getBoundingClientRect(),v=(p,a,b)=>p<a+40?1:p>b-40?-1:0,x=v(e.x,r.left,r.right)*7,y=v(e.y,r.top+40,r.bottom)*7;if(x||y){pan(e.x,e.y,e.x+x,e.y+y);mueve({clientX:e.x,clientY:e.y,pointerType:'touch'})}}
   const para=()=>{cancelAnimationFrame(inercia);const v=prisa;prisa=0;return v};
   // Al soltar, el tablero sigue un poco
-  function suelta(){const a=rastro[0],b=rastro.at(-1),t=b&&b.t-a.t;if(calma()||!(t>15)||performance.now()-b.t>60)return;let vx=(b.x-a.x)/t,vy=(b.y-a.y)/t,antes=performance.now();if(Math.hypot(vx,vy)<.15)return;
-    const paso=n=>{const dt=Math.min(32,Math.max(0,n-antes)),k=Math.exp(-dt/300);antes=n;pan(b.x,b.y,b.x+vx*dt,b.y+vy*dt);vx*=k;vy*=k;prisa=Math.hypot(vx,vy);if(prisa>.02)inercia=requestAnimationFrame(paso);else prisa=0};inercia=requestAnimationFrame(paso)}
+  function suelta(p){const a=rastro[0],b=rastro.at(-1),t=b&&b.t-a.t;if(calma()||!(t>15)||performance.now()-b.t>60)return;let vx=(b.x-a.x)/t,vy=(b.y-a.y)/t,antes=performance.now();if(Math.hypot(vx,vy)<.15)return;
+    const paso=n=>{const dt=Math.min(32,Math.max(0,n-antes)),k=Math.exp(-dt/300);antes=n;lleva(p,b,{x:b.x+vx*dt,y:b.y+vy*dt});vx*=k;vy*=k;prisa=Math.hypot(vx,vy);if(prisa>.02)inercia=requestAnimationFrame(paso);else prisa=0};inercia=requestAnimationFrame(paso)}
+  addEventListener('pointerdown',e=>{if(e.target!==cv)para()},true); // una pestaña pulsada con el tablero aún lanzado manda ella
   cv.addEventListener('pointerdown',e=>{if(!dedo(e))return;if(e.isPrimary)l.clear();const v=para();l.set(e.pointerId,P(e));rastro=[];clearTimeout(reloj);const p=press();if(l.size>1){if(p){p.corre=1;p.varios=1}return agarra()}if(!p)return;
     p.pan=true;p.t=e.timeStamp;if(v>.6)p.corre=p.varios=1; // un toque que frena un tablero lanzado solo lo frena
     else if(p.b&&!quieto())reloj=setTimeout(()=>{if(press()!==p||p.corre)return;p.pan=false;p.toque=1;coge();const q=l.get(e.pointerId);mueve({clientX:q.x,clientY:q.y,pointerType:'touch'});navigator.vibrate?.(12);clearInterval(orilla);orilla=setInterval(bordea,30)},PULSAR)});
   cv.addEventListener('pointermove',e=>{const a=l.get(e.pointerId),p=press();if(!a)return;if(drag()){if(lejos(e,p)>QUIETO+3)p.toque=0;l.set(e.pointerId,P(e));return}
-    if(l.size===1){if(p&&!p.corre){if(lejos(e,a)<QUIETO)return;p.corre=1;clearTimeout(reloj);agarra()}l.set(e.pointerId,P(e));rastro=[...rastro.filter(r=>e.timeStamp-r.at<90),{...P(e),at:e.timeStamp,t:performance.now()}];return pan(a.x,a.y,e.clientX,e.clientY)}
+    if(l.size===1){if(p&&!p.corre){if(lejos(e,a)<QUIETO)return;p.corre=1;p.recto=recto()&&Math.abs(e.clientY-a.y)>1.5*Math.abs(e.clientX-a.x);clearTimeout(reloj);agarra()}l.set(e.pointerId,P(e));rastro=[...rastro.filter(r=>e.timeStamp-r.at<90),{...P(e),at:e.timeStamp,t:performance.now()}];return lleva(p,a,P(e))}
     const [m,n]=[...l.values()];l.set(e.pointerId,P(e));const [o,q]=[...l.values()],d=(a,b)=>Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),x=(o.x+q.x)/2,y=(o.y+q.y)/2;pan((m.x+n.x)/2,(m.y+n.y)/2,x,y);pellizca(d(o,q)/d(m,n),{clientX:x,clientY:y})});
   // Sin esto, el clic que el navegador inventa tras el toque cae en la columna recién abierta: abre un desplegable o manda una respuesta
   cv.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault();document.activeElement?.blur()},{passive:false});
   // Un dedo que rueda un poco al tocar también es un toque. Corre antes que el pointerup de index.html
   for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(!l.delete(e.pointerId))return;clearTimeout(reloj);const p=press();if(t==='pointercancel')return;
-    if(p?.corre&&!p.varios&&e.timeStamp-p.t<600&&lejos(e,p)<20)p.toque=1;else if(!l.size&&!drag()&&(!p||p.corre))suelta();rastro=[]});
+    if(p?.corre&&!p.varios&&e.timeStamp-p.t<600&&lejos(e,p)<20)p.toque=1;else if(!l.size&&!drag()&&(!p||p.corre))suelta(p);rastro=[]});
 }
 
 // Qué tarea quiere un dedo: su avatar o su aviso, la caja que toca o, si no hay otra cosa debajo, la más cercana
