@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'columnas-lista',fecha:'2026-12-30',titulo:'Tu «Lista», con tus columnas',pasos:[
+    {en:'#mi-columnas',t:'En «Vista» eliges qué columnas salen en la «Lista» de este navegador. Los recuentos siguen contando todas, y en el 3D no cambia nada.'}]},
   {id:'poner-espera',fecha:'2026-12-30',titulo:'A «En espera», con un botón',pasos:[
     {en:'#pa-espera',t:'«Poner en espera» mueve la tarea abierta sin arrastrarla. Te pregunta de quién depende, y ahí mismo tienes «Deshacer».'}]},
   ...(MOVIL?[{id:'paso-entero',fecha:'2026-12-30',titulo:'El siguiente paso, sin abrir',pasos:[

@@ -131,6 +131,7 @@ import {crearMapa} from './mapa.js';
 import {crearLista} from './lista.js';
 import {crearAlta} from './alta.js';
 import {crearPlena} from './plena.js';
+import {crearColumnasLista} from './columnas-lista.js';
 import {crearDeslizar} from './gestos.js';
 import {crearHojaPaso} from './hoja-paso.js';
 import {crearPresencia,crearHudPresencia} from './presencia.js';
@@ -1029,7 +1030,8 @@ const eliminadas=crearEliminadas({esc,ias,preguntas:t=>fuente.de(t),conTexto:f=>
 async function marcaHecha(file,nota){const t=byF(file);if(!t||quieto())return;try{const r=await post('/api/iteracion',{file,nota:nota??$('#pnota-vez')?.value??''});undo.push({file,set:r.prev,was:slots[file]});$('#undo').disabled=false;await load();say(`Hecha esta vez. Próxima: ${r.proxima}.`,[],4000)}catch(e){say('No se marcó: '+e.message+'.')}}
 async function guardaProg(t){if(!t||quieto())return;const on=$('#ppermanente').checked,set=on?{permanente:'1',repite:$('#prepite').value,weekdays:[...$('#pweekdays').querySelectorAll('input:checked')].map(i=>i.value).join(','),times_per_week:$('#pveces').value,every_n_days:$('#pcada').value}:{permanente:''};if(on&&set.repite==='weekdays'&&!set.weekdays)return say('Elige al menos un día de la semana.');await write(t,set)}
 porPasos=crearPasos({T,cv,cam,ancho:BW-.1,fondo:BD-.1,tarea:byF,tick,plano:s=>inline(s).replace(/<[^>]+>/g,''),abreTarea,esc});
-const lista=crearLista({esc,store,zonas:ZLISTA,prioridades:PT,IA,vistas:()=>vistas,zonaDe:zonaLista,columnaDe:zoneOf,puesto:slotOf,asigna:assign,captura:t=>capturas.html(t),vence:late,espera:t=>espera.corto(t),familia:t=>subt.corto(t),dia:s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'}),fuente,turno:t=>tuyas.de(t),pregunta,entrega:t=>entregas.corto(t),filtros:()=>filtros,tarea:byF,abre:f=>{abreTarea(f);$('#panel').scrollTop=0;if(junta.si&&!seVe(byF(f)))vuela(null,byF(f))},marca:()=>atajos.marca(),hecha:f=>marcaHecha(f,''),
+const columnasLista=crearColumnasLista({store,vista,zonas:ZLISTA,esc,repinta:()=>lista.pinta()});
+const lista=crearLista({esc,store,columnas:columnasLista,zonas:ZLISTA,prioridades:PT,IA,vistas:()=>vistas,zonaDe:zonaLista,columnaDe:zoneOf,puesto:slotOf,asigna:assign,captura:t=>capturas.html(t),vence:late,espera:t=>espera.corto(t),familia:t=>subt.corto(t),dia:s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'}),fuente,turno:t=>tuyas.de(t),pregunta,entrega:t=>entregas.corto(t),filtros:()=>filtros,tarea:byF,abre:f=>{abreTarea(f);$('#panel').scrollTop=0;if(junta.si&&!seVe(byF(f)))vuela(null,byF(f))},marca:()=>atajos.marca(),hecha:f=>marcaHecha(f,''),
   trabajan:presencia.de,quienes:t=>{if(t.status==='done')return[];const on=curran(t),l=new Map([...on,...open(t)].map(c=>[c.id,c]));return[...l.values()].map(c=>({ia:c.ia,on:on.some(x=>x.id===c.id),l:c.title===c.ia?c.ia:c.ia+' · '+c.title}))},
   cambia(){vista.cierra();$('#toast').hidden=true;junta.mira();refresh();resize();if(!lista.si){repone();camara.planta();wake();aligera()}}});
 const junta=crearJunta({store,vista,lista,sel:()=>sel});
