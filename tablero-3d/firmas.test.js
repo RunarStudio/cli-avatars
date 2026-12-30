@@ -7,6 +7,7 @@ fs.writeFileSync(process.env.TABLERO_CONFIG, '{}');
 const { update, firma, renombrar, duplicar, create, state, parse, stamp } = require('./server.js'), { lee, escribe, TOPE } = require('./firmas.js');
 const MIN = 6e4, HORA = 36e5, hora = (ms = 0) => stamp(new Date(Date.now() - ms)), f = t => path.join(T, t + '.md'), txt = t => fs.readFileSync(f(t), 'utf8'), campo = (t, k) => parse(txt(t)).o[k] || '', de = t => state().tasks.find(x => x.title === t);
 const nota = (t, o = {}, status = 'active') => fs.writeFileSync(f(t), `---\ntype: task\nstatus: ${status}\ntoca: Me\npriority: medium\nnext: Algo\n${Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}\n`).join('')}---\n# ${t}\n`);
+const tras4h = t => stamp(new Date(+new Date(t) + 4 * HORA)); // desde la firma, no desde ahora: el minuto puede cambiar en medio
 const tarea = (...a) => { const r = spawnSync(process.execPath, [path.join(__dirname, 'tarea.js'), ...a], { env: process.env, encoding: 'utf8' }); ok.equal(r.status, 0, r.stderr); return r.stdout; };
 // Las horas de ahora mismo, como «ahora»: el reloj puede cambiar de minuto en mitad de una prueba
 const hist = t => campo(t, 'firmas').replace(/\d{4}-\d\d-\d\dT\d\d:\d\d/g, h => Math.abs(new Date(h) - Date.now()) < 3 * MIN ? 'ahora' : h);
@@ -18,7 +19,7 @@ test('coger, renovar y soltar es una sola entrada', () => {
   tarea('soltar', 'Claude', 'B', '--status', 'waiting'); ok.equal(hist('B'), `${t} renovada ahora soltada ahora Claude`);
 });
 test('coger una firma caducada deja dos: la vieja caducó a sus 4 h, y la nueva', () => {
-  const t = hora(6 * HORA); nota('A', { ia: 'Claude', ia_desde: t, firmas: `${t} Claude` }); tarea('empezar', 'Cursor', 'A'); ok.equal(hist('A'), `${t} caducada ${hora(2 * HORA)} Claude | ahora Cursor`);
+  const t = hora(6 * HORA); nota('A', { ia: 'Claude', ia_desde: t, firmas: `${t} Claude` }); tarea('empezar', 'Cursor', 'A'); ok.equal(hist('A'), `${t} caducada ${tras4h(t)} Claude | ahora Cursor`);
 });
 test('una nota sin historial enseña solo lo que se sabe, y no se inventa cuándo se cogió', () => {
   const t = hora(HORA); nota('A', { ia: 'Claude', ia_desde: t }); const antes = txt('A'), [r] = de('A').firmas; ok.equal(r.desde, +new Date(t)); ok.equal(r.aprox, true); ok.equal(r.viva, true); ok.equal(txt('A'), antes);
@@ -39,7 +40,7 @@ test('lo que quita el dueño lo dice, y deshacerlo no deja una historia falsa', 
 });
 test('reabrir una hecha quita las firmas: la que ya había caducado, caducó', () => {
   const a = hora(9 * HORA), b = hora(HORA); nota('A', { ia: 'Claude', ia_desde: a, equipo: 'Cursor@' + b, firmas: `${a} Claude | ${b} Cursor` }, 'done'); const { prev } = update({ file: 'A.md', set: { status: 'active', ia_desde: '', equipo: 'Cursor' } });
-  ok.equal(hist('A'), `${a} caducada ${hora(5 * HORA)} Claude | ${b} liberada ahora Cursor`); update({ file: 'A.md', set: prev }); ok.equal(hist('A'), `${a} Claude | ${b} Cursor`);
+  ok.equal(hist('A'), `${a} caducada ${tras4h(a)} Claude | ${b} liberada ahora Cursor`); update({ file: 'A.md', set: prev }); ok.equal(hist('A'), `${a} Claude | ${b} Cursor`);
 });
 test('nadie lo escribe desde fuera', () => { nota('A'); ok.throws(() => update({ file: 'A.md', set: { firmas: 'x' } }), e => e.code === 400); });
 test('viaja con el nombre nuevo, y una copia nace sin él', () => {

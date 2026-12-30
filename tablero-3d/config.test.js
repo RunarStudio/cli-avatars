@@ -3,7 +3,7 @@ const test = require('node:test'), ok = require('node:assert/strict'), fs = requ
 const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-'))), env = { ...process.env, HOME: D, USERPROFILE: D, APPDATA: D, LOCALAPPDATA: D }; delete env.TABLERO_ORIGIN;
 test.after(() => fs.rmSync(D, { recursive: true, force: true }));
 let n = 0; async function lanza(t, claudeFolder, mas) {
-  const port = 43000 + (process.pid + 5003 + n++) % 20000, c = path.join(D, `config${n}.json`), T = path.join(D, 'tareas'); fs.mkdirSync(T, { recursive: true }); fs.writeFileSync(c, JSON.stringify({ claudeFolder, ...mas }));
+  const port = await require('./puerto-libre.js').libre(), c = path.join(D, `config${++n}.json`), T = path.join(D, 'tareas'); fs.mkdirSync(T, { recursive: true }); fs.writeFileSync(c, JSON.stringify({ claudeFolder, ...mas }));
   const s = spawn(process.execPath, [path.join(__dirname, 'server.js'), '--port', port, '--tasks', T, '--config', c], { env, stdio: 'pipe' }); t.after(() => s.kill()); let err = ''; s.stderr.on('data', x => err += x); await new Promise((si, no) => { s.stdout.once('data', si); s.once('exit', no); });
   const e = await (await fetch(`http://localhost:${port}/api/state`)).json(); return { e, err: () => err };
 }

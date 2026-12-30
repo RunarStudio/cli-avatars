@@ -1,6 +1,6 @@
 // node --test : el ZIP de las notas. Lo abre otro programa y salen los mismos bytes. Con una carpeta temporal.
 const test = require('node:test'), ok = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), { spawn, spawnSync } = require('child_process');
-const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-'))), H = 'demo.example.ts.net', port = 42000 + (process.pid + 11003) % 20000;
+const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-'))), H = 'demo.example.ts.net', { libre } = require('./puerto-libre.js'); let port;
 test.after(() => fs.rmSync(D, { recursive: true, force: true }));
 const { zip, notas, adjuntos } = require('./zip.js');
 const LEE = 'import zipfile,sys,json,base64\nz=zipfile.ZipFile(sys.argv[1])\nassert z.testzip() is None\nprint(json.dumps({i.filename:base64.b64encode(z.read(i)).decode() for i in z.infolist()}))';
@@ -24,7 +24,7 @@ test('una nota que no se puede leer se dice', { skip: process.platform === 'win3
 });
 test('por la web: se baja con su nombre, y a otro Host no', async t => {
   const T = path.join(D, 'web'), env = { ...process.env, HOME: D, USERPROFILE: D, APPDATA: D, LOCALAPPDATA: D }; delete env.TABLERO_ORIGIN; pon(T);
-  const s = spawn(process.execPath, [path.join(__dirname, 'server.js'), '--port', port, '--tasks', T, '--config', path.join(D, 'config.json'), '--origin', 'https://' + H], { env, stdio: 'pipe' });
+  port = await libre(); const s = spawn(process.execPath, [path.join(__dirname, 'server.js'), '--port', port, '--tasks', T, '--config', path.join(D, 'config.json'), '--origin', 'https://' + H], { env, stdio: 'pipe' });
   t.after(() => s.kill()); await new Promise((si, no) => { s.stdout.once('data', si); s.once('exit', no); });
   const pide = host => new Promise((si, no) => http.get({ port, host: '127.0.0.1', path: '/api/exportar', headers: { host, 'accept-encoding': 'gzip' } }, r => { const l = []; r.on('data', b => l.push(b)); r.on('end', () => si({ c: r.statusCode, h: r.headers, b: Buffer.concat(l) })); }).on('error', no));
   for (const h of ['localhost:' + port, H]) { const r = await pide(h); ok.equal(r.c, 200); ok.match(r.h['content-disposition'], /^attachment; filename="tablero-3d-notas-\d{4}-\d\d-\d\d-\d{6}\.zip"$/); ok.equal(r.h['content-type'], 'application/zip'); ok.equal(r.h['cache-control'], 'no-store'); if (python) iguales(abre(r.b)); }

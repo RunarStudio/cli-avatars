@@ -2,12 +2,12 @@
 const test = require('node:test'), ok = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), { spawn } = require('child_process');
 const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-voz-'))), K = path.join(D, 'home', 'notas'), A = path.join(K, 'adjuntos'); fs.mkdirSync(K, { recursive: true });
 test.after(() => fs.rmSync(D, { recursive: true, force: true }));
-const { vozDe, tipoDe, TOPE_VOZ } = require('./adjuntos.js'), archivos = require('./archivos.js'), zip = require('./zip.js'), base = 41000 + process.pid % 9000;
+const { vozDe, tipoDe, TOPE_VOZ } = require('./adjuntos.js'), archivos = require('./archivos.js'), zip = require('./zip.js'), { libre } = require('./puerto-libre.js');
 const mp4 = (marca, ...pistas) => Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftyp' + marca), Buffer.alloc(12), ...pistas.map(p => Buffer.from('hdlr\0\0\0\0\0\0\0\0' + p + '\0\0', 'latin1')), Buffer.alloc(40)]);
 const webm = (...pistas) => Buffer.concat([Buffer.from('1a45dfa39f4286810142f7810142f2810442f381084282847765626d42878104', 'hex'), Buffer.from(pistas.join('\0')), Buffer.alloc(40)]);
 const guardadas = () => { try { return fs.readdirSync(A); } catch { return []; } };
-async function abre(t, n, ...mas) {
-  const port = base + n, env = { ...process.env, HOME: path.join(D, 'home'), USERPROFILE: path.join(D, 'home'), APPDATA: D, LOCALAPPDATA: D }; delete env.TABLERO_ORIGIN;
+async function abre(t, ...mas) {
+  const port = await libre(), env = { ...process.env, HOME: path.join(D, 'home'), USERPROFILE: path.join(D, 'home'), APPDATA: D, LOCALAPPDATA: D }; delete env.TABLERO_ORIGIN;
   const s = spawn(process.execPath, [path.join(__dirname, 'server.js'), '--port', port, '--tasks', K, '--config', path.join(D, 'no.json'), ...mas], { env, stdio: 'pipe' }); t.after(() => s.kill());
   await new Promise((si, no) => { s.stdout.once('data', si); s.once('exit', no); });
   const pide = (method, u, b, h = {}) => new Promise((si, no) => { const q = http.request({ port, host: '127.0.0.1', method, path: u, headers: { host: 'localhost:' + port, ...(method === 'POST' && { origin: 'http://localhost:' + port }), ...h } }, r => { const l = []; r.on('data', d => l.push(d)); r.on('end', () => { const b = Buffer.concat(l); let j; try { j = JSON.parse(b); } catch {} si({ c: r.statusCode, h: r.headers, b, j }); }); }); q.on('error', no); q.end(b); });
@@ -20,7 +20,7 @@ test('vale lo que dicen los primeros bytes, y solo con sonido', () => {
   ok.equal(tipoDe(webm('A_OPUS')), '', 'como foto no entra');
 });
 test('se guarda con nombre del servidor, la tarea la cita, se oye y va en el ZIP', async t => {
-  fs.writeFileSync(path.join(K, 'Una.md'), '---\ntype: task\nstatus: active\ntoca: Me\n---\n# Una\n'); const s = await abre(t, 1), voz = webm('A_OPUS'), r = await s.sube(voz, { 'x-nombre': '../../fuera.webm' });
+  fs.writeFileSync(path.join(K, 'Una.md'), '---\ntype: task\nstatus: active\ntoca: Me\n---\n# Una\n'); const s = await abre(t), voz = webm('A_OPUS'), r = await s.sube(voz, { 'x-nombre': '../../fuera.webm' });
   ok.equal(r.c, 200, r.j?.error); ok.match(r.j.ruta, /^adjuntos\/\d{4}-\d\d-\d\d-\d{6}-[0-9a-f]{6}\.webm$/);
   await s.pide('POST', '/api/text', JSON.stringify({ file: 'Una.md', cola: `[Nota de voz 0:02](${r.j.ruta})` }), { 'content-type': 'application/json' });
   const x = (await s.pide('GET', '/api/state')).j.tasks[0].archivos[0]; ok.deepEqual([x.cita, x.estado, x.tipo], [r.j.ruta, 'ok', 'audio']);
@@ -29,7 +29,7 @@ test('se guarda con nombre del servidor, la tarea la cita, se oye y va en el ZIP
   ok.ok(zip.adjuntos(K).l.some(f => 'adjuntos/' + f.nombre === r.j.ruta));
 });
 test('ni otra cosa, ni más de 5 MB, ni desde otra página, ni en solo lectura', async t => {
-  const s = await abre(t, 2), l = await abre(t, 3, '--solo-lectura'), antes = guardadas().length, voz = webm('A_OPUS');
+  const s = await abre(t), l = await abre(t, '--solo-lectura'), antes = guardadas().length, voz = webm('A_OPUS');
   ok.equal((await s.sube(Buffer.from('hola'))).c, 415); const g = await s.sube(Buffer.concat([voz, Buffer.alloc(TOPE_VOZ)])); ok.equal(g.c, 413); ok.match(g.j.error, /nota de voz pesa más de 5 MB/);
   for (const h of [{ origin: 'https://malo.example' }, { origin: '' }, { host: 'malo.example' }, { 'content-type': 'audio/webm' }]) ok.equal((await s.sube(voz, h)).c, 403);
   ok.equal((await l.sube(voz)).c, 403); ok.equal(guardadas().length, antes);

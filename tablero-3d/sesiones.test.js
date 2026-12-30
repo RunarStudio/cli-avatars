@@ -2,9 +2,9 @@ const test = require('node:test'), ok = require('node:assert'), fs = require('fs
 const D = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-sesiones-')); test.after(() => fs.rmSync(D, { recursive: true, force: true }));
 let n = 0;
 async function estado(t, archivos) {
-  const H = path.join(D, 'pc' + n), A = path.join(H, 'Roaming'), L = path.join(H, 'Local'); fs.mkdirSync(path.join(H, '.claude/projects'), { recursive: true });
+  const H = path.join(D, 'pc' + n++), A = path.join(H, 'Roaming'), L = path.join(H, 'Local'); fs.mkdirSync(path.join(H, '.claude/projects'), { recursive: true });
   for (const [f, o] of archivos) { const p = path.join(H, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(o)); }
-  const port = 40000 + process.pid % 20000 + n++, s = spawn(process.execPath, [path.join(__dirname, 'server.js'), '--port', port, '--tasks', path.join(H, 'tasks'), '--config', path.join(H, 'no.json')], { env: { ...process.env, HOME: H, USERPROFILE: H, APPDATA: A, LOCALAPPDATA: L }, stdio: 'pipe' }); t.after(() => s.kill());
+  const port = await require('./puerto-libre.js').libre(), s = spawn(process.execPath, [path.join(__dirname, 'server.js'), '--port', port, '--tasks', path.join(H, 'tasks'), '--config', path.join(H, 'no.json')], { env: { ...process.env, HOME: H, USERPROFILE: H, APPDATA: A, LOCALAPPDATA: L }, stdio: 'pipe' }); t.after(() => s.kill());
   await new Promise((si, no) => { s.stdout.once('data', si); s.once('exit', no); });
   return new Promise((si, no) => http.get({ port, host: '127.0.0.1', path: '/api/state', headers: { host: 'localhost:' + port } }, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => si(JSON.parse(b))); }).on('error', no));
 }

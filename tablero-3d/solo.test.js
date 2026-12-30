@@ -4,7 +4,7 @@ const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-'))), e
 test.after(() => fs.rmSync(D, { recursive: true, force: true }));
 const RUTAS = [...new Set([...fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8').matchAll(/if \(q\.url === '(\/api\/\w+)'\) return (?!run\(state)/g)].map(m => m[1]))], NOTA = '---\ntype: task\nstatus: active\ntoca: Me\n---\n# Una\nhola\n';
 let n = 0; async function lanza(t, args, config) {
-  const B = path.join(D, 'c' + n), T = path.join(B, 'tareas'), port = 41000 + (process.pid + 7001 + n++) % 20000; fs.mkdirSync(T, { recursive: true }); fs.writeFileSync(path.join(T, 'Una.md'), NOTA); fs.writeFileSync(path.join(B, 'config.json'), JSON.stringify(config));
+  const B = path.join(D, 'c' + n++), T = path.join(B, 'tareas'), port = await require('./puerto-libre.js').libre(); fs.mkdirSync(T, { recursive: true }); fs.writeFileSync(path.join(T, 'Una.md'), NOTA); fs.writeFileSync(path.join(B, 'config.json'), JSON.stringify(config));
   const s = spawn(process.execPath, [path.join(__dirname, 'server.js'), '--port', port, '--tasks', T, '--config', path.join(B, 'config.json'), ...args], { env, stdio: 'pipe' }); t.after(() => s.kill()); await new Promise((si, no) => { s.stdout.once('data', si); s.once('exit', no); });
   const pide = (method, ruta, body, h = {}) => new Promise((si, no) => { const q = http.request({ port, host: '127.0.0.1', method, path: ruta, headers: { host: 'localhost:' + port, ...(method === 'POST' && { origin: 'http://localhost:' + port, 'content-type': 'application/json' }), ...h } }, r => { let b = ''; r.on('data', x => b += x); r.on('end', () => si({ c: r.statusCode, b })); }); q.on('error', no); q.end(body && JSON.stringify(body)); });
   return { B, T, pide };

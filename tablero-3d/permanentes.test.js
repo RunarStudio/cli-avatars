@@ -78,7 +78,7 @@ test('tarea.js crea, configura, lista y marca una permanente', () => {
 });
 test('la API /api/iteracion y /api/task escriben la permanente', async t => {
   create({ title: 'Leer', set: { permanente: '1', repite: 'every_n_days', every_n_days: '2' } });
-  const port = 43000 + (process.pid + 77) % 10000;
+  const port = await require('./puerto-libre.js').libre();
   const s = spawn(process.execPath, [path.join(__dirname, 'server.js'), '--port', port, '--tasks', T, '--config', process.env.TABLERO_CONFIG], { env: process.env, stdio: 'pipe' });
   t.after(() => s.kill()); await new Promise((si, no) => { s.stdout.once('data', si); s.once('exit', no); });
   const pide = (ruta, body) => new Promise((si, no) => { const q = http.request({ port, host: '127.0.0.1', method: 'POST', path: ruta, headers: { host: 'localhost:' + port, origin: 'http://localhost:' + port, 'content-type': 'application/json' } }, r => { let b = ''; r.on('data', x => b += x); r.on('end', () => si({ c: r.statusCode, j: JSON.parse(b) })); }); q.on('error', no); q.end(JSON.stringify(body)); });
