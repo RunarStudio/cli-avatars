@@ -5,6 +5,7 @@ import { ELENCO, elenco, adapta } from './elenco.js';
 import { DUO, FILO, aura } from './puente.js';
 import { APAGA, mov } from './movimiento.js';
 import { funde } from './fundido.js';
+import { lugares, recorte } from './avatares-caja.js';
 
 /* ---------- pieles: los datos que cambian de un bot a otro ---------- */
 // piel y tela van de sombra a luz. bots: nombres con los que firma, sin emojis y en minúsculas; los del duende verde salen de «goblinBots», en config.json.
@@ -204,7 +205,7 @@ const hechos = {}, encargos = [], obreros = [], CUANTOS = min(4, max(1, (globalT
 async function traeFuentes() {
   const mapa = JSON.parse(document.querySelector('script[type=importmap]').textContent), three = mapa.imports.three, url = {};
   const trae = async (n, dir, o) => { const t = await (await fetch(dir, o)).text(); url[n] = URL.createObjectURL(new Blob([n === 'three' ? t : t.replace(/^(import .* from) '(.+)';/gm, (x, i, de) => `${i} '${url[de]}';`)], { type: 'text/javascript' })); };
-  await trae('three', three, { integrity: mapa.integrity?.[three] ?? '' }); for (const n of ['paseo', 'movimiento', 'fundido', 'elenco-neon', 'elenco-clasicos', 'elenco', 'puente', 'avatares', 'escultor', 'cuerpos1', 'cuerpos2', 'neon', 'neon1', 'neon2', 'clasicos', 'clasicos1', 'clasicos2', 'taller']) await trae(`./${n}.js`, `/${n}.js`);
+  await trae('three', three, { integrity: mapa.integrity?.[three] ?? '' }); for (const n of ['paseo', 'movimiento', 'fundido', 'elenco-neon', 'elenco-clasicos', 'elenco', 'puente', 'avatares-caja', 'avatares', 'escultor', 'cuerpos1', 'cuerpos2', 'neon', 'neon1', 'neon2', 'clasicos', 'clasicos1', 'clasicos2', 'taller']) await trae(`./${n}.js`, `/${n}.js`);
   return url;
 }
 function contrata() {
@@ -436,8 +437,7 @@ class Avatar {
 }
 
 /* ---------- lo que usa index.html ---------- */
-// Sitio de cada avatar según cuántos haya: [x, z, escala]. Con varios, entre el título y la franja del equipo
-const LUGAR = [[], [[1.1, .74, ESC]], [[.34, .41, .62], [1.1, .41, .62]], [[-.3, .41, .58], [.4, .41, .58], [1.1, .41, .58]]];
+// Sitio de cada avatar según cuántos haya: [x, z, escala]. Hasta 8; el resto lo dice la caja con +N
 // Deja en la caja a "bots" (identidad y estado) y devuelve sus avatares. Al terminar la tarea lo celebran allí antes de irse ("adios").
 // Quien deja de trabajar sigue en su sitio lo que tarda en apagarse su luz, salvo si estrena otra caja ("mudan"). relevos: parejas [quien se va, quien llega], que comparten sitio
 export function posar(avs, caja, file, bots, hecho, mudan, relevos = []) {
@@ -447,11 +447,12 @@ export function posar(avs, caja, file, bots, hecho, mudan, relevos = []) {
     const antes = new Map(avs.map(a => [a.id, a])), aqui = new Set(bots.map(b => b.id)), releva = new Map();
     for (const [sale, entra] of relevos) { const a = antes.get(sale) ?? [...vivos, ...idos].findLast(a => a.era === sale && (a.viaje || !a.raiz)); if (a && !aqui.has(sale)) { a.debe = true; releva.set(entra, a); } }
     const van = avs.filter(a => { if (aqui.has(a.id)) return false; if (mov.quieto || mov.seco || !a.brilla || mudan?.has(a.id)) return a.fuera(); if (a.debe) { a.debe = false; a.saluda = a.adios = now + 1100; } a.adios ||= now + APAGA; return now <= a.adios || a.fuera(); });
-    const son = bots.map(b => { const a = antes.get(b.id) ?? new Avatar(b), s = releva.get(b.id); if (s?.adios) a.espera = s.adios + 350; a.adios = 0; a.puente = b.puente; a.brilla = b.brilla; a.estado(b.estado, now); return a; });
+    const vis = recorte(bots).visibles;
+    const son = vis.map(b => { const a = antes.get(b.id) ?? new Avatar(b), s = releva.get(b.id); if (s?.adios) a.espera = s.adios + 350; a.adios = 0; a.puente = b.puente; a.brilla = b.brilla; a.estado(b.estado, now); return a; });
     // Mientras alguien se va, los demás no cambian de sitio
     const sitios = van.length ? avs.filter(a => van.includes(a) || aqui.has(a.id)).map(a => [a]) : []; for (const a of son) if (!sitios.some(s => s.includes(a))) (sitios.find(s => s[0] === releva.get(a.id)) ?? sitios[sitios.push([]) - 1]).push(a);
-    while (sitios.length > 3) { const i = sitios.findIndex(s => van.includes(s[0]) && !s[1]); van.splice(van.indexOf(sitios[i][0]), 1)[0].fuera(); sitios.splice(i, 1); }
-    sitios.forEach((s, i) => { const [x, z, k] = LUGAR[sitios.length][i]; for (const a of s) a.casa = { p: V(x, 0, z), k }; }); avs = [...son, ...van];
+    while (sitios.length > 8) { const i = sitios.findIndex(s => van.includes(s[0]) && !s[1]); if (i < 0) break; van.splice(van.indexOf(sitios[i][0]), 1)[0].fuera(); sitios.splice(i, 1); }
+    const L = lugares(sitios.length); sitios.forEach((s, i) => { const [x, z, k] = L[i] || L[L.length - 1] || [1.1, .74, ESC]; for (const a of s) a.casa = { p: V(x, 0, z), k }; }); avs = [...son, ...van];
   }
   for (const a of avs) { a.piel.userData.f = file; a.vive(caja.v.cima, a.casa.p.setY(caja.v.h), a.casa.k); }
   return avs;

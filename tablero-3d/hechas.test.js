@@ -13,7 +13,7 @@ test.beforeEach(() => { fs.rmSync(T, { recursive: true, force: true }); fs.mkdir
 
 test('cerrar desde la página apunta cuándo; reabrir lo quita y deshacer lo devuelve', () => {
   nota('A', 'active'); const antes = lee('A'), { prev } = update({ file: 'A.md', set: { status: 'done' }, expect: { status: 'active' } });
-  ok.match(lee('A'), SELLO); ok.ok(reciente(de('A').cierre)); ok.equal(de('A').aprox, false); ok.deepEqual(prev, { status: 'active', cerrada: '' });
+  ok.match(lee('A'), SELLO); ok.ok(reciente(de('A').cierre)); ok.equal(de('A').aprox, false); ok.deepEqual(prev, { status: 'active', cerrada: '', toca_desde: '' });
   update({ file: 'A.md', set: prev }); ok.equal(lee('A'), antes);
   update({ file: 'A.md', set: { status: 'done', cerrada: '2026-01-02T03:04:05' } }); const cerrada = lee('A'), r = update({ file: 'A.md', set: { status: 'active' } });
   ok.doesNotMatch(lee('A'), /cerrada/); ok.equal(de('A').cierre, 0); update({ file: 'A.md', set: r.prev }); ok.equal(lee('A'), cerrada);

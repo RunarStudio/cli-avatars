@@ -77,7 +77,7 @@ dialog h2{font:600 22px/1.1 var(--disp);margin:0 0 14px}dialog label{display:blo
  #panel{position:fixed;inset:auto 0 0 0;width:auto;max-height:62%;border-radius:16px 16px 0 0;z-index:6;box-shadow:0 -10px 40px #000a}
  header{padding:10px 14px}#legend{display:none}}
 html:is(.quieto,.suave) #dock{transition:none}
-</style><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="plegar.css"><link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="junta.css"><link rel="stylesheet" href="presenta.css"><link rel="stylesheet" href="mis-respuestas.css"><link rel="stylesheet" href="organizar.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="por-entregar.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="firma.css"><link rel="stylesheet" href="espera.css"><link rel="stylesheet" href="varias.css"><link rel="stylesheet" href="dia.css"><link rel="stylesheet" href="comparar.css"><link rel="stylesheet" href="fotos.css"><link rel="stylesheet" href="voz.css"><link rel="stylesheet" href="notas.css"><link rel="stylesheet" href="movil.css"><link rel="stylesheet" href="lista.css"><link rel="stylesheet" href="gestos.css"><link rel="stylesheet" href="plena.css"><link rel="stylesheet" href="turno.css"><link rel="stylesheet" href="ficha.css"><link rel="stylesheet" href="hud.css"><link rel="stylesheet" href="presencia.css"><link rel="stylesheet" href="tactil.css"><link rel="stylesheet" href="preguntas-extra.css"><link rel="stylesheet" href="seguimiento.css"><link rel="stylesheet" href="pasos.css"><link rel="stylesheet" href="letra.css"><link rel="stylesheet" href="contraste.css"></head><body>
+</style><link rel="stylesheet" href="caja-marcas.css"><link rel="stylesheet" href="skins.css"><link rel="stylesheet" href="columna.css"><link rel="stylesheet" href="plegar.css"><link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="pregunta.css"><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="filtros.css"><link rel="stylesheet" href="vista.css"><link rel="stylesheet" href="etiquetas.css"><link rel="stylesheet" href="junta.css"><link rel="stylesheet" href="presenta.css"><link rel="stylesheet" href="mis-respuestas.css"><link rel="stylesheet" href="organizar.css"><link rel="stylesheet" href="bandeja.css"><link rel="stylesheet" href="por-entregar.css"><link rel="stylesheet" href="conexion.css"><link rel="stylesheet" href="firma.css"><link rel="stylesheet" href="espera.css"><link rel="stylesheet" href="varias.css"><link rel="stylesheet" href="dia.css"><link rel="stylesheet" href="comparar.css"><link rel="stylesheet" href="fotos.css"><link rel="stylesheet" href="voz.css"><link rel="stylesheet" href="notas.css"><link rel="stylesheet" href="movil.css"><link rel="stylesheet" href="lista.css"><link rel="stylesheet" href="gestos.css"><link rel="stylesheet" href="plena.css"><link rel="stylesheet" href="turno.css"><link rel="stylesheet" href="ficha.css"><link rel="stylesheet" href="hud.css"><link rel="stylesheet" href="presencia.css"><link rel="stylesheet" href="tactil.css"><link rel="stylesheet" href="preguntas-extra.css"><link rel="stylesheet" href="seguimiento.css"><link rel="stylesheet" href="pasos.css"><link rel="stylesheet" href="letra.css"><link rel="stylesheet" href="contraste.css"></head><body>
 <header><h1>Mis tareas</h1><div id="cuentas"><span id="tocan-grupo"><button id="tocan" data-f="mine"></button><button type="button" id="cuentas-mas" aria-expanded="false" aria-controls="cuentas-pop" aria-label="Más recuentos">▾</button></span><div id="cuentas-pop" hidden role="menu"><div id="counts"></div></div></div>
 <input id="q" type="search" placeholder="Buscar" aria-label="Buscar en tareas, notas y chats"><button id="nov" class="main" hidden></button><button id="abrir-ajustes">Ajustes</button><button id="undo" disabled title="Ctrl+Z">Deshacer</button><button id="new" class="main" title="Tecla N">Nueva tarea</button></header>
 <aside id="tray"><h2>Chats y bots</h2><p>Arrastra uno sobre una caja para sumarlo a esa tarea, o al suelo para crear una tarea nueva con él.</p><div id="list"></div></aside>
@@ -133,6 +133,10 @@ import {crearAlta} from './alta.js';
 import {crearPlena} from './plena.js';
 import {crearDeslizar} from './gestos.js';
 import {crearPresencia,crearHudPresencia} from './presencia.js';
+import {quienesEnCaja,recorte} from './avatares-caja.js';
+import {pastillas,dibujaPastillas,colorPrio,esperaPrueba,preguntaVieja} from './caja-marcas.js';
+import {crearLimpieza,faltaPasoAlPasar} from './limpieza.js';
+import {crearCierreNota} from './cierre-nota.js';
 import {crearActividad} from './actividad.js';
 import {crearFirma,dibujaReloj,cuando,creada} from './firma.js';
 import {crearPreguntas} from './preguntas.js';
@@ -291,7 +295,8 @@ const FRANJA=54,face=t=>tex(1024,640,(g,w,h)=>{
   const r=c&&!old&&c.ctx!=null?k(c.ctx):'',rw=r?g.measureText(r).width+30:0;if(r)g.fillText(r,w-45-g.measureText(r).width,h-50);
   const e=firmas.de(t,''),q=e?120:0;if(e)dibujaReloj(g,e,0,h-160,140,160);g.font=`600 84px ${FD}`;g.fillText(cut(g,W?W+(bot?' · '+bot:''):!c?(t.missing?'Chat no encontrado':'Sin chat'):old?'Chat archivado':c.title.replace(/^(Pipeline|Release|Bug|Other) · /,''),w-90-rw-q-av*150),45+q,h-52)}
   let libre=w-90-av*290;
-  if(late(t)){const s='Vencida';g.font=`600 58px ${FD}`;const q=g.measureText(s).width+44,x=varios?28:w-q-28-av*290;libre=x-65;g.fillStyle='#b3203a';g.beginPath();g.roundRect(x,h-248,q,80,14);g.fill();g.fillStyle='#fff';g.fillText(s,x+22,h-188);ocupa.push([x,h-248,q,80])}
+  {const extra=recorte(enCaja(t)).extra;if(extra){g.font=`700 52px ${FD}`;g.fillStyle='#1a0c20';g.fillText('+'+extra,w-120,h-200)}
+  const ancho=dibujaPastillas(g,pastillas(t,{zona:zoneOf(t)}),28,h-248,56);if(ancho)ocupa.push([28,h-248,ancho,56])}
   if(seguimiento?.parada(t)){const s='Parada';g.font=`600 52px ${FD}`;const q=g.measureText(s).width+40,x=28;g.fillStyle='#8a6230';g.beginPath();g.roundRect(x,h-248,q,72,14);g.fill();g.fillStyle='#fff';g.fillText(s,x+20,h-196);ocupa.push([x,h-248,q,72])}
   const yp=varios?baja+(L.length>1?214:112)+(et.length?68:0):h-272,pw=pasos.total&&dibujaPasos(g,pasos,45,yp,cuantos>2?270:varios?400:Math.min(libre,400),{tinta,papel:legible(tinta),letra:FD}); // en un hueco suyo: ni título, ni etiquetas, ni aviso, ni avatares
   porPasos?.apunta(t.file,45+fr0,yp,pw);
@@ -333,6 +338,7 @@ function build(t){
   let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.1,H+LID-.03,-BD/2+.42);cima.add(pin)}
   const x=tuyas.de(t),tu=x&&x.por!=='turno'?cartel(x.por):null;if(tu){tu.position.set(0,H+LID+.42,-BD/2-.08);cima.add(tu)}
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.05;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
+  {const filo=new T.Mesh(gRim,new T.MeshBasicMaterial({color:colorPrio(t)}));filo.position.y=H+.02;filo.raycast=()=>{};filo.userData.prio=1;cima.add(filo)}
   return{g,h:H+LID,lid,top,glow,pin,tu,who,cima,pisos:lay.children,canto:H+.05}
 }
 function buildLosa(t){
@@ -346,14 +352,13 @@ function buildLosa(t){
   const vez=moneda();vez.position.set(-BW*.25,H+.24,-BD/2+.04);cima.add(vez);
   const x=tuyas.de(t),tu=x&&x.por!=='turno'?cartel(x.por):null;if(tu){tu.position.set(0,H+.48,-BD/2-.08);cima.add(tu)}
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.015;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
+  {const filo=new T.Mesh(gRim,new T.MeshBasicMaterial({color:colorPrio(t)}));filo.position.y=H+.01;filo.raycast=()=>{};cima.add(filo)}
   return{g,h:H,lid,top,glow,pin,tu,who,cima,pisos:[],canto:H+.02,losa:1,collar,vez}
 }
-const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,distintivos(t),t.proyecto,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge,!!seguimiento?.parada(t)]);
+const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,distintivos(t),t.proyecto,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.due,t.priority,t.prueba,t.toca_desde,t.ia_desde,t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge,!!seguimiento?.parada(t)]);
 function drop3d(b){funde(b.v.g,1);scene.remove(b.v.g);b.v.lid.material.dispose();b.v.collar?.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();b.v.tu?.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
-// Avatares de una caja: uno por cada IA que brilla, en el orden del brillo, y los chats que preguntan. Caben tres
-function enCaja(t){if(t.status==='done')return[];const l=curran(t),m=new Map();
-  for(const c of[...ias(t).map(ia=>{const s=l.filter(c=>c.ia===ia);return s.find(dirige)||s.find(c=>quien(c).piel!==ia)||s[0]}),...open(t).filter(c=>c.asks)].filter(c=>!lava.caida(S,c.ia))){const q=quien(c);m.set(q.id,{...q,estado:c.asks?'pregunta':'trabaja',puente:dirige(c),brilla:l.includes(c)})}
-  return[...m.values()].slice(0,3)}
+// Avatares de una caja: uno por bot que trabaja o pregunta. El recorte a 8 lo hace posar(); aquí van todos para el +N
+function enCaja(t){return quienesEnCaja(t,{curran,open,quien,dirige,caida:ia=>lava.caida(S,ia)})}
 // Esperan en la poule los bots con piel propia ("vistos" los recuerda sin tareas) y los chats con actividad de tareas abiertas (7 días) o recién hechas (1 día)
 const vistos=new Map(store.get('vistos',[])),DIA=864e5;
 const mAgua=mat('#fff');elenco.abre(store);alLlegar(()=>wake());const mIA=Object.fromEntries(Object.entries(IA).map(([ia,c])=>[ia,mat(c)]));alEstallar((p,ia)=>burst(p.x,p.y+.7,p.z,9,[mIA[ia]],4.6,.7));camino.suelo=scene;const poule=new Poule(scene,{slab,letra:FD,salpica:(p,n)=>burst(p.x,.2,p.z,n,[mAgua],3.2,.7)});
@@ -386,8 +391,8 @@ function reparte(){const n=vistos.size;for(const c of[...S.tasks.flatMap(t=>[{ia
   poule.reparte(bots,new Set([...enTarea,...ids,...prestados.values()]),avs.length+lava.plazas.size);
   if(!calm&&!mov.suave&&poule.clave)for(const o of sinSitio(new Set([...ids,...prestados.values(),...poule.plazas.keys(),...lava.plazas.keys()])))if(!mov.seco)poule.despide(o,lava.hondo(o.bot.ia))}
 // Lo que está en el tablero. Una caja abierta, en la mano o con texto a medias no se va aunque se archive o esté en pausa
-let vistas=[],ocultas=[],guardado='';
-const conTexto=f=>['','r:','a:'].some(k=>drafts[k+f]?.trim())||etis.conTexto(f)||paso.conTexto(f),oculta=t=>archivada(t)||pausa.oculta(t);
+let vistas=[],ocultas=[],guardado='',limpieza;
+const conTexto=f=>['','r:','a:'].some(k=>drafts[k+f]?.trim())||etis.conTexto(f)||paso.conTexto(f),oculta=t=>archivada(t)||pausa.oculta(t)||limpieza?.ocultaHecho(t);
 // Con lo aparcado oculto su zona no está, salvo que quede alguna a la vista
 const sinAparcado=()=>pausa.si&&!vistas.some(t=>t.status==='parked');
 function aparta(){const fuera=new Set(S.tasks.filter(t=>oculta(t)&&!((lista.si?vistas.some(v=>v.file===t.file):boxes.has(t.file))&&(sel===t.file||drag?.t?.file===t.file||conTexto(t.file)))));vistas=S.tasks.filter(t=>!fuera.has(t));ocultas=[...fuera];
@@ -410,7 +415,8 @@ let slots=store.get('huecos',{});const cellKey=(z,p)=>z==='parked'||z==='done'?z
 function assign(){const cells={},nueva=t=>+!!boxes.get(t.file)?.fresh; // quien vuelve a verse no le quita el sitio a nadie
   for(const t of vistas)(cells[cellKey(zoneOf(t),t.priority)]??=[]).push(t);
   for(const c in cells){if(c==='done'){cells[c].sort(porCierre).forEach((t,i)=>slots[t.file]={c,i});continue}cells[c].sort((a,b)=>nueva(a)-nueva(b));const taken=new Set(),rest=[];cells[c].filter(t=>t.fijada).sort(porFijada).forEach((t,i)=>{slots[t.file]={c,i};taken.add(i)});for(const t of cells[c]){if(t.fijada)continue;const q=slots[t.file];if(q&&q.c===c&&!taken.has(q.i))taken.add(q.i);else rest.push(t)}
-    rest.sort((x,y)=>(x.due||'9').localeCompare(y.due||'9')||x.title.localeCompare(y.title,'es'));for(const t of rest){let i=0;while(taken.has(i))i++;taken.add(i);slots[t.file]={c,i}}}
+    rest.sort((x,y)=>(x.due||'9').localeCompare(y.due||'9')||x.title.localeCompare(y.title,'es'));for(const t of rest){let i=0;while(taken.has(i))i++;taken.add(i);slots[t.file]={c,i}}
+    if(c.startsWith('mine|')&&limpieza?.ordenPrio()){const ord=[...cells[c]].sort((a,b)=>PR.indexOf(a.priority)-PR.indexOf(b.priority)||(a.due||'9').localeCompare(b.due||'9')||a.title.localeCompare(b.title,'es'));ord.forEach((t,i)=>slots[t.file]={c,i})}}
   store.set('huecos',slots)}
 const need=(z,p,c)=>Math.ceil((Math.max(-1,...cellTasks(z,p).map(slotOf))+1)/c);
 let carteles=[]; // dónde está el nombre de cada columna
@@ -639,7 +645,7 @@ let tt=0;
 function say(msg,acts=[],ms=11000){if(presenta?.si)return presenta.luego(()=>say(msg,acts,ms));acts=solo.acciones(acts);const el=$('#toast');clearTimeout(tt);el.hidden=false;el.innerHTML='<p></p><div class="row"></div>';el.firstChild.textContent=msg;for(const[l,fn,main]of acts){const b=document.createElement('button');b.textContent=l;if(main)b.className='main';b.onclick=()=>{el.hidden=true;fn()};el.lastChild.append(b)}if(!acts.length)el.lastChild.remove();tt=setTimeout(()=>el.hidden=true,ms)}
 const conexion=crearConexion();
 async function post(url,body,son){if(solo.si)throw Error('el tablero está en solo lectura');let r,j;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});j=await r.json()}catch{conexion.corta();sonido.mal(url);throw new TypeError(MOVIL?'no hay conexión con tu PC':'el servidor local no responde')}if(!r.ok){sonido.mal(url);throw Object.assign(Error(j.error),{status:r.status})}sonido.bien(url,body,son);return j}
-const F={status:'status',toca:'toca',priority:'priority',next:'next',due:'due',chat:'chatRef',ia:'ia',ia_bot:'ia_bot',ia_desde:'ia_desde',puente:'puente',equipo:'equipo',refs:'pins',pregunta:'pregunta',respuestas:'respuestas',pregunta_de:'pregunta_de',archivos:'fijados',cerrada:'cerrada',archivada:'archivada',etiquetas:'etiquetas',fijada:'fijada',espera:'espera',permanente:'permanente',repite:'repite',weekdays:'weekdays',times_per_week:'times_per_week',every_n_days:'every_n_days',proxima:'proxima',pospuesta:'pospuesta',aparque:'aparque',favorita:'favorita',madre:'madre',proyecto:'proyecto',ambito:'ambito',talla:'talla',silenciada:'silenciada',recordar:'recordar'};
+const F={status:'status',toca:'toca',priority:'priority',next:'next',due:'due',chat:'chatRef',ia:'ia',ia_bot:'ia_bot',ia_desde:'ia_desde',puente:'puente',equipo:'equipo',refs:'pins',pregunta:'pregunta',respuestas:'respuestas',pregunta_de:'pregunta_de',archivos:'fijados',cerrada:'cerrada',archivada:'archivada',etiquetas:'etiquetas',fijada:'fijada',espera:'espera',permanente:'permanente',repite:'repite',weekdays:'weekdays',times_per_week:'times_per_week',every_n_days:'every_n_days',proxima:'proxima',pospuesta:'pospuesta',aparque:'aparque',favorita:'favorita',madre:'madre',proyecto:'proyecto',ambito:'ambito',talla:'talla',silenciada:'silenciada',recordar:'recordar',prueba:'prueba',toca_desde:'toca_desde',aparcada:'aparcada',area:'area'};
 const quieto=()=>solo.si&&(say('Solo lectura: aquí no se cambia nada.',[],4000),true);
 async function write(t,set,noUndo,was=slots[t.file],son,era){if(quieto())return false; // se mueve ya; si la nota cambió por otro lado, la caja vuelve
   const file=t.file,expect={},old={};if('status'in set||'toca'in set||'priority'in set)for(const x of['status','toca','priority'])expect[x]=t[F[x]]; // compara la posición entera
@@ -654,6 +660,7 @@ const cambiaA=(t,z,p,ia)=>{const from=zoneOf(t),want={...ZONES[z].set};if(p)want
 const alCerrar=crearCierre({esc,tarea:f=>byF(f),ias,hijas:t=>subt.abiertas(t),load,say});
 async function moveTo(t,z,p,slot,ia,con){ // ia: a cuál de las suyas le toca, si se elige. con: con qué se ha soltado, si se ha arrastrado
   if(z==='done'&&t.permanente==='1')return sonido.da('no'),say('Una tarea permanente no pasa a «Hecho»: márcala con «Hecha esta vez».',[],6000);
+  if(faltaPasoAlPasar(t,z))say('Falta el siguiente paso. Las IAs no sabrán por dónde seguir.',[['Escribir el paso',()=>{select(t.file);$('#pnext')?.focus()},1]],8000);
   if(z==='done'&&t.status!=='done'){plan();place();t=(await alCerrar([t]))?.[0];if(!t){sonido.da('no');return repinta()}}
   const was=slots[t.file],era=slot&&orden.pon(slots,slot.corren);if(slot)slots[t.file]={c:slot.c,i:slot.i};
   const from=zoneOf(t),set=cambiaA(t,z,p,ia);if(!Object.keys(set).length){plan();place();const q=slots[t.file];if(slot&&z!=='done'&&(q.c!==was?.c||q.i!==was.i)){sonido.da('soltar');vibra(con);undo.push({file:t.file,orden:{...era,[t.file]:was}});$('#undo').disabled=false;repinta()}return}
@@ -666,7 +673,7 @@ async function moveTo(t,z,p,slot,ia,con){ // ia: a cuál de las suyas le toca, s
   if(z==='wait')say('En espera. ¿De quién depende?',[...new Set([...S.tasks.map(x=>x.toca).filter(x=>x&&x!==OWNER&&!IA[x]),OWNER])].slice(0,6).map(n=>[n,()=>{const x=byF(file);if(x&&x.toca!==n)write(x,{toca:n})}]).concat([['Otra persona',()=>{select(file);$('#ptoca')?.focus();$('#ptoca')?.select()}]]),16000);
   if(pausa.oculta(t))say((z==='parked'?'Aparcada. ':z==='done'?'Hecha. ':'Movida. ')+(sel===file?'Se oculta al cerrarla, porque está en pausa.':'No se ve porque está en pausa.'),[['Mostrar lo que está en pausa',pausa.muestra]]);
   else if(z==='parked')say('Aparcada.'+(c?' Su chat sigue abierto.':''),c?enPC([['Abrir su chat',()=>openChat(t)]]):[]);
-  else if(z==='done'){const b=boxes.get(file);burst(b.to.x,2,b.to.z,34,mBits,7,1.5);wake();const e=espera.toma();say('Hecha.'+(c?' Cierra su chat con /v-store.':'')+(e.dice&&' '+e.dice),[...e.acts,...(c?enPC([['Abrir su chat',()=>openChat(t),!e.dice]]):[])],e.dice?20000:11000)}
+  else if(z==='done'){const b=boxes.get(file);burst(b.to.x,2,b.to.z,34,mBits,7,1.5);wake();const e=espera.toma();say('Hecha.'+(c?' Cierra su chat con /v-store.':'')+(e.dice&&' '+e.dice),[...e.acts,...(c?enPC([['Abrir su chat',()=>openChat(t),!e.dice]]):[])],e.dice?20000:11000);cierreNota.pide(file,t.title)}
 }
 const ROOTU=()=>S.root.replace(/\\/g,'/');
 const link=id=>id.startsWith('grok_')?'grokbot://app/v1/agent?id='+id.slice(5):id.startsWith('cursor_')?'cursor://file/'+encodeURI(ROOTU()):'claude://claude.ai/epitaxy/'+id;
@@ -857,7 +864,7 @@ const diaCorto=s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',mo
 function htmlPermResumen(t){const p=t.perm;if(!p)return'';return`<div id="pperm" class="perm-caja"><h3>Permanente</h3><p class="perm-linea"><span class="prog">${esc(p.badge)}</span><span class="${p.vencida?'tarde':''}">${esc(p.cuando)}</span><span>Racha ${p.racha} · ${p.veces} ${p.veces===1?'vez':'veces'}</span>${p.semana?`<span>${esc(p.semana)} esta semana</span>`:''}</p>${solo.si?'':`<div class="hecha-vez-caja"><input id="pnota-vez" maxlength="200" placeholder="Nota corta, si quieres" aria-label="Nota de esta vez"><button id="phecha" class="main">Hecha esta vez</button></div>`}</div>`}
 function htmlResumen(t){const z=zoneOf(t),k=claveDe(t,{zona:t.permanente==='1'?'Permanentes':ZONES[z].t,prioridad:PT[t.priority]||t.priority,vence:late(t),dia:diaCorto}),ias=iasDe(t),arch=archivosDe(t,6),pasoTxt=paso.texto(t).trim();
   return`<div id="presumen"><div class="ficha-clave"><span>${esc(k.zona)}</span><span class="pr ${esc(t.priority)}">${esc(k.prioridad)}</span>${k.due&&t.permanente!=='1'?`<span class="${k.vence?'tarde':''}">${k.vence?'Venció el ':''}${esc(k.dia)}</span>`:''}${k.toca&&z!=='mine'&&z!=='claude'?`<span>Le toca a ${esc(k.toca)}</span>`:''}${k.etiquetas.map(e=>`<span>${esc(e)}</span>`).join('')}${organiza.chips(t)}</div>${subt.madre(t)}${recordar.html(t)}${htmlPermResumen(t)}
-${t.status==='done'?`<p class="cierre">${t.aprox?'Cerrada hacia el':'Cerrada el'} ${cuando(t.cierre)}${t.archivada?'. Está archivada: no ocupa sitio en el tablero':''}.</p>`:''}${creada(t)?`<p class="cierre">${esc(creada(t))}</p>`:''}
+${t.status==='done'?`<p class="cierre">${t.aprox?'Cerrada hacia el':'Cerrada el'} ${cuando(t.cierre)}${t.archivada?'. Está archivada: no ocupa sitio en el tablero':''}.</p>`:''}${creada(t)?`<p class="cierre">${esc(creada(t))}</p>`:''}${esperaPrueba(t)?`<div id="prueba-caja"><span>Esperando tu prueba</span>${solo.si?'':`<button type="button" id="pprueba">Ya la probé</button>`}</div>`:''}
 <h3>Quién la ha trabajado</h3><div class="ficha-ias">${ias.length?ias.map(x=>`<div class="ia" style="--c:${IA[x.ia]||'var(--mute)'}"><i></i><b>${esc(x.ia)}</b>${x.bot?' · '+esc(x.bot):''}<small>${esc(x.hace||'sin datos')}</small></div>`).join(''):'<p class="m">Ninguna IA la ha trabajado todavía.</p>'}</div>
 ${pasoTxt?`<h3>Siguiente paso</h3><p id="psiguiente-lee">${esc(pasoTxt)}</p>`:'<p id="psiguiente-lee" hidden></p>'}${htmlEnlaces(t,{esc,icono})}${subt.html(t)}
 <h3>Archivos</h3><div id="parchs">${arch.n?`<div class="fichips">${arch.chips.map(x=>`<button class="fchip${x.estado!=='ok'?' falta':''}" data-abre="${esc(x.id)}">${esc(x.l)}</button>`).join('')}${arch.mas?`<span class="m">+${arch.mas}</span>`:''}</div>`:'<p class="m">Sin archivos</p>'}</div>
@@ -890,7 +897,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
 <div id="pcuerpo">${edita?'':enlace.html(t)}${htmlResumen(t)}${htmlHistorial(t)}${htmlEditar(t)}${eliminadas.boton}</div>${htmlComposer(t)}`;
   const sc=$('#pcuerpo');if(sc)sc.scrollTop=el.dataset.f===t.file?top:0;$('#pcomposer').scrollTop=el.dataset.f===t.file?abajo:0;el.scrollTop=el.dataset.f===t.file?todo:0;el.dataset.f=t.file;panel.t=t;const nota=$('#pnota');if(nota)nota.cuerpo=t.body;const era={toca:t.toca,due:t.due};
   const cur=()=>byF(t.file),on=(id,ev,fn)=>{const e=$('#'+id);if(e)e[ev]=()=>{const x=cur();if(x)fn(x,e.value.trim())}};
-  $('#pclose').onclick=()=>select(null);on('ptitulo','onclick',enlace.titulo);on('pva','onclick',x=>{const e=tuyas.de(x)?.por==='pregunta'&&$('#presp')||$(tuyas.de(x)?.por==='pregunta'?'#ppreg':'#psiguiente-lee');e?.scrollIntoView({block:'center'});e?.focus({preventScroll:true})});on('psiguiente','onclick',x=>{const n=atajos.siguiente(x.file,1);if(n&&n.file!==x.file)abreEn(n);else say('Es la única que te toca.',[],3000)});for(const id of['pfoto','pfoto2'])on(id,'onclick',x=>fotos.elige(x.file));on('pvoz','onclick',x=>voz.graba(x.file));for(const id of['pnueva','pnueva2'])on(id,'onclick',x=>notas.nueva(x));on('pescribe','onclick',x=>bigNote(x,true,{fin:1}));extra.trasPanel();
+  $('#pclose').onclick=()=>select(null);on('pprueba','onclick',x=>write(x,{prueba:''}).then(ok=>ok&&say('Prueba dada por hecha.',[],4000)));on('ptitulo','onclick',enlace.titulo);on('pva','onclick',x=>{const e=tuyas.de(x)?.por==='pregunta'&&$('#presp')||$(tuyas.de(x)?.por==='pregunta'?'#ppreg':'#psiguiente-lee');e?.scrollIntoView({block:'center'});e?.focus({preventScroll:true})});on('psiguiente','onclick',x=>{const n=atajos.siguiente(x.file,1);if(n&&n.file!==x.file)abreEn(n);else say('Es la única que te toca.',[],3000)});for(const id of['pfoto','pfoto2'])on(id,'onclick',x=>fotos.elige(x.file));on('pvoz','onclick',x=>voz.graba(x.file));for(const id of['pnueva','pnueva2'])on(id,'onclick',x=>notas.nueva(x));on('pescribe','onclick',x=>bigNote(x,true,{fin:1}));extra.trasPanel();
   el.querySelectorAll('#pmano button,.masfija button,.conb button').forEach(b=>b.onmousedown=e=>e.preventDefault()); // sin quitarle el foco al campo: si se cierra el teclado, el botón se mueve bajo el dedo
   on('popen','onclick',openChat);on('prelay','onclick',relay);
   acciones.enlaza(cur);columna.enlaza(cur);$('#pquien')?.addEventListener('click',firmas.pulsa);organiza.enlaza(cur);subt.enlaza(cur);recordar.enlaza(cur);privada.enlaza();etis.enlaza(cur);espera.enlaza(cur);pregunta.enlaza();if($('#pinvoca'))$('#pinvoca').onclick=e=>{const b=e.target.closest('button'),x=cur();if(b&&x){if(b.dataset.inv)b.blur();invocar.pulsa(x,b,e.detail)}};
@@ -962,7 +969,11 @@ const rotas=crearRotas({esc,estado:()=>S,tarea:byF,select:abreTarea,vista});
 let filtros;
 const seguimiento=crearSeguimiento({esc,store,tareas:()=>S.tasks,zona:zoneOf,dueño:()=>OWNER,pregunta:t=>fuente.de(t)[0]?.texto||t.pregunta||'',abre:f=>abreTarea(f),pulsa:f=>filtros.pulsa(f),tiene:f=>filtros.tiene(f),repinta:()=>refresh(),say});
 FIL.vieja=['>48h sin cambios',t=>seguimiento.vieja(t)];FIL.hoy=['solo lo mío de hoy',t=>seguimiento.hoy(t)];
+FIL.preg24=['preguntas de más de 24 h',t=>preguntaVieja(fuente.de(t))];
 filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(t=>!archivada(t)),verPausadas:()=>pausa.muestra(),etiquetas,repinta:()=>refresh(),despierta(){resalta.pinta();if(lista.junta)lista.pide();wake()}});
+limpieza=crearLimpieza({esc,store,tareas:()=>S.tasks,zona:zoneOf,pregunta:t=>fuente.de(t),write,say,vista,filtros:()=>filtros,dueño:()=>OWNER,refresca:()=>refresh(),sel:()=>sel});
+Object.assign(FIL,limpieza.FIL);
+const cierreNota=crearCierreNota({say,post,load:()=>load()});
 const sitioDe=av=>av.raiz.getWorldPosition(new T.Vector3()),seguir=crearSeguir({V,camara,avatares:avataresVivos,punto:sitioDe});camara.alMano=()=>{seguir.suelta();volver.olvida();guardada.apunta()};
 // Al que va a pie se le sigue con un toque. Sobre una caja, solo si se le da a él
 function quienAnda(e,caja){const l=avataresVivos(),r=cv.getBoundingClientRect();if(!l.some(a=>a.viaje))return null;aim(e);const a=avatarBajo();if(a?.viaje)return a;return caja?null:andando(l,e,av=>{const p=sitioDe(av);p.y+=.6;p.project(cam);return[r.left+(p.x+1)/2*r.width,r.top+(1-p.y)/2*r.height]},e.pointerType==='touch'?34:22)}
