@@ -53,10 +53,13 @@ function patch(txt, set) {
   }
   return m[1] + lines.join(nl) + m[3] + txt.slice(m[0].length);
 }
+// Un ensayo, para «tarea.js ordenes»: lo que fn escribiría en las notas se queda aquí y se lee de aquí; al disco no llega nada
+let ensayo = null;
+const ensaya = fn => { ensayo = new Map(); try { return fn(); } finally { ensayo = null; } }, leeNota = f => ensayo?.get(f) ?? fs.readFileSync(path.join(TASKS, f), 'utf8');
 // Para escribir en ella: con la cabecera rota, no
-function abre(f) { const b = fs.readFileSync(f), mal = cabecera.mira(b); if (mal) throw new Bad(422, cabecera.frase(mal)); return b.toString('utf8'); }
+function abre(f) { const e = ensayo?.get(path.basename(f)); if (e !== undefined) return e; const b = fs.readFileSync(f), mal = cabecera.mira(b); if (mal) throw new Bad(422, cabecera.frase(mal)); return b.toString('utf8'); }
 const conId = ident.crear({ parse, patch });
-function save(file, txt, por) { txt = conId(txt); const t = file + '.tmp-tablero', n = path.basename(file); versiones.previa(n); fs.writeFileSync(t, txt); fs.renameSync(t, file); versiones.luego(n, txt, por); rastroLog.apunta(n, txt, por); }
+function save(file, txt, por) { txt = conId(txt); const t = file + '.tmp-tablero', n = path.basename(file); if (ensayo) return void ensayo.set(n, txt); versiones.previa(n); fs.writeFileSync(t, txt); fs.renameSync(t, file); versiones.luego(n, txt, por); rastroLog.apunta(n, txt, por); }
 
 /* ---------- chats ---------- */
 const cache = new Map(), ctxCache = new Map();
@@ -123,7 +126,7 @@ const carpetas = (c, team, all) => archivos.raices([{ d: path.resolve(TASKS), n:
 const norm = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
 function listNotes() {
   ensureTasks();
-  try { return fs.readdirSync(TASKS); } catch { return []; }
+  try { return [...new Set([...fs.readdirSync(TASKS), ...(ensayo?.keys() || [])])]; } catch { return []; }
 }
 const vigia = cabecera.crearVigia();
 // Por IA: lo último que hizo (sus chats, sus firmas y sus preguntas) y cuándo leyó la lista. 0: no se sabe
@@ -416,13 +419,14 @@ function create({ title, set }, por) {
   const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const area = cfg.defaultArea ? `\narea: ${JSON.stringify(cfg.defaultArea)}` : '';
   const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:${s.due ? enc(s.due) : ''}\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'cerrada', 'etiquetas', 'fijada', 'firmas', 'creada_por', 'creada_hora', 'permanente', 'repite', 'weekdays', 'times_per_week', 'every_n_days', 'proxima', 'racha', 'veces', 'iteraciones', 'toca_desde', 'prueba', 'aparcada', 'criterio', ...organiza.CAMPOS, 'id'].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
+  if (ensayo) { const n = title + '.md'; if (listNotes().includes(n) || fs.existsSync(path.join(TASKS, n))) throw new Bad(409, 'Ya hay una tarea con ese nombre'); ensayo.set(n, txt); return { file: n }; }
   try { fs.writeFileSync(path.join(TASKS, title + '.md'), txt, { flag: 'wx' }); } catch (e) { throw e.code === 'EEXIST' ? new Bad(409, 'Ya hay una tarea con ese nombre') : e; }
   versiones.nueva(title + '.md', txt, por); rastroLog.apunta(title + '.md', txt, por); return { file: title + '.md' };
 }
 
 /* ---------- http ---------- */
 let entra; if (require.main === module) try { entra = acceso(PORT, cfg.origin); } catch (e) { console.error(e.message); process.exit(1); }
-module.exports = { equipo, stamp, TASKS, IAS, parse, update, firma, archivar, text, contestada, create, renombrar, duplicar, descopiar, versiones, volver, papelera, entregas: respuestas, state, OWNER, iteracion, permanentes };
+module.exports = { equipo, stamp, TASKS, IAS, parse, update, firma, archivar, text, contestada, create, renombrar, duplicar, descopiar, versiones, volver, papelera, entregas: respuestas, state, OWNER, iteracion, permanentes, listNotes, leeNota, ensaya };
 if (require.main === module && cfg.claudeFolder && CLAUDE !== cfg.claudeFolder) console.error(`"claudeFolder" no es una carpeta: ${cfg.claudeFolder}. Los chats nuevos de Claude se abrirán en ${ROOT}`);
 const salud = require('./salud.js'), pagina = require('./pagina.js').crearPagina({ dir: __dirname, viejo });
 const paquetes = require('./paquetes.js').crear({ dir: __dirname });
