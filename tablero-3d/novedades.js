@@ -20,6 +20,8 @@ const NOVEDADES=[
     {en:'#mi-presenta',t:'«Presentar» quita barras, avisos y sonido, y deja el tablero. Se sale con Esc o con la ✕ que asoma al tocar. En el PC, también con la tecla F.'}]},
   {id:'cartel',fecha:'2026-12-30',titulo:'Doble toque en una columna',pasos:[
     {en:'nombre',t:'Toca dos veces el nombre de una columna y la cámara se acerca a ella. Otras dos, y vuelves a donde estabas.'}]},
+  {id:'frecuentes',fecha:'2026-12-30',titulo:'Tus respuestas frecuentes',pasos:[
+    {en:'#ppreg .frec',t:'Guarda lo que contestas a menudo y escríbelo aquí con un toque. No se envía hasta que tú pulses «Enviar».'}]},
   {id:'privada',fecha:'2026-12-30',titulo:'Una nota solo para ti',pasos:[
     {en:'#ppriv',t:'«Nota privada»: ábrela y escribe. No va en la nota de la tarea, en la búsqueda, en el ZIP ni en lo que reciben las IAs.'},
     {en:'#ppriv',t:'No es una caja fuerte: una IA con acceso a todo el disco podría abrir ese archivo. No pongas contraseñas.'}]},

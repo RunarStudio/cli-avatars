@@ -1,6 +1,7 @@
 // Bloque P2: posponer preguntas, historial de respuestas, respuesta corta, motivo al aparcar,
 // aviso de tarea parecida, foto desde el móvil y recuento de preguntas por IA. Sin dependencias.
 const IAS = ['Claude', 'Cursor', 'Grok'];
+export const FREC = '<button type="button" class="frec" data-frec aria-label="Respuestas frecuentes" title="Respuestas frecuentes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.75h11M2.5 8h11M2.5 12.25h6.5"/></svg></button>';
 export const MOTIVOS = { luego: 'Luego', bloqueada: 'Bloqueada', descartada: 'Descartada por ahora' };
 export const TOPE_FOTO = 12 << 20;
 const HORA = 36e5;
@@ -170,7 +171,7 @@ export function payloadRespuestaCorta(texto) {
 }
 
 export function htmlRespuestaCorta(s = '', ids = '') {
-  return `<div class="resp-corta"><input type="text" class="presp-corta"${ids ? ' id="presp-corta"' : ''} maxlength="3000" autocomplete="off" aria-label="Tu respuesta" placeholder="O contesta con tus palabras" value="${String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}"><button type="button" class="penv-corta main">Enviar</button></div>`;
+  return `<div class="resp-corta"><input type="text" class="presp-corta"${ids ? ' id="presp-corta"' : ''} maxlength="3000" autocomplete="off" aria-label="Tu respuesta" placeholder="O contesta con tus palabras" value="${String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}">${FREC}<button type="button" class="penv-corta main">Enviar</button></div>`;
 }
 
 // #16 motivo al aparcar
@@ -411,6 +412,7 @@ export function crearPreguntasExtra({
     if (inp && !inp.dataset.ya) {
       inp.dataset.ya = '1';
       inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); enviaCorta(e); } };
+      inp.oninput = () => { const l = caja.querySelector('.presp'); if (l) { l.value = inp.value; l.dispatchEvent(new Event('input')); } }; // a medias, no se pierde al repintar
       inp.onclick = e => e.stopPropagation();
       inp.onpointerdown = e => e.stopPropagation();
     }

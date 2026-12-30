@@ -1,5 +1,6 @@
 // «Por responder»: todas las preguntas abiertas en la columna, la que más espera primero, cada una con sus respuestas y su caja.
 // Cuáles están abiertas lo dice preguntas.js; el envío es el de pregunta.js.
+import {FREC} from './preguntas-extra.js';
 const $=s=>document.querySelector(s),alFinal=r=>{r.focus({preventScroll:true});r.setSelectionRange(r.value.length,r.value.length)};
 
 export function crearBandeja({esc,fuente,pregunta,tarea,abre}){
@@ -16,7 +17,7 @@ export function crearBandeja({esc,fuente,pregunta,tarea,abre}){
   function html(v){const t=tarea(v.file),l=linea(v),{q}=v,s=pregunta.texto(v),fijo=!t?.suelto;
     if(l)return`<p class="lin"><b>${pregunta.va(v)?'':'✓ '}${esc(v.titulo)}</b> ${esc(l)}</p>`;
     return`<button class="tit" data-ir${t?.suelto?' title="Abre su chat"':''}>${esc(v.titulo)}<small>${t?.suelto?'Chat sin tarea':'Ver la tarea'}</small></button>${q?`${firma(q)}<p class="texto">${esc(q.texto)}</p>${pastillas(v)}`:'<p class="m">Esa pregunta ya no está abierta. Tu texto sigue aquí.</p>'}
-${caja(v,s)}<p class="m">${esc(q?aviso(v):'Cópialo o bórralo.')}</p>${v.dicho?`<p class="dicho">${esc(v.dicho)}</p>`:''}
+${caja(v,s).replace('<button',q?FREC+'<button':'<button')}<p class="m">${esc(q?aviso(v):'Cópialo o bórralo.')}</p>${v.dicho?`<p class="dicho">${esc(v.dicho)}</p>`:''}
 ${!q||!fijo?'':v.a?`<details${v.mas?' open':''}><summary>Responder a otra IA</summary>${para(v)}${quita(v)}</details>`:para(v)+quita(v)}`}
   function dibuja(v,foco){const h=html(v);if(h===v.visto)return;v.visto=h;v.el.className='preg pide'+(linea(v)?' hecha':' abierta');v.el.innerHTML=h;pregunta.enlaza(v,v.el);
     const r=v.el.querySelector('.presp');if(foco&&r)alFinal(r)}
