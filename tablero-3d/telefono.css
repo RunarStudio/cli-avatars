@@ -1,7 +1,7 @@
 /* Los mandos sobre el tablero 3D en un teléfono. Ninguno flota sobre las cajas: arriba, una franja con todo; abajo, la barra de pestañas con su fondo. Lo que ocupan lo mide plan(). */
 .movil #presencia-mundo{z-index:0}
 @media(max-width:500px),(max-height:500px){
- .movil #stage #shuffle{display:none} /* está en «Vista» */
+ .movil #stage #shuffle{display:none} /* está en «Vista» */ #mi-baraja:empty{display:none}
  .movil #stage>:is(#cam,#regresa){position:absolute;z-index:1;top:8px;right:calc(140px + var(--sr));min-height:44px;padding:0 9px;background:var(--slab);font-size:13.5px;font-weight:600;box-shadow:0 2px 8px #0006}
  .movil #stage>#regresa{background:var(--ink);color:var(--letra)}.movil #stage>#regresa:not([hidden])~#cam,.movil.lista #stage>:is(#cam,#regresa){display:none}
 }
