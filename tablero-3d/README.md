@@ -185,7 +185,7 @@ The server keeps listening on `127.0.0.1`. [`tailscale serve`](https://tailscale
 
 **Voice notes.** “Voz”, in an open task, records up to 2 minutes and 5 MB. You listen to it before saving, and it plays on the PC too. The phone asks for the microphone the first time, and it only works over the https address. Nothing transcribes it: an AI cannot hear it.
 
-The installed app has no browser bar; to reload it, use “Recargar el tablero” in “Ajustes”. On an iPhone it may start with its own saved settings (skin, avatars, box positions), apart from Safari's. There is no service worker and no copy of your notes for offline use: with the PC off or Tailscale disconnected it cannot open, and you see the phone's own error page. If it was already open, the board says it cannot reach your PC.
+The installed app has no browser bar; to reload it, use “Recargar el tablero” in “Ajustes”. On an iPhone it may start with its own saved settings (skin, avatars, box positions), apart from Safari's. After a first visit over the https address, the phone keeps the last copy of the tasks on the device, marked offline with its age. Private notes and keys are not stored. Changes made offline wait in a queue and go out in order when the PC answers again; if the note changed on the PC, the board says so and does not overwrite it. “Ajustes” can delete the copy and the queue. A 502 from the private proxy counts as the PC being off.
 
 To switch it off: `tailscale serve --https=443 off`, and empty `origin`. `--bg` survives a restart of the PC until you do.
 

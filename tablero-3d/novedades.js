@@ -2,6 +2,9 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'lote-k',fecha:'2026-12-30',titulo:'Si el PC no responde',pasos:[
+    {en:'#abrir-ajustes',t:'Si el PC no responde, ves la última copia de las tareas y desde cuándo es. Los cambios quedan pendientes y salen solos al volver. Si la nota cambió allí, no se pisa.'},
+    {en:'#abrir-ajustes',t:'En «Ajustes» puedes borrar la copia y la cola de este aparato. Las notas privadas no se guardan aquí.'}]},
   {id:'lote-h',fecha:'2026-12-30',titulo:'Preguntas, bots y el siguiente paso',pasos:[
     {en:'#abre-vista',t:'En «Vista»: «Siguiente pregunta» abre la más antigua, filtras por un bot, ordenas las IAs por la última firma y ves permanentes quietas y bots libres.'},
     {en:'#ptab-historial',t:'En «Historial» están los títulos de antes y cuántas veces volvió a «Me toca» esta semana, si el rastro lo dice.'},

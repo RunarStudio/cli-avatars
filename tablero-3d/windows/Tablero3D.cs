@@ -137,7 +137,8 @@ sealed class Bandeja : ApplicationContext
     Process servidor;
     IntPtr trabajo = IntPtr.Zero;
     bool propio, parando, reinicioPedido;
-    int puerto = 8770;
+    int puerto = 8770, mudos;
+    long ultimaSonda;
     string url = "http://127.0.0.1:8770/";
     string tasksDir = "";
     long estableDesde;
@@ -178,6 +179,8 @@ sealed class Bandeja : ApplicationContext
         if (aviso.WaitOne(0)) Abrir();
         if (servidor != null && servidor.HasExited && propio && !parando && !reinicioPedido)
             TrasCaida();
+        if (propio && servidor != null && !servidor.HasExited && !parando && !reinicioPedido)
+            MiraSiCuelga();
         if (reinicioPedido && (servidor == null || servidor.HasExited))
         {
             reinicioPedido = false;
@@ -259,6 +262,39 @@ sealed class Bandeja : ApplicationContext
     {
         EsperaListo();
         if (Sonda() == "tablero") Abrir();
+    }
+
+    void MiraSiCuelga()
+    {
+        long ahora = Ahora();
+        if (ahora - ultimaSonda < 5000) return;
+        ultimaSonda = ahora;
+        bool responde = SondaLenta() == "tablero";
+        if (responde) { mudos = 0; return; }
+        mudos++;
+        if (mudos < 3) return;
+        mudos = 0;
+        Log("el servidor sigue abierto y no responde");
+        MataServidor();
+        TrasCaida();
+    }
+
+    string SondaLenta()
+    {
+        try
+        {
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + puerto + "/api/state");
+            req.Timeout = 2500;
+            req.ReadWriteTimeout = 2500;
+            using (HttpWebResponse r = (HttpWebResponse)req.GetResponse())
+            using (StreamReader rd = new StreamReader(r.GetResponseStream(), Encoding.UTF8))
+            {
+                string b = rd.ReadToEnd();
+                if ((int)r.StatusCode == 200 && b.IndexOf("\"tasks\"", StringComparison.Ordinal) >= 0) return "tablero";
+            }
+        }
+        catch { }
+        return "mudo";
     }
 
     void TrasCaida()

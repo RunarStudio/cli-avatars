@@ -88,10 +88,18 @@ test('CLI ajustes y sonda imprimen JSON con el puerto de config.json', async () 
   const a = JSON.parse(out); ok.equal(a.port, 8822); ok.equal(a.tasksDir, path.join(D, 'cli-tareas'));
 });
 
+test('un servidor vivo que no responde se reinicia al tercer fallo', () => {
+  ok.deepEqual(L.colgado({ propio: true, vivo: true, responde: true, fallos: 2 }), { fallos: 0, reinicia: false });
+  ok.deepEqual(L.colgado({ propio: true, vivo: true, responde: false, fallos: 0 }), { fallos: 1, reinicia: false });
+  ok.deepEqual(L.colgado({ propio: true, vivo: true, responde: false, fallos: 2 }), { fallos: 3, reinicia: true });
+  ok.deepEqual(L.colgado({ propio: false, vivo: true, responde: false, fallos: 2 }), { fallos: 0, reinicia: false });
+});
+
 test('el .cs del lanzador usa el mismo tope de reintentos y el menú en español', () => {
   const cs = fs.readFileSync(path.join(__dirname, 'windows', 'Tablero3D.cs'), 'utf8');
   ok.match(cs, /Reintentos\s*=\s*5/); ok.match(cs, /VentanaMs\s*=\s*120000/); ok.match(cs, /EstableMs\s*=\s*60000/);
   for (const t of ['Abrir tablero', 'Reiniciar', 'Iniciar con Windows', 'Salir']) ok.ok(cs.includes(t), t);
   ok.ok(cs.includes('--silencioso')); ok.ok(cs.includes('tablero-lanzador.log'));
   ok.ok(!/taskkill/.test(cs) || cs.includes('Kill'));
+  ok.ok(cs.includes('MiraSiCuelga')); ok.ok(cs.includes('no responde'));
 });

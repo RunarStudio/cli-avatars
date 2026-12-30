@@ -90,6 +90,13 @@ function siguienteReintento({ caidas, ahora, primera, estableDesde }) {
   return { reintentar: true, espera: esperaMs(n), caidas: caidas.concat(ahora), intento: n, primera: primera || ahora };
 }
 
+// El proceso sigue vivo pero no contesta. Tres fallos seguidos: hay que reiniciarlo.
+function colgado({ propio, vivo, responde, fallos = 0 }) {
+  if (!propio || !vivo || responde) return { fallos: 0, reinicia: false };
+  fallos += 1;
+  return { fallos, reinicia: fallos >= 3 };
+}
+
 function recortaLog(texto, tope = LOG_TOPE) {
   const s = String(texto || '');
   return s.length <= tope ? s : s.slice(s.length - tope);
@@ -115,6 +122,6 @@ async function cli(argv) {
 
 module.exports = {
   REINTENTOS, VENTANA_MS, ESTABLE_MS, LOG, LOG_TOPE, esperaMs,
-  ajustes, sonda, decision, abreAlArrancar, comandoInicio, siguienteReintento, recortaLog, carpetaTablero, puertoOido,
+  ajustes, sonda, decision, abreAlArrancar, comandoInicio, siguienteReintento, colgado, recortaLog, carpetaTablero, puertoOido,
 };
 if (require.main === module) cli(process.argv.slice(2)).catch(e => { console.error(e.message); process.exit(1); });
