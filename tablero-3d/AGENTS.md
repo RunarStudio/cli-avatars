@@ -168,8 +168,8 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `privada.js` | La nota privada de cada tarea: leerla, guardarla y que la siga al cambiar de nombre, a la papelera y de vuelta. Fuera de la carpeta de tareas |
 | `nota-privada.js` | Su apartado en la tarea abierta |
 | `privada.test.js` | `node --test`: que no sale por ningún otro sitio. Pásalo si tocas algo que lea, copie o envíe tareas |
-| `proyectos.js` | «Proyectos» en «Ajustes»: cuántas tareas tiene cada uno, y su filtro (`p:nombre`, uno a la vez) |
-| `proyectos.test.js` | `node --test`: cómo se juntan y se cuentan. Pásalo si tocas `proyectos.js` |
+| `proyectos.js` | «Proyectos» en «Ajustes»: cuántas tareas tiene cada uno, su filtro (`p:nombre`, uno a la vez) y sus tareas en texto |
+| `proyectos.test.js` | `node --test`: cómo se juntan, se cuentan y se escriben. Pásalo si tocas `proyectos.js` |
 | `nueva-proyecto.js` | «+ Del mismo proyecto»: el proyecto que lleva la tarea nueva y su línea en el diálogo. No copia nada más |
 | `subtareas.js` | Las subtareas: las de la tarea abierta con cómo van, el enlace a la madre, crear una y colgar o soltar otra |
 | `distintivos.js` | Los distintivos: los mismos dibujos en la caja, en la tarjeta de la lista y en la columna |

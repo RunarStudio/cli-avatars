@@ -47,8 +47,8 @@ test('«tarea.js» no la enseña con ninguna orden', async t => {
 });
 test('ni la búsqueda, ni «Copiar índice», ni «Comparar», ni lo que recibe una IA', async t => {
   const { json, pon } = await lanza(t); await pon('Una.md', SECRETO); const s = await json('GET', '/api/state'), [u] = s.tasks;
-  const [{ indiceTarea }, { cuerpo }, { promptPaso }, { textoMias }] = await Promise.all(['indice', 'comparar', 'compositor', 'seguimiento'].map(m => import(`./${m}.js`)));
-  for (const [que, x] of [['índice', indiceTarea(u, { raiz: s.raiz })], ['comparar', cuerpo(u)], ['encargo', promptPaso(u, { raiz: s.raiz })], ['lo que me toca', textoMias(s.tasks)]]) { ok.ok(x.length > 5, que); limpio(que, x); }
+  const [{ indiceTarea }, { cuerpo }, { promptPaso }, { textoMias }, { porProyecto, textoProyecto }] = await Promise.all(['indice', 'comparar', 'compositor', 'seguimiento', 'proyectos'].map(m => import(`./${m}.js`)));
+  for (const [que, x] of [['índice', indiceTarea(u, { raiz: s.raiz })], ['comparar', cuerpo(u)], ['encargo', promptPaso(u, { raiz: s.raiz })], ['lo que me toca', textoMias(s.tasks)], ['proyecto', textoProyecto(porProyecto(s.tasks)[0], { zonas: { z: { t: 'Z' } }, zona: () => 'z', dueño: 'Me', ia: () => '' })]]) { ok.ok(x.length > 5, que); limpio(que, x); }
   // Todo eso sale de los datos de la tarea. La privada la pide un solo módulo, que no la pone en ellos ni la guarda en el navegador
   const pagina = fs.readdirSync(__dirname).filter(f => /\.(js|html)$/.test(f) && !/\.test\.js$/.test(f)), con = q => pagina.filter(f => q.test(fs.readFileSync(path.join(__dirname, f), 'utf8'))).sort();
   ok.deepEqual(con(/api\/privada/), ['nota-privada.js', 'server.js']); ok.deepEqual(con(/ppriv/), ['nota-privada.js', 'novedades.js']);

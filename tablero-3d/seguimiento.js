@@ -128,9 +128,10 @@ export { lineaTiempo, htmlLinea };
 const $ = s => document.querySelector(s);
 const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Con un diálogo abierto, fuera de él nada recibe el foco y se copiaría vacío
 function copiaExec(s) {
   const a = document.createElement('textarea'); a.value = s; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:0;left:0;width:2em;height:2em;padding:0;border:0;opacity:0;font-size:16px';
-  document.body.append(a); a.focus(); a.select(); try { a.setSelectionRange(0, s.length); } catch {}
+  ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(a); a.focus({ preventScroll: true }); a.select(); try { a.setSelectionRange(0, s.length); } catch {}
   let ok = false; try { ok = document.execCommand('copy'); } catch {}
   a.remove(); return ok;
 }
@@ -139,6 +140,12 @@ export async function copiaTexto(s) {
   if (copiaExec(s)) return true;
   try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(s); return true; } } catch {}
   return false;
+}
+
+// El .txt, para cuando no se puede copiar
+export async function bajaTexto(txt, nombre, say) {
+  const { bajar } = await import('./bajar.js');
+  bajar(new File([txt], nombre, { type: 'text/plain' }), { hecho() { say?.('Descargado.', [], 3000); }, lista() { say?.('Pulsa otra vez para guardar el archivo.', [], 6000); } });
 }
 
 export function crearSeguimiento({ esc = escHtml, store, tareas, zona, dueño, pregunta, abre, pulsa, tiene, repinta, say, topeIAs = H24 }) {
@@ -227,7 +234,7 @@ export function crearSeguimiento({ esc = escHtml, store, tareas, zona, dueño, p
     if (b.id === 'seg-bloqueos') { abreCaja(cajaBloq); return; }
     if (b.id === 'seg-exporta' || b.id === 'seg-baja') {
       const txt = textoMias(lista(), { dueño: dueño(), pregunta });
-      if (b.id === 'seg-baja') { const { bajar } = await import('./bajar.js'); const f = new File([txt], 'lo-que-me-toca.txt', { type: 'text/plain' }); return bajar(f, { hecho() { say?.('Descargado.', [], 3000); }, lista() { say?.('Pulsa otra vez para guardar el archivo.', [], 6000); } }); }
+      if (b.id === 'seg-baja') return bajaTexto(txt, 'lo-que-me-toca.txt', say);
       const ok = await copiaTexto(txt);
       if (!ok) return say?.('El navegador no me deja copiar. Descarga el .txt.', [], 8000);
       b.textContent = 'Copiado ✓'; b.classList.add('ok'); clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = 'Exportar lo que me toca'; b.classList.remove('ok'); }, 2500);
