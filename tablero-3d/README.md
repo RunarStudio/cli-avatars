@@ -33,6 +33,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `varias.js`, `varias.css`, `relevos.js`, `varias.test.js` | Calls several AIs in one go: reachable Claude chats at once, each other app with its own click, and shows how each one went; offers every new chat for linking |
 | `firmas.js`, `firma.js`, `firma.css` | Who holds each task: since when, a warning before the 4 h run out, and the history of every claim |
 | `actividad.js`, `lecturas.js` | When each AI last did something and last read the list. Readings are kept in `lecturas.json`, next to `config.json` |
+| `errores.js`, `errores.test.js` | The board's own errors, kept without messages, titles, paths or keys, and the report you can hand to a bot from “Ajustes” |
 | `permisos.js`, `crean.js`, `permisos.test.js` | One switch per AI in Settings for creating tasks with `tarea.js nueva`. Kept in `permisos.json`, next to `config.json`. It is a house rule, not a lock: an AI with access to the folder could still write a file |
 | `resumen.js`, `dia.js`, `dia.css`, `resumen.test.js` | "Resumen del día": what was closed, created, worked on, answered and still open on any day, built from the notes by code, with no AI. Copies as plain text |
 | `comparar.js`, `comparar.css`, `comparar.test.js` | "Comparar con…": two tasks side by side, fields and text, with the differences marked. Read-only |
@@ -66,6 +67,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `acceso.js`, `acceso.test.js` | Which addresses may talk to the server: this PC, plus one private https origin if you set it |
 | `config.js` | Loads CLI flags, environment variables, and optional `config.json` |
 | `lanzador.js`, `windows/` | Windows launcher sources: `Tablero3D.exe` starts `server.js`, tray, optional start with Windows |
+| `ident.js`, `ordenes.js`, `ident.test.js`, `ordenes.test.js`, `tarea-json.test.js` | For your AIs: a fixed `id` per task, so an order survives a rename, and several orders at once |
 | `tarea.js` | CLI for AIs to list, claim, release, or create tasks, to leave a question with answers, and to pick up what you answered from the phone |
 | `organiza.js`, `organizar.js`, `organizar.css`, `distintivos.js`, `subtareas.js`, `recordar.js`, with tests | What you put on a task to tell it apart at a glance: the marks on its box and its card, and their buttons. Also subtasks, and reminders: a task that comes back at an hour, told only while the board is open |
 | `privada.js`, `nota-privada.js`, `privada.test.js` | Your private note on a task, kept outside the tasks folder; the tests check that it comes out nowhere else |
@@ -207,6 +209,8 @@ node tarea.js nueva Claude "Run" --permanente --repite times_per_week --times-pe
 node tarea.js hecha Claude "Run" --nota "5 km"
 ```
 
+Any order takes `--json` to answer with data, and `id:xxxx` (the `id` in the task's note) instead of the title, so renaming a task breaks nothing. `node tarea.js ordenes Claude changes.json` runs up to 50 orders at once, or none if one is wrong. None of this sends anything.
+
 `lista` with an empty folder exits 0. The name is optional: with it, the board shows when that AI last read the list.
 
 ## Your notes, safe
@@ -222,6 +226,8 @@ They live in `.respaldo/<tasks folder>-<id>/copias/`, beside your config file, o
 **Private note**: “Nota privada”, folded in each task, is only for you. It is not in the task's note, the search, “Copiar índice”, “Comparar”, a message to an AI, the output of `tarea.js`, the ZIP or the automatic copies. It follows the task when you rename it on the board, to the trash and back; a duplicate starts without it. **It is not a safe**: it is a plain text file in `privadas/`, beside the copies, and an AI with access to your whole disk, or to the board's address on this PC, could still open it. Do not keep passwords there. As no ZIP or copy holds it, back up that folder yourself if it matters.
 
 **Trash**: “Eliminar tarea”, at the end of each task, takes the note out of the tasks folder at once, with its versions, and can be undone. It asks first only if an AI is on it or it has an open question; no AI is told. “Papelera”, in “Ajustes”, puts a task back exactly as it was (as “Name (2)” if that name is taken), deletes one for ever or empties it. Nothing leaves the trash on its own. `tarea.js` cannot delete, and tells an AI when the task it asks for is in the trash. By hand: the notes are in `papelera/<when>/`.
+
+**Something failed?** “Copiar informe de errores”, in “Ajustes”, copies what went wrong in the server and where in the code, to hand to a bot. You see the text first. It holds no messages, titles, paths of your PC or keys, and nothing is sent.
 
 **Read-only**, to show the board without fear. “Solo lectura”, in “Ajustes”, is for this browser only and is remembered; the sign at the top has the way out. `node server.js --solo-lectura` (or `soloLectura` in the config) is for everyone who opens the board: the server refuses every write from the page, and the page cannot turn it off. Both take away editing, dragging, creating, deleting, restoring and writing to an AI; reading, searching, filters, photo, ZIP, skins and avatars stay. AIs that sign with `tarea.js` go on working, and so do the automatic copies.
 

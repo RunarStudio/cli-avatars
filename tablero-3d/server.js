@@ -1,7 +1,7 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar, viejo } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js'), dependencias = require('./dependencias.js'), historial = require('./firmas.js'), lecturas = require('./lecturas.js'), permisos = require('./permisos.js'), frecuentes = require('./frecuentes.js'), guardados = require('./filtros-guardados.js'), entregas = require('./entregas.js'), permanentes = require('./permanentes.js'), organiza = require('./organiza.js'), { zip, notas: todas, adjuntos: conFotos } = require('./zip.js'), guardado = require('./guardado.js')(cfg);
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar, viejo } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js'), dependencias = require('./dependencias.js'), historial = require('./firmas.js'), lecturas = require('./lecturas.js'), permisos = require('./permisos.js'), frecuentes = require('./frecuentes.js'), guardados = require('./filtros-guardados.js'), entregas = require('./entregas.js'), permanentes = require('./permanentes.js'), organiza = require('./organiza.js'), { zip, notas: todas, adjuntos: conFotos } = require('./zip.js'), guardado = require('./guardado.js')(cfg), errores = require('./errores.js')(guardado);
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const VERSION = (() => { try { return fs.readFileSync(path.join(__dirname, 'VERSION'), 'utf8').trim(); } catch { return ''; } })();
@@ -426,12 +426,15 @@ function create({ title, set }, por) {
 
 /* ---------- http ---------- */
 let entra; if (require.main === module) try { entra = acceso(PORT, cfg.origin); } catch (e) { console.error(e.message); process.exit(1); }
-module.exports = { equipo, stamp, TASKS, IAS, parse, update, firma, archivar, text, contestada, create, renombrar, duplicar, descopiar, versiones, volver, papelera, entregas: respuestas, state, OWNER, iteracion, permanentes, listNotes, leeNota, ensaya };
+module.exports = { equipo, stamp, TASKS, IAS, parse, update, firma, archivar, text, contestada, create, renombrar, duplicar, descopiar, versiones, volver, papelera, entregas: respuestas, state, OWNER, iteracion, permanentes, listNotes, leeNota, ensaya, errores };
 if (require.main === module && cfg.claudeFolder && CLAUDE !== cfg.claudeFolder) console.error(`"claudeFolder" no es una carpeta: ${cfg.claudeFolder}. Los chats nuevos de Claude se abrirán en ${ROOT}`);
+// Si el servidor se cae, queda apuntado; se cae igual
+if (require.main === module) process.on('uncaughtExceptionMonitor', e => { if (e?.code !== 'EADDRINUSE') errores.apunta(e, 'proceso'); });
 const salud = require('./salud.js'), pagina = require('./pagina.js').crearPagina({ dir: __dirname, viejo });
 if (require.main === module) vigilar(http.createServer((q, r) => {
   const send = (c, b, t = 'application/json') => { const h = { 'Content-Type': t + (t.startsWith('image/') ? '' : '; charset=utf-8'), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }; if (t === 'application/json') b = JSON.stringify(b); if (entra.deFuera(q)) [c, b] = ligero(q, c, h, b); r.writeHead(c, h); r.end(b); };
-  const run = async fn => { try { send(200, await fn()); } catch (e) { if (!e.code || typeof e.code !== 'number') console.error(e); send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); } };
+  const run = async fn => { try { send(200, await fn()); } catch (e) { if (!e.code || typeof e.code !== 'number') console.error(e); send(mal(e), { error: e.message }); } };
+  const mal = e => { if (typeof e.code === 'number') return e.code; errores.apunta(e, q.url); return 500; };
   if (!entra.host(q)) return send(403, { error: 'host' });
   if (q.method === 'GET') {
     if (q.url === '/') return send(200, pagina.html(), 'text/html');
@@ -463,15 +466,16 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (u.pathname === '/api/ref') return run(() => de(ref));
     if (u.pathname === '/api/versiones') return run(() => de((f, v) => v ? versiones.una(actual(f), v) : versiones.lista(actual(f))));
     if (u.pathname === '/api/privada') return run(() => de(privada.lee));
+    if (u.pathname === '/api/errores') return run(() => ({ texto: errores.informe() }));
     if (u.pathname === '/api/papelera') return run(() => papelera.lista());
     if (u.pathname === '/api/respaldo') return run(() => ({ dir: guardado.dir, aviso: guardado.aviso, versiones: versiones.error(), copias: copias.estado() }));
     if (u.pathname === '/api/exportar') try { const { b, nombre, n, adjuntos, faltan } = exportar();
       r.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${nombre}"`, 'X-Notas': encodeURIComponent(JSON.stringify({ n, adjuntos, sin: faltan.length, faltan: faltan.slice(0, 5) })), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); return r.end(b);
-    } catch (e) { return send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); }
+    } catch (e) { return send(mal(e), { error: e.message }); }
     // El archivo tal cual, para verlo en su propia pestaña: imagen, nota de voz o texto plano, nunca una página que se ejecute
     if (u.pathname === '/api/archivo/crudo') try { const { b, mime } = de((f, i) => archivos.lee(tareaDe(f).archivos, i));
       r.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Cross-Origin-Resource-Policy': 'same-origin' }); return r.end(b);
-    } catch (e) { return send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); }
+    } catch (e) { return send(mal(e), { error: e.message }); }
     return send(404, { error: 'no existe' });
   }
   // Escribir solo desde esta misma página

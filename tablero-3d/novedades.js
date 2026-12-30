@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'informe-errores',fecha:'2026-12-30',titulo:'Si algo falla, un informe',pasos:[
+    {en:'#salud [data-informe]',t:'Copia los errores del tablero para dárselos a un bot. Debajo ves lo que se copia: dónde y cuándo falló, sin títulos, rutas de tu PC ni claves. No se envía nada.'}]},
   {id:'rendimiento',fecha:'2026-12-30',titulo:'Un tablero más ligero',pasos:[
     {en:'#rendimiento dl',t:'Cuánto tardó en abrirse, los dibujos por segundo y la calidad. Si tarda más de un segundo, sale antes una lista sencilla: toca una tarea y se abrirá en cuanto pueda.'},
     {en:'#rendimiento [data-ahorro]',t:'«Ahorro de batería»: sin animaciones ni sombras. Se sigue viendo quién trabaja, quién pregunta y qué te espera. Al apagarlo vuelve lo que tenías elegido.'},
