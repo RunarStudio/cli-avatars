@@ -1,5 +1,6 @@
 /* «Te toca a ti»: la marca, su línea en la columna y su botón en el móvil. La forma, en marca-turno.js */
-.tu{flex:none;width:28px;height:26px;overflow:visible;vertical-align:-6px}.tu path{fill:#17120b;stroke:#fff4d6;stroke-width:2.4}.tu text{fill:#fff4d6;font:800 13.5px Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}.tu.pregunta path{fill:#fff4d6;stroke:#17120b;stroke-width:1}.tu.pregunta text{fill:#17120b;font-size:19px}
+.tu{flex:none;width:28px;height:26px;overflow:visible;vertical-align:-6px}.tu path{fill:#17120b;stroke:#fff4d6;stroke-width:2.4}.tu text{fill:#fff4d6;font:800 13.5px Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}.tu:is(.pregunta,.recuerdo) path{fill:#fff4d6;stroke:#17120b;stroke-width:1}.tu.pregunta text{fill:#17120b;font-size:19px}
+.tu.recuerdo .reloj{fill:none;stroke-width:2;stroke-linecap:round}
 #pturno{display:flex;gap:7px;margin:0 0 12px}#pturno button{display:flex;gap:9px;align-items:center;min-height:40px;padding:5px 12px;font-weight:600;text-align:left}#pturno #pva{flex:1;background:#fff4d6;color:#17120b}#pturno.turno #pva{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px #fff4d6}#pturno .m{margin:0}
 #pturno #psiguiente{flex:none;display:none}.movil #pturno #psiguiente{display:block}
 #tocan .tu{width:20px;height:19px;margin-right:7px;vertical-align:-3px}.tar .tit .tu{width:25px;height:23px;margin-right:8px}

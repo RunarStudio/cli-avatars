@@ -30,11 +30,14 @@ export function crearAvisos({fuente,estado,store,say,ve,llegan,suena,calla}){
     if(q)say(l.length>1?`Mientras no mirabas han llegado ${l.length} preguntas.`:`Mientras no mirabas, ${q.ia||'alguien'} ha preguntado en «${q.titulo}»: ${corta(q.texto,90)}`,[['Responder',()=>abre(q.ids),1]],15000)}
   document.addEventListener('visibilitychange',()=>{if(document.hidden)return store.set('mirando',0);vuelta=true;pegado.href=icono();for(const v of vivos)v.n.close();vivos=[]});
 
+  // Un recordatorio del dueño: avisa aunque su tarea esté silenciada. El mismo, una vez entre todas las pestañas
+  function recuerda(l,abre){pegado.href=icono(1);if(si())turno(()=>{if(Date.now()-store.get('mirando',0)<9000)return;const ya=store.get('recordadas',[]),n=l.filter(t=>!ya.includes(t.file+t.recordar));store.set('recordadas',[...ya,...n.map(t=>t.file+t.recordar)].slice(-50));
+    for(const t of n)try{const a=new Notification('Recordatorio',{body:corta(t.title,140),tag:'recordar:'+t.file,icon:icono(0,128),silent:true,lang:'es'});a.onclick=()=>{window.focus();a.close();abre(t.file)}}catch{puede=false}})}
   // El permiso se pide solo desde un clic
   async function pon(v){if(v&&permiso()==='default')await Notification.requestPermission();store.set('avisos',v&&permiso()==='granted');ofrece()}
   function ofrece(){const e=$('#bofrece'),h=permiso()==='default'&&!store.get('avisos-no',false);if(h===!!e.firstChild)return;e.innerHTML=h?'<p>¿Te aviso cuando llegue una pregunta y no estés mirando?</p><div class="row"><button data-si>Avisarme</button><button>Ahora no</button></div>':''}
   $('#bofrece').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('si'in b.dataset)return pon(true).then(()=>say(si()?'Te avisaré, sin sonido. Se apaga en «Ajustes».':'El navegador no ha dado permiso. Puedes cambiarlo en «Ajustes».',[],7000));store.set('avisos-no',true);ofrece()};
-  return{mira,alDia,pon,olvida:ids=>nuevas.olvida(ids),
+  return{mira,alDia,recuerda,pon,olvida:ids=>nuevas.olvida(ids),
     get puede(){return puede},get si(){return si()},get texto(){return!puede?'Este navegador no puede avisarte con el tablero detrás. Al volver, una línea te dice qué ha llegado.':permiso()==='denied'?'El navegador tiene bloqueados los avisos de esta página: permítelos en el icono junto a la dirección.':si()?'Sin sonido y solo si no estás mirando. El tablero tiene que seguir abierto; si lleva rato detrás, pueden tardar un minuto.':'Con el tablero abierto pero detrás. El navegador te pedirá permiso.'},
     muda(c,pasa){nuevas.muda(pasa);for(const q of[...llegadas,...vivos])q.ids=q.ids.map(c)}};
 }

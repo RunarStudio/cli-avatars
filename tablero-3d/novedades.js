@@ -10,6 +10,9 @@ const NOVEDADES=[
     {en:'#new',t:'«+» pide solo el título y el siguiente paso, con «Crear» siempre a la vista. La IA, las plantillas y las permanentes están en «Más opciones».'},
     {en:'#tocan',t:'«TÚ» con un número: las que te esperan. Cada toque te lleva a la siguiente, las preguntas primero.'},
     {en:'#cuentas-pop #verchats',t:'En la flecha de al lado están los demás recuentos, y ahora también «Chats».'}]}]:[]),
+  {id:'recordar',fecha:'2026-12-30',titulo:'Que una tarea vuelva a su hora',pasos:[
+    {en:'#precordar',t:'«Recordar»: elige una hora. Al llegar, la tarea lleva un reloj, cuenta como «te toca» y te avisa. Si estaba aparcada o en espera, vuelve a «Me toca».'},
+    {en:'#precordar',t:'Se queda ahí hasta que pulses «Visto». Con el tablero cerrado no hay aviso: te lo dice al abrirlo.'}]},
   {id:'silenciar',fecha:'2026-12-30',titulo:'Silencia solo una tarea',pasos:[
     {en:'#porg',t:'«Silenciar avisos»: esta tarea no suena, no saca avisos ni marca la pestaña. Sus preguntas siguen en «por responder» y en la cuenta.'}]},
   {id:'tallas',fecha:'2026-12-30',titulo:'S, M o L',pasos:[

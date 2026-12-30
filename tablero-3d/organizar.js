@@ -2,7 +2,7 @@
 import {htmlProyecto} from './distintivos.js';
 import {llano} from './filtros.js';
 const $=s=>document.querySelector(s),TALLAS=['S','M','L'];
-export function crearOrganizar({esc,FIL,vista,filtros,vistas,todas,write,solo,subt}){
+export function crearOrganizar({recordar,esc,FIL,vista,filtros,vistas,todas,write,solo,subt}){
   const estrella=t=>`<button data-org="favorita" data-v="1" aria-pressed="${!!t.favorita}">${t.favorita?'★':'☆'} Favorita</button>`;
   const una=(k,rotulo,l)=>t=>`<div class="row" role="group" aria-label="${rotulo}">${l.map(([v,d])=>`<button data-org="${k}" data-v="${v}" aria-pressed="${t[k]===v}">${d}</button>`).join('')}</div>`,ambito=una('ambito','Trabajo o personal',[['trabajo','Trabajo'],['personal','Personal']]),talla=una('talla','Tamaño estimado',TALLAS.map(x=>[x,x]));
   for(const x of TALLAS)FIL['talla'+x]=['de tamaño '+x,t=>t.talla===x];
@@ -16,7 +16,7 @@ export function crearOrganizar({esc,FIL,vista,filtros,vistas,todas,write,solo,su
   const campo=t=>`<label>Proyecto<input id="pproy" list="pproys" maxlength="40" enterkeyhint="done" autocomplete="off" placeholder="Ninguno" value="${esc(t.proyecto)}"></label><datalist id="pproys">${proyectos().map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
   // Lo que una subtarea nueva toma de su madre
   const hereda=t=>({madre:`[[${t.title}]]`,proyecto:t.proyecto,ambito:t.ambito});
-  return{chips,hereda,html:t=>`<div id="porg" role="group" aria-label="Organizar"><div class="row">${estrella(t)}</div>${ambito(t)}${talla(t)}<div class="row"><button data-org="silenciada" data-v="1" aria-pressed="${!!t.silenciada}">Silenciar avisos</button></div>${campo(t)}${subt.campo(t)}</div>`,
+  return{chips,hereda,html:t=>`<div id="porg" role="group" aria-label="Organizar"><div class="row">${estrella(t)}</div>${ambito(t)}${talla(t)}<div class="row"><button data-org="silenciada" data-v="1" aria-pressed="${!!t.silenciada}">Silenciar avisos</button></div>${recordar.campo(t)}${campo(t)}${subt.campo(t)}</div>`,
     enlaza(cur){const i=$('#pproy');i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();i.blur()}};
       i.onchange=()=>{const t=cur(),v=i.value.trim(),p=proyectos().find(p=>llano(p)===llano(v))||v;i.value=p;if(t&&p!==t.proyecto)write(t,{proyecto:p})};
       for(const s of['#porg','.ficha-clave']){const e=$('#panel '+s);if(e)e.addEventListener('click',x=>pulsa(x,cur()))}}};

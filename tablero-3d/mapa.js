@@ -17,7 +17,7 @@ export function crearMapa({store,datos,vista,aZona,aPunto}){
     // Un punto por cada uno que trabaja en la caja, hasta tres, del color de su IA. Si además pregunta, van a la derecha del «?»
     for(const q of cajas){g.globalAlpha=q.fuera?.25:1;caja(q,.3);g.fillStyle=skin.caja;g.fill();const l=q.trabajan.slice(0,3),r=3.3/k,pide=q.pide==='pregunta';
       l.forEach((c,i)=>{const j=i-(l.length-1)/2;g.beginPath();g.arc(q.x+q.w/2+(pide?q.w*.22+j*1.1*r:j*1.7*r),q.z+q.d/2,r,0,7);g.fillStyle=c;g.fill();g.strokeStyle='#17120b';g.lineWidth=1/k;g.stroke()});
-      if(pide)enMapa(g,'pregunta',q.x+q.w*(l.length?.2:.5),q.z+q.d/2+10/2/k,10,k)}
+      if(pide)enMapa(g,pide,q.x+q.w*(l.length?.2:.5),q.z+q.d/2+10/2/k,10,k)}
     g.globalAlpha=1;g.font=`700 ${11/k}px "Segoe UI",sans-serif`;g.textAlign='center';g.textBaseline='middle';
     // Cuántos trabajan en cada zona, en la esquina de arriba de su primera losa
     for(const[n,c]of Object.entries(trabajan)){const q=lay.zones.filter(q=>q.n===n).sort((a,b)=>a.z-b.z)[0];if(!q)continue;const an=Math.max(15/k,g.measureText(c).width+8/k),x=q.x+q.w-an/2+3/k,z=q.z-lay.d/2-5/k;

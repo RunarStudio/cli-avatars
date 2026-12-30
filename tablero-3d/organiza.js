@@ -1,11 +1,12 @@
 // Lo que el dueño le pone a una tarea para organizarse. Todo es opcional: sin ello la nota es como siempre.
 const { si } = require('./permanentes.js'), dependencias = require('./dependencias.js');
-const CAMPOS = ['favorita', 'madre', 'proyecto', 'ambito', 'talla', 'silenciada'], MARCAS = ['favorita', 'silenciada'], VALEN = { ambito: ['trabajo', 'personal'], talla: ['S', 'M', 'L'] };
+const CAMPOS = ['favorita', 'madre', 'proyecto', 'ambito', 'talla', 'silenciada', 'recordar'], MARCAS = ['favorita', 'silenciada'], VALEN = { ambito: ['trabajo', 'personal'], talla: ['S', 'M', 'L'] };
 // Escrito a mano en la nota también vale «sí» o «true»; lo que no se entiende no cuenta
 function lee(k, v) {
   if (MARCAS.includes(k)) return si(v) ? '1' : '';
   if (k === 'madre') return dependencias.junta(dependencias.lee(v).slice(0, 1));
   if (k === 'proyecto') return v.replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (k === 'recordar') { v = v.trim().replace(' ', 'T'); return /^~?\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v) && !isNaN(new Date(v.replace('~', ''))) ? v : ''; }
   if (k in VALEN) return VALEN[k].find(x => x.toLowerCase() === v.trim().toLowerCase()) || '';
   return v;
 }

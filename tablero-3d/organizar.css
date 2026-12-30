@@ -10,3 +10,5 @@
 .tar .familia{overflow-wrap:anywhere}
 .proy{display:inline-flex;gap:6px;align-items:center;max-width:100%;overflow-wrap:anywhere}.proy i{flex:none;width:7px;height:16px;border-radius:2px;box-shadow:0 0 0 1px var(--line)}
 .tar.con-proy{position:relative;padding-left:20px}.tar.con-proy>.tit::before{content:'';position:absolute;left:6px;top:9px;bottom:9px;width:6px;border-radius:3px;background:var(--proy);box-shadow:0 0 0 1px var(--line)}
+.prec{margin:10px 0;font-size:14px}.prec p{margin:0 0 6px;color:var(--mute);font-size:13px}p.prec{margin:8px 0;color:var(--mute)}.prec .row{margin:0;gap:6px;align-items:end}.prec button{min-height:32px;padding:4px 12px;font-size:14px}.prec.llego{padding:10px 12px;border-radius:10px;box-shadow:inset 0 0 0 1.5px #fff4d6}.prec.llego p{color:var(--ink);font-weight:600;font-size:15px}
+#panel .prec .pos-custom{margin:0}.movil .prec :is(button,input){min-height:44px}

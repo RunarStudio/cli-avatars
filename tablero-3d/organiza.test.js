@@ -33,6 +33,10 @@ test('talla: S, M o L, también escrita en minúscula', () => {
 test('silenciada: se pone, se quita y una copia nace sin ella', () => {
   const { file: f } = create({ title: 'Callada' }), antes = lee(f); pon(f, { silenciada: '1' }); ok.equal(de(f).silenciada, '1'); ok.equal(de(duplicar({ file: f }).file).silenciada, ''); pon(f, { silenciada: '' }); ok.equal(lee(f), antes);
 });
+test('recordar: una hora de verdad, con «~» cuando ya ha llegado', () => {
+  const { file: f } = create({ title: 'Recordada' }), antes = lee(f); for (const v of ['2026-12-30T18:00', '~2026-12-30T18:00']) { pon(f, { recordar: v }); ok.equal(de(f).recordar, v); }
+  mal(f, { recordar: 'mañana' }); mal(f, { recordar: '2026-13-40T18:00' }); ok.throws(() => pon(f, { recordar: '' }, { recordar: '2026-12-30T18:00' }), e => e.code === 409); ok.equal(de(duplicar({ file: f }).file).recordar, ''); pon(f, { recordar: '' }); ok.equal(lee(f), antes);
+});
 test('una nota con todo eso sigue valiendo para «tarea.js», y una copia nace sin lo que es de la otra', () => {
   const { file: f } = create({ title: 'Con todo', set: { favorita: '1' } }); ok.match(lee(f), /^favorita: 1$/m);
   tarea('empezar', 'Claude', 'Con todo'); tarea('soltar', 'Claude', 'Con todo', '--next', 'Seguir'); ok.match(tarea('lista', 'Claude'), /Con todo/); const o = parse(lee(f)).o; ok.equal(o.favorita, '1'); ok.equal(o.next, 'Seguir');
