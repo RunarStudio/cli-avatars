@@ -10,6 +10,9 @@ const NOVEDADES=[
     {en:'#new',t:'«+» pide solo el título y el siguiente paso, con «Crear» siempre a la vista. La IA, las plantillas y las permanentes están en «Más opciones».'},
     {en:'#tocan',t:'«TÚ» con un número: las que te esperan. Cada toque te lleva a la siguiente, las preguntas primero.'},
     {en:'#cuentas-pop #verchats',t:'En la flecha de al lado están los demás recuentos, y ahora también «Chats».'}]}]:[]),
+  {id:'privada',fecha:'2026-12-30',titulo:'Una nota solo para ti',pasos:[
+    {en:'#ppriv',t:'«Nota privada»: ábrela y escribe. No va en la nota de la tarea, en la búsqueda, en el ZIP ni en lo que reciben las IAs.'},
+    {en:'#ppriv',t:'No es una caja fuerte: una IA con acceso a todo el disco podría abrir ese archivo. No pongas contraseñas.'}]},
   {id:'recordar',fecha:'2026-12-30',titulo:'Que una tarea vuelva a su hora',pasos:[
     {en:'#precordar',t:'«Recordar»: elige una hora. Al llegar, la tarea lleva un reloj, cuenta como «te toca» y te avisa. Si estaba aparcada o en espera, vuelve a «Me toca».'},
     {en:'#precordar',t:'Se queda ahí hasta que pulses «Visto». Con el tablero cerrado no hay aviso: te lo dice al abrirlo.'}]},

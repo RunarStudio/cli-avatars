@@ -30,7 +30,7 @@ module.exports = function papelera({ TASKS, Bad, guardado, versiones, actual, pa
     const n = nota(id); if (!n) throw new Bad(404, 'Ya no está en la papelera');
     const base = n.slice(0, -3), ya = new Set(fs.readdirSync(TASKS).filter(f => f.endsWith('.md')).map(f => igual(f.slice(0, -3)))); let t = base, i = 2; while (ya.has(igual(t))) t = `${base} (${i++})`;
     try { mueve(path.join(ruta(id), n), path.join(TASKS, t + '.md')); } catch (e) { throw e.code === 'EEXIST' ? new Bad(409, 'Acaba de aparecer otra tarea con ese nombre. Prueba otra vez') : e; }
-    versiones.trae(path.join(ruta(id), 'versiones'), t + '.md'); if (!fs.existsSync(path.join(ruta(id), 'versiones'))) quita(ruta(id)); return { file: t + '.md' };
+    versiones.trae(path.join(ruta(id), 'versiones'), t + '.md'); if (!['versiones', 'privada.txt'].some(n => fs.existsSync(path.join(ruta(id), n)))) quita(ruta(id)); return { file: t + '.md' };
   }
   // Para siempre, y solo las que la página enseñó
   function borra({ ids }) {

@@ -18,6 +18,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - **Tamaño S, M o L**: tu estimación, con su letra en la caja y en la tarjeta. Se pone en «Editar» y se filtra en «Vista».
 - **Silenciar una tarea**: en «Editar», «Silenciar avisos». Ni sonido, ni aviso del sistema, ni marca en la pestaña; sus preguntas siguen en «por responder» y en la cuenta. Su caja lleva una campana tachada.
 - **Recordar**: en «Editar», que una tarea vuelva a una hora. Al llegar lleva un reloj en su caja, cuenta como «te toca» y avisa, aunque esté silenciada, hasta que pulses «Visto». Aparcada o en espera, vuelve a «Me toca»; si la tiene firmada una IA, se queda con ella. Con el tablero cerrado no hay aviso: te lo dice al abrirlo.
+- **Nota privada**: un apartado plegado en cada tarea, solo para ti. No va en la nota, en la búsqueda, en «Copiar índice», en «Comparar», en el ZIP ni en las copias, y `tarea.js` no la enseña. Sigue a la tarea si cambia de nombre o pasa por la papelera; una copia nace sin ella. No es una caja fuerte: una IA con acceso a todo el disco podría abrir ese archivo, así que no pongas contraseñas.
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 
 **Arreglado**
