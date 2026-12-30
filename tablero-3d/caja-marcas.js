@@ -1,5 +1,5 @@
 // Lo que se lee en la caja sin abrirla: fecha, espera en «Me toca», última firma, prueba y filo de prioridad.
-// Sin inventar horas: si la nota no las tiene, no se pintan. caja-marcas.test.js
+// Sin inventar horas: el sello de la nota, o una prueba real (versión, suelta o mtime). caja-marcas.test.js
 export const PRIO = { high: '#e24b4b', medium: '#d4a017', low: '#3d9a62' };
 const DIA = 864e5, HORA = 36e5;
 
@@ -23,8 +23,9 @@ export function textoDue(t, ahora = Date.now()) {
 
 export function horasEspera(t, { zona, ahora = Date.now() } = {}) {
   if (!t || zona !== 'mine' || t.status === 'done' || t.status === 'parked') return '';
-  if (!t.toca_desde) return '';
-  const ms = ahora - +new Date(t.toca_desde);
+  const desde = t.toca_desde || t.toca_visto;
+  if (!desde) return '';
+  const ms = ahora - +new Date(desde);
   if (!(ms >= 0)) return '';
   const h = Math.floor(ms / HORA);
   if (h < 1) return Math.max(1, Math.floor(ms / 6e4)) + ' min';
@@ -60,10 +61,10 @@ export function pastillas(t, { zona, ahora = Date.now() } = {}) {
   const due = textoDue(t, ahora), e = estadoDue(t, ahora);
   if (due) l.push({ txt: due, fondo: e === 'vencida' ? '#b3203a' : e === 'hoy' ? '#c47b12' : '#3a3344', tinta: '#fff' });
   const h = horasEspera(t, { zona, ahora });
-  if (h) l.push({ txt: h, fondo: '#3d4a6b', tinta: '#fff' });
+  if (h) l.push({ txt: (t.toca_aprox ? '≥' : '') + 'Espera ' + h, title: (t.toca_aprox ? 'Al menos ' : 'Lleva ') + h + ' en «Me toca»', fondo: '#3d4a6b', tinta: '#fff' });
   const f = ultimaFirma(t, ahora);
-  if (f && t.status !== 'done') l.push({ txt: f, fondo: '#2c2433', tinta: '#f3e9cf' });
-  if (esperaPrueba(t)) l.push({ txt: 'Prueba', fondo: '#1f6f8a', tinta: '#fff' });
+  if (f && t.status !== 'done' && f !== h) l.push({ txt: 'Firma ' + f, title: f === 'ahora' ? 'Última firma ahora' : 'Última firma hace ' + f, fondo: '#2c2433', tinta: '#f3e9cf' });
+  if (esperaPrueba(t)) l.push({ txt: 'Por probar', title: 'Esperando tu prueba', fondo: '#1f6f8a', tinta: '#fff' });
   return l;
 }
 
@@ -82,7 +83,7 @@ export function dibujaPastillas(g, l, x, y, alto = 52) {
 }
 
 export function marcasLista(t, { zona, ahora = Date.now() } = {}) {
-  return pastillas(t, { zona, ahora }).map(p => `<span class="marca-caja" style="background:${p.fondo};color:${p.tinta}">${p.txt}</span>`).join('');
+  return pastillas(t, { zona, ahora }).map(p => `<span class="marca-caja" title="${p.title || p.txt}" style="background:${p.fondo};color:${p.tinta}">${p.txt}</span>`).join('');
 }
 
 export function preguntaVieja(qs, ahora = Date.now(), tope = DIA) {

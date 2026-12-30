@@ -15,7 +15,8 @@ export function nuncaFirmada(t) {
 
 export function aparcadaVieja(t, ahora = Date.now()) {
   if (!t || t.status !== 'parked') return false;
-  if (t.aparcada) return ahora - +new Date(t.aparcada) > SEMANA;
+  const desde = t.aparcada || t.aparcada_vista;
+  if (desde) return ahora - +new Date(desde) > SEMANA;
   return false;
 }
 

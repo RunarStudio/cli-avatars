@@ -1,3 +1,4 @@
+import { nombreVisible } from './avatares-caja.js';
 // Quién trabaja ahora, contado en un solo sitio: minimapa, lista, barra del móvil y tarea abierta dicen siempre lo mismo.
 // curran(t): los que trabajan en una tarea (index.html). Quien lleva dos tareas sale en las dos cajas, y aquí cuenta en las dos
 export function crearPresencia({curran,zona}){
@@ -198,8 +199,9 @@ export function crearHudPresencia({ estado, quien, IA, cuerpos, cuerpoDe, filtro
       if (!a || a.adios) continue;
       const trabaja = r.lista.some(x => x.id === a.id || x.id === a.bot?.id);
       if (!trabaja) continue;
-      const muestra = zoomCerca || a.id === hoverId || a.bot?.id === hoverId;
-      if (!muestra) continue;
+      const file = a.piel?.userData?.f, enCaja = file ? listaAv.filter(x => x && !x.adios && x.piel?.userData?.f === file).length : 1;
+      const hover = a.id === hoverId || a.bot?.id === hoverId;
+      if (!nombreVisible({ enCaja, hover, zoomCerca })) continue;
       const p = proyecta?.(a); if (!p) continue;
       bits.push(`<span class="presencia-nombre" style="left:${p.x}px;top:${p.y}px;--c:${IA[a.bot?.ia] || '#fff'}">${esc(a.bot?.nombre || a.id)}</span>`);
     }

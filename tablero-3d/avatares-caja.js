@@ -3,19 +3,26 @@
 export const TOPE = 8;
 const ESC = .86;
 
-// Un sitio por avatar: [x, z, escala]. Con muchos, más pequeños y por el borde, para que el título se lea.
+// Un sitio por avatar: [x, z, escala]. La caja mide 3 × 1,9: con dos o más, las figuras van fuera del borde
+// para que el título y la franja de abajo se lean. Una sola sigue en la esquina de siempre.
+const BORDE = [[-1.58, -1.22], [-.5, -1.28], [.5, -1.28], [1.58, -1.22], [1.72, .15], [1.58, 1.38], [-1.58, 1.38], [-1.72, .15]];
 export function lugares(n) {
   n = Math.max(0, n | 0);
   if (!n) return [];
   if (n === 1) return [[1.1, .74, ESC]];
-  if (n === 2) return [[.34, .41, .62], [1.1, .41, .62]];
-  if (n === 3) return [[-.3, .41, .58], [.4, .41, .58], [1.1, .41, .58]];
-  const k = n <= 5 ? .46 : n <= 6 ? .42 : .38, cols = Math.ceil(n / 2), filas = [Math.min(cols, n), Math.max(0, n - cols)];
-  const pon = (m, z) => Array.from({ length: m }, (_, i) => {
-    const x = m === 1 ? .35 : -1.12 + i * (2.24 / (m - 1));
+  const k = n <= 2 ? .7 : n <= 4 ? .58 : n <= 6 ? .5 : .44;
+  if (n === 2) return [[-1.62, .12, k], [1.62, .12, k]];
+  const paso = BORDE.length / n;
+  return Array.from({ length: n }, (_, i) => {
+    const [x, z] = BORDE[Math.round(i * paso) % BORDE.length];
     return [x, z, k];
   });
-  return [...pon(filas[0], -.52), ...pon(filas[1], .7)];
+}
+
+// Con varios en la misma caja, el nombre solo al pasar por encima: si no, las etiquetas se pisan.
+export function nombreVisible({ enCaja = 1, hover = false, zoomCerca = false } = {}) {
+  if (enCaja > 1) return !!hover;
+  return !!(hover || zoomCerca);
 }
 
 export function recorte(bots, tope = TOPE) {

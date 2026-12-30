@@ -3,9 +3,9 @@
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
   {id:'avatares-caja',fecha:'2026-12-30',titulo:'Todos los bots de una tarea',pasos:[
-    {en:'trabaja',t:'Si en una caja trabajan varios bots, cada uno tiene su avatar. El ×2 o ×3 cuenta lo mismo. Con muchos, ves hasta ocho y un +N.'}]},
+    {en:'trabaja',t:'Si en una caja trabajan varios bots, cada uno tiene su avatar alrededor, y el título se lee. El ×2 o ×3 cuenta lo mismo. El nombre sale al señalar uno.'}]},
   {id:'caja-marcas',fecha:'2026-12-30',titulo:'Qué te toca y desde cuándo',pasos:[
-    {en:'suelo',t:'En la caja ves la fecha, si vence hoy o ya venció, cuánto lleva en «Me toca» y la última firma. El borde dice la prioridad.'},
+    {en:'suelo',t:'En la caja ves la fecha, «Espera» en «Me toca», «Firma» de la última firma y «Por probar». El borde dice la prioridad.'},
     {en:'#abre-vista',t:'En «Vista» filtras preguntas de más de 24 h, ordenas «Me toca» por prioridad y ves lo que espera tu prueba.'}]},
   {id:'limpieza',fecha:'2026-12-30',titulo:'Limpieza del tablero',pasos:[
     {en:'#abre-vista',t:'En «Vista»: nunca firmadas, aparcadas más de una semana, sin proyecto, y «Hecho» de otros días. También reactivas las aparcadas de un proyecto.'}]},

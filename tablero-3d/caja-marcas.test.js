@@ -14,9 +14,10 @@ test('la fecha sale siempre; hoy y vencida se distinguen', () => {
   ok.match(textoDue({ due: '2026-12-29', status: 'active' }, AHORA), /Venció/);
 });
 
-test('horas en Me toca: con sello se ven; sin sello, nada', () => {
+test('horas en Me toca: con sello se ven; sin sello, nada; la prueba vista también vale', () => {
   ok.equal(horasEspera({ toca_desde: '2026-12-30T10:00', status: 'active' }, { zona: 'mine', ahora: AHORA }), '5 h');
   ok.equal(horasEspera({ status: 'active' }, { zona: 'mine', ahora: AHORA }), '');
+  ok.equal(horasEspera({ toca_visto: '2026-12-30T09:00', status: 'active' }, { zona: 'mine', ahora: AHORA }), '6 h');
   ok.equal(horasEspera({ toca_desde: '2026-12-30T10:00', status: 'active' }, { zona: 'claude', ahora: AHORA }), '');
 });
 
@@ -40,8 +41,14 @@ test('pregunta de más de 24 h', () => {
   ok.equal(preguntaVieja([{ t: 0 }], AHORA), false);
 });
 
-test('pastillas: no inventa horas ni firmas', () => {
+test('pastillas: no inventa horas ni firmas; espera y firma se distinguen', () => {
   const p = pastillas({ due: '2026-12-30', status: 'active', priority: 'high' }, { zona: 'mine', ahora: AHORA });
   ok.ok(p.some(x => /Hoy/.test(x.txt)));
-  ok.ok(!p.some(x => x.txt === '5 h' || x.txt === 'ahora'));
+  ok.ok(!p.some(x => /Espera|Firma|ahora/.test(x.txt)));
+  const q = pastillas({ status: 'active', toca_desde: '2026-12-30T09:00', ia_desde: '2026-12-29T14:00', prueba: '1' }, { zona: 'mine', ahora: AHORA });
+  ok.ok(q.some(x => x.txt === 'Espera 6 h' && /Me toca/.test(x.title)));
+  ok.ok(q.some(x => x.txt === 'Firma 25 h' && /firma/.test(x.title)));
+  ok.ok(q.some(x => x.txt === 'Por probar'));
+  const r = pastillas({ status: 'active', toca_desde: '2026-12-30T13:00', ia_desde: '2026-12-30T13:00' }, { zona: 'mine', ahora: AHORA });
+  ok.equal(r.filter(x => /Espera|Firma/.test(x.txt)).length, 1);
 });

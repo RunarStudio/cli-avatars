@@ -355,7 +355,7 @@ function buildLosa(t){
   {const filo=new T.Mesh(gRim,new T.MeshBasicMaterial({color:colorPrio(t)}));filo.position.y=H+.01;filo.raycast=()=>{};cima.add(filo)}
   return{g,h:H,lid,top,glow,pin,tu,who,cima,pisos:[],canto:H+.02,losa:1,collar,vez}
 }
-const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,distintivos(t),t.proyecto,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.due,t.priority,t.prueba,t.toca_desde,t.ia_desde,t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge,!!seguimiento?.parada(t)]);
+const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,distintivos(t),t.proyecto,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.due,t.priority,t.prueba,t.toca_desde,t.toca_visto,t.ia_desde,t.missing,ias(t),iaOf(t),t.ia_bot,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge,!!seguimiento?.parada(t)]);
 function drop3d(b){funde(b.v.g,1);scene.remove(b.v.g);b.v.lid.material.dispose();b.v.collar?.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();b.v.tu?.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
 // Avatares de una caja: uno por bot que trabaja o pregunta. El recorte a 8 lo hace posar(); aquí van todos para el +N
 function enCaja(t){return quienesEnCaja(t,{curran,open,quien,dirige,caida:ia=>lava.caida(S,ia)})}
@@ -660,7 +660,8 @@ const cambiaA=(t,z,p,ia)=>{const from=zoneOf(t),want={...ZONES[z].set};if(p)want
 const alCerrar=crearCierre({esc,tarea:f=>byF(f),ias,hijas:t=>subt.abiertas(t),load,say});
 async function moveTo(t,z,p,slot,ia,con){ // ia: a cuál de las suyas le toca, si se elige. con: con qué se ha soltado, si se ha arrastrado
   if(z==='done'&&t.permanente==='1')return sonido.da('no'),say('Una tarea permanente no pasa a «Hecho»: márcala con «Hecha esta vez».',[],6000);
-  if(faltaPasoAlPasar(t,z))say('Falta el siguiente paso. Las IAs no sabrán por dónde seguir.',[['Escribir el paso',()=>{select(t.file);$('#pnext')?.focus()},1]],8000);
+  const faltaPaso=faltaPasoAlPasar(t,z);
+  if(faltaPaso)say('Falta el siguiente paso. Las IAs no sabrán por dónde seguir.',[['Escribir el paso',()=>{select(t.file);$('#pnext')?.focus()},1]],8000);
   if(z==='done'&&t.status!=='done'){plan();place();t=(await alCerrar([t]))?.[0];if(!t){sonido.da('no');return repinta()}}
   const was=slots[t.file],era=slot&&orden.pon(slots,slot.corren);if(slot)slots[t.file]={c:slot.c,i:slot.i};
   const from=zoneOf(t),set=cambiaA(t,z,p,ia);if(!Object.keys(set).length){plan();place();const q=slots[t.file];if(slot&&z!=='done'&&(q.c!==was?.c||q.i!==was.i)){sonido.da('soltar');vibra(con);undo.push({file:t.file,orden:{...era,[t.file]:was}});$('#undo').disabled=false;repinta()}return}
@@ -669,7 +670,7 @@ async function moveTo(t,z,p,slot,ia,con){ // ia: a cuál de las suyas le toca, s
   if(MOVIL)chatActs.splice(0,9,...(z==='claude'&&c&&llega(c)&&!mateOn(c)?[['Invocar a '+w,()=>{const x=byF(file);if(x)invocar.invoca(x,w)},1]]:[]));
   if(from===z&&!ia)return say('Prioridad '+PT[t.priority].toLowerCase()+'.');
   if(z==='mine')say(t.next?'Te toca: '+t.next:'Te toca. No tiene siguiente paso escrito.',t.next?chatActs:[['Escribir el paso',()=>{select(file);$('#pnext')?.focus()},1]]);
-  if(z==='claude')say(full?`Le toca a ${w}, pero su chat ya va por ${k(c.ctx)}. Mejor uno nuevo${MOVIL?', desde tu PC':''}.`:c?`Le toca a ${w}. Su chat no lo sabe hasta que se lo digas.`:`Le toca a ${w} y no tiene chat abierto.`,chatActs);
+  if(z==='claude'&&!faltaPaso)say(full?`Le toca a ${w}, pero su chat ya va por ${k(c.ctx)}. Mejor uno nuevo${MOVIL?', desde tu PC':''}.`:c?`Le toca a ${w}. Su chat no lo sabe hasta que se lo digas.`:`Le toca a ${w} y no tiene chat abierto.`,chatActs);
   if(z==='wait')say('En espera. ¿De quién depende?',[...new Set([...S.tasks.map(x=>x.toca).filter(x=>x&&x!==OWNER&&!IA[x]),OWNER])].slice(0,6).map(n=>[n,()=>{const x=byF(file);if(x&&x.toca!==n)write(x,{toca:n})}]).concat([['Otra persona',()=>{select(file);$('#ptoca')?.focus();$('#ptoca')?.select()}]]),16000);
   if(pausa.oculta(t))say((z==='parked'?'Aparcada. ':z==='done'?'Hecha. ':'Movida. ')+(sel===file?'Se oculta al cerrarla, porque está en pausa.':'No se ve porque está en pausa.'),[['Mostrar lo que está en pausa',pausa.muestra]]);
   else if(z==='parked')say('Aparcada.'+(c?' Su chat sigue abierto.':''),c?enPC([['Abrir su chat',()=>openChat(t)]]):[]);

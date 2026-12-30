@@ -54,8 +54,8 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `junta.js`, `junta.css` | «Tablero y lista», en «Vista»: los dos a la vez en un PC con la ventana de 1200 px o más. Es la misma lista de `lista.js`, sacada de `#stage` (`lista.al_lado`); `lista.si` sigue en falso porque el 3D se dibuja. Se pinta con los datos, los filtros y la búsqueda, no con cada fotograma |
 | `presencia.js`, `presencia.css` | Cuántos trabajan en cada tarea, zona y total (minimapa, lista, móvil). Encima, la barra de bots distintos: retratos, ×N, «solo activos», carga y salto al siguiente |
 | `avatares-caja.js`, `avatares-caja.test.js` | Un avatar por bot en la caja, sitios para varios y tope de 8 con +N. Va en la lista de `traeFuentes()` de `avatares.js`, delante de `avatares`. `node --test` si tocas quién se dibuja encima |
-| `caja-marcas.js`, `caja-marcas.css`, `caja-marcas.test.js` | Fecha, horas en «Me toca», última firma, «Prueba» y filo de prioridad en la caja y en la lista |
-| `toca-marcas.js`, `toca-marcas.test.js` | Sellos `toca_desde` y `aparcada` al entrar en «Me toca» o aparcar. Sin fecha en notas viejas |
+| `caja-marcas.js`, `caja-marcas.css`, `caja-marcas.test.js` | Fecha, «Espera» en «Me toca», «Firma» de la última firma, «Por probar» y filo de prioridad en la caja y en la lista |
+| `toca-marcas.js`, `toca-marcas.test.js` | Sellos `toca_desde` y `aparcada` al entrar en «Me toca» o aparcar. En notas viejas, la hora sale de una versión, de la última suelta o del mtime, sin escribirla en la nota |
 | `limpieza.js`, `limpieza.test.js` | Filtros de limpieza, «Hecho» de hoy, orden de «Me toca» y reactivar aparcadas de un proyecto. «Sin proyecto» y el grupo a reactivar usan solo el campo `proyecto` |
 | `cierre-nota.js`, `cierre-nota.test.js` | Nota corta opcional al pasar a «Hecho», sin frenar el cierre |
 | `presencia.test.js` | `node --test`: zonas y total, y el recuento de bots distintos. Pásalo si tocas `presencia.js` |
@@ -289,9 +289,9 @@ Fuera de la carpeta de tareas, el tablero guarda lo de respaldo en `respaldoDir`
 | `pregunta`, `respuestas`, `pregunta_de` | Pregunta abierta para el dueño, hasta 5 respuestas separadas por ` | ` (la recomendada acaba en «(recomendada)») y quién la hizo, con `@hora`. Las pone `tarea.js preguntar` |
 | `pospuesta` | Hasta cuándo una pregunta queda apartada. Un sello `AAAA-MM-DDTHH:MM` o un JSON de clave → sello. Lo pone la página al pulsar «Posponer»; al pasar la hora se quita |
 | `aparque` | Motivo al aparcar: `luego`, `bloqueada` o `descartada`. Vacío si no se dijo. Se quita al salir de `parked` |
-| `prueba` | `1` si una IA pide que el dueño pruebe lo hecho. Lo pone `tarea.js soltar --prueba`. El dueño lo quita. No es una pregunta |
-| `toca_desde` | Cuándo pasó a «Me toca». Lo pone el servidor. Las notas de antes no lo tienen: no se inventa |
-| `aparcada` | Cuándo se aparcó. Lo pone el servidor. Sin ella, el filtro de una semana no cuenta esa nota |
+| `prueba` | `1` si una IA pide que el dueño pruebe lo hecho. Lo pone `tarea.js soltar <IA> "Título" --prueba`. El dueño lo quita. No es una pregunta |
+| `toca_desde` | Cuándo pasó a «Me toca». Lo pone el servidor. Si falta, la página usa una versión, la última suelta o el mtime. No se escribe una fecha inventada |
+| `aparcada` | Cuándo se aparcó. Lo pone el servidor. Si falta, el filtro de una semana usa una versión o el mtime como mínimo |
 | `area` | Proyecto o área de la nota. Si falta, vale la primera etiqueta |
 | `antes` | Los nombres que tuvo la tarea, separados por ` | `, el último al final. Lo pone el servidor al cambiarlo; no lo escribas a mano |
 | `firmas` | El historial: una entrada por cada vez que una IA la ha tenido, separadas por ` | `, la más vieja primero. `2026-12-25T10:00 renovada 2026-12-25T12:30 prorrogada 2026-12-25T12:50 soltada 2026-12-25T13:00 Grok: Nombre del bot`. Con `~` delante, ya la tenía a esa hora. Hasta 15. Lo escribe el servidor; no lo escribas a mano |

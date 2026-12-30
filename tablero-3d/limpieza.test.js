@@ -15,6 +15,7 @@ test('aparcada más de una semana: solo con sello; sin sello no se inventa', () 
   ok.equal(aparcadaVieja({ status: 'parked', aparcada: '2026-12-20T10:00' }, AHORA), true);
   ok.equal(aparcadaVieja({ status: 'parked', aparcada: '2026-12-28T10:00' }, AHORA), false);
   ok.equal(aparcadaVieja({ status: 'parked', mtime: AHORA - 20 * 864e5 }, AHORA), false);
+  ok.equal(aparcadaVieja({ status: 'parked', aparcada_vista: '2026-12-20T10:00' }, AHORA), true);
   ok.equal(aparcadaVieja({ status: 'active', aparcada: '2026-12-01T10:00' }, AHORA), false);
 });
 

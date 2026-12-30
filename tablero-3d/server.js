@@ -129,6 +129,17 @@ function actividad(chats, actos) {
   const ya = Date.now() + 36e5, leyo = lecturas.leidas(), hizo = ia => Math.max(0, ...[...chats[ia].map(c => +c.last), ...actos.filter(x => x.ia === ia).map(x => x.t)].filter(t => t <= ya));
   return Object.fromEntries(IAS.map(ia => [ia, { hizo: hizo(ia), leyo: +leyo[ia] || 0 }]));
 }
+// Versiones guardadas de una nota, de la más vieja a la más nueva. Solo se leen: no se escribe ninguna fecha en la nota.
+function historialDe(file) {
+  if (!guardado.dir) return [];
+  const dir = path.join(guardado.dir, 'versiones', file), out = [];
+  let names = []; try { names = fs.readdirSync(dir).sort(); } catch { return []; }
+  for (const n of names) {
+    const m = /^(\d{13})_/.exec(n); if (!m) continue;
+    try { const o = parse(fs.readFileSync(path.join(dir, n), 'utf8'))?.o || {}; out.push({ t: +m[1], status: o.status || 'active', toca: o.toca || '' }); } catch {}
+  }
+  return out;
+}
 function state(conRuta) {
   const all = chats(), live = [], used = new Set(), tasks = [], rotas = [];
   let reg = []; if (REGISTER) try { reg = fs.readFileSync(REGISTER, 'utf8').split(/\r?\n/).filter(l => l.startsWith('|')); } catch {}
@@ -165,7 +176,7 @@ function state(conRuta) {
     const texto = title + '\n' + (p.o.next || '') + '\n' + p.body, suyos = archivos.deTarea(texto, p.o.archivos, carpetas(c, team, all));
     let mtime = 0; try { mtime = Math.floor(fs.statSync(file).mtimeMs); } catch {}
     tasks.push({ file: name, title, antes, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '', cerrada: p.o.cerrada || '', archivada: p.o.archivada || '', etiquetas: p.o.etiquetas || '', fijada: p.o.fijada || '', ...organiza.publico(p.o), espera: p.o.espera || '', ...permanentes.publico(p.o), firmas: firmas.ver(p.o), ...(p.o.status === 'done' ? cuando(file, p.o) : { cierre: 0, aprox: false }),
-      ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', creada_por: p.o.creada_por || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', pospuesta: p.o.pospuesta || '', aparque: p.o.aparque || '', prueba: p.o.prueba || '', toca_desde: p.o.toca_desde || '', aparcada: p.o.aparcada || '', area: p.o.area || '', duda: duda(p.o), entregas: entregas.lista(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file, mtime });
+      ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', creada_por: p.o.creada_por || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', pospuesta: p.o.pospuesta || '', aparque: p.o.aparque || '', prueba: p.o.prueba || '', toca_desde: p.o.toca_desde || '', aparcada: p.o.aparcada || '', ...tocaMarcas.evidencia({ o: p.o, firmas: firmas.ver(p.o), mtime, owner: OWNER, historial: historialDe(name) }), area: p.o.area || '', duda: duda(p.o), entregas: entregas.lista(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file, mtime });
   }
   // A quién espera cada una, y si se esperan en círculo
   const red = dependencias.mira(tasks.map(t => ({ file: t.file, title: t.title, status: t.status, o: { espera: t.espera, antes: [...t.antes].reverse().join(' | ') } }))); let tiradas;
