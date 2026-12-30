@@ -61,6 +61,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `conexiones.js` | Tells whether Claude, Cursor and Grok are connected, why not, and the prompt that makes that AI sign its work here |
 | `novedades.js` | Short tour of what is new, shown once after an update. Every visible change adds an entry |
 | `actualizar.js`, `boton-actualizar.js` | “Buscar actualizaciones” fetches and counts. “Actualizar” stays grey until there is something, then fast-forwards this copy to the latest of its own branch, on click only, and restarts the server if its code changed. Local changes in the way are left untouched |
+| `arranca.js` | Starts the server and, if a new version never answers, checks out the previous commit without moving the branch or dropping unpushed commits. A version that already started well is not killed for being slow. If you rolled back to a version whose page has no way forward, the branch is still on the new commit: `git switch` that branch, or `node arranca.js --adelante` if that file is still there |
 | `gestos.js`, `plena.js`, `alta.js`, with their `.css` and tests | On a phone: swipe a card to park it, open one column full screen, and the short “Nueva tarea” |
 | `movil.js`, `movil.css`, `ligero.js` | The board on a phone: touch gestures, on-screen keyboard, layout, and compressed answers |
 | `manifest.webmanifest`, `icono-*.png`, `app.test.js` | The board as an app on the home screen: name, colours and icon |

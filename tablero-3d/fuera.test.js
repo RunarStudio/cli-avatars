@@ -14,6 +14,7 @@ test('el service worker no guarda lo privado', () => {
   const s = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
   ok.match(s, /privada/); ok.match(s, /authorization/i); ok.match(s, /502/);
   ok.doesNotMatch(s, /\/api\/state/);
+  ok.match(s, /poda/);
 });
 
 test('dos envíos a la vez no se saltan un cambio de la cola', async () => {

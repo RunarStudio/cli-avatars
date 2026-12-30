@@ -1,7 +1,7 @@
 // Busca y trae lo último de la rama de esta copia (solo avance rápido) y vuelve a arrancar el servidor si su código cambió.
 const { execFile, spawn } = require('child_process'), fs = require('fs'), path = require('path');
 const REINICIO = 75, hijo = !!process.env.TABLERO_HIJO && !!process.send, dentro = process.env.TABLERO_DENTRO === '1';
-if (hijo) process.on('disconnect', () => process.exit());
+if (hijo || dentro) process.on('disconnect', () => process.exit(0));
 
 // Git nunca pregunta contraseñas: o ya tiene la sesión, o falla
 const ENV = { ...process.env, LC_ALL: 'C', GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', GIT_ASKPASS: '', SSH_ASKPASS_REQUIRE: 'never' };
@@ -53,16 +53,18 @@ async function traer() {
 }
 
 /* ---------- reinicio ---------- */
-let srv, codigo, vivas = 0, cerrando = false, trabajando = false;
+let srv, codigo, vivas = 0, cerrando = false, relevado = false, trabajando = false;
 const leer = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
 // Recuerda el código con el que arrancó este servidor y cuántas peticiones tiene a medias
 function vigilar(s) {
   srv = s; codigo = Object.keys(require.cache).filter(f => path.dirname(f) === __dirname).map(f => [f, leer(f)]);
-  s.prependListener('request', (q, r) => { vivas++; r.on('close', () => { vivas--; if (cerrando && !vivas) relevo(); }); });
+  s.prependListener('request', (q, r) => { vivas++; r.on('finish', () => { vivas--; if (cerrando && !vivas) relevo(); }); r.on('close', () => { if (!r.writableFinished) { vivas--; if (cerrando && !vivas) relevo(); } }); });
   return s;
 }
 // El primer proceso se queda en su consola y lanza al nuevo con los mismos flags; los siguientes le piden otro relevo al salir
 function relevo() {
+  if (relevado) return;
+  relevado = true;
   // Bajo el vigilante, este proceso sale y él vuelve a lanzar y a comprobar. Así un arranque malo no se queda en bucle aquí.
   if (hijo || dentro) process.exit(REINICIO);
   srv.closeAllConnections?.();
@@ -74,7 +76,8 @@ function pideReinicio() {
   if (!srv || cerrando) return;
   cerrando = true;
   try { srv.close(); } catch {}
-  setTimeout(() => { if (cerrando) relevo(); }, 800);
+  // Espera a que la respuesta salga. El tope largo es solo por si nadie cierra la petición.
+  setTimeout(() => { if (cerrando) relevo(); }, 8000);
 }
 
 const viejo = () => codigo.some(([f, t]) => leer(f) !== t);

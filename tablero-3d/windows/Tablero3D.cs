@@ -376,9 +376,27 @@ sealed class Bandeja : ApplicationContext
         ExitThread();
     }
 
+    void MataArbol(int pid)
+    {
+        try
+        {
+            ProcessStartInfo k = new ProcessStartInfo();
+            k.FileName = "taskkill";
+            k.Arguments = "/PID " + pid + " /T /F";
+            k.CreateNoWindow = true;
+            k.UseShellExecute = false;
+            Process p = Process.Start(k);
+            if (p != null) p.WaitForExit(4000);
+        }
+        catch { }
+    }
+
     void MataServidor()
     {
+        int pid = 0;
+        try { if (servidor != null) pid = servidor.Id; } catch { }
         CierraTrabajo();
+        if (pid > 0) MataArbol(pid);
         if (servidor != null && !servidor.HasExited)
         {
             try { servidor.Kill(); } catch { }

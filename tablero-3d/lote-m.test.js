@@ -52,12 +52,13 @@ test('si la versión nueva no arranca, vuelve a la anterior y no toca las notas'
   const R = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-vuelta-')), casa = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-vuelta-casa-'));
   fs.mkdirSync(path.join(R, 'tasks'));
   fs.writeFileSync(path.join(R, 'arranca.js'), fs.readFileSync(path.join(__dirname, 'arranca.js')));
+  fs.writeFileSync(path.join(R, 'config.js'), fs.readFileSync(path.join(__dirname, 'config.js')));
   fs.writeFileSync(path.join(R, '.gitignore'), 'tasks/*.md\n');
   fs.writeFileSync(path.join(R, 'tasks', 'Nota.md'), 'no tocar\n');
   const bueno = `const http=require('http');const p=+process.argv[process.argv.indexOf('--port')+1];http.createServer((q,r)=>{r.writeHead(200);r.end('{}')}).listen(p,'127.0.0.1');`;
   fs.writeFileSync(path.join(R, 'server.js'), bueno);
   const git = (...a) => execFileSync('git', ['-c', 'user.email=demo@example.com', '-c', 'user.name=Demo', ...a], { cwd: R, encoding: 'utf8' });
-  git('init'); git('add', 'arranca.js', 'server.js', '.gitignore'); git('commit', '-m', 'buena');
+  git('init'); git('add', 'arranca.js', 'config.js', 'server.js', '.gitignore'); git('commit', '-m', 'buena');
   const bien = git('rev-parse', 'HEAD').trim();
   const port = await require('./puerto-libre.js').libre();
   const env = { ...process.env, HOME: casa, USERPROFILE: casa };
@@ -75,10 +76,9 @@ test('si la versión nueva no arranca, vuelve a la anterior y no toca las notas'
   process.env.HOME = process.env.USERPROFILE = casa;
   const V = require(path.join(R, 'arranca.js'));
   fs.writeFileSync(path.join(R, 'sucio.txt'), 'x');
-  ok.throws(() => V.cambia('adelante'), /sin guardar/);
-  fs.rmSync(path.join(R, 'sucio.txt'));
-  V.cambia('adelante');
+  await V.cambia('adelante');
   ok.equal(git('rev-parse', 'HEAD').trim(), rota);
   ok.equal(fs.readFileSync(path.join(R, 'tasks', 'Nota.md'), 'utf8'), 'no tocar\n');
+  ok.equal(fs.readFileSync(path.join(R, 'sucio.txt'), 'utf8'), 'x');
   fs.rmSync(R, { recursive: true, force: true }); fs.rmSync(casa, { recursive: true, force: true });
 });

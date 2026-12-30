@@ -25,8 +25,8 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - `node prueba-500.js` prueba el tablero con 500 tareas inventadas y avisa si algo va más lento o pesa más que antes. Va aparte de `node --test`, que solo cuenta archivos y bytes, sin cronómetro.
 
 **A salvo**
-- Si una actualización no arranca, el tablero vuelve solo a la versión anterior. Vale también si lo nuevo ni siquiera llega a abrirse, y si trajiste el cambio a mano con `git merge --ff-only`. No se queda reiniciando en bucle.
-- En «Ajustes», «Volver a la versión anterior», con confirmación. Solo en este PC: no se envía nada, no se tocan las notas y no lo hace si hay cambios sin guardar en Git. Luego se puede volver a la nueva.
+- Si una actualización no arranca, el tablero vuelve solo a la versión anterior. Vale también si lo nuevo ni siquiera llega a abrirse, y si trajiste el cambio a mano con `git merge --ff-only`. No se queda reiniciando en bucle. Una versión que ya había arrancado bien no se mata por tardar. No vuelve atrás si el puerto está ocupado, si lo paras tú o si el PC se cortó a medias.
+- En «Ajustes», «Volver a la versión anterior», con confirmación. Solo en este PC: no se envía nada, no se tocan las notas y no lo hace si hay cambios tuyos sin guardar en Git. Los archivos que Git no sigue no lo impiden. No borra commits: la rama se queda donde estaba. Luego se puede volver a la nueva. Si volviste a una versión que no tiene ese botón, la rama sigue en la nueva: `git switch` esa rama, o `node arranca.js --adelante` si ese archivo sigue ahí.
 - Una copia diaria más, a otra carpeta o disco, apagada de entrada. El destino solo se pone en config.json de este PC. Si el disco no está, lo avisa. No borra nada que no haya creado ella, y no acepta una carpeta dentro de las tareas.
 - Una vez por semana se prueba, en una carpeta temporal, que la última copia se abre. El resultado sale en «Ajustes».
 - En una nota rota, si el fallo es sencillo, se puede ver el arreglo, confirmarlo y deshacerlo. Antes se guarda la nota. El tablero no la reescribe solo.

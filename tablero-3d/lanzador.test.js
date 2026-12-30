@@ -107,7 +107,7 @@ test('el .cs del lanzador usa el mismo tope de reintentos y el menú en español
   ok.match(cs, /Reintentos\s*=\s*5/); ok.match(cs, /VentanaMs\s*=\s*120000/); ok.match(cs, /EstableMs\s*=\s*60000/);
   for (const t of ['Abrir tablero', 'Reiniciar', 'Iniciar con Windows', 'Salir']) ok.ok(cs.includes(t), t);
   ok.ok(cs.includes('--silencioso')); ok.ok(cs.includes('tablero-lanzador.log'));
-  ok.ok(!/taskkill/.test(cs) || cs.includes('Kill'));
+  ok.ok(cs.includes('Kill')); ok.ok(cs.includes('taskkill')); ok.ok(cs.includes('/T'));
   ok.ok(cs.includes('MiraSiCuelga')); ok.ok(cs.includes('no responde'));
   ok.ok(cs.includes('90000')); ok.ok(cs.includes('15000')); ok.ok(cs.includes('30000')); ok.ok(cs.includes('graciaHasta'));
 });
