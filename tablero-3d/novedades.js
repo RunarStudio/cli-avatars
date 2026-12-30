@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'voz',fecha:'2026-12-30',titulo:'Apunta con la voz',pasos:[
+    {en:'#pvoz',t:'Graba hasta 2 minutos, óyela y guárdala: queda en la nota de la tarea y se oye desde ahí, también en el PC. Una IA no puede oírla.'}]},
   {id:'consumo',fecha:'2026-12-29',titulo:'Cuánto Claude gasta cada tarjeta',pasos:[
     {en:'#abre-consumo',t:'«Consumo» ordena las tarjetas por tokens de Claude, de más a menos. Las sesiones se apuntan con «node consumo.js asociar».'}]},
   {id:'salud',fecha:'2026-12-29',titulo:'¿Está todo en marcha?',pasos:[

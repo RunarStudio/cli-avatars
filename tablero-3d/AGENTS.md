@@ -196,6 +196,8 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `respaldo.js` | «Tus notas a salvo», en «Ajustes»: el botón que baja todas las notas y cómo van las copias automáticas |
 | `guardado.js` | Dónde se guarda lo de respaldo: una carpeta por carpeta de tareas, nunca dentro de ella, y escribir un archivo entero o nada |
 | `fotos.js`, `fotos.css` | Las fotos de una tarea: pegarlas, soltarlas o elegirlas con «Foto», achicarlas antes de subirlas y enseñarlas en la nota y en la franja |
+| `voz.js`, `voz.css` | Las notas de voz: grabar hasta 2 minutos con «Voz» (solo en el móvil), oírla antes de guardarla y el botón que la toca en la nota, también en el PC |
+| `voz.test.js` | `node --test`: qué grabación entra, su tope, que se oye y va en el ZIP, y qué se dice si no se puede grabar. Pásalo si tocas `voz.js`, `adjuntos.js` o `archivos.js` |
 | `notas.js`, `notas.css` | Las notas aparte de una tarea: «Nota nueva», volver a escribir en una y su enlace. El editor es el de siempre, `bigNote()` |
 | `adjuntos.js` | Lo que el tablero guarda en `adjuntos/`, lado servidor: qué es de verdad cada foto, su nombre y su tamaño, y crear y guardar las notas aparte |
 | `adjuntos.test.js` | `node --test`: tipo falso, demasiado grande, otra página, solo lectura, una ruta en la petición, y una nota que no está en `adjuntos/`, que la tarea no enlaza o que cambió fuera. Pásalo si tocas `adjuntos.js`, `archivos.js` o el ZIP |
@@ -388,6 +390,13 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - «Descargar todas las notas» las lleva en `adjuntos/`, y los enlaces siguen valiendo al abrir el ZIP. Las copias de cada hora llevan las notas aparte pero no las fotos: hasta 38 copias con todas llenarían el disco.
 - No cuentan en el tope de 24 archivos por tarea; tienen el suyo (`MAX_ADJUNTOS`).
 
+## Notas de voz
+- `[Nota de voz 0:12](adjuntos/2026-….m4a)`: un enlace al final de la nota, como una foto. «Deshacer» quita el enlace, no la grabación. Va en «Descargar todas las notas» y no en las copias de cada hora.
+- **Una IA no puede oírla** y nada la transcribe. Si lees una en una nota, pide al dueño que lo escriba.
+- El micrófono se abre solo con el toque y se suelta al parar, al cerrar y al salir de la página. Si la página se esconde, la grabación para ahí y se queda para guardarla.
+- El iPhone graba MP4 y Android MP4 o WebM. Se oye desde memoria (`crudo()`): Safari pide trozos y el servidor no los da.
+- Los 2 minutos los cuenta la página; el servidor mira el tipo y los 5 MB.
+
 ## Escribir en una tarea
 - «Escribir», «Nota nueva» y «Foto» están arriba (`#pmano`) y los dos últimos también junto a `#pref`: son las mismas funciones. «Escribir» abre el editor con el cursor al final.
 - Una nota aparte no es una tarea. Se crea al guardar, no al pulsar «Nota nueva», y su enlace va al final de la nota. Si el enlace no se puede poner, el archivo no se queda. «Deshacer» quita el enlace, no la nota.
@@ -557,6 +566,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
   - El nombre lo pone el servidor. De la página llegan solo los bytes: ni nombre, ni ruta, ni tarea. Nunca pisa un archivo.
   - Vale lo que dicen los primeros bytes (PNG, JPG, GIF, WebP o AVIF), no el tipo que diga el navegador. Hasta 12 MB. Un SVG, nunca.
   - Misma comprobación de Host y Origin, y 403 en solo lectura. El cuerpo va como `application/octet-stream`, que otra página no puede mandar sin permiso.
+- **Guardar notas de voz** (`/api/voz`): las mismas reglas que las fotos. Hasta 5 MB, y solo un MP4 o un WebM con sonido y sin vídeo, por sus bytes (`vozDe()`).
 - **Escribir notas aparte** (`adjuntos.js`, `/api/notanueva` y `/api/nota`), y nada más que esto:
   - Solo archivos `.md` que estén de verdad en `adjuntos/`, sin subcarpetas y con los enlaces del disco ya resueltos. Todo lo demás que cita una tarea sigue siendo de solo lectura.
   - Para guardar, la página dice tarea e `id`, nunca una ruta, y la tarea tiene que enlazarla. Para crear, dice un nombre: el servidor le quita barras y signos, rechaza los que parecen de claves y nunca pisa otro archivo.
@@ -564,9 +574,9 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - **Leer archivos** (`archivos.js`), y nada más que esto:
   - La página pide un archivo por tarea y elemento (`/api/archivo?file=…&id=…`), nunca por su ruta. El servidor rehace la lista y busca ahí el `id`. No añadas una forma de pedir una ruta.
   - Solo dentro de la carpeta de tareas y de las carpetas de los chats de Claude de esa tarea, comparando la ruta real, con los enlaces ya resueltos. No valen la raíz del disco, la carpeta personal ni una carpeta oculta (salvo `.claude/worktrees/…`).
-  - Solo los tipos de `TIPOS`: texto hasta 1 MB e imágenes hasta 12 MB. Nunca ocultos, ni nombres de claves o credenciales (`SECRETO`), ni texto con una clave privada dentro.
+  - Solo los tipos de `TIPOS`: texto hasta 1 MB e imágenes hasta 12 MB. Una grabación, hasta 5 MB y solo en `adjuntos/`. Nunca ocultos, ni nombres de claves o credenciales (`SECRETO`), ni texto con una clave privada dentro.
   - Solo lectura, y con la misma comprobación de Host que lo demás.
-  - El contenido se escapa; el Markdown pasa por `md`; un SVG o un HTML se enseña como código. `/api/archivo/crudo`, el de «Abrir fuera», responde imagen o `text/plain`, con `sandbox`: nunca `text/html` ni `image/svg+xml`.
+  - El contenido se escapa; el Markdown pasa por `md`; un SVG o un HTML se enseña como código. `/api/archivo/crudo`, el de «Abrir fuera», responde imagen, sonido o `text/plain`, con `sandbox`: nunca `text/html` ni `image/svg+xml`.
   - «Abrir fuera» son enlaces del navegador. No lances programas desde el servidor.
 - Escritura atómica (`*.tmp-tablero` + rename).
 - `expect` en cada escritura: si otro chat cambió la nota, responde 409 y no pisa nada.

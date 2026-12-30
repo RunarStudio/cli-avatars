@@ -7,7 +7,7 @@ const llano=s=>String(s||'').replace(/^---[\s\S]*?---\s*/,'').replace(/^#.*$/m,'
 // Lo que se lee de un vistazo: el siguiente paso, o un trozo de la nota
 export function extracto(t,n=160){const paso=(t?.next||'').trim();return recorta(paso||llano(t?.body),n)}
 
-const corto=c=>{const m=/^adjuntos\/\d{4}-(\d\d)-(\d\d)-(\d\d)(\d\d)\d\d-\w{6}\.\w+$/.exec(c||'');return m?`Foto ${+m[2]}/${+m[1]} ${m[3]}:${m[4]}`:/^adjuntos\/([^/\\]+)\.md$/i.exec(c||'')?.[1]};
+const corto=c=>{const m=/^adjuntos\/\d{4}-(\d\d)-(\d\d)-(\d\d)(\d\d)\d\d-\w{6}\.(\w+)$/.exec(c||'');return m?`${/m4a|webm/.test(m[5])?'Voz':'Foto'} ${+m[2]}/${+m[1]} ${m[3]}:${m[4]}`:/^adjuntos\/([^/\\]+)\.md$/i.exec(c||'')?.[1]};
 export function nombreArchivo(x){return corto(x?.cita)||x?.nombre||x?.cita||''}
 
 // Pastillas cortas y cuántos hay, para la lista y el resumen

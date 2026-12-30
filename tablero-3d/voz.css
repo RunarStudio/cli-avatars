@@ -1,0 +1,8 @@
+/* Las notas de voz: la hoja de grabar, abajo y al alcance del pulgar, y el botón que las toca en la nota. */
+#voz{margin:auto auto calc(12px + var(--sb));text-align:center}#voz p{margin:0 0 10px}#voz-reloj{font:600 56px/1.1 var(--disp);font-variant-numeric:tabular-nums}#voz-reloj:empty{display:none}#voz-reloj.poco{color:var(--rose)}
+#voz.graba #voz-dice::before{content:'';display:inline-block;width:12px;height:12px;margin-right:8px;border-radius:50%;background:#ff4d4d;animation:vivo 1s steps(8) infinite alternate}html.quieto #voz-dice::before{animation:none!important}
+#voz audio{width:100%;margin:2px 0 12px}#voz .row{justify-content:center}#voz .row button{flex:1 1 auto;min-height:52px}#voz .row .main{flex-basis:100%}
+.nvoz{display:inline-flex;gap:9px;align-items:center;max-width:100%;min-height:44px;padding:6px 14px 6px 11px;border-radius:22px;background:var(--hondo);font-weight:600}.nvoz small{color:var(--mute);font-weight:400;font-variant-numeric:tabular-nums}
+.nvoz i{flex:none;width:13px;height:15px;background:var(--acento)}.nvoz .toca{clip-path:polygon(0 0,100% 50%,0 100%)}.nvoz .pausa{clip-path:polygon(0 0,36% 0,36% 100%,64% 100%,64% 0,100% 0,100% 100%,0 100%)}
+#vpag audio{width:100%;margin:10px 0}
+.movil:not([data-letra]) #pmano{flex-wrap:nowrap;gap:2px}.movil:not([data-letra]) #pmano button{padding-inline:3px;gap:4px;min-width:0}

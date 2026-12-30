@@ -3,13 +3,14 @@ const fs = require('fs'), path = require('path'), os = require('os'), crypto = r
 const TIPOS = {
   md: ['md', 'markdown'],
   imagen: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif'],
+  audio: ['m4a', 'webm'], // las notas de voz del tablero: solo en «adjuntos/»
   datos: ['json', 'jsonl', 'csv', 'tsv', 'yaml', 'yml', 'toml', 'ini', 'xml'],
   texto: ['txt', 'log', 'rst'],
   codigo: ['js', 'mjs', 'cjs', 'jsx', 'ts', 'tsx', 'vue', 'svelte', 'css', 'scss', 'less', 'html', 'htm', 'svg', 'py', 'rb', 'php', 'java', 'kt', 'swift', 'go', 'rs', 'c', 'h', 'cpp', 'hpp', 'cs', 'lua', 'sql', 'graphql', 'sh', 'bash', 'ps1', 'cmd', 'bat', 'gd', 'glsl', 'diff', 'patch'],
 };
 const POR = new Map(Object.entries(TIPOS).flatMap(([t, l]) => l.map(e => [e, t])));
-const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif' };
-const TOPE = { texto: 1 << 20, imagen: 12 << 20 }, MAX = 24, MAX_ADJUNTOS = 200, adjunto = s => s.startsWith('adjuntos/');
+const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', m4a: 'audio/mp4', webm: 'audio/webm' };
+const TOPE = { texto: 1 << 20, imagen: 12 << 20, audio: 5 << 20 }, MAX = 24, MAX_ADJUNTOS = 200, adjunto = s => s.startsWith('adjuntos/');
 const ext = s => path.extname(s).slice(1).toLowerCase(), tipo = s => POR.get(ext(s)) || '';
 const SECRETO = /secret|credential|credencial|passw|contrase|api[-_ ]?key|private[-_ ]?key|service[-_ ]?account|^id_(rsa|dsa|ecdsa|ed25519)/i, SECRETO_DATOS = /token|clave|auth|cookie|session/i;
 const vetado = rel => { const p = rel.split(/[\\/]/).filter(Boolean); return p.some(x => x[0] === '.' || SECRETO.test(x)) || ['datos', 'texto'].includes(tipo(rel)) && SECRETO_DATOS.test(p.at(-1)); };
@@ -18,7 +19,7 @@ const vetado = rel => { const p = rel.split(/[\\/]/).filter(Boolean); return p.s
 const EXT = [...POR.keys()].sort((a, b) => b.length - a.length).join('|');
 const SUELTO = new RegExp('(?<![\\p{L}\\d_./\\\\:@~-])((?:[A-Za-z]:[\\\\/]|~?[\\\\/]|(?:\\.{1,2}[\\\\/])+)?(?:[\\p{L}\\d_.@()+-]+[\\\\/])*[\\p{L}\\d_@+-][\\p{L}\\d_.@()+-]*\\.(?:' + EXT + '))(?![\\p{L}\\d_\\\\/-]|\\.[\\p{L}\\d])', 'giu');
 const limpia = s => s.trim().replace(/^<|>$/g, '').replace(/[?#].*$/, '').replace(/:\d+(?::\d+)?$/, '').replace(/^(\.[\\/])+/, '');
-const valido = s => typeof s === 'string' && s.length <= 260 && !/[|\0-\x1f]/.test(s) && !!tipo(s);
+const valido = s => typeof s === 'string' && s.length <= 260 && !/[|\0-\x1f]/.test(s) && !!tipo(s) && (tipo(s) !== 'audio' || adjunto(s));
 // Cada cita: { s: lo escrito, flojo: solo cuenta si existe }
 function buscar(txt) {
   const out = new Map(), pon = (s, flojo) => { try { s = limpia(decodeURI(s)); } catch { s = limpia(s); } if (valido(s) && (!out.has(s) || !flojo)) out.set(s, !!flojo); };
@@ -87,10 +88,10 @@ const PORQUE = { fuera: 'Está fuera de las carpetas de esta tarea', privado: 'E
 function lee(l, id) {
   const x = l.find(x => x.id === id); if (!x) throw new No(404, 'La tarea ya no cita ese archivo');
   if (x.estado === 'falta') throw new No(404, 'No está en las carpetas de esta tarea'); if (x.estado !== 'ok') throw new No(403, PORQUE[x.por]);
-  const img = x.tipo === 'imagen', tope = img ? TOPE.imagen : TOPE.texto, fd = fs.openSync(x.q, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0)); let b;
+  const img = MIME[ext(x.q)], tope = TOPE[x.tipo] || TOPE.texto, fd = fs.openSync(x.q, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0)); let b;
   try { const st = fs.fstatSync(fd); if (!st.isFile()) throw new No(403, PORQUE.tipo); if (st.size > tope) throw new No(413, `Pesa ${(st.size / 1048576).toFixed(1).replace('.', ',')} MB: aquí se leen hasta ${tope >> 20}`);
     b = Buffer.alloc(st.size); let n = 0, k; while (n < b.length && (k = fs.readSync(fd, b, n, b.length - n, n))) n += k; b = b.subarray(0, n); } finally { fs.closeSync(fd); }
-  if (img) return { x, b, mime: MIME[ext(x.q)] };
+  if (img) return { x, b, mime: img };
   if (b.includes(0)) throw new No(415, 'No es un archivo de texto');
   if (/-----BEGIN [A-Z ]*PRIVATE KEY/.test(b.toString('latin1'))) throw new No(403, PORQUE.privado);
   return { x, b, mime: 'text/plain; charset=utf-8' };

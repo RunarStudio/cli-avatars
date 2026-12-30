@@ -1,5 +1,5 @@
 // Un ZIP con las notas tal cual, sin dependencias. Lo usan «Descargar todas las notas» y las copias automáticas.
-const fs = require('fs'), path = require('path'), zlib = require('zlib'), { CARPETA } = require('./adjuntos.js'), FOTO = /\.(png|jpe?g|gif|webp|avif)$/i; // una foto ya va comprimida
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), { CARPETA } = require('./adjuntos.js'), FOTO = /\.(png|jpe?g|gif|webp|avif|m4a|webm)$/i; // una foto o una grabación ya van comprimidas
 const TABLA = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n >>> 0; });
 const crc = zlib.crc32 || (b => { let c = ~0; for (const x of b) c = TABLA[(c ^ x) & 255] ^ c >>> 8; return ~c >>> 0; });
 // Dos nombres que Windows daría por iguales, o que no admite, no pueden pisarse al abrirlo

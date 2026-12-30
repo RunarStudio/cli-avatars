@@ -226,7 +226,7 @@ const tareaDe = file => { file = actual(file); const t = state(1).tasks.find(t =
 // Siempre por tarea y elemento: la lista se vuelve a calcular aquí y del navegador nunca llega una ruta
 function archivo(file, id) {
   const t = tareaDe(file), { x, b } = archivos.lee(t.archivos, id);
-  return { ...archivos.publica(x), abs: x.q, ...(x.tipo !== 'imagen' && { texto: b.toString('utf8').replace(/^\uFEFF/, '') }), citas: citas(t, l => archivos.buscar(l).some(c => c.s === x.cita)) };
+  return { ...archivos.publica(x), abs: x.q, ...(!['imagen', 'audio'].includes(x.tipo) && { texto: b.toString('utf8').replace(/^\uFEFF/, '') }), citas: citas(t, l => archivos.buscar(l).some(c => c.s === x.cita)) };
 }
 function ref(file, id) {
   const t = tareaDe(file), dice = l => refs.buscar(l).includes(id);
@@ -248,7 +248,7 @@ const stamp = (d = new Date()) => new Date(d - d.getTimezoneOffset() * 6e4).toIS
 const firmas = historial.crear({ IAS, equipo, stamp, bots: otras.grok });
 // Con «firmas» escrito a mano en varias líneas, la firma se guarda igual, sin historial
 const conHistorial = (txt, l) => { if (l === null) return txt; try { return patch(txt, { firmas: l }); } catch (e) { if (e.code !== 422) throw e; return txt; } };
-const adjuntos = require('./adjuntos.js').crear({ TASKS, Bad, stamp });
+const { TOPE_VOZ, crear: crearAdjuntos } = require('./adjuntos.js'), adjuntos = crearAdjuntos({ TASKS, Bad, stamp });
 const { cuando, sella, alCambiar } = hechas.crear({ parse, patch });
 function alPermanente(o, set) {
   const n = { ...o, ...set };
@@ -420,9 +420,9 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|libres|vuelve-icono|vista-guardada|volver|seguir|seleccion|grupo|orden|preguntas|preguntas-extra|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos|notas|turno|marca-turno|ficha|movimiento|fundido|viaje|brillo|cambios|estela|aro|signo|pisos|camara|compositor|sugeridas|foco|envio|indice|microsonidos|presencia|pila|tocada|tactil|ultimas|calma|trabajan|leyenda|seguimiento|linea-tiempo|enlace-filtro|consumo-ui|elegida|letra|contraste|pasos|version-nueva|salud-ajustes)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|libres|vuelve-icono|vista-guardada|volver|seguir|seleccion|grupo|orden|preguntas|preguntas-extra|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos|voz|notas|turno|marca-turno|ficha|movimiento|fundido|viaje|brillo|cambios|estela|aro|signo|pisos|camara|compositor|sugeridas|foco|envio|indice|microsonidos|presencia|pila|tocada|tactil|ultimas|calma|trabajan|leyenda|seguimiento|linea-tiempo|enlace-filtro|consumo-ui|elegida|letra|contraste|pasos|version-nueva|salud-ajustes)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
     if (q.url === '/preguntas-extra.css') return send(200, fs.readFileSync(path.join(__dirname, 'preguntas-extra.css')), 'text/css');
-    if (/^\/(skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma|espera|varias|dia|comparar|por-entregar|fotos|notas|turno|ficha|hud|seguimiento|letra|contraste|pasos|presencia|tactil)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
+    if (/^\/(skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma|espera|varias|dia|comparar|por-entregar|fotos|voz|notas|turno|ficha|hud|seguimiento|letra|contraste|pasos|presencia|tactil)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (/^\/icono-(180|192|512|maskable)\.png$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/png');
     if (q.url === '/manifest.webmanifest') return send(200, fs.readFileSync(path.join(__dirname, 'manifest.webmanifest')), 'application/manifest+json');
     if (/^\/(elenco|skins)\.webp$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/webp');
@@ -438,16 +438,17 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (u.pathname === '/api/exportar') try { const { b, nombre, n, adjuntos, faltan } = exportar();
       r.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${nombre}"`, 'X-Notas': encodeURIComponent(JSON.stringify({ n, adjuntos, sin: faltan.length, faltan: faltan.slice(0, 5) })), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); return r.end(b);
     } catch (e) { return send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); }
-    // El archivo tal cual, para verlo en su propia pestaña: imagen o texto plano, nunca una página que se ejecute
+    // El archivo tal cual, para verlo en su propia pestaña: imagen, nota de voz o texto plano, nunca una página que se ejecute
     if (u.pathname === '/api/archivo/crudo') try { const { b, mime } = de((f, i) => archivos.lee(tareaDe(f).archivos, i));
       r.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Cross-Origin-Resource-Policy': 'same-origin' }); return r.end(b);
     } catch (e) { return send(typeof e.code === 'number' ? e.code : 500, { error: e.message }); }
     return send(404, { error: 'no existe' });
   }
   // Escribir solo desde esta misma página
-  const foto = q.url === '/api/foto'; if (q.method !== 'POST' || !entra.origen(q) || q.headers['content-type'] !== (foto ? 'application/octet-stream' : 'application/json')) return send(403, { error: 'origen' });
+  const foto = q.url === '/api/foto', voz = q.url === '/api/voz'; if (q.method !== 'POST' || !entra.origen(q) || q.headers['content-type'] !== (foto || voz ? 'application/octet-stream' : 'application/json')) return send(403, { error: 'origen' });
   if (cfg.soloLectura) return send(403, { error: 'el tablero está en solo lectura' });
   if (foto) return run(async () => adjuntos.foto(await adjuntos.recibe(q)));
+  if (voz) return run(async () => adjuntos.voz(await adjuntos.recibe(q, TOPE_VOZ, 'La nota de voz')));
   let b = ''; q.on('data', d => { b += d; if (b.length > 1e6) q.destroy(); });
   q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/salud') return salud.prueba({ tasks: TASKS, config: cfg.configPath }); if (q.url === '/api/task') return update(j); if (q.url === '/api/iteracion') return iteracion(j); if (q.url === '/api/firma') return firma(j); if (q.url === '/api/archivar') return archivar(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/notanueva') return adjuntos.nueva(j, cola => text({ file: j.file, cola })); if (q.url === '/api/nota') return adjuntos.guarda(tareaDe(j.file).archivos.find(x => x.id === j.id), j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/guardada') return respuestas.guarda(j); if (q.url === '/api/entrega') return respuestas.cambia(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/duplicar') return duplicar(j); if (q.url === '/api/descopiar') return descopiar(j); if (q.url === '/api/volver') return volver(j); if (q.url === '/api/eliminar') return papelera.elimina(j); if (q.url === '/api/restaurar') return papelera.restaura(j); if (q.url === '/api/borrar') return papelera.borra(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/permiso') return permisos.pon(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
 })).listen(PORT, '127.0.0.1', () => { console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})${entra.fuera ? `\nTambién en ${entra.fuera}, a través de tailscale serve` : ''}`); copias.haz(); setInterval(copias.haz, 36e5); });
