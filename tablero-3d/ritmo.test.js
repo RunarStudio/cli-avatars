@@ -4,7 +4,7 @@ let crearRitmo; test.before(async () => { ({ crearRitmo } = await import('./ritm
 // Un reloj y una pantalla de mentira. corre(ms): pasa el tiempo a 60 por segundo y cuenta lo dibujado
 function monta(t, fin = () => ({})) {
   t.mock.timers.enable({ apis: ['setTimeout'] }); let reloj = 1e4, cola = null, n = 0; const e = { oculta: false, dts: [] };
-  const r = crearRitmo({ ahora: () => reloj, oculta: () => e.oculta, pide: f => (cola = f, 1), deja: () => { cola = null; }, pinta(now) { n++; e.dts.push(r.paso(now)); r.sigue(now, fin(now)); } });
+  const r = crearRitmo({ ahora: () => reloj, oculta: () => e.oculta, pide: f => (cola = f, 1), deja: () => { cola = null; }, pinta(now) { n++; e.dts.push(r.paso(now)); e.seguidos = (e.seguidos || 0) + r.seguido; r.sigue(now, fin(now)); } });
   return { e, r, corre(ms) { const de = n; for (let i = 0; i < ms / 16; i++) { reloj += 16; t.mock.timers.tick(16); const f = cola; cola = null; f?.(reloj); } return n - de; } };
 }
 test('sin nada que mover, para del todo', t => { const { r, corre } = monta(t); r.despierta(); corre(1600); ok.equal(corre(1e4), 0); });
@@ -21,3 +21,4 @@ test('quieto un rato, la mitad de fotogramas; al primer toque, los de siempre', 
 });
 test('lo que se mueve de verdad no baja nunca', t => { const { r, corre } = monta(t, () => ({ mueve: true })); r.despierta(1); corre(2e4); ok.equal(corre(1600), 100); });
 test('un turno lejano se respeta: no se adelanta', t => { const { r, corre } = monta(t, () => ({ en: 3e3 })); r.despierta(1); corre(2e4); ok.ok(corre(9e3) <= 3); });
+test('sabe cuáles van seguidos: los sueltos no cuentan para medir tirones', t => { const { e, r, corre } = monta(t, () => ({ en: 50 })); r.despierta(1); corre(500); e.seguidos = 0; ok.ok(corre(3e3) > 40); ok.equal(e.seguidos, 0); r.despierta(1500); corre(1500); ok.ok(e.seguidos > 80); });
