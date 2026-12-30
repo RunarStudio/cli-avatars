@@ -159,6 +159,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `acciones.js` | Los botones bajo el título de una tarea: reabrirla, cambiarle el nombre y duplicarla; `mudanza()` pasa al nombre nuevo lo que la página guarda por archivo |
 | `nombres.js` | El nombre de una tarea en el servidor y en `tarea.js`: cambiarlo, encontrarla por los de antes y duplicarla |
 | `nombres.test.js` | `node --test`: que no se pierda, ni se pise otra, si algo falla a medias. Pásalo si tocas `nombres.js`, `tarea.js` o la escritura en `server.js` |
+| `tarea-json.test.js` | `node --test`: que `tarea.js` sin `--json` diga letra por letra lo de siempre, y con él un solo objeto. Pásalo si tocas `tarea.js`. Si cambias un texto a propósito, cambia `SALIDA` |
 | `ident.js`, `ident.test.js` | El `id` de cada tarea: hacerlo, ponerlo al guardar una nota que no lo tenga y leer `id:xxxx`. `node --test` si tocas `ident.js`, `save()` o `find()` en `tarea.js` |
 | `hechas.js` | Cuándo se cerró y se archivó una tarea, lado servidor: ponerlo, quitarlo y no perderlo |
 | `hechas.test.js` | `node --test`: la fecha de cierre y la de archivo desde la página y desde `tarea.js`, las notas sin ella y las CRLF. Pásalo si tocas `hechas.js` o la escritura en `server.js` |
@@ -371,6 +372,7 @@ node tarea.js hecha Claude "Correr" --nota "5 km"
 **Si `nueva` dice que no puedes crear tareas**, lo ha apagado el dueño para ti en «Ajustes». No la crees de otra forma, tampoco escribiendo el archivo: pídesela en tu chat o con `preguntar` en una tarea tuya. Lo demás de `tarea.js` funciona igual.
 **Si `empezar` dice «OJO»**, la tarea espera a otras sin terminar. Tu firma queda puesta: haz solo lo que no dependa de ellas y, si no hay nada, suéltala con `soltar` o pregunta. No quites la espera por tu cuenta. `lista` también dice a qué espera cada una.
 **Pide la lista con tu nombre** (`lista Claude`, `lista Cursor`, `lista Grok`): así el tablero dice cuándo la leíste por última vez. Sin nombre sale igual, pero no queda apuntado.
+**`--json`, en cualquier orden**, da un solo objeto en la salida y nada más: `{"ok":true,"orden":"empezar","tarea":{…}}`, o `{"ok":false,"error":"…"}` con código 1. `lista` trae `tareas`; `respuestas`, `respuestas`; lo demás, `tarea` como ha quedado. Cada tarea lleva `id`, `title`, `file`, `status`, `toca`, `priority`, `next`, `ia`, `ia_bot`, `ia_desde`, `puente`, `equipo`, `espera`, `en_circulo` y `permanente`; lo vacío es `""`. Si los hay, `avisos` (los «OJO») y `te_esperan` (tareas con respuestas para ti). Úsalo en vez de leer el texto.
 **`id:xxxx` vale en lugar del título** en cualquier orden, menos `nueva`: `node tarea.js empezar Claude id:k3f9a0c1`. Es el campo `id` de la nota y no cambia aunque la tarea cambie de nombre; una de antes puede no tenerlo aún. Si dos notas llevan el mismo, da error y nombra las dos.
 Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y no imprime nada.
 

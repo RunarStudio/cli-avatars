@@ -11,11 +11,14 @@
 // «lista» con tu nombre apunta que la has leído: el tablero lo enseña. Sin él funciona igual.
 // En lugar del título vale "id:xxxx", el campo «id» de su nota: no cambia aunque la tarea cambie de nombre.
 // Repetir "empezar" renueva la señal: a las 4 h sin renovar, la caja deja de brillar.
+// --json, en cualquiera: un objeto JSON en la salida y nada más, también si hay un error ({"ok":false,"error":…}, código 1).
 // --puente Claude: solo Grok, mientras dirige a un Claude. Dura lo que la firma; repetir "empezar" sin él lo quita.
 const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER, papelera, entregas, iteracion, text } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js'), { LIMITE } = require('./firmas.js'), { apunta } = require('./lecturas.js'), { crean } = require('./permisos.js'), dependencias = require('./dependencias.js'), { espera, suya } = require('./entregas.js'), permanentes = require('./permanentes.js'), ident = require('./ident.js');
-const a = process.argv.slice(2), opt = {}, pos = [];
+const json = process.argv.includes('--json'), a = process.argv.slice(2).filter(x => x !== '--json'), opt = {}, pos = [];
 for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) { const k = a[i].slice(2); opt[k] = a[i + 1] && !a[i + 1].startsWith('--') ? a[++i] : '1'; } else pos.push(a[i]);
-const [cmd, who, title, pregunta] = pos, die = m => { console.error('ERROR: ' + m); process.exit(1); };
+const [cmd, who, title, pregunta] = pos, die = m => { throw new Error(m); };
+// Lo que dice la orden: sus líneas y, con --json, sus datos. Sale todo junto al final
+const L = [], R = {}, di = s => { L.push(s); }, dato = fn => { if (json) Object.assign(R, fn()); }, suma = (k, x) => (R[k] ??= []).push(x), ojo = s => { di(s); suma('avisos', s); };
 const all = () => { try { return fs.readdirSync(TASKS).filter(f => f.endsWith('.md')).map(f => ({ f, t: f.slice(0, -3), ...(parse(fs.readFileSync(path.join(TASKS, f), 'utf8')) || {}) })).filter(x => x.o && x.o.type === 'task'); } catch { return []; } };
 const enPapelera = q => { const x = papelera.busca(q); if (x) die(`«${x.title}» está en la papelera del tablero: la eliminó ${OWNER}. No la crees otra vez; si hace falta, pregúntale.`); };
 function porId(id) {
@@ -30,7 +33,7 @@ function find(q) {
   const m = exacta || con(x => son(x, t => n(t).includes(n(q))));
   const rota = !m.length && lee(path.join(TASKS, q.replace(/[\\/]/g, ' ') + '.md')).mal; if (rota) die(`«${q}»: ${frase(rota)}`);
   if (m.length !== 1) die(m.length ? 'hay varias: ' + m.map(x => x.t).join(' | ') : 'no existe «' + q + '». Mira la lista o usa "nueva".');
-  if (!n(m[0].t).includes(n(q))) console.log(`«${q}» se llama ahora «${m[0].t}»: ${path.join(TASKS, m[0].f)}`);
+  if (!n(m[0].t).includes(n(q))) ojo(`«${q}» se llama ahora «${m[0].t}»: ${path.join(TASKS, m[0].f)}`);
   return m[0];
 }
 // Lo que esa tarea espera y aún no está hecho
@@ -38,6 +41,14 @@ function esperas(l = all()) {
   const m = dependencias.mira(l.map(({ f, t, o }) => ({ file: f, title: t, status: o.status, o }))), ia = new Map(l.map(x => [x.f, x.o.ia]));
   return x => { const c = x.o.espera && x.o.status !== 'done' && m.circulo(x.f); return { circulo: c ? dependencias.frase(c) : '', l: x.o.status === 'done' ? [] : m.de(x.o.espera).filter(d => d.f && m.estado(d.f) === 'abierta').map(d => ({ t: m.titulo(d.f), ia: ia.get(d.f) })) }; };
 }
+// Una tarea para --json: su id, su nombre y lo que enseña «lista». Vacío es ''
+const cual = x => ({ id: x.o.id || '', title: x.t, file: x.f });
+function ficha(x, de) {
+  const { o } = x, e = o.status !== 'done' ? de(x) : { l: [] }, v = permanentes.es(o) ? permanentes.vista(o) : null, campos = ks => Object.fromEntries(ks.map(k => [k, o[k] || '']));
+  return { ...cual(x), ...campos(['status', 'toca', 'priority', 'next', 'ia', 'ia_bot', 'ia_desde', 'puente']), equipo: equipo(o.equipo).map(({ ia, puente }) => ({ ia, puente })), espera: e.l.map(d => d.t), en_circulo: !!e.circulo, permanente: v && { cuando: v.badge, proxima: v.proxima, racha: v.racha, veces: v.veces } };
+}
+// La tarea como ha quedado
+const queda = f => dato(() => { const l = all(), x = l.find(x => x.f === f); return x && { tarea: ficha(x, esperas(l)) }; });
 const pick = (...ks) => Object.fromEntries(ks.filter(k => opt[k] !== undefined).map(k => [k, opt[k]]));
 const flag = (...ks) => ks.map(k => opt[k] ?? opt[k.replace(/-/g, '_')]).find(v => v !== undefined);
 function programaCli() {
@@ -69,37 +80,37 @@ function preguntar(x, ia) {
   const [antes] = x.o.pregunta ? equipo(x.o.pregunta_de) : [];
   if (x.o.pregunta && (!antes || antes.id !== de)) die(`ya hay una pregunta sin contestar${antes ? ' de ' + antes.ia : ''}: «${x.o.pregunta}»`);
   update({ file: x.f, set: { pregunta: q, respuestas: l.join(' | '), pregunta_de: de + '@' + stamp() }, expect: { pregunta: x.o.pregunta || '' } });
-  console.log(`pregunta en: ${x.t}\nSi te contesta desde el móvil, la respuesta te espera aquí: node tarea.js respuestas ${ia} "${x.t}"${opt.bot ? ` --bot "${opt.bot}"` : ''}`);
+  queda(x.f); di(`pregunta en: ${x.t}\nSi te contesta desde el móvil, la respuesta te espera aquí: node tarea.js respuestas ${ia} "${x.t}"${opt.bot ? ` --bot "${opt.bot}"` : ''}`);
 }
 // Las respuestas que te esperan en esas tareas, y con qué orden se recogen
 function avisa(l, ia) {
-  for (const x of l) for (const bot of new Set(espera(x.o, ia).map(e => e.bot || ''))) console.log(`TE ESPERA UNA RESPUESTA en «${x.t}»${bot && ` (para «${bot}»)`}: node tarea.js respuestas ${ia} "${x.t}"${bot && ` --bot "${bot}"`}`);
+  for (const x of l) for (const bot of new Set(espera(x.o, ia).map(e => e.bot || ''))) { suma('te_esperan', { ...cual(x), bot }); di(`TE ESPERA UNA RESPUESTA en «${x.t}»${bot && ` (para «${bot}»)`}: node tarea.js respuestas ${ia} "${x.t}"${bot && ` --bot "${bot}"`}`); }
 }
 function respuestas(ia) {
-  const l = title ? [find(title)] : all(), bot = opt.bot || ''; let n = 0;
+  const l = title ? [find(title)] : all(), bot = opt.bot || ''; let n = 0; R.respuestas = [];
   for (const x of l) {
     const r = espera(x.o, ia).some(e => suya(e, ia, bot)) ? entregas.recoge(x.f, ia, bot) : []; n += r.length; if (!r.length) continue;
-    console.log(`«${x.t}» · ${path.join(TASKS, x.f)}`);
-    for (const e of r) console.log(`${e.q ? `${e.de ? 'Pregunta de ' + e.de : 'Pregunta'}: «${e.q}»\nRespuesta` : 'Mensaje'} de ${OWNER}, ${stamp(new Date(e.t)).replace('T', ' ')}, para ${e.l}: ${e.s}`);
-    if (r.length > 1) console.log('Van en orden: si dos se contradicen, vale la última.');
+    di(`«${x.t}» · ${path.join(TASKS, x.f)}`); for (const e of r) suma('respuestas', { ...cual(x), pregunta: e.q || '', de: e.de || '', para: e.l, respuesta: e.s, hora: stamp(new Date(e.t)) });
+    for (const e of r) di(`${e.q ? `${e.de ? 'Pregunta de ' + e.de : 'Pregunta'}: «${e.q}»\nRespuesta` : 'Mensaje'} de ${OWNER}, ${stamp(new Date(e.t)).replace('T', ' ')}, para ${e.l}: ${e.s}`);
+    if (r.length > 1) di('Van en orden: si dos se contradicen, vale la última.');
   }
-  if (n) console.log('Recogido: el tablero ya lo dice y no volverá a salir.');
+  if (n) di('Recogido: el tablero ya lo dice y no volverá a salir.');
   const otras = l.map(x => ({ ...x, o: { entregas: JSON.stringify(espera(x.o, ia).filter(e => !suya(e, ia, bot))) } })); avisa(otras, ia);
-  if (!n && !otras.some(x => espera(x.o, ia).length)) console.log(`No hay respuestas esperando a ${ia}.`);
+  if (!n && !otras.some(x => espera(x.o, ia).length)) di(`No hay respuestas esperando a ${ia}.`);
 }
 function main() {
-  if (cmd === 'lista') { const yo = IAS.find(x => x.toLowerCase() === String(who).toLowerCase()); if (yo) apunta(yo); else if (who) console.error(`No conozco a «${who}»: tu lectura no queda apuntada. Usa ${IAS.join(', ')}.`); const l = all(), de = esperas(l); for (const { f, t, o } of l) if (o.status !== 'done') { const e = de({ f, o }); console.log([t, o.status, 'toca: ' + o.toca, o.priority, o.ia ? `IA: ${o.ia}${o.ia_bot ? ' · ' + o.ia_bot : ''} desde ${o.ia_desde}${o.puente ? ', dirige a ' + o.puente : ''}` : 'sin IA', o.equipo ? 'equipo: ' + equipo(o.equipo).map(m => m.ia + (m.puente && ' (dirige a ' + m.puente + ')')).join(', ') : '', ...(e.l.length ? ['espera a: ' + e.l.map(d => `«${d.t}»`).join(', ') + (e.circulo && ' (en círculo)')] : []), lineaPerm(o), o.next || ''].filter(Boolean).join(' | ')); } if (yo) avisa(l, yo); return; }
+  if (cmd === 'lista') { const yo = IAS.find(x => x.toLowerCase() === String(who).toLowerCase()); if (yo) apunta(yo); else if (who) { const s = `No conozco a «${who}»: tu lectura no queda apuntada. Usa ${IAS.join(', ')}.`; if (json) suma('avisos', s); else console.error(s); } const l = all(), de = esperas(l); dato(() => ({ tareas: l.filter(x => x.o.status !== 'done').map(x => ficha(x, de)) })); for (const { f, t, o } of l) if (o.status !== 'done') { const e = de({ f, o }); di([t, o.status, 'toca: ' + o.toca, o.priority, o.ia ? `IA: ${o.ia}${o.ia_bot ? ' · ' + o.ia_bot : ''} desde ${o.ia_desde}${o.puente ? ', dirige a ' + o.puente : ''}` : 'sin IA', o.equipo ? 'equipo: ' + equipo(o.equipo).map(m => m.ia + (m.puente && ' (dirige a ' + m.puente + ')')).join(', ') : '', ...(e.l.length ? ['espera a: ' + e.l.map(d => `«${d.t}»`).join(', ') + (e.circulo && ' (en círculo)')] : []), lineaPerm(o), o.next || ''].filter(Boolean).join(' | ')); } if (yo) avisa(l, yo); return; }
   if (!['empezar', 'soltar', 'nueva', 'preguntar', 'respuestas', 'permanente', 'hecha'].includes(cmd)) die('usa lista, empezar, soltar, nueva, preguntar, respuestas, permanente o hecha');
   const ia = IAS.find(x => x.toLowerCase() === String(who).toLowerCase()); if (!ia) die('la IA debe ser ' + IAS.join(', ')); if (cmd === 'respuestas') return respuestas(ia); if (!title) die('falta el título');
   const por = { ia, bot: opt.bot || '' }, puente = 'puente' in opt ? 'Claude' : ''; if (puente && (ia !== 'Grok' || String(opt.puente).toLowerCase() !== 'claude')) die('--puente es para un Grok que dirige a Claude: --puente Claude');
   if (cmd === 'nueva' && !crean()[ia]) die(`${ia} no puede crear tareas: ${OWNER} lo ha apagado en «Ajustes». No la crees de otra forma. Puedes pedírsela en tu chat, o en una tarea tuya: node tarea.js preguntar ${ia} "<tu tarea>" "¿Creas la tarea «${title}»?"`);
-  if (cmd === 'nueva') { const extra = ('permanente' in opt || opt.repite || opt.weekdays || flag('times-per-week') || flag('every-n-days')) ? programaCli() : {}; const r = create({ title, set: { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next', 'priority', 'criterio'), ...extra } }, por); console.log('creada: ' + r.file); return; }
+  if (cmd === 'nueva') { const extra = ('permanente' in opt || opt.repite || opt.weekdays || flag('times-per-week') || flag('every-n-days')) ? programaCli() : {}; const r = create({ title, set: { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next', 'priority', 'criterio'), ...extra } }, por); queda(r.file); di('creada: ' + r.file); return; }
   const x = find(title);
-  if (cmd === 'permanente') { const set = programaCli(); update({ file: x.f, set }, por); const o = parse(fs.readFileSync(path.join(TASKS, x.f), 'utf8')).o; console.log((permanentes.es(o) ? 'permanente: ' : 'ya no es permanente: ') + x.t + (permanentes.es(o) ? '\n' + lineaPerm(o) : '')); return; }
-  if (cmd === 'hecha') { const r = iteracion({ file: x.f, nota: opt.nota || '', por: ia + (opt.bot && ' · ' + opt.bot) }, por); console.log(`hecha esta vez: ${x.t}\npróxima: ${r.proxima} · racha ${r.racha} · ${r.veces} veces`); return; }
+  if (cmd === 'permanente') { const set = programaCli(); update({ file: x.f, set }, por); const o = parse(fs.readFileSync(path.join(TASKS, x.f), 'utf8')).o; queda(x.f); di((permanentes.es(o) ? 'permanente: ' : 'ya no es permanente: ') + x.t + (permanentes.es(o) ? '\n' + lineaPerm(o) : '')); return; }
+  if (cmd === 'hecha') { const r = iteracion({ file: x.f, nota: opt.nota || '', por: ia + (opt.bot && ' · ' + opt.bot) }, por); queda(x.f); di(`hecha esta vez: ${x.t}\npróxima: ${r.proxima} · racha ${r.racha} · ${r.veces} veces`); return; }
   if (cmd === 'soltar' && permanentes.es(x.o) && (opt.status === 'done' || pick('status').status === 'done')) die('una tarea permanente no pasa a «Hecho»: usa node tarea.js hecha ' + ia + ' "' + x.t + '"');
   const pende = cmd === 'empezar' ? esperas()(x) : { l: [] };
-  if (pende.l.length) console.log(`OJO: «${x.t}» espera a ${pende.l.map(d => `«${d.t}»` + (d.ia ? ` (la lleva ${d.ia})` : '')).join(', ')}, sin terminar.${pende.circulo ? ` Se esperan en círculo: ${pende.circulo}.` : ''} Firmas igual, pero haz solo lo que no dependa de eso, o pregunta a ${OWNER}.`);
+  if (pende.l.length) ojo(`OJO: «${x.t}» espera a ${pende.l.map(d => `«${d.t}»` + (d.ia ? ` (la lleva ${d.ia})` : '')).join(', ')}, sin terminar.${pende.circulo ? ` Se esperan en círculo: ${pende.circulo}.` : ''} Firmas igual, pero haz solo lo que no dependa de eso, o pregunta a ${OWNER}.`);
   if (cmd === 'empezar') avisa([x], ia);
   if (cmd === 'preguntar') return preguntar(x, ia);
   // Si el dueño añadió esta IA al equipo de la tarea, firma su hueco y no toca a la principal.
@@ -111,13 +122,15 @@ function main() {
     const extra = cmd === 'soltar' && 'prueba' in opt ? { prueba: '1' } : {};
     update({ file: x.f, set: { equipo: team.map(m => m.id + (m.firma ? '@' + m.firma + (m.puente && '>' + m.puente) : '')).join(' '), ...(cmd === 'empezar' ? { ...(x.o.archivada && { status: 'active' }), ...pick('next', 'criterio') } : { ...pick('toca', 'status', 'next', 'criterio'), ...extra }) }, expect: { equipo: x.o.equipo || '' } }, por);
     if (cmd === 'soltar' && opt.nota) { const n = String(opt.nota).replace(/\s+/g, ' ').trim().slice(0, 200); if (n) text({ file: x.f, add: ((opt.status === 'done') ? 'Cierre: ' : '') + n }); }
-    console.log((cmd === 'empezar' ? 'firmada en equipo: ' : 'soltada: ') + x.t); return;
+    queda(x.f); di((cmd === 'empezar' ? 'firmada en equipo: ' : 'soltada: ') + x.t); return;
   }
   if (x.o.ia && x.o.ia_desde && x.o.ia !== ia && Date.now() - new Date(x.o.ia_desde) < LIMITE) die(`la tiene ${x.o.ia} desde ${x.o.ia_desde}. Pregunta a ${OWNER}: puede añadirte al equipo desde el tablero.`);
   const set = cmd === 'empezar' ? { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next', 'criterio') } : { ia: '', ...pick('toca', 'status', 'next', 'criterio') };
   if (cmd === 'soltar' && 'prueba' in opt) set.prueba = '1';
   update({ file: x.f, set, expect: { status: x.o.status || '', toca: x.o.toca || '', ia: x.o.ia || '' } }, por);
   if (cmd === 'soltar' && opt.nota) { const n = String(opt.nota).replace(/\s+/g, ' ').trim().slice(0, 200); if (n) text({ file: x.f, add: ((set.status === 'done' || x.o.status === 'done') ? 'Cierre: ' : '') + n }); }
-  console.log((cmd === 'empezar' ? 'firmada: ' : 'soltada: ') + x.t);
+  queda(x.f); di((cmd === 'empezar' ? 'firmada: ' : 'soltada: ') + x.t);
 }
-try { main(); } catch (e) { die(e.message); }
+let mal; try { main(); } catch (e) { mal = e.message; process.exitCode = 1; }
+if (json) console.log(JSON.stringify({ ok: mal === undefined, ...(mal !== undefined && { error: mal }), orden: cmd || '', ...R }));
+else { if (L.length) console.log(L.join('\n')); if (mal !== undefined) console.error('ERROR: ' + mal); }
