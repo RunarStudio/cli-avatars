@@ -1,7 +1,7 @@
 // Firma de las IAs en el Tablero 3D. Uso:
 //   node tarea.js lista [Claude|Cursor|Grok] [--tasks <dir>] [--config <file>]
 //   node tarea.js empezar <Claude|Cursor|Grok> "<título>" [--bot <nombre>] [--next "<paso>"] [--puente Claude]
-//   node tarea.js soltar  <Claude|Cursor|Grok> "<título>" [--toca <persona>] [--status active|waiting|parked|done] [--next "<paso>"]
+//   node tarea.js soltar  <Claude|Cursor|Grok> "<título>" [--toca <persona>] [--status active|waiting|parked|done] [--next "<paso>"] [--prueba] [--nota "<texto>"]
 //   node tarea.js nueva   <Claude|Cursor|Grok> "<título>" [--bot <nombre>] [--next "<paso>"] [--priority high|medium|low] [--puente Claude] [--permanente] [--repite weekdays|times_per_week|every_n_days] [--weekdays 1,3,5] [--times-per-week 3] [--every-n-days 4]
 //   node tarea.js preguntar <Claude|Cursor|Grok> "<título>" "<pregunta>" [--recomendada "<respuesta>"] [--otras "<respuesta> | <respuesta>"] [--bot <nombre>]
 //   node tarea.js respuestas <Claude|Cursor|Grok> ["<título>"] [--bot <nombre>]
@@ -11,7 +11,7 @@
 // «lista» con tu nombre apunta que la has leído: el tablero lo enseña. Sin él funciona igual.
 // Repetir "empezar" renueva la señal: a las 4 h sin renovar, la caja deja de brillar.
 // --puente Claude: solo Grok, mientras dirige a un Claude. Dura lo que la firma; repetir "empezar" sin él lo quita.
-const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER, papelera, entregas, iteracion } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js'), { LIMITE } = require('./firmas.js'), { apunta } = require('./lecturas.js'), { crean } = require('./permisos.js'), dependencias = require('./dependencias.js'), { espera, suya } = require('./entregas.js'), permanentes = require('./permanentes.js');
+const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER, papelera, entregas, iteracion, text } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js'), { LIMITE } = require('./firmas.js'), { apunta } = require('./lecturas.js'), { crean } = require('./permisos.js'), dependencias = require('./dependencias.js'), { espera, suya } = require('./entregas.js'), permanentes = require('./permanentes.js');
 const a = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) { const k = a[i].slice(2); opt[k] = a[i + 1] && !a[i + 1].startsWith('--') ? a[++i] : '1'; } else pos.push(a[i]);
 const [cmd, who, title, pregunta] = pos, die = m => { console.error('ERROR: ' + m); process.exit(1); };
@@ -100,12 +100,16 @@ function main() {
   const me = mainBot ? null : team.find(m => m.ia === ia && (ia !== 'Grok' || (bot && m.id === bot.id))) || team.find(m => m.ia === ia && (m.id === ia || (boss && m.id === boss.id)));
   if (me) {
     if (cmd === 'empezar') { me.firma = stamp(); me.puente = puente; if (bot && !team.some(m => m.id === bot.id)) me.id = bot.id; } else me.firma = '';
-    update({ file: x.f, set: { equipo: team.map(m => m.id + (m.firma ? '@' + m.firma + (m.puente && '>' + m.puente) : '')).join(' '), ...(cmd === 'empezar' ? { ...(x.o.archivada && { status: 'active' }), ...pick('next') } : pick('toca', 'status', 'next')) }, expect: { equipo: x.o.equipo || '' } }, por);
+    const extra = cmd === 'soltar' && 'prueba' in opt ? { prueba: '1' } : {};
+    update({ file: x.f, set: { equipo: team.map(m => m.id + (m.firma ? '@' + m.firma + (m.puente && '>' + m.puente) : '')).join(' '), ...(cmd === 'empezar' ? { ...(x.o.archivada && { status: 'active' }), ...pick('next') } : { ...pick('toca', 'status', 'next'), ...extra }) }, expect: { equipo: x.o.equipo || '' } }, por);
+    if (cmd === 'soltar' && opt.nota) { const n = String(opt.nota).replace(/\s+/g, ' ').trim().slice(0, 200); if (n) text({ file: x.f, add: ((opt.status === 'done') ? 'Cierre: ' : '') + n }); }
     console.log((cmd === 'empezar' ? 'firmada en equipo: ' : 'soltada: ') + x.t); return;
   }
   if (x.o.ia && x.o.ia_desde && x.o.ia !== ia && Date.now() - new Date(x.o.ia_desde) < LIMITE) die(`la tiene ${x.o.ia} desde ${x.o.ia_desde}. Pregunta a ${OWNER}: puede añadirte al equipo desde el tablero.`);
   const set = cmd === 'empezar' ? { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next') } : { ia: '', ...pick('toca', 'status', 'next') };
+  if (cmd === 'soltar' && 'prueba' in opt) set.prueba = '1';
   update({ file: x.f, set, expect: { status: x.o.status || '', toca: x.o.toca || '', ia: x.o.ia || '' } }, por);
+  if (cmd === 'soltar' && opt.nota) { const n = String(opt.nota).replace(/\s+/g, ' ').trim().slice(0, 200); if (n) text({ file: x.f, add: ((set.status === 'done' || x.o.status === 'done') ? 'Cierre: ' : '') + n }); }
   console.log((cmd === 'empezar' ? 'firmada: ' : 'soltada: ') + x.t);
 }
 try { main(); } catch (e) { die(e.message); }

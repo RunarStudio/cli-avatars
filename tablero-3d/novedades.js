@@ -2,6 +2,13 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'avatares-caja',fecha:'2026-12-30',titulo:'Todos los bots de una tarea',pasos:[
+    {en:'trabaja',t:'Si en una caja trabajan varios bots, cada uno tiene su avatar alrededor, y el título se lee. El ×2 o ×3 cuenta lo mismo. El nombre sale al señalar uno.'}]},
+  {id:'caja-marcas',fecha:'2026-12-30',titulo:'Qué te toca y desde cuándo',pasos:[
+    {en:'suelo',t:'En la caja ves la fecha, «Espera» en «Me toca», «Firma» de la última firma y «Por probar». El borde dice la prioridad.'},
+    {en:'#abre-vista',t:'En «Vista» filtras preguntas de más de 24 h, ordenas «Me toca» por prioridad y ves lo que espera tu prueba.'}]},
+  {id:'limpieza',fecha:'2026-12-30',titulo:'Limpieza del tablero',pasos:[
+    {en:'#abre-vista',t:'En «Vista»: nunca firmadas, aparcadas más de una semana, sin proyecto, y «Hecho» de otros días. También reactivas las aparcadas de un proyecto.'}]},
   ...(MOVIL?[{id:'pestanas',fecha:'2026-12-30',titulo:'Todo al alcance del pulgar',pasos:[
     {en:'#ir',t:'Abajo, una pestaña por columna, con cuántas tareas tiene: te lleva a ella. El «?» avisa de una pregunta, la luz en «IAs», de que alguien trabaja. «+» crea una tarea.'},
     {en:'#ir',t:'En «Lista» se ve una columna cada vez: la de la pestaña que elijas. Este aparato recuerda la última.'},

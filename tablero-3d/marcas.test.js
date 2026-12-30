@@ -31,7 +31,7 @@ test('fijar apunta cuándo, desfijar la deja como estaba, y una copia nace sin f
   const pin = t => state().tasks.find(x => x.title === t).fijada; nota('A', '', '\r\n'); const antes = lee('A'), { prev } = update({ file: 'A.md', set: { fijada: '1' }, expect: { fijada: '' } });
   ok.match(pin('A'), /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/); ok.equal(lee('A').replace(/fijada: .*\r\n/, ''), antes);
   update({ file: 'A.md', set: { status: 'done' } }); ok.ok(pin('A')); update({ file: 'A.md', set: { archivada: '1' } }); ok.ok(pin('A')); update({ file: 'A.md', set: { status: 'active' } });
-  duplicar({ file: 'A.md' }); ok.doesNotMatch(lee('A (2)'), /fijada/); update({ file: 'A.md', set: prev }); ok.equal(lee('A'), antes);
+  duplicar({ file: 'A.md' }); ok.doesNotMatch(lee('A (2)'), /fijada/); update({ file: 'A.md', set: prev }); ok.equal(lee('A').replace(/toca_desde: .*\r\n/, ''), antes);
   ok.throws(() => update({ file: 'A.md', set: { fijada: 'sí' } }), e => e.code === 400);
 });
 test('un comentario de YAML detrás no es parte de la etiqueta, y se queda al cambiarla', () => {

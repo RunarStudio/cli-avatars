@@ -11,9 +11,10 @@ const PORT = cfg.port;
 const REGISTER = cfg.chatRegisterPath;
 const OWNER = cfg.owner;
 const PROJ = path.join(os.homedir(), '.claude', 'projects');
-const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos', 'cerrada', 'archivada', 'etiquetas', 'fijada', 'espera', 'permanente', 'repite', 'weekdays', 'times_per_week', 'every_n_days', 'proxima', 'racha', 'veces', 'iteraciones', 'pospuesta', 'aparque', ...organiza.CAMPOS];
+const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos', 'cerrada', 'archivada', 'etiquetas', 'fijada', 'espera', 'permanente', 'repite', 'weekdays', 'times_per_week', 'every_n_days', 'proxima', 'racha', 'veces', 'iteraciones', 'pospuesta', 'aparque', 'prueba', 'toca_desde', 'aparcada', 'area', ...organiza.CAMPOS];
 const IAS = ['Claude', 'Cursor', 'Grok'], copias = require('./copias.js')({ TASKS, guardado });
-const ALLOWED = { status: ['active', 'waiting', 'parked', 'done'], priority: ['high', 'medium', 'low'], ia: ['', ...IAS], puente: ['', 'Claude'], aparque: ['', 'luego', 'bloqueada', 'descartada'] };
+const ALLOWED = { status: ['active', 'waiting', 'parked', 'done'], priority: ['high', 'medium', 'low'], ia: ['', ...IAS], puente: ['', 'Claude'], aparque: ['', 'luego', 'bloqueada', 'descartada'], prueba: ['', '1'] };
+const tocaMarcas = require('./toca-marcas.js');
 
 function ensureTasks() { try { fs.mkdirSync(TASKS, { recursive: true }); } catch {} }
 ensureTasks();
@@ -46,7 +47,7 @@ function patch(txt, set) {
     if (lista && i >= 0) while (ITEM.test(lines[i + 1] ?? 'x')) lines.splice(i + 1, 1);
     const sig = i >= 0 ? lines.slice(i + 1).find(l => !/^\s*(?:#.*)?$/.test(l)) : lines.find(l => new RegExp(`^(?:"${k}"|'${k}'|${k})\\s*:`).test(l));
     if (sig && (i < 0 || /^(?:\s|-(?:\s|$))/.test(sig))) throw new Bad(422, `«${k}» ${i < 0 ? 'está escrito de otra forma' : 'ocupa varias líneas'} en la nota: cámbialo allí`);
-    if (i >= 0) { if ((/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos|antes|cerrada|archivada|etiquetas|fijada|firmas|espera|entregas|permanente|repite|weekdays|times_per_week|every_n_days|proxima|racha|veces|iteraciones|pospuesta|aparque)$/.test(k) || organiza.CAMPOS.includes(k)) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
+    if (i >= 0) { if ((/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos|antes|cerrada|archivada|etiquetas|fijada|firmas|espera|entregas|permanente|repite|weekdays|times_per_week|every_n_days|proxima|racha|veces|iteraciones|pospuesta|aparque|prueba|toca_desde|aparcada)$/.test(k) || organiza.CAMPOS.includes(k)) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
     else if (set[k] !== '') lines.push(line);
   }
   return m[1] + lines.join(nl) + m[3] + txt.slice(m[0].length);
@@ -128,6 +129,17 @@ function actividad(chats, actos) {
   const ya = Date.now() + 36e5, leyo = lecturas.leidas(), hizo = ia => Math.max(0, ...[...chats[ia].map(c => +c.last), ...actos.filter(x => x.ia === ia).map(x => x.t)].filter(t => t <= ya));
   return Object.fromEntries(IAS.map(ia => [ia, { hizo: hizo(ia), leyo: +leyo[ia] || 0 }]));
 }
+// Versiones guardadas de una nota, de la más vieja a la más nueva. Solo se leen: no se escribe ninguna fecha en la nota.
+function historialDe(file) {
+  if (!guardado.dir) return [];
+  const dir = path.join(guardado.dir, 'versiones', file), out = [];
+  let names = []; try { names = fs.readdirSync(dir).sort(); } catch { return []; }
+  for (const n of names) {
+    const m = /^(\d{13})_/.exec(n); if (!m) continue;
+    try { const o = parse(fs.readFileSync(path.join(dir, n), 'utf8'))?.o || {}; out.push({ t: +m[1], status: o.status || 'active', toca: o.toca || '' }); } catch {}
+  }
+  return out;
+}
 function state(conRuta) {
   const all = chats(), live = [], used = new Set(), tasks = [], rotas = [];
   let reg = []; if (REGISTER) try { reg = fs.readFileSync(REGISTER, 'utf8').split(/\r?\n/).filter(l => l.startsWith('|')); } catch {}
@@ -164,7 +176,7 @@ function state(conRuta) {
     const texto = title + '\n' + (p.o.next || '') + '\n' + p.body, suyos = archivos.deTarea(texto, p.o.archivos, carpetas(c, team, all));
     let mtime = 0; try { mtime = Math.floor(fs.statSync(file).mtimeMs); } catch {}
     tasks.push({ file: name, title, antes, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '', cerrada: p.o.cerrada || '', archivada: p.o.archivada || '', etiquetas: p.o.etiquetas || '', fijada: p.o.fijada || '', ...organiza.publico(p.o), espera: p.o.espera || '', ...permanentes.publico(p.o), firmas: firmas.ver(p.o), ...(p.o.status === 'done' ? cuando(file, p.o) : { cierre: 0, aprox: false }),
-      ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', creada_por: p.o.creada_por || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', pospuesta: p.o.pospuesta || '', aparque: p.o.aparque || '', duda: duda(p.o), entregas: entregas.lista(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file, mtime });
+      ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', creada_por: p.o.creada_por || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', pospuesta: p.o.pospuesta || '', aparque: p.o.aparque || '', prueba: p.o.prueba || '', toca_desde: p.o.toca_desde || '', aparcada: p.o.aparcada || '', ...tocaMarcas.evidencia({ o: p.o, firmas: firmas.ver(p.o), mtime, owner: OWNER, historial: historialDe(name) }), area: p.o.area || '', duda: duda(p.o), entregas: entregas.lista(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file, mtime });
   }
   // A quién espera cada una, y si se esperan en círculo
   const red = dependencias.mira(tasks.map(t => ({ file: t.file, title: t.title, status: t.status, o: { espera: t.espera, antes: [...t.antes].reverse().join(' | ') } }))); let tiradas;
@@ -300,6 +312,8 @@ function clean(set) {
     if (k === 'etiquetas') { const l = marcas.limpias(v); if (l.length > marcas.TOPE) throw new Bad(400, `Máximo ${marcas.TOPE} etiquetas`); o[k] = l.join(' | '); continue; }
     if (organiza.CAMPOS.includes(k)) { o[k] = organiza.limpia(k, v, Bad); continue; }
     if (k === 'ia_bot' && v.length > 40) throw new Bad(400, 'Nombre de bot demasiado largo');
+    if (k === 'prueba' || k === 'toca_desde' || k === 'aparcada') { tocaMarcas.valida(k, v, Bad); o[k] = v; continue; }
+    if (k === 'area' && v.length > 80) throw new Bad(400, 'Área demasiado larga');
     if (k === 'iteraciones') { const raw = String(set[k] ?? '').replace(/[\r\n]+/g, ' ').trim(); if (raw.length > 20000) throw new Bad(400, 'Registro de iteraciones demasiado largo'); permanentes.valida({ iteraciones: raw }, Bad); o[k] = raw; continue; }
     if (permanentes.CAMPOS.includes(k)) { permanentes.valida({ [k]: v }, Bad); o[k] = k === 'weekdays' && v ? permanentes.weekdaysTxt(v) : k === 'permanente' && v ? '1' : v; continue; }
     o[k] = v;
@@ -318,7 +332,7 @@ function update({ file, set, expect }, por) {
   if (set.espera) dependencias.valida(tareas(), file, p.o.espera, set.espera, Bad);
   if (set.madre && set.madre !== p.o.madre) organiza.validaMadre(tareas(), file, set.madre, Bad);
   if (permanentes.es(p.o) && set.status === 'done') throw new Bad(400, 'Una tarea permanente no pasa a «Hecho»: márcala con «Hecha esta vez»');
-  txt = sella(f, txt); p = parse(txt); Object.assign(set, alCambiar(p.o, set), alPermanente(p.o, set));
+  txt = sella(f, txt); p = parse(txt); Object.assign(set, alCambiar(p.o, set), alPermanente(p.o, set), tocaMarcas.alCambiar(p.o, set, OWNER, stamp));
   const prev = {}; for (const k in set) prev[k] = p.o[k] || '';
   save(f, conHistorial(patch(txt, set), firmas.tras(p.o, { ...p.o, ...set }, por)), por); return { prev };
 }
@@ -393,12 +407,12 @@ function create({ title, set }, por) {
   if (!title) throw new Bad(400, 'Falta el título');
   ensureTasks();
   const s = { status: 'active', toca: OWNER, priority: 'medium', next: '', ...clean(set || {}) }, d = new Date();
-  Object.assign(s, alCambiar({}, s), alPermanente({}, s)); if (permanentes.es(s) && s.status === 'done') throw new Bad(400, 'Una tarea permanente no nace en «Hecho»');
+  Object.assign(s, alCambiar({}, s), alPermanente({}, s), tocaMarcas.alCambiar({}, s, OWNER, stamp)); if (permanentes.es(s) && s.status === 'done') throw new Bad(400, 'Una tarea permanente no nace en «Hecho»');
   if (s.madre) organiza.validaMadre(tareas(), '', s.madre, Bad);
   s.firmas = firmas.tras({}, s, por); s.creada_por = por ? por.ia + (por.bot && ' · ' + por.bot) : OWNER;
   const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const area = cfg.defaultArea ? `\narea: ${JSON.stringify(cfg.defaultArea)}` : '';
-  const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:${s.due ? enc(s.due) : ''}\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'cerrada', 'etiquetas', 'fijada', 'firmas', 'creada_por', 'permanente', 'repite', 'weekdays', 'times_per_week', 'every_n_days', 'proxima', 'racha', 'veces', 'iteraciones', ...organiza.CAMPOS].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
+  const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:${s.due ? enc(s.due) : ''}\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'cerrada', 'etiquetas', 'fijada', 'firmas', 'creada_por', 'permanente', 'repite', 'weekdays', 'times_per_week', 'every_n_days', 'proxima', 'racha', 'veces', 'iteraciones', 'toca_desde', 'prueba', 'aparcada', ...organiza.CAMPOS].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
   try { fs.writeFileSync(path.join(TASKS, title + '.md'), txt, { flag: 'wx' }); } catch (e) { throw e.code === 'EEXIST' ? new Bad(409, 'Ya hay una tarea con ese nombre') : e; }
   versiones.nueva(title + '.md', txt, por); return { file: title + '.md' };
 }
@@ -425,9 +439,10 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(enlaces-nota|junta|capturas|resalta|foto-columna|mis-respuestas|cartel|presenta|tocadas|gestos|plena|alta|distintivos|subtareas|recordar|nota-privada|organizar|elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|libres|vuelve-icono|vista-guardada|volver|seguir|seleccion|grupo|orden|preguntas|preguntas-extra|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos|voz|notas|turno|marca-turno|ficha|movimiento|fundido|viaje|brillo|cambios|estela|aro|signo|pisos|camara|compositor|sugeridas|foco|envio|indice|microsonidos|presencia|pila|tocada|tactil|ultimas|calma|trabajan|leyenda|seguimiento|linea-tiempo|enlace-filtro|consumo-ui|elegida|letra|contraste|pasos|version-nueva|salud-ajustes)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(enlaces-nota|junta|capturas|resalta|foto-columna|mis-respuestas|cartel|presenta|tocadas|gestos|plena|alta|distintivos|subtareas|recordar|nota-privada|organizar|elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|libres|vuelve-icono|vista-guardada|volver|seguir|seleccion|grupo|orden|preguntas|preguntas-extra|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos|voz|notas|turno|marca-turno|ficha|movimiento|fundido|viaje|brillo|cambios|estela|aro|signo|pisos|camara|compositor|sugeridas|foco|envio|indice|microsonidos|presencia|pila|tocada|tactil|ultimas|calma|trabajan|leyenda|seguimiento|linea-tiempo|enlace-filtro|consumo-ui|elegida|letra|contraste|pasos|version-nueva|salud-ajustes|avatares-caja|caja-marcas|limpieza|cierre-nota)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
     if (q.url === '/preguntas-extra.css') return send(200, fs.readFileSync(path.join(__dirname, 'preguntas-extra.css')), 'text/css');
     if (/^\/(gestos|plena|organizar|skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma|espera|varias|dia|comparar|por-entregar|fotos|voz|notas|turno|ficha|hud|seguimiento|letra|contraste|pasos|presenta|mis-respuestas|junta|presencia|tactil)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
+    if (q.url === '/caja-marcas.css') return send(200, fs.readFileSync(path.join(__dirname, 'caja-marcas.css')), 'text/css');
     if (/^\/icono-(180|192|512|maskable)\.png$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/png');
     if (q.url === '/manifest.webmanifest') return send(200, fs.readFileSync(path.join(__dirname, 'manifest.webmanifest')), 'application/manifest+json');
     if (/^\/(elenco|skins)\.webp$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/webp');

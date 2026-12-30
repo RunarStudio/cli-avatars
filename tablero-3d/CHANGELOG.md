@@ -5,6 +5,19 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 ## Sin publicar
 
 **Nuevo**
+- En una caja, un avatar por cada bot que trabaja, no uno por IA. Si hay muchos, se ven hasta ocho y el resto sale como +N. El título sigue leyéndose.
+- La fecha límite se ve en la caja: hoy y vencida van marcadas. Se pone en «Editar», como hasta ahora.
+- En «Me toca», cuánto lleva esperándote. Si la nota no tiene la hora, se usa una prueba real: una versión, la última suelta o la fecha del archivo. No se inventa.
+- Filtro de preguntas sin contestar desde hace más de 24 h, en «Vista».
+- «Me toca» se puede ordenar por prioridad; al quitarlo vuelve el orden a mano.
+- En la caja, «Espera» es el tiempo en «Me toca» y «Firma» el de la última firma. Si dicen lo mismo, solo sale «Espera».
+- «Esperando tu prueba»: la IA lo pide con `tarea.js soltar <IA> "Título" --prueba`. En la caja se lee «Por probar». Tú lo quitas con «Ya la probé». No es una pregunta.
+- El borde de la caja toma el color de la prioridad.
+- Al pasar a «Hecho», puedes dejar una nota corta. No frena el cierre. `tarea.js soltar <IA> "Título" --status done --nota "…"`. En la «Lista» del móvil, pasar a «Hecho» ya no se corta antes de esa nota.
+- Filtros en «Vista»: nunca firmadas, aparcadas más de una semana, sin proyecto. «Sin proyecto» mira el campo `proyecto`, no las etiquetas.
+- En «Hecho», solo las de hoy. En «Vista», «Ver en Hecho también las de otros días».
+- Si pasas una tarea a las IAs sin siguiente paso, un aviso lo dice.
+- Reactivar de golpe las aparcadas de un proyecto, con confirmación y «Deshacer». El proyecto es el campo `proyecto` de la tarea.
 - **En el móvil, todo abajo**: una pestaña por columna, con su cuenta, y «+» para crear una tarea. Arriba queda una fila menos: «TÚ» lleva a la siguiente que te espera, y «Chats» está en la flecha de al lado.
 - **Una columna cada vez**: en la «Lista» del móvil, la pestaña elegida es la que se ve, y la última se recuerda.
 - **Desliza una tarjeta** en la «Lista» del móvil: a la izquierda la aparca y a la derecha la devuelve a «Me toca». «Deshacer» sale al momento, y el motivo sigue siendo opcional.
@@ -33,6 +46,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 
 **Arreglado**
+- Una caja con dos bots de la misma IA, o un Grok con `--puente Claude` y otro bot, ya no enseña un solo avatar con el ×2. El taller de cuerpos vuelve a cargar, así que las figuras se ven.
 - En el móvil, al pasar a «Lista» ya no queda flotando el «×3» del tablero.
 - En la «Lista» del móvil, los botones de abajo ya no asoman entre las tarjetas: van delante, y se pueden pulsar.
 - «Desde tu última visita» dice el nombre de las columnas («Me toca → IAs»). Si una tarea cambia de estado sin cambiar de columna, no sale como movida.
