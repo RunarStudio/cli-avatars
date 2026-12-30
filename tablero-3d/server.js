@@ -14,7 +14,7 @@ const PROJ = path.join(os.homedir(), '.claude', 'projects');
 const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos', 'cerrada', 'archivada', 'etiquetas', 'fijada', 'espera', 'permanente', 'repite', 'weekdays', 'times_per_week', 'every_n_days', 'proxima', 'racha', 'veces', 'iteraciones', 'pospuesta', 'aparque', 'prueba', 'toca_desde', 'aparcada', 'area', 'criterio', ...organiza.CAMPOS];
 const IAS = ['Claude', 'Cursor', 'Grok'], copias = require('./copias.js')({ TASKS, guardado });
 const ALLOWED = { status: ['active', 'waiting', 'parked', 'done'], priority: ['high', 'medium', 'low'], ia: ['', ...IAS], puente: ['', 'Claude'], aparque: ['', 'luego', 'bloqueada', 'descartada'], prueba: ['', '1'] };
-const tocaMarcas = require('./toca-marcas.js'), rastro = require('./rastro.js');
+const tocaMarcas = require('./toca-marcas.js'), rastro = require('./rastro.js'), ident = require('./ident.js');
 
 function ensureTasks() { try { fs.mkdirSync(TASKS, { recursive: true }); } catch {} }
 ensureTasks();
@@ -55,7 +55,8 @@ function patch(txt, set) {
 }
 // Para escribir en ella: con la cabecera rota, no
 function abre(f) { const b = fs.readFileSync(f), mal = cabecera.mira(b); if (mal) throw new Bad(422, cabecera.frase(mal)); return b.toString('utf8'); }
-function save(file, txt, por) { const t = file + '.tmp-tablero', n = path.basename(file); versiones.previa(n); fs.writeFileSync(t, txt); fs.renameSync(t, file); versiones.luego(n, txt, por); rastroLog.apunta(n, txt, por); }
+const conId = ident.crear({ parse, patch });
+function save(file, txt, por) { txt = conId(txt); const t = file + '.tmp-tablero', n = path.basename(file); versiones.previa(n); fs.writeFileSync(t, txt); fs.renameSync(t, file); versiones.luego(n, txt, por); rastroLog.apunta(n, txt, por); }
 
 /* ---------- chats ---------- */
 const cache = new Map(), ctxCache = new Map();
@@ -285,7 +286,7 @@ function iteracion({ file, nota, por }, quien) {
 }
 const privada = require('./privada.js')({ guardado, Bad, actual: f => actual(f) });
 const versiones = privada.sigue(require('./versiones.js')({ TASKS, OWNER, Bad, guardado, parse, antiguos: nombres.antiguos, titular: nombres.titular }));
-const { actual, renombrar, duplicar, descopiar } = nombres.crear({ versiones, TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp, rastroLog });
+const { actual, renombrar, duplicar, descopiar } = nombres.crear({ versiones, TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp, rastroLog, conId });
 const papelera = require('./papelera.js')({ TASKS, Bad, guardado, versiones, actual, parse, igual: nombres.igual, antiguos: nombres.antiguos });
 // Las notas que son tareas, con lo que hace falta para saber quién espera a quién
 const tareas = () => listNotes().filter(f => f.endsWith('.md')).flatMap(file => { try { const { o } = parse(fs.readFileSync(path.join(TASKS, file), 'utf8')); return o.type === 'task' ? [{ file, title: file.slice(0, -3), status: o.status, o }] : []; } catch { return []; } });
@@ -411,10 +412,10 @@ function create({ title, set }, por) {
   const s = { status: 'active', toca: OWNER, priority: 'medium', next: '', ...clean(set || {}) }, d = new Date();
   Object.assign(s, alCambiar({}, s), alPermanente({}, s), tocaMarcas.alCambiar({}, s, OWNER, stamp)); if (permanentes.es(s) && s.status === 'done') throw new Bad(400, 'Una tarea permanente no nace en «Hecho»');
   if (s.madre) organiza.validaMadre(tareas(), '', s.madre, Bad);
-  s.firmas = firmas.tras({}, s, por); s.creada_por = por ? por.ia + (por.bot && ' · ' + por.bot) : OWNER; s.creada_hora = stamp().slice(11);
+  s.firmas = firmas.tras({}, s, por); s.creada_por = por ? por.ia + (por.bot && ' · ' + por.bot) : OWNER; s.creada_hora = stamp().slice(11); s.id = ident.nuevo();
   const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const area = cfg.defaultArea ? `\narea: ${JSON.stringify(cfg.defaultArea)}` : '';
-  const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:${s.due ? enc(s.due) : ''}\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'cerrada', 'etiquetas', 'fijada', 'firmas', 'creada_por', 'creada_hora', 'permanente', 'repite', 'weekdays', 'times_per_week', 'every_n_days', 'proxima', 'racha', 'veces', 'iteraciones', 'toca_desde', 'prueba', 'aparcada', 'criterio', ...organiza.CAMPOS].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
+  const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:${s.due ? enc(s.due) : ''}\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'cerrada', 'etiquetas', 'fijada', 'firmas', 'creada_por', 'creada_hora', 'permanente', 'repite', 'weekdays', 'times_per_week', 'every_n_days', 'proxima', 'racha', 'veces', 'iteraciones', 'toca_desde', 'prueba', 'aparcada', 'criterio', ...organiza.CAMPOS, 'id'].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
   try { fs.writeFileSync(path.join(TASKS, title + '.md'), txt, { flag: 'wx' }); } catch (e) { throw e.code === 'EEXIST' ? new Bad(409, 'Ya hay una tarea con ese nombre') : e; }
   versiones.nueva(title + '.md', txt, por); rastroLog.apunta(title + '.md', txt, por); return { file: title + '.md' };
 }

@@ -6,7 +6,7 @@ Object.assign(process.env, { HOME: D, USERPROFILE: D, APPDATA: D, LOCALAPPDATA: 
 fs.writeFileSync(process.env.TABLERO_CONFIG, '{}');
 const S = require('./server.js'), { update, archivar, renombrar, duplicar, create, state } = S;
 const f = t => path.join(T, t + '.md'), lee = t => fs.readFileSync(f(t), 'utf8'), de = t => state().tasks.find(x => x.title === t);
-const nota = (t, status, mas = '', cuerpo = `# ${t}\n\nTexto.\n`) => fs.writeFileSync(f(t), `---\ntype: task\nstatus: ${status}\ntoca: Me\npriority: medium\nnext: Algo\n${mas}---\n${cuerpo}`);
+const nota = (t, status, mas = '', cuerpo = `# ${t}\n\nTexto.\n`) => fs.writeFileSync(f(t), `---\ntype: task\nid: a1b2c3d4\nstatus: ${status}\ntoca: Me\npriority: medium\nnext: Algo\n${mas}---\n${cuerpo}`);
 const tarea = (...a) => { const r = spawnSync(process.execPath, [path.join(__dirname, 'tarea.js'), ...a], { env: process.env, encoding: 'utf8' }); ok.equal(r.status, 0, r.stderr); return r.stdout; };
 const vieja = (t, d = '2026-03-04T05:06:07') => fs.utimesSync(f(t), new Date(d), new Date(d)), SELLO = /\ncerrada: "\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d"\n/, reciente = ms => Math.abs(Date.now() - ms) < 5000;
 test.beforeEach(() => { fs.rmSync(T, { recursive: true, force: true }); fs.mkdirSync(T); });
@@ -40,13 +40,13 @@ test('escribir en una hecha sin fecha no la hace parecer recién cerrada', () =>
   nota('F', 'done', 'pregunta: "¿Eh?"\n'); vieja('F'); S.contestada({ file: 'F.md', pregunta: '¿Eh?', linea: 'Sí' }); igual('F');
 });
 test('en una nota CRLF solo cambia lo que cambia', () => {
-  const txt = '\uFEFF---\r\ntype: task\r\nstatus: active\r\ntags: [a,  b]\r\nnext: "Ver: esto"\r\n---\r\n# A\r\n\r\n- [x] Uno  \r\n\tdos\n\r\n'; fs.writeFileSync(f('A'), txt);
+  const txt = '\uFEFF---\r\ntype: task\r\nid: a1b2c3d4\r\nstatus: active\r\ntags: [a,  b]\r\nnext: "Ver: esto"\r\n---\r\n# A\r\n\r\n- [x] Uno  \r\n\tdos\n\r\n'; fs.writeFileSync(f('A'), txt);
   update({ file: 'A.md', set: { status: 'done' } }); const s = /cerrada: "[^"]+"\r\n/.exec(lee('A'))[0]; ok.equal(lee('A'), txt.replace('status: active', 'status: done').replace('esto"\r\n', 'esto"\r\n' + s)); update({ file: 'A.md', set: { status: 'active' } }); ok.equal(lee('A'), txt);
 });
 test('una copia nace sin fecha de cierre', () => { nota('A', 'done', 'cerrada: "2026-01-02T03:04:05"\n'); duplicar({ file: 'A.md' }); ok.match(lee('A (2)'), /status: active/); ok.doesNotMatch(lee('A (2)'), /cerrada/); });
 test('una fecha que no lo es no se escribe', () => { nota('A', 'done'); ok.throws(() => update({ file: 'A.md', set: { cerrada: 'ayer' } }), e => e.code === 400); });
 test('archivar deja la tarea hecha y en su sitio; desarchivar la deja como estaba', () => {
-  const txt = '---\r\ntype: task\r\nstatus: done\r\nnext: "Ver: esto"\r\ncerrada: "2026-01-02T03:04:05"\r\n---\r\n# A\r\nTexto\n'; fs.writeFileSync(f('A'), txt);
+  const txt = '---\r\ntype: task\r\nid: a1b2c3d4\r\nstatus: done\r\nnext: "Ver: esto"\r\ncerrada: "2026-01-02T03:04:05"\r\n---\r\n# A\r\nTexto\n'; fs.writeFileSync(f('A'), txt);
   const { prev } = update({ file: 'A.md', set: { archivada: '1' }, expect: { archivada: '' } }), s = /archivada: "\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d"\r\n/.exec(lee('A'))[0]; ok.equal(lee('A'), txt.replace('05"\r\n', '05"\r\n' + s)); ok.ok(de('A').archivada);
   update({ file: 'A.md', set: prev }); ok.equal(lee('A'), txt);
 });

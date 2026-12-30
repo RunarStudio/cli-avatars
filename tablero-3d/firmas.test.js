@@ -6,7 +6,7 @@ Object.assign(process.env, { HOME: D, USERPROFILE: D, APPDATA: D, LOCALAPPDATA: 
 fs.writeFileSync(process.env.TABLERO_CONFIG, '{}');
 const { update, firma, renombrar, duplicar, create, state, parse, stamp } = require('./server.js'), { lee, escribe, TOPE } = require('./firmas.js');
 const MIN = 6e4, HORA = 36e5, hora = (ms = 0) => stamp(new Date(Date.now() - ms)), f = t => path.join(T, t + '.md'), txt = t => fs.readFileSync(f(t), 'utf8'), campo = (t, k) => parse(txt(t)).o[k] || '', de = t => state().tasks.find(x => x.title === t);
-const nota = (t, o = {}, status = 'active') => fs.writeFileSync(f(t), `---\ntype: task\nstatus: ${status}\ntoca: Me\npriority: medium\nnext: Algo\n${Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}\n`).join('')}---\n# ${t}\n`);
+const nota = (t, o = {}, status = 'active') => fs.writeFileSync(f(t), `---\ntype: task\nid: a1b2c3d4\nstatus: ${status}\ntoca: Me\npriority: medium\nnext: Algo\n${Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}\n`).join('')}---\n# ${t}\n`);
 const tras4h = t => stamp(new Date(+new Date(t) + 4 * HORA)); // desde la firma, no desde ahora: el minuto puede cambiar en medio
 const tarea = (...a) => { const r = spawnSync(process.execPath, [path.join(__dirname, 'tarea.js'), ...a], { env: process.env, encoding: 'utf8' }); ok.equal(r.status, 0, r.stderr); return r.stdout; };
 // Las horas de ahora mismo, como «ahora»: el reloj puede cambiar de minuto en mitad de una prueba

@@ -159,6 +159,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `acciones.js` | Los botones bajo el título de una tarea: reabrirla, cambiarle el nombre y duplicarla; `mudanza()` pasa al nombre nuevo lo que la página guarda por archivo |
 | `nombres.js` | El nombre de una tarea en el servidor y en `tarea.js`: cambiarlo, encontrarla por los de antes y duplicarla |
 | `nombres.test.js` | `node --test`: que no se pierda, ni se pise otra, si algo falla a medias. Pásalo si tocas `nombres.js`, `tarea.js` o la escritura en `server.js` |
+| `ident.js`, `ident.test.js` | El `id` de cada tarea: hacerlo, ponerlo al guardar una nota que no lo tenga y leer `id:xxxx`. `node --test` si tocas `ident.js`, `save()` o `find()` en `tarea.js` |
 | `hechas.js` | Cuándo se cerró y se archivó una tarea, lado servidor: ponerlo, quitarlo y no perderlo |
 | `hechas.test.js` | `node --test`: la fecha de cierre y la de archivo desde la página y desde `tarea.js`, las notas sin ella y las CRLF. Pásalo si tocas `hechas.js` o la escritura en `server.js` |
 | `marcas.js` | Las etiquetas de una nota, lado servidor: leerlas y dejarlas sin repetidas |
@@ -319,6 +320,7 @@ Fuera de la carpeta de tareas, el tablero guarda lo de respaldo en `respaldoDir`
 | `aparcada` | Cuándo se aparcó. Lo pone el servidor. Si falta, el filtro de una semana usa una versión o el mtime como mínimo |
 | `area` | Proyecto o área de la nota. Si falta, vale la primera etiqueta |
 | `antes` | Los nombres que tuvo la tarea, separados por ` | `, el último al final. Lo pone el servidor al cambiarlo; no lo escribas a mano |
+| `id` | El nombre fijo de la tarea para las órdenes: 8 letras y cifras. Lo pone el servidor al crearla o, en una de antes, la próxima vez que se escriba en su nota; nunca por leerla. Se queda al cambiar de nombre y una copia recibe otro. No lo escribas a mano |
 | `firmas` | El historial: una entrada por cada vez que una IA la ha tenido, separadas por ` | `, la más vieja primero. `2026-12-25T10:00 renovada 2026-12-25T12:30 prorrogada 2026-12-25T12:50 soltada 2026-12-25T13:00 Grok: Nombre del bot`. Con `~` delante, ya la tenía a esa hora. Hasta 15. Lo escribe el servidor; no lo escribas a mano |
 | `entregas` | Respuestas del dueño desde el móvil que esperan a su IA, y las tres últimas entregadas. Las pone y las quita el tablero: no la escribas a mano, léelas con `tarea.js respuestas` |
 | `cerrada` | Cuándo pasó a `done`. La pone y la quita el servidor, venga de la página o de `tarea.js`; no la escribas a mano. Con `~` delante es aproximada |
@@ -369,6 +371,7 @@ node tarea.js hecha Claude "Correr" --nota "5 km"
 **Si `nueva` dice que no puedes crear tareas**, lo ha apagado el dueño para ti en «Ajustes». No la crees de otra forma, tampoco escribiendo el archivo: pídesela en tu chat o con `preguntar` en una tarea tuya. Lo demás de `tarea.js` funciona igual.
 **Si `empezar` dice «OJO»**, la tarea espera a otras sin terminar. Tu firma queda puesta: haz solo lo que no dependa de ellas y, si no hay nada, suéltala con `soltar` o pregunta. No quites la espera por tu cuenta. `lista` también dice a qué espera cada una.
 **Pide la lista con tu nombre** (`lista Claude`, `lista Cursor`, `lista Grok`): así el tablero dice cuándo la leíste por última vez. Sin nombre sale igual, pero no queda apuntado.
+**`id:xxxx` vale en lugar del título** en cualquier orden, menos `nueva`: `node tarea.js empezar Claude id:k3f9a0c1`. Es el campo `id` de la nota y no cambia aunque la tarea cambie de nombre; una de antes puede no tenerlo aún. Si dos notas llevan el mismo, da error y nombra las dos.
 Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y no imprime nada.
 
 ## Reglas de funcionamiento
