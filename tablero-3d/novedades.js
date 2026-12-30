@@ -22,6 +22,8 @@ const NOVEDADES=[
     {en:'nombre',t:'Toca dos veces el nombre de una columna y la cámara se acerca a ella. Otras dos, y vuelves a donde estabas.'}]},
   {id:'frecuentes',fecha:'2026-12-30',titulo:'Tus respuestas frecuentes',pasos:[
     {en:'#ppreg .frec',t:'Guarda lo que contestas a menudo y escríbelo aquí con un toque. No se envía hasta que tú pulses «Enviar».'}]},
+  {id:'foto-columna',fecha:'2026-12-30',titulo:'Foto de lo que te toca',pasos:[
+    {en:telefono()?'#mi-foto':'#foto',t:'«Foto» ahora puede ser de todo el tablero o solo de «Me toca»: sale la columna entera, aunque no quepa en pantalla, y ninguna tarea de las demás.'}]},
   {id:'privada',fecha:'2026-12-30',titulo:'Una nota solo para ti',pasos:[
     {en:'#ppriv',t:'«Nota privada»: ábrela y escribe. No va en la nota de la tarea, en la búsqueda, en el ZIP ni en lo que reciben las IAs.'},
     {en:'#ppriv',t:'No es una caja fuerte: una IA con acceso a todo el disco podría abrir ese archivo. No pongas contraseñas.'}]},

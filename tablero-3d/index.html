@@ -120,6 +120,7 @@ import {crearColumna,crearBorde} from './columna.js';
 import {crearFicha,archivosDe,iasDe,claveDe} from './ficha.js';
 import {crearPliegue} from './plegar.js';
 import {crearFoto} from './foto.js';
+import {crearFotoColumna} from './foto-columna.js';
 import {crearRespaldo} from './respaldo.js';
 import {crearAnteriores} from './anteriores.js';
 import {crearEliminadas} from './eliminadas.js';
@@ -994,7 +995,7 @@ async function pasaA(f,z){const t=byF(f);if(!t||!await write(t,cambiaA(t,z),0,un
 if(MOVIL)crearDeslizar({el:$('#lista'),quieto:()=>solo.si,calma:()=>mov.quieto||mov.suave,zonaDe:f=>zoneOf(byF(f)),mueve:pasaA,vibra:()=>vibra('touch')});
 crearAlta();
 const plena=crearPlena({lista,barra,calma:()=>mov.quieto||mov.suave,atras:()=>visor.escape()||bandeja.cierra()||!!sel&&(select(null),true)});
-crearFoto({si:()=>!lista.si,R,vista,say,limpia(){hover=null;mark.visible=false;wake()},dibuja:()=>R.render(scene,cam)});
+crearFoto({si:()=>!lista.si,R,vista,say,limpia(){hover=null;mark.visible=false;wake()},dibuja:()=>R.render(scene,cam),columna:crearFotoColumna({T,R,scene,cajas:boxes,lay:()=>lay,zona:zoneOf,repinta:()=>R.render(scene,cam)})});
 // Lo que tapa el tablero se cierra. Con un texto a medias pregunta, y si no, se queda todo como está
 function despeja(){novedades.para();if($('#big').open){if(!bigOff())return false;$('#big').close()}if($('#dlg').open){if(($('#ntitle').value+$('#nnext').value).trim()&&!confirm('Tienes una tarea nueva a medias. ¿Descartarla?'))return false;$('#dlg').close('')}
   $('#cerrar').close();anteriores.cierra();dia.cierra();consumo.cierra();comparar.cierra();eliminadas.cierra();ajustes.cerrar();visor.minimiza();vista.cierra();return true}
