@@ -27,6 +27,8 @@ Copia `config.example.json` a `config.json` (este último no se versiona) y ajus
 | `trackers` | Prefijos de ticket y plantilla de URL (`{id}`, `{prefix}`, `{n}`) |
 | `prs.urlTemplate` | Plantilla de URL de PR (`{n}`) |
 | `respaldoDir` | Dónde guardar copias, versiones y eliminadas. Vacío: `.respaldo`, junto a la configuración. Si cae dentro de la carpeta de tareas, no se usa |
+| `copiaGitRepo` | Repositorio privado de GitHub para la copia de notas. Vacío: apagada. Solo `https://github.com/OWNER/REPO.git` o `git@github.com:OWNER/REPO.git`. No se pone desde el tablero |
+| `copiaGitRama` | Rama de esa copia. No puede ser la rama principal. Vacía: apagada |
 | `soloLectura` | `true`: la página no puede cambiar nada, como con `--solo-lectura`. `tarea.js` y las copias siguen |
 | `prs.prsFile` | JSON local opcional con PRs abiertas. El tablero no llama a ningún tracker |
 
@@ -235,6 +237,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `VERSION`, `CHANGELOG.md` | La versión, que sale en «Ajustes», y lo que trae cada una en palabras sencillas. Un cambio visible se apunta aquí, además de en `novedades.js` |
 | `ajustes.js` | Ventana «Ajustes»: versión, actualizaciones, conexión de cada IA, si se puede entrar desde el móvil, skins, lado de la columna, avatares, avisos, animaciones y repaso de novedades |
 | `respaldo.js` | «Tus notas a salvo», en «Ajustes»: el botón que baja todas las notas y cómo van las copias automáticas |
+| `copia-git.js` | Subida opcional de las notas a una rama aparte de un repositorio privado. Clon propio, solo avance rápido, y antes comprueba que el destino es privado |
 | `guardado.js` | Dónde se guarda lo de respaldo: una carpeta por carpeta de tareas, nunca dentro de ella, y escribir un archivo entero o nada |
 | `fotos.js`, `fotos.css` | Las fotos de una tarea: pegarlas, soltarlas o elegirlas con «Foto», achicarlas antes de subirlas y enseñarlas en la nota y en la franja |
 | `capturas.js`, `capturas.test.js` | La última foto de `adjuntos/` de cada tarea, en pequeño, en su caja y en su tarjeta. Se reduce una vez a 320×240 y se cargan de dos en dos; al irse la tarea o la foto se suelta. En la caja va abajo a la derecha solo si no toca nada de lo que ya hay (`ocupa`, en `face`), y con varias IAs no va |
