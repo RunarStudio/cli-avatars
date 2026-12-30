@@ -10,3 +10,9 @@ adjuntos/
 *.tmp-tablero
 *.log
 node_modules/
+Tablero3D.exe
+Tablero3D.ico
+windows/*.exe
+windows/*.ico
+windows/*.pdb
+

@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'exe-windows',fecha:'2026-12-30',titulo:'El tablero, con su icono en Windows',pasos:[
+    {en:'#abrir-ajustes',t:'En Windows, «Tablero3D.exe» abre el tablero sin ventana negra. En la bandeja puedes abrirlo, reiniciarlo, iniciar con Windows o salir.'}]},
   {id:'ias-historial',fecha:'2026-12-30',titulo:'Quién la tiene y qué cambió',pasos:[
     {en:'#ppasa',t:'En la tarea abierta, «Pasar a otra IA» elige quién la lleva. No abre ningún chat.'},
     {en:'#abre-dia',t:'En «Resumen del día»: cierres de la semana, quién cerró hoy, firmas por bot y cambios de columna.'},
