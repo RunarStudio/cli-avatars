@@ -13,7 +13,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - En la caja, «Espera» es el tiempo en «Me toca» y «Firma» el de la última firma. Si dicen lo mismo, solo sale «Espera».
 - «Esperando tu prueba»: la IA lo pide con `tarea.js soltar <IA> "Título" --prueba`. En la caja se lee «Por probar». Tú lo quitas con «Ya la probé». No es una pregunta.
 - El borde de la caja toma el color de la prioridad.
-- Al pasar a «Hecho», puedes dejar una nota corta. No frena el cierre. `tarea.js soltar <IA> "Título" --status done --nota "…"`.
+- Al pasar a «Hecho», puedes dejar una nota corta. No frena el cierre. `tarea.js soltar <IA> "Título" --status done --nota "…"`. En la «Lista» del móvil, pasar a «Hecho» ya no se corta antes de esa nota.
 - Filtros en «Vista»: nunca firmadas, aparcadas más de una semana, sin proyecto. «Sin proyecto» mira el campo `proyecto`, no las etiquetas.
 - En «Hecho», solo las de hoy. En «Vista», «Ver en Hecho también las de otros días».
 - Si pasas una tarea a las IAs sin siguiente paso, un aviso lo dice.

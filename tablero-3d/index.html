@@ -475,7 +475,7 @@ function apartan(q,va){const k=q&&va?q.n+q.p+JSON.stringify(va.corren):'';if(k==
 const MUCHAS=5;
 function viaja(l,now){const nuevas=l.filter(x=>x.de!==x.b.celda),muchas=nuevas.length>MUCHAS,todas=[...boxes.values()],alto=b=>b.v.h+(b.avs.length?.9:0);
   for(const{b,de}of l){if(muchas){b.ruta=null;b.funde||={t:now};continue}const cambia=de!==b.celda;sale(b,b.to,now,cambia?todas.filter(o=>o!==b).map(o=>({x:o.to.x,z:o.to.z,h:alto(o)})):[],!cambia&&Math.abs(b.to.z-b.p.z)>.1?b.v.h+.12:0)}}
-function place(){const now=performance.now(),van=[];for(const q of lay.zones)for(const t of cellTasks(q.n,q.p)){const b=boxes.get(t.file),[x,z]=slotPos(q,slotOf(t));const antes=b.sitio,de=b.celda,quieta=b.plano===lay.key;b.to.set(x,0,z);b.celda=cellKey(q.n,q.p);b.sitio=b.celda+slotOf(t);b.plano=lay.key;
+function place(){const now=performance.now(),van=[];for(const q of lay.zones)for(const t of cellTasks(q.n,q.p)){const b=boxes.get(t.file);if(!b)continue;const[x,z]=slotPos(q,slotOf(t));const antes=b.sitio,de=b.celda,quieta=b.plano===lay.key;b.to.set(x,0,z);b.celda=cellKey(q.n,q.p);b.sitio=b.celda+slotOf(t);b.plano=lay.key;
   if((mov.notas||viajeDueño&&now<viajeDueño)&&!mov.seco&&!calm&&!mov.suave&&!b.fresh){if(antes!==b.sitio||b.ruta&&!quieta){if(Math.hypot(x-b.p.x,z-b.p.z)>.5)van.push({b,de})}else if(!quieta&&!b.ruta){b.p.copy(b.to);b.v3.set(0,0,0)}}
   if(b.fresh){b.p.x=x;b.p.z=z;b.fresh=0;if(mov.seco&&arrancado)b.p.y=0}else if(mov.seco){b.ruta=null;b.p.copy(b.to);b.v3.set(0,0,0)}}viaja(van,now);wake()}
 let hole=null;
@@ -674,7 +674,7 @@ async function moveTo(t,z,p,slot,ia,con){ // ia: a cuál de las suyas le toca, s
   if(z==='wait')say('En espera. ¿De quién depende?',[...new Set([...S.tasks.map(x=>x.toca).filter(x=>x&&x!==OWNER&&!IA[x]),OWNER])].slice(0,6).map(n=>[n,()=>{const x=byF(file);if(x&&x.toca!==n)write(x,{toca:n})}]).concat([['Otra persona',()=>{select(file);$('#ptoca')?.focus();$('#ptoca')?.select()}]]),16000);
   if(pausa.oculta(t))say((z==='parked'?'Aparcada. ':z==='done'?'Hecha. ':'Movida. ')+(sel===file?'Se oculta al cerrarla, porque está en pausa.':'No se ve porque está en pausa.'),[['Mostrar lo que está en pausa',pausa.muestra]]);
   else if(z==='parked')say('Aparcada.'+(c?' Su chat sigue abierto.':''),c?enPC([['Abrir su chat',()=>openChat(t)]]):[]);
-  else if(z==='done'){const b=boxes.get(file);burst(b.to.x,2,b.to.z,34,mBits,7,1.5);wake();const e=espera.toma();say('Hecha.'+(c?' Cierra su chat con /v-store.':'')+(e.dice&&' '+e.dice),[...e.acts,...(c?enPC([['Abrir su chat',()=>openChat(t),!e.dice]]):[])],e.dice?20000:11000);cierreNota.pide(file,t.title)}
+  else if(z==='done'){const b=boxes.get(file);if(b){burst(b.to.x,2,b.to.z,34,mBits,7,1.5);wake()}const e=espera.toma();say('Hecha.'+(c?' Cierra su chat con /v-store.':'')+(e.dice&&' '+e.dice),[...e.acts,...(c?enPC([['Abrir su chat',()=>openChat(t),!e.dice]]):[])],e.dice?20000:11000);cierreNota.pide(file,t.title)}
 }
 const ROOTU=()=>S.root.replace(/\\/g,'/');
 const link=id=>id.startsWith('grok_')?'grokbot://app/v1/agent?id='+id.slice(5):id.startsWith('cursor_')?'cursor://file/'+encodeURI(ROOTU()):'claude://claude.ai/epitaxy/'+id;
