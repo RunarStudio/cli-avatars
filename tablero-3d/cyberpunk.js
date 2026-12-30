@@ -179,11 +179,11 @@ export const cyberpunk = {
     g.strokeStyle = 'rgba(140,175,186,.16)'; g.lineWidth = 3; g.beginPath(); g.moveTo(w * .5, h - 172); g.lineTo(w * .56, h - 196); g.lineTo(w - 24, h - 196); g.stroke();
     return { tinta: ['#f2f8f8', '#a9c9bc', '#a5b1b7'][off], sombra: null };
   },
-  remate(g, w, h, t) {
+  remate(g, w, h, t, tapa = () => false) {
     const off = t.status === 'done' || t.status === 'parked'; if (off) { g.fillStyle = 'rgba(10,14,17,.42)'; g.fillRect(0, h - 160, w, 160); } g.fillStyle = 'rgba(4,7,9,.75)'; g.fillRect(0, h - 166, w, 7);
     g.fillStyle = off ? '#8c9a3a' : acido; g.beginPath(); g.moveTo(w, 0); g.lineTo(w - 74, 0); g.lineTo(w, 74); g.fill();
     g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 12; g.strokeRect(0, 0, w, h);
-    if (t.status === 'done') { const x = w - 118, y = h - 262; g.strokeStyle = '#35c594'; g.lineWidth = 15; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(x - 34, y); g.lineTo(x - 6, y + 28); g.lineTo(x + 42, y - 30); g.stroke(); }
+    if (t.status === 'done') { const x = w - 118; let y = h - 262; while (y < h - 60 && tapa(x, y, 46)) y += 6; g.strokeStyle = '#35c594'; g.lineWidth = 15; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(x - 34, y); g.lineTo(x - 6, y + 28); g.lineTo(x + 42, y - 30); g.stroke(); }
   },
   halo: { blending: T.AdditiveBlending }, pulsa(gl, dim, s) { gl.halo.material.color.setScalar(dim ? .15 : s * 1.1); gl.rim.material.color.setScalar(dim ? .35 : .85 + .25 * s); gl.rim.scale.set(1.012, 1, 1.02); },
   rotulo(g, txt, x, y, s, { letra, align = 'left', menor }) {

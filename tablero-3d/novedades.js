@@ -6,6 +6,18 @@ const NOVEDADES=[
     {en:'#abre-vista',t:'En «Vista»: «Siguiente pregunta» abre la más antigua, filtras por un bot, ordenas las IAs por la última firma y ves permanentes quietas y bots libres.'},
     {en:'#ptab-historial',t:'En «Historial» están los títulos de antes y cuántas veces volvió a «Me toca» esta semana, si el rastro lo dice.'},
     {en:'#pcopia-nota',t:'«Copiar nota» copia la nota de la tarea. La nota privada no va.'}]},
+  {id:'por-proyecto',fecha:'2026-12-30',titulo:'Trabajar por proyecto',pasos:[
+    {en:'#psubt [data-mismo]',t:'«+ Del mismo proyecto» crea una tarea que solo toma el proyecto de la abierta. Lo demás empieza vacío, y el proyecto se puede quitar ahí mismo.'}]},
+  {id:'columnas-lista',fecha:'2026-12-30',titulo:'Tu «Lista», con tus columnas',pasos:[
+    {en:'#mi-columnas',t:'En «Vista» eliges qué columnas salen en la «Lista» de este navegador. Los recuentos siguen contando todas, y en el 3D no cambia nada.'}]},
+  {id:'poner-espera',fecha:'2026-12-30',titulo:'A «En espera», con un botón',pasos:[
+    {en:'#pa-espera',t:'«Poner en espera» mueve la tarea abierta sin arrastrarla. Te pregunta de quién depende, y ahí mismo tienes «Deshacer».'}]},
+  ...(MOVIL?[{id:'paso-entero',fecha:'2026-12-30',titulo:'El siguiente paso, sin abrir',pasos:[
+    {en:'dedos',t:'Mantén pulsada una caja y sale su siguiente paso entero. Se queda hasta que toques. Si mueves el dedo, la arrastras como siempre.'},
+    {en:'#modo[role]',t:'En «Lista», el siguiente paso va en una línea bajo el título. Ahí también puedes mantener pulsada la tarjeta para leerlo entero.'}]}]:[]),
+  {id:'edad-caja',fecha:'2026-12-30',titulo:'Cuándo se abrió y cuándo se cerró',pasos:[
+    {en:'abierta',t:'En la caja, con un calendario pequeño, cuánto lleva abierta: hoy, la hora; después, los días. Es lo primero que se va si la caja está llena.'},
+    {en:'hecho',t:'En «Hecho», el día en que la cerraste: «Hecho el martes» si fue esta semana, y la fecha si fue antes.'}]},
   ...(telefono()?[{id:'sesenta',fecha:'2026-12-30',titulo:'Con sesenta tareas, se lee',pasos:[
     {en:'#ir',t:'El tablero abre en una columna, con los títulos a tamaño de leer: la última que elegiste. Baja con el dedo; para ir a otra, su pestaña.'},
     {en:'#cam',t:'«Ver todo» enseña el tablero entero, y otro toque vuelve a tu columna. Ahora está aquí arriba, donde no tapa ninguna caja.'},

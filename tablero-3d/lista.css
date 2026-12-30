@@ -15,7 +15,7 @@
 .pr::before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;border:1.5px solid currentColor;border-radius:2px;vertical-align:1px}.pr.high{color:var(--ink)}.pr.high::before{background:currentColor}
 .tar .ia{display:inline-flex;gap:5px;align-items:center;max-width:100%;overflow-wrap:anywhere}.tar .ia::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}.tar .ia.on{color:var(--ink)}.tar .ia.on::before{box-shadow:0 0 0 2px var(--slab),0 0 0 4px var(--c),0 0 9px 3px var(--c)}
 .tar .fija{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:var(--full)}
-.tar .sig{margin-top:7px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}.tar .dicho{margin-top:8px;color:var(--si);font-size:14px;overflow-wrap:anywhere}
+.tar .sig{margin-bottom:5px;overflow:hidden;font-size:14.5px;line-height:1.4;white-space:nowrap;text-overflow:ellipsis}.tar .dicho{margin-top:8px;color:var(--si);font-size:14px;overflow-wrap:anywhere}
 .tar .arch{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.tar .arch .fchip,.tar .arch .masf{display:inline-flex;align-items:center;max-width:100%;min-height:24px;padding:1px 8px;border-radius:7px;background:var(--hondo);color:var(--mute);font-size:12.5px;overflow-wrap:anywhere}.tar .arch .fchip.falta{opacity:.7}
 .tar .perm{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:4px;color:var(--mute);font-size:13px}.tar .perm .prog{padding:1px 8px;border-radius:7px;background:var(--hondo);color:var(--ink);font-weight:600}.tar .hecha-vez{margin-top:8px;min-height:32px;padding:4px 10px;font-size:13px}
 #lista [data-zona=permanentes] h2{color:var(--ink)}
@@ -31,4 +31,5 @@
  .lista #lista{padding-left:calc(40px + var(--sl))}
  [data-lado=der].lista #lista{padding-left:calc(12px + var(--sl));padding-right:calc(40px + var(--sr))}
 }
+#lista #mas-columnas{margin:4px 0 12px;background:none;color:var(--mute);font-size:14px}.plena #mas-columnas{display:none!important}
 .tar .captura{float:right;width:84px;height:63px;margin:3px 0 6px 10px;border-radius:8px;border:2px solid #fff;object-fit:cover}

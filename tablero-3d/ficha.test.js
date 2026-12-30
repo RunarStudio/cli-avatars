@@ -1,13 +1,6 @@
-// node --test : extracto, archivos e IAs de la ficha. Pásalo si tocas ficha.js
+// node --test : archivos e IAs de la ficha. Pásalo si tocas ficha.js
 const test = require('node:test'), a = require('node:assert'), MIN = 6e4, H = 60 * MIN;
 
-test('el extracto es el siguiente paso, o un trozo de la nota', async () => {
-  const { extracto } = await import('./ficha.js');
-  a.equal(extracto({ next: '  Revisar capturas  ', body: '# T\nOtra cosa' }), 'Revisar capturas');
-  a.equal(extracto({ next: ' ', body: '# Título\n\nHay que dejar el resumen limpio.\n\n![Foto](adjuntos/x.png)' }), 'Hay que dejar el resumen limpio.');
-  a.equal(extracto({ next: '', body: '' }), '');
-  a.ok(extracto({ next: 'x'.repeat(200) }, 20).endsWith('…'));
-});
 test('los archivos salen en pastillas cortas, con el resto contado', async () => {
   const { archivosDe, nombreArchivo } = await import('./ficha.js');
   a.equal(nombreArchivo({ cita: 'adjuntos/2026-12-28-101530-a1b2c3.png' }), 'Foto 28/12 10:15');

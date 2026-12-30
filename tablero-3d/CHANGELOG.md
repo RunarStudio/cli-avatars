@@ -14,6 +14,13 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - «Copiar nota» copia la nota de la tarea abierta. La nota privada no se copia.
 - En la lista, «Me toca» separa «Preguntas» y «Otras acciones» solo cuando hay de las dos. Las etiquetas van encima de las tarjetas, no dentro.
 - En «Editar», «Añadir» suma una línea al siguiente paso sin borrar lo que ya había.
+- «+ Del mismo proyecto», junto a «+ Subtarea», crea una tarea que solo toma el proyecto de la que tienes abierta. El diálogo dice cuál es y deja quitarlo.
+- En la caja y en la «Lista», cuánto lleva abierta una tarea: hoy, la hora en que se creó; después, los días. Es una marca discreta y, si la caja va llena, no sale. La fecha y la hora enteras están en la tarea abierta. Las de antes no tienen hora: solo se ven los días.
+- En «Vista», qué columnas salen en la «Lista». Se recuerda en cada navegador y siempre queda una. En el 3D siguen todas. Al final de la lista se dice cuántas tareas hay en las ocultas; si abres una de ellas, su columna vuelve mientras la miras.
+- «Poner en espera», arriba en la tarea abierta, la pasa a «Otros / espera» sin arrastrarla. Pregunta de quién depende, como al arrastrarla, y ahora ese aviso trae «Deshacer».
+- Mantén pulsada una caja o una tarjeta con el dedo y sale su siguiente paso entero, lejos del dedo. Se queda al soltar, hasta el próximo toque. Si mueves el dedo se va, y la caja se arrastra como siempre. En el PC ya sale al pasar el ratón.
+- En la «Lista», el siguiente paso va en una línea justo debajo del título. Antes ocupaba hasta tres, más abajo. Sin siguiente paso no hay línea; ya no sale en su lugar un trozo de la nota.
+- En las tareas de «Hecho», qué día se cerraron: «Hecho el martes» si fue esta semana, «mar 23 dic» si fue antes. Si la fecha es aproximada, pone «hacia el…».
 - En Windows, `Tablero3D.exe` abre el tablero sin ventana negra. En la bandeja: abrir, reiniciar, iniciar con Windows y salir. `windows\instalar.cmd` lo construye, lo pone en el menú Inicio y lo arranca al iniciar sesión; `windows\desinstalar.cmd` lo quita.
 - En la tarea abierta, «Pasar a otra IA» elige quién la lleva. No abre ningún chat.
 - Si dos IAs guardan la misma nota con menos de un minuto de diferencia, la tarea lo avisa.
@@ -65,6 +72,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 
 **Arreglado**
+- En el teléfono: «Ver todo» ya no tapa el aviso de lo que hay en pausa (ahora es ⏸ y el número), la ✕ de «Vista» no tapa los botones al bajar, y «Hoy la modificaron» se lee entero. En «Hecho», el sello y las hojas se apartan de las letras del título. «En pausa» ya no cuenta las hechas de otros días.
 - En la caja, la fecha, «Por probar», «Espera», «Parada», «Reabierta» y «Firma» tienen su propia fila: ya no pisan los pasos, los distintivos, las etiquetas ni el título, ni se salen por el borde. Si no caben todas, quedan las más urgentes y «+N»; el resto se ve en la «Lista». En el teléfono son algo más grandes si hay sitio.
 - En el teléfono, ningún botón tapa ya las cajas: «Ver todo» y «Volver» están arriba, las pestañas van en su propia barra y Shuffle se ha mudado a «Vista».
 - En el teléfono, «Por IA» y la cuenta de bots de arriba se ven enteras o más cortas, nunca a medias, y el altavoz no pisa ningún número.
