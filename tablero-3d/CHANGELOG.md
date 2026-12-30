@@ -5,6 +5,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 ## Sin publicar
 
 **Nuevo**
+- Un clip en la caja, la tarjeta de la «Lista» y el panel de las tareas con una nota de voz u otra nota adjunta. Las imágenes y los archivos que la nota solo cita no cuentan.
 - «Mis filtros», en «Vista»: guarda con un nombre lo que tienes filtrado y vuelve a ponerlo con un toque. Hasta 12, los mismos en el PC y en el teléfono.
 - En el teléfono, las skins también están en «Vista», en una fila con su muestra: un toque la cambia y «Vista» sigue abierta.
 - En «Proyectos», «Copiar» se lleva las tareas de uno como texto, por columnas y sin las archivadas. Si el navegador no deja copiar, baja un .txt.

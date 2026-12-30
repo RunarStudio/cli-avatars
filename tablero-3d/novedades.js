@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'con-adjunto',fecha:'2026-12-30',titulo:'Lo que lleva algo adjunto',pasos:[
+    {en:'#presumen .con-adjunto',t:'Un clip marca las tareas con una nota de voz u otra nota adjunta. Sale en la caja si le queda sitio, y siempre en su tarjeta de la «Lista» y aquí. Las imágenes no cuentan.'}]},
   {id:'mis-filtros',fecha:'2026-12-30',titulo:'Tus filtros, con nombre',pasos:[
     {en:'#mi-filtros',t:'Filtra o busca algo y guárdalo aquí con un nombre: hasta 12, los mismos en el PC y en el teléfono. Tocar uno lo pone en lugar de lo que haya.'}]},
   ...(MOVIL?[{id:'skins-vista',fecha:'2026-12-30',titulo:'Otra skin, en un toque',pasos:[
