@@ -314,7 +314,7 @@ const conEdad=new Set(),FRANJA=54,face=t=>tex(1024,640,(g,w,h)=>{
   ocupa.push([45,h-274,Math.max(varios?0:pw||0,fila),106]);if(varios)ocupa.push([45,yp,pw||0,104]);const cap=capturas.dibuja(g,t,!varios,w-28-av*300,h-176,ocupa);if(cap)ocupa.push(cap);if(av)ocupa.push([w-420,0,420,h]);
   conEdad[dibujaMarca(g,t,{alto:telefono()?62:52,tinta,letra:FD,x:45,der:w-(varios?185:t.status==='done'?240:45),izq:t.status==='done',techo:ocupa[L.length-1][1],suelo:h-172,ocupa})&&t.status!=='done'?'add':'delete'](t.file);
   if(cinta)dibujaCinta(g,w,baja,cinta,{letra:FD});
-  g.restore();SKIN.remate(g,entera,h,t);
+  g.restore();const letras=ocupa.slice(0,L.length);SKIN.remate(g,entera,h,t,(x,y,r)=>letras.some(([a,b,c,d])=>x+r>a+fr0&&x-r<a+fr0+c&&y+r>b&&y-r<b+d));
 },MOVIL?.625:1); // en el móvil, menos memoria
 const horarioLosa=t=>(t.perm?.badge||'').replace(/ días$/,' d').replace(/ día$/,' d');
 const faceLosa=t=>tex(1024,640,(g,w,h)=>{
@@ -998,7 +998,7 @@ let filtros;
 const seguimiento=crearSeguimiento({esc,store,tareas:()=>S.tasks,zona:zoneOf,dueño:()=>OWNER,pregunta:t=>fuente.de(t)[0]?.texto||t.pregunta||'',abre:f=>abreTarea(f),pulsa:f=>filtros.pulsa(f),tiene:f=>filtros.tiene(f),repinta:()=>refresh(),say});
 FIL.vieja=['>48h sin cambios',t=>seguimiento.vieja(t)];FIL.hoy=['solo lo mío de hoy',t=>seguimiento.hoy(t)];
 FIL.preg24=['preguntas de más de 24 h',t=>preguntaVieja(fuente.de(t))];
-filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(t=>!archivada(t)),verPausadas:()=>pausa.muestra(),etiquetas,repinta:()=>refresh(),despierta(){resalta.pinta();if(lista.junta)lista.pide();wake()}});
+filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(pausa.oculta),verPausadas:()=>pausa.muestra(),etiquetas,repinta:()=>refresh(),despierta(){resalta.pinta();if(lista.junta)lista.pide();wake()}});
 limpieza=crearLimpieza({esc,store,tareas:()=>S.tasks,zona:zoneOf,pregunta:t=>fuente.de(t),write,say,vista,filtros:()=>filtros,dueño:()=>OWNER,refresca:()=>refresh(),sel:()=>sel});
 Object.assign(FIL,limpieza.FIL);
 const cierreNota=crearCierreNota({say,post,load:()=>load()});

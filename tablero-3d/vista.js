@@ -3,7 +3,7 @@ import {telefono} from './movil.js';
 const $=s=>document.querySelector(s);
 
 export function crearVista(){
-  $('#ias').insertAdjacentHTML('afterend','<aside id="mirador" aria-label="Vista" hidden><button class="x" aria-label="Cerrar">✕</button></aside>');
+  $('#ias').insertAdjacentHTML('afterend','<aside id="mirador" aria-label="Vista" hidden><div class="alto"><button class="x" aria-label="Cerrar">✕</button></div></aside>');
   const el=$('#mirador'),partes=[];let pulsa=false;
   // Al soltar el botón o salir de un campo se pinta lo que esperaba
   el.addEventListener('pointerdown',()=>pulsa=true);for(const e of['pointerup','pointercancel'])addEventListener(e,()=>{if(pulsa){pulsa=false;setTimeout(pinta)}});el.addEventListener('focusout',()=>setTimeout(pinta));

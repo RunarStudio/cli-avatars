@@ -7,6 +7,8 @@
 }
 @media(max-width:500px){
  .movil #stage #ias{right:calc(8px + var(--sr));max-width:none;flex-wrap:wrap;padding:0;overflow:hidden}
+ /* «Ver todo» flota a su derecha: en pausa, con el signo, y si aun así no cabe, la fila se desliza */
+ .movil:not(.lista) #stage #ias>.fijo{max-width:calc(100% - 212px);flex-basis:calc(100% - 212px);margin-right:212px;overflow-x:auto;scrollbar-width:none}.movil:not(.lista) #enpausa b{display:none}.movil:not(.lista) #enpausa::before{content:'';width:3px;height:12px;margin-right:6px;border:solid currentColor;border-width:0 3px}
  .movil #stage #ias>span{display:none}.movil #stage #ias>.fijo{display:flex;flex:1 0 100%;width:auto;margin:0;padding:0}.movil #stage #ias .fijo button{min-height:44px;padding:4px 7px}
  .movil #ir{left:0;right:0;bottom:0;padding:8px calc(8px + var(--sr)) calc(8px + var(--sb)) calc(8px + var(--sl));background:var(--hondo)}
  .movil #ultimas,.movil #elegidas{bottom:calc(74px + var(--sb))}

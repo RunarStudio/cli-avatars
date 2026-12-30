@@ -138,12 +138,12 @@ export const mazmorra = {
     for (let i = 0; i < 420; i++) { g.globalAlpha = .1 + .16 * azar(i, s); g.strokeStyle = i % 3 ? '#8a6d3c' : '#fff3d0'; g.lineWidth = 1 + azar(i, s + 1); const x = azar(i, s + 2) * w, y = azar(i, s + 3) * h, l = 14 + 50 * azar(i, s + 4); g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (azar(i, s + 5) - .5) * 9); g.stroke(); } g.globalAlpha = 1;
     return { tinta: ['#24150a', '#262b12', '#2b2721'][off], sombra: null };
   },
-  remate(g, w, h, t) {
+  remate(g, w, h, t, tapa = () => false) {
     const s = semilla(t.title); g.fillStyle = 'rgba(30,16,6,.55)'; g.fillRect(0, h - 164, w, 6); for (let i = 8; i--;) { g.strokeStyle = 'rgba(74,38,10,.075)'; g.lineWidth = 34 + i * 15; g.strokeRect(0, 0, w, h); }
     if (t.status === 'parked') telarana(g, w - 26, 26, PI / 2, PI, 300, s, '244,240,230', 1);
     if (t.status === 'done') { // musgo y un sello de lacre verde
-      for (let i = 0; i < 170; i++) { const e = i % 2, u = azar(i, s + 1), v = azar(i, s + 2) ** 2.4 * 150; g.fillStyle = ['#3d5a1f', '#527628', '#6d9434'][floor(azar(i, 3) * 3)]; g.globalAlpha = .9; g.beginPath(); g.ellipse(e ? w - v * .8 : w - 130 * u, e ? h * (.05 + .66 * u) : v * .5, 9 + 22 * azar(i, 4), 7 + 14 * azar(i, 5), azar(i, 6) * 3, 0, 7); g.fill(); } g.globalAlpha = 1;
-      const x = w - 150, y = h - 268; g.fillStyle = '#1d5c33'; g.beginPath(); for (let i = 0; i < 22; i++) { const a = i / 22 * 2 * PI, r = 74 + 9 * azar(i, s); g.lineTo(x + cos(a) * r, y + sin(a) * r); } g.fill(); g.strokeStyle = '#2f8a50'; g.lineWidth = 8; g.beginPath(); g.arc(x, y, 54, 0, 7); g.stroke();
+      for (let i = 0; i < 170; i++) { const e = i % 2, u = azar(i, s + 1), v = azar(i, s + 2) ** 2.4 * 150, a = e ? w - v * .8 : w - 130 * u, b = e ? h * (.05 + .66 * u) : v * .5, r = 9 + 22 * azar(i, 4); if (tapa(a, b, r)) continue; g.fillStyle = ['#3d5a1f', '#527628', '#6d9434'][floor(azar(i, 3) * 3)]; g.globalAlpha = .9; g.beginPath(); g.ellipse(a, b, r, 7 + 14 * azar(i, 5), azar(i, 6) * 3, 0, 7); g.fill(); } g.globalAlpha = 1;
+      const x = w - 150; let y = h - 268; while (y < h - 116 && tapa(x, y, 84)) y += 6; g.fillStyle = '#1d5c33'; g.beginPath(); for (let i = 0; i < 22; i++) { const a = i / 22 * 2 * PI, r = 74 + 9 * azar(i, s); g.lineTo(x + cos(a) * r, y + sin(a) * r); } g.fill(); g.strokeStyle = '#2f8a50'; g.lineWidth = 8; g.beginPath(); g.arc(x, y, 54, 0, 7); g.stroke();
       g.strokeStyle = '#d8f0c0'; g.lineWidth = 13; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(x - 27, y + 2); g.lineTo(x - 7, y + 23); g.lineTo(x + 29, y - 21); g.stroke();
     }
     // El borde roto; arriba casi nada, para no morder el título

@@ -62,6 +62,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 
 **Arreglado**
+- En el teléfono: «Ver todo» ya no tapa el aviso de lo que hay en pausa (ahora es ⏸ y el número), la ✕ de «Vista» no tapa los botones al bajar, y «Hoy la modificaron» se lee entero. En «Hecho», el sello y las hojas se apartan de las letras del título. «En pausa» ya no cuenta las hechas de otros días.
 - En la caja, la fecha, «Por probar», «Espera», «Parada», «Reabierta» y «Firma» tienen su propia fila: ya no pisan los pasos, los distintivos, las etiquetas ni el título, ni se salen por el borde. Si no caben todas, quedan las más urgentes y «+N»; el resto se ve en la «Lista». En el teléfono son algo más grandes si hay sitio.
 - En el teléfono, ningún botón tapa ya las cajas: «Ver todo» y «Volver» están arriba, las pestañas van en su propia barra y Shuffle se ha mudado a «Vista».
 - En el teléfono, «Por IA» y la cuenta de bots de arriba se ven enteras o más cortas, nunca a medias, y el altavoz no pisa ningún número.

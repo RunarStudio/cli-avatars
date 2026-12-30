@@ -4,7 +4,7 @@
 .mas,.menos{font-style:normal}.mas{color:color-mix(in srgb,var(--ok) 70%,#fff)}.menos{color:color-mix(in srgb,var(--full) 62%,#fff)}
 #pfranja .ic{vertical-align:-2px}#prefs .m{margin:0;color:var(--mute);font-size:14px}
 .fichas{display:flex;flex-wrap:wrap;gap:7px;margin:0;padding:0;list-style:none}.ficha{display:flex;max-width:100%;border:1px solid var(--line);border-radius:8px;background:var(--hoja)}.ficha:hover{border-color:var(--acento)}.ficha:has([aria-pressed=true]){border-color:var(--acento);background:color-mix(in srgb,var(--acento) 14%,var(--hoja))}
-.ficha button{display:flex;gap:7px;align-items:center;min-height:32px;padding:4px 9px;background:none;font-size:13.5px}.ficha b{overflow:hidden;font-weight:500;white-space:nowrap;text-overflow:ellipsis}.ficha small{flex:none;color:var(--mute);font-size:12px}.ficha .m{margin:0 -3px!important}.ficha .q{flex:none;padding:4px 9px;border-left:1px solid var(--line);border-radius:0;color:var(--mute)}.ficha .q:hover{color:var(--ink)}
+.ficha button{display:flex;gap:7px;align-items:center;min-height:32px;padding:4px 9px;background:none;font-size:13.5px}.ficha b{overflow:hidden;font-weight:500;white-space:nowrap;text-overflow:ellipsis}.ficha small{flex:none;color:var(--mute);font-size:12px}.ficha .m{margin:0!important}li.ficha .m{margin:0 -3px!important}.ficha .q{flex:none;padding:4px 9px;border-left:1px solid var(--line);border-radius:0;color:var(--mute)}.ficha .q:hover{color:var(--ink)}
 .falta{border-style:dashed}.falta b{color:var(--mute)}
 #pvisor,#refall{min-height:32px;margin:9px 7px 0 0;padding:4px 11px;font-size:13.5px}#pvisor{border:1px solid var(--acento);background:none}#panel .fija{margin:9px 0 0}
 #velo{position:absolute;inset:0;z-index:3;background:color-mix(in srgb,var(--hondo) 45%,#000a)}
