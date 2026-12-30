@@ -1,6 +1,6 @@
 // Busca y trae lo último de la rama de esta copia (solo avance rápido) y vuelve a arrancar el servidor si su código cambió.
 const { execFile, spawn } = require('child_process'), fs = require('fs'), path = require('path');
-const REINICIO = 75, hijo = !!process.env.TABLERO_HIJO && !!process.send;
+const REINICIO = 75, hijo = !!process.env.TABLERO_HIJO && !!process.send, dentro = process.env.TABLERO_DENTRO === '1';
 if (hijo) process.on('disconnect', () => process.exit());
 
 // Git nunca pregunta contraseñas: o ya tiene la sesión, o falla
@@ -63,11 +63,18 @@ function vigilar(s) {
 }
 // El primer proceso se queda en su consola y lanza al nuevo con los mismos flags; los siguientes le piden otro relevo al salir
 function relevo() {
-  if (hijo) process.exit(REINICIO);
+  // Bajo el vigilante, este proceso sale y él vuelve a lanzar y a comprobar. Así un arranque malo no se queda en bucle aquí.
+  if (hijo || dentro) process.exit(REINICIO);
   srv.closeAllConnections?.();
-  const lanzar = () => spawn(process.execPath, [...process.execArgv, ...process.argv.slice(1)], { stdio: ['inherit', 'inherit', 'inherit', 'ipc'], env: { ...process.env, TABLERO_HIJO: '1' } })
+  const lanzar = () => spawn(process.execPath, [...process.execArgv, ...process.argv.slice(1)], { stdio: ['inherit', 'inherit', 'inherit', 'ipc'], env: { ...process.env, TABLERO_HIJO: '1', TABLERO_DENTRO: '1' } })
     .on('exit', c => c === REINICIO ? lanzar() : process.exit(c ?? 1));
   lanzar();
+}
+function pideReinicio() {
+  if (!srv || cerrando) return;
+  cerrando = true;
+  try { srv.close(); } catch {}
+  setTimeout(() => { if (cerrando) relevo(); }, 800);
 }
 
 const viejo = () => codigo.some(([f, t]) => leer(f) !== t);
@@ -79,7 +86,7 @@ async function deUnoEnUno(fn) {
 const buscar = () => deUnoEnUno(async () => { const { rama, cambios } = await mirar(); return { rama, cambios, reinicia: viejo() }; });
 const actualizar = () => deUnoEnUno(async () => {
   const r = await traer(), reinicia = viejo();
-  if (reinicia) { cerrando = true; srv.close(); } // deja de escuchar ya: quien responda después es el nuevo
+  if (reinicia) pideReinicio(); // deja de escuchar ya: quien responda después es el nuevo
   return { ...r, reinicia };
 });
-module.exports = { buscar, actualizar, vigilar, viejo };
+module.exports = { buscar, actualizar, vigilar, viejo, pideReinicio };

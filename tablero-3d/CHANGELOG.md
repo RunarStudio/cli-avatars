@@ -24,6 +24,13 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - «Rendimiento» dice también cuánto tardó en abrirse el tablero esta vez y cuántos dibujos por segundo hace mientras algo se mueve, o que está en reposo.
 - `node prueba-500.js` prueba el tablero con 500 tareas inventadas y avisa si algo va más lento o pesa más que antes. Va aparte de `node --test`, que solo cuenta archivos y bytes, sin cronómetro.
 
+**A salvo**
+- Si una actualización no arranca, el tablero vuelve solo a la versión anterior. Vale también si lo nuevo ni siquiera llega a abrirse, y si trajiste el cambio a mano con `git merge --ff-only`. No se queda reiniciando en bucle.
+- En «Ajustes», «Volver a la versión anterior», con confirmación. Solo en este PC: no se envía nada, no se tocan las notas y no lo hace si hay cambios sin guardar en Git. Luego se puede volver a la nueva.
+- Una copia diaria más, a otra carpeta o disco, apagada de entrada. El destino solo se pone en config.json de este PC. Si el disco no está, lo avisa. No borra nada que no haya creado ella, y no acepta una carpeta dentro de las tareas.
+- Una vez por semana se prueba, en una carpeta temporal, que la última copia se abre. El resultado sale en «Ajustes».
+- En una nota rota, si el fallo es sencillo, se puede ver el arreglo, confirmarlo y deshacerlo. Antes se guarda la nota. El tablero no la reescribe solo.
+
 **Nuevo**
 - El teléfono puede abrir la última copia de las tareas si el PC no responde. La copia se queda en el aparato, dice su edad y no guarda notas privadas. En «Ajustes» se borra. Los cambios hechos sin conexión se envían al volver, en orden, y si la nota cambió en el PC no se pisa.
 - El código de la página sale junto y con una dirección que cambia cuando cambia el código. El HTML y las tareas se piden siempre.

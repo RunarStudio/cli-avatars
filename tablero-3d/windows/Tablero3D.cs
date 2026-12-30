@@ -225,7 +225,7 @@ sealed class Bandeja : ApplicationContext
         }
         ProcessStartInfo psi = new ProcessStartInfo();
         psi.FileName = node;
-        psi.Arguments = "server.js";
+        psi.Arguments = File.Exists(Path.Combine(dir, "arranca.js")) ? "arranca.js" : "server.js";
         psi.WorkingDirectory = dir;
         psi.UseShellExecute = false;
         psi.CreateNoWindow = true;
