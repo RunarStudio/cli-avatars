@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'poner-espera',fecha:'2026-12-30',titulo:'A «En espera», con un botón',pasos:[
+    {en:'#pa-espera',t:'«Poner en espera» mueve la tarea abierta sin arrastrarla. Te pregunta de quién depende, y ahí mismo tienes «Deshacer».'}]},
   ...(MOVIL?[{id:'paso-entero',fecha:'2026-12-30',titulo:'El siguiente paso, sin abrir',pasos:[
     {en:'dedos',t:'Mantén pulsada una caja y sale su siguiente paso entero. Se queda hasta que toques. Si mueves el dedo, la arrastras como siempre.'},
     {en:'#modo[role]',t:'En «Lista», el siguiente paso va en una línea bajo el título. Ahí también puedes mantener pulsada la tarjeta para leerlo entero.'}]}]:[]),

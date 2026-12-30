@@ -6,6 +6,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 
 **Nuevo**
 - En la caja y en la «Lista», cuánto lleva abierta una tarea: hoy, la hora en que se creó; después, los días. Es una marca discreta y, si la caja va llena, no sale. La fecha y la hora enteras están en la tarea abierta. Las de antes no tienen hora: solo se ven los días.
+- «Poner en espera», arriba en la tarea abierta, la pasa a «Otros / espera» sin arrastrarla. Pregunta de quién depende, como al arrastrarla, y ahora ese aviso trae «Deshacer».
 - Mantén pulsada una caja o una tarjeta con el dedo y sale su siguiente paso entero, lejos del dedo. Se queda al soltar, hasta el próximo toque. Si mueves el dedo se va, y la caja se arrastra como siempre. En el PC ya sale al pasar el ratón.
 - En la «Lista», el siguiente paso va en una línea justo debajo del título. Antes ocupaba hasta tres, más abajo. Sin siguiente paso no hay línea; ya no sale en su lugar un trozo de la nota.
 - En las tareas de «Hecho», qué día se cerraron: «Hecho el martes» si fue esta semana, «mar 23 dic» si fue antes. Si la fecha es aproximada, pone «hacia el…».
