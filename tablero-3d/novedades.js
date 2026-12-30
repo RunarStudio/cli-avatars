@@ -30,6 +30,8 @@ const NOVEDADES=[
     {en:'#ppreg .coment',t:'Escribe aquí lo que quieras matizar y pulsa una opción: salen juntas. Si no escribes nada, la opción se envía sola, como siempre.'}]},
   {id:'capturas',fecha:'2026-12-30',titulo:'La última captura, a la vista',pasos:[
     {en:'caja',t:'Si una tarea lleva fotos adjuntas, la última sale en pequeño en su caja y en su tarjeta de la lista. Si taparía el título o un aviso, en la caja no sale.'}]},
+  ...(MOVIL?[]:[{id:'junta',fecha:'2026-12-30',titulo:'El tablero y la lista, a la vez',pasos:[
+    {en:'#mi-junta',t:'Enciéndelo y la lista se queda al lado del 3D, con los mismos filtros. La tarea que abras en uno se marca en el otro. Hace falta una ventana ancha.'}]}]),
   {id:'privada',fecha:'2026-12-30',titulo:'Una nota solo para ti',pasos:[
     {en:'#ppriv',t:'«Nota privada»: ábrela y escribe. No va en la nota de la tarea, en la búsqueda, en el ZIP ni en lo que reciben las IAs.'},
     {en:'#ppriv',t:'No es una caja fuerte: una IA con acceso a todo el disco podría abrir ese archivo. No pongas contraseñas.'}]},

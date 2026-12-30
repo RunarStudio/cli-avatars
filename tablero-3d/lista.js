@@ -9,7 +9,7 @@ const $=s=>document.querySelector(s),d=document.documentElement,PR=['high','medi
 
 export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,columnaDe,puesto,asigna,quienes,trabajan,vence,espera,familia,dia,fuente,pregunta,entrega,filtros,tarea,abre,cambia,marca,turno,hecha,captura}){
   $('#stage').insertAdjacentHTML('beforeend','<section id="lista" aria-label="Lista de tareas"></section><div id="modo" role="group" aria-label="Cómo ver las tareas"><button data-lista="">3D</button><button data-lista="1">Lista</button></div>');
-  const el=$('#lista'),{firma,pastillas,para,aviso}=pregunta.partes,cartas=new Map();let si=d.classList.contains('lista'),pedido=0,pulsa=false,todas=false,orden='',cab='',pestana=store.get('pestana','mine');
+  const el=$('#lista'),{firma,pastillas,para,aviso}=pregunta.partes,cartas=new Map();let si=d.classList.contains('lista'),junta=false,pedido=0,pulsa=false,todas=false,orden='',cab='',pestana=store.get('pestana','mine');
   el.insertAdjacentHTML('beforeend','<div id="cima"><span></span><button aria-label="Cerrar la pantalla completa">✕</button></div><p id="nada" hidden></p>');
   const botones=()=>document.querySelectorAll('#modo button').forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.lista===si));
 
@@ -31,7 +31,7 @@ ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${
 
   // Lo primero que se ve no se mueve de su sitio aunque cambie lo de arriba
   function quieto(fn){const y=e=>e.getBoundingClientRect().top,a=y(el),v=[...el.querySelectorAll('.tar')].find(e=>e.getBoundingClientRect().bottom>a+4),antes=v&&el.scrollTop>0&&y(v);fn();if(antes!==undefined&&antes!==false&&v.isConnected)el.scrollTop+=y(v)-antes}
-  function pinta(){if(!si||pulsa)return;coloca();const l=vistas(),q=new Map(l.map(t=>[t.file,t]));for(const[f,c]of cartas)if(!q.has(f)){if(c.v)pregunta.suelta(c.v);c.el.remove();cartas.delete(f)}
+  function pinta(){if(!si&&!junta||pulsa)return;if(si)coloca();const l=vistas(),q=new Map(l.map(t=>[t.file,t]));for(const[f,c]of cartas)if(!q.has(f)){if(c.v)pregunta.suelta(c.v);c.el.remove();cartas.delete(f)}
     const grupos=Object.keys(zonas).map(z=>{const suyas=l.filter(t=>zonaDe(t)===z&&(!sola()||columnaDe(t)===sola())),ve=suyas.filter(t=>!filtros().fuera(t)).sort((a,b)=>pide(b,cartas.get(b.file))-pide(a,cartas.get(a.file))||(z==='done'||z==='parked'?0:PR.indexOf(a.priority)-PR.indexOf(b.priority))||puesto(a)-puesto(b)),corta=z==='done'&&!todas&&!filtros().hay&&ve.length>HECHAS;return{z,n:suyas.length,hay:ve.length,ve:corta?ve.slice(0,HECHAS):ve,corta}});
     const o=JSON.stringify(grupos.map(g=>[g.z,g.ve.map(t=>t.file)])),k=sola()+JSON.stringify(grupos.map(g=>[g.n,g.hay,g.corta]));
     quieto(()=>{
@@ -55,7 +55,9 @@ ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${
   function pon(v){if(v===si)return pinta();si=v;d.classList.toggle('lista',si);botones();for(const c of cartas.values())c.hecha='';todas=false;cambia()}
   $('#modo').onclick=e=>{const b=e.target.closest('button');if(!b||!!b.dataset.lista===si)return;store.set('lista',!si);pon(!si)};
   botones();barra.addEventListener('change',pideCarta);
-  return{get si(){return si},pide:pideCarta,pinta,zona,elige,pon,
+  return{get si(){return si},get junta(){return junta},
+    // Al lado del tablero en vez de encima: la misma lista, fuera de #stage
+    al_lado(v){if(v===junta)return;junta=v;if(v){$('#stage').after(el);pinta()}else $('#stage').append(el)},pide:pideCarta,pinta,zona,elige,pon,
     // La tarjeta de una tarea, o el principio de una zona, a la vista
     ve(f,z){if(sola())elige(f?columnaDe(tarea(f)):z);pinta();if(f&&tarea(f)?.status==='done'&&!cartas.get(f)?.el.isConnected){todas=true;pinta()}const e=f?cartas.get(f)?.el:!sola()&&el.querySelector(`[data-zona=${z}]`);if(!e)el.scrollTop=0;else e.scrollIntoView({block:'start'});marca()},
     muda(pasa){pasa(cartas)}};

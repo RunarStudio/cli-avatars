@@ -1,0 +1,7 @@
+/* El tablero y la lista a la vez, en una pantalla ancha */
+html.junta{--junta:clamp(350px,28vw,480px)}
+html.junta:not(.presenta) #stage{margin-right:var(--junta)}
+html.junta #lista{display:block;grid-area:3/2;justify-self:end;width:var(--junta);padding:0 12px 20px;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;background:var(--bg);border-left:1px solid var(--line);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+html.junta[data-lado=der] #lista{grid-column:1}
+/* El 3D se queda con menos sitio: la leyenda se lo deja, y la tira de las IAs va sin el detalle */
+html.junta :is(#legend,#ias .hizo){display:none}
