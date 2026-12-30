@@ -55,6 +55,15 @@ test('el formulario enseña Enviar a la IA, Solo guardar, el texto y el bot eleg
   ok.match(vacio, /Guardar paso/);
   ok.match(vacio, /disabled/);
   ok.match(vacio, /id="ppaso-solo"[^>]*hidden/);
+  ok.match(vacio, /placeholder="Escribe el nuevo paso"/);
+  ok.doesNotMatch(vacio, />Revisar el haz</);
+});
+
+test('un envío con la caja vacía no lleva un paso nuevo y el mensaje usa el que ya había', () => {
+  const bot = { id: 'Claude', ia: 'Claude', l: 'Claude', title: 'Claude' };
+  ok.deepEqual(C.payloadPaso({ texto: '   ', bot }), { ia: 'Claude', toca: 'Claude', ia_bot: '' });
+  ok.equal(C.puedeGuardar({ texto: '', bot: { ia: '' } }), false);
+  ok.match(C.promptPaso({ title: 'Panel', path: '/t/Panel.md', next: 'El de ahora' }, { texto: '' }), /Siguiente paso: El de ahora/);
 });
 
 test('el prompt lleva título, nota, el paso y el contexto para seguir', () => {

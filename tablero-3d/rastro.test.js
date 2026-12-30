@@ -24,6 +24,17 @@ test('quién cerró y cuántas reaperturas: solo con versiones', () => {
   ok.equal(de([]).reabre, 0);
 });
 
+test('vueltas a Me toca esta semana: solo con el rastro, sin inventar', () => {
+  const r = de([
+    P(T0 - 8 * 864e5, 'Claude', { toca: 'Claude' }),
+    P(T0 - 2 * 864e5, 'Me', { toca: 'Me' }),
+    P(T0 - 864e5, 'Claude', { toca: 'Claude' }),
+    P(T0, 'Me', { toca: 'Me' }),
+  ], { ahora: T0 + 3600e3 });
+  ok.equal(r.vueltas, 2);
+  ok.equal(de([P(T0, 'Me')], { ahora: T0 }).vueltas, 0);
+});
+
 test('bots de hoy, columnas de hoy y el siguiente paso anterior', () => {
   const r = de([
     P(T0 - 20 * H, 'Me', { next: 'ayer', toca: 'Me' }),

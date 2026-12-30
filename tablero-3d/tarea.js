@@ -1,8 +1,8 @@
 // Firma de las IAs en el Tablero 3D. Uso:
 //   node tarea.js lista [Claude|Cursor|Grok] [--tasks <dir>] [--config <file>]
-//   node tarea.js empezar <Claude|Cursor|Grok> "<título>" [--bot <nombre>] [--next "<paso>"] [--puente Claude]
-//   node tarea.js soltar  <Claude|Cursor|Grok> "<título>" [--toca <persona>] [--status active|waiting|parked|done] [--next "<paso>"] [--prueba] [--nota "<texto>"]
-//   node tarea.js nueva   <Claude|Cursor|Grok> "<título>" [--bot <nombre>] [--next "<paso>"] [--priority high|medium|low] [--puente Claude] [--permanente] [--repite weekdays|times_per_week|every_n_days] [--weekdays 1,3,5] [--times-per-week 3] [--every-n-days 4]
+//   node tarea.js empezar <Claude|Cursor|Grok> "<título>" [--bot <nombre>] [--next "<paso>"] [--criterio "<qué hace falta>"] [--puente Claude]
+//   node tarea.js soltar  <Claude|Cursor|Grok> "<título>" [--toca <persona>] [--status active|waiting|parked|done] [--next "<paso>"] [--criterio "<qué hace falta>"] [--prueba] [--nota "<texto>"]
+//   node tarea.js nueva   <Claude|Cursor|Grok> "<título>" [--bot <nombre>] [--next "<paso>"] [--criterio "<qué hace falta>"] [--priority high|medium|low] [--puente Claude] [--permanente] [--repite weekdays|times_per_week|every_n_days] [--weekdays 1,3,5] [--times-per-week 3] [--every-n-days 4]
 //   node tarea.js preguntar <Claude|Cursor|Grok> "<título>" "<pregunta>" [--recomendada "<respuesta>"] [--otras "<respuesta> | <respuesta>"] [--bot <nombre>]
 //   node tarea.js respuestas <Claude|Cursor|Grok> ["<título>"] [--bot <nombre>]
 //   node tarea.js permanente <Claude|Cursor|Grok> "<título>" [--repite weekdays|times_per_week|every_n_days] [--weekdays 1,3,5] [--times-per-week 3] [--every-n-days 4] [--quita]
@@ -85,7 +85,7 @@ function main() {
   const ia = IAS.find(x => x.toLowerCase() === String(who).toLowerCase()); if (!ia) die('la IA debe ser ' + IAS.join(', ')); if (cmd === 'respuestas') return respuestas(ia); if (!title) die('falta el título');
   const por = { ia, bot: opt.bot || '' }, puente = 'puente' in opt ? 'Claude' : ''; if (puente && (ia !== 'Grok' || String(opt.puente).toLowerCase() !== 'claude')) die('--puente es para un Grok que dirige a Claude: --puente Claude');
   if (cmd === 'nueva' && !crean()[ia]) die(`${ia} no puede crear tareas: ${OWNER} lo ha apagado en «Ajustes». No la crees de otra forma. Puedes pedírsela en tu chat, o en una tarea tuya: node tarea.js preguntar ${ia} "<tu tarea>" "¿Creas la tarea «${title}»?"`);
-  if (cmd === 'nueva') { const extra = ('permanente' in opt || opt.repite || opt.weekdays || flag('times-per-week') || flag('every-n-days')) ? programaCli() : {}; const r = create({ title, set: { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next', 'priority'), ...extra } }, por); console.log('creada: ' + r.file); return; }
+  if (cmd === 'nueva') { const extra = ('permanente' in opt || opt.repite || opt.weekdays || flag('times-per-week') || flag('every-n-days')) ? programaCli() : {}; const r = create({ title, set: { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next', 'priority', 'criterio'), ...extra } }, por); console.log('creada: ' + r.file); return; }
   const x = find(title);
   if (cmd === 'permanente') { const set = programaCli(); update({ file: x.f, set }, por); const o = parse(fs.readFileSync(path.join(TASKS, x.f), 'utf8')).o; console.log((permanentes.es(o) ? 'permanente: ' : 'ya no es permanente: ') + x.t + (permanentes.es(o) ? '\n' + lineaPerm(o) : '')); return; }
   if (cmd === 'hecha') { const r = iteracion({ file: x.f, nota: opt.nota || '', por: ia + (opt.bot && ' · ' + opt.bot) }, por); console.log(`hecha esta vez: ${x.t}\npróxima: ${r.proxima} · racha ${r.racha} · ${r.veces} veces`); return; }
@@ -101,12 +101,12 @@ function main() {
   if (me) {
     if (cmd === 'empezar') { me.firma = stamp(); me.puente = puente; if (bot && !team.some(m => m.id === bot.id)) me.id = bot.id; } else me.firma = '';
     const extra = cmd === 'soltar' && 'prueba' in opt ? { prueba: '1' } : {};
-    update({ file: x.f, set: { equipo: team.map(m => m.id + (m.firma ? '@' + m.firma + (m.puente && '>' + m.puente) : '')).join(' '), ...(cmd === 'empezar' ? { ...(x.o.archivada && { status: 'active' }), ...pick('next') } : { ...pick('toca', 'status', 'next'), ...extra }) }, expect: { equipo: x.o.equipo || '' } }, por);
+    update({ file: x.f, set: { equipo: team.map(m => m.id + (m.firma ? '@' + m.firma + (m.puente && '>' + m.puente) : '')).join(' '), ...(cmd === 'empezar' ? { ...(x.o.archivada && { status: 'active' }), ...pick('next', 'criterio') } : { ...pick('toca', 'status', 'next', 'criterio'), ...extra }) }, expect: { equipo: x.o.equipo || '' } }, por);
     if (cmd === 'soltar' && opt.nota) { const n = String(opt.nota).replace(/\s+/g, ' ').trim().slice(0, 200); if (n) text({ file: x.f, add: ((opt.status === 'done') ? 'Cierre: ' : '') + n }); }
     console.log((cmd === 'empezar' ? 'firmada en equipo: ' : 'soltada: ') + x.t); return;
   }
   if (x.o.ia && x.o.ia_desde && x.o.ia !== ia && Date.now() - new Date(x.o.ia_desde) < LIMITE) die(`la tiene ${x.o.ia} desde ${x.o.ia_desde}. Pregunta a ${OWNER}: puede añadirte al equipo desde el tablero.`);
-  const set = cmd === 'empezar' ? { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next') } : { ia: '', ...pick('toca', 'status', 'next') };
+  const set = cmd === 'empezar' ? { status: 'active', toca: ia, ia, ia_desde: stamp(), ia_bot: opt.bot || '', puente, ...pick('next', 'criterio') } : { ia: '', ...pick('toca', 'status', 'next', 'criterio') };
   if (cmd === 'soltar' && 'prueba' in opt) set.prueba = '1';
   update({ file: x.f, set, expect: { status: x.o.status || '', toca: x.o.toca || '', ia: x.o.ia || '' } }, por);
   if (cmd === 'soltar' && opt.nota) { const n = String(opt.nota).replace(/\s+/g, ' ').trim().slice(0, 200); if (n) text({ file: x.f, add: ((set.status === 'done' || x.o.status === 'done') ? 'Cierre: ' : '') + n }); }

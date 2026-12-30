@@ -2,6 +2,11 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'lote-h',fecha:'2026-12-30',titulo:'Preguntas, bots y el siguiente paso',pasos:[
+    {en:'#abre-vista',t:'En «Vista»: «Siguiente pregunta» abre la más antigua, filtras por un bot, ordenas las IAs por la última firma y ves permanentes quietas y bots libres.'},
+    {en:'#ptab-historial',t:'En «Historial» están los títulos de antes y cuántas veces volvió a «Me toca» esta semana, si el rastro lo dice.'},
+    {en:'#pcopia-nota',t:'«Copiar nota» copia la nota de la tarea. La nota privada no va.'},
+    {en:'#ppaso-txt',t:'El siguiente paso se lee arriba. Abajo la caja empieza vacía: escribe el paso nuevo. Vacía, no borra el de ahora. Para corregirlo, toca el de arriba o entra en «Editar».'}]},
   {id:'con-adjunto',fecha:'2026-12-30',titulo:'Lo que lleva algo adjunto',pasos:[
     {en:'#presumen .con-adjunto',t:'Un clip marca las tareas con una nota de voz u otra nota adjunta. Sale en la caja si le queda sitio, y siempre en su tarjeta de la «Lista» y aquí. Las imágenes no cuentan.'}]},
   {id:'mis-filtros',fecha:'2026-12-30',titulo:'Tus filtros, con nombre',pasos:[

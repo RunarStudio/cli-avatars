@@ -5,6 +5,16 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 ## Sin publicar
 
 **Nuevo**
+- La búsqueda encuentra una tarea por el bot que la firmó y por sus títulos de antes. Esos títulos se ven en «Historial».
+- Si dos tareas abiertas tienen exactamente el mismo siguiente paso, la tarea lo avisa. También avisa si el paso es tan largo que la lista o el mensaje a la IA lo cortan.
+- En «Vista», «Siguiente pregunta» abre la pregunta abierta más antigua. Al contestar una, el tablero ofrece abrir la siguiente.
+- En «Historial», cuántas veces volvió la tarea a «Me toca» esta semana, solo si el rastro lo dice.
+- «Para darla por hecha»: un campo opcional. `node tarea.js nueva|empezar|soltar <IA> "Título" --criterio "qué hace falta"`.
+- En «Vista», filtro por un bot, orden de la columna IAs por la última firma, permanentes sin tocar en una semana y bots libres con desde cuándo, si hay hora.
+- «Copiar nota» copia la nota de la tarea abierta. La nota privada no se copia.
+- En la lista, «Me toca» separa «Preguntas» y «Otras acciones» solo cuando hay de las dos. Las etiquetas van encima de las tarjetas, no dentro.
+- En «Editar», «Añadir» suma una línea al siguiente paso sin borrar lo que ya había.
+- En la tarea abierta, el siguiente paso se lee arriba. La caja de abajo empieza vacía: lo que escribes ahí es el paso nuevo. Si la dejas vacía, el paso de ahora no se borra, tampoco al enviar a un bot o al guardar una nota. Para corregir el texto de ahora, tócalo o entra en «Editar».
 - Un clip en la caja, la tarjeta de la «Lista» y el panel de las tareas con una nota de voz u otra nota adjunta. Las imágenes y los archivos que la nota solo cita no cuentan.
 - «Mis filtros», en «Vista»: guarda con un nombre lo que tienes filtrado y vuelve a ponerlo con un toque. Hasta 12, los mismos en el PC y en el teléfono.
 - En el teléfono, las skins también están en «Vista», en una fila con su muestra: un toque la cambia y «Vista» sigue abierta.
