@@ -74,6 +74,9 @@ test('sube archivos sueltos a una rama huérfana y no toca otro clon', async () 
   await c.haz();
   ok.notEqual(git(remoto, 'rev-parse', 'tablero-notas').trim(), otra);
   ok.equal(git(remoto, 'merge-base', '--is-ancestor', otra, 'tablero-notas').trim(), '');
+  ok.throws(() => git(c.dir(), 'rev-parse', '--verify', 'refs/remotes/origin/main'));
+  ok.equal(fs.existsSync(path.join(c.dir(), 'README.md')), false);
+  ok.equal(path.relative(T, c.dir()).startsWith('..'), true);
 });
 
 test('no pisa una rama que ya existía y no creó esta copia', async () => {
@@ -114,6 +117,9 @@ test('rechaza el mismo remoto que el tablero y un repositorio cli-avatars', asyn
   const mismo = copiaGit({ TASKS: T, guardado: g, repo: 'https://github.com/OWNER/cli-avatars.git', rama: 'tablero-notas', confirma: async () => {} });
   await mismo.haz();
   ok.match(mismo.estado().error, /cli-avatars/);
+  const otroNombre = copiaGit({ TASKS: T, guardado: g, repo: 'https://github.com/OWNER/cli-avatars-3d.git', rama: 'tablero-notas', confirma: async () => { throw new Error('no debería llegar'); } });
+  await otroNombre.haz();
+  ok.match(otroNombre.estado().error, /cli-avatars/);
   const app = fs.mkdtempSync(path.join(D, 'app-'));
   git(app, 'init'); git(app, 'remote', 'add', 'origin', 'https://github.com/OWNER/REPO.git');
   const propio = copiaGit({ TASKS: T, guardado: g, repo: 'https://github.com/OWNER/REPO.git', rama: 'tablero-notas', appDir: app, confirma: async () => { throw new Error('no debería llegar'); } });
@@ -130,4 +136,102 @@ test('no sube a la rama por defecto aunque no se llame main', async () => {
   await c.haz();
   ok.match(c.estado().error, /rama principal|no vale/);
   ok.throws(() => git(remoto, 'rev-parse', 'tablero-notas'));
+});
+
+test('si no puede leer la rama principal, no sube', async () => {
+  const T = tareas('tareas-g');
+  const c = monta(T, path.join(D, 'no-esta.git'));
+  await c.haz();
+  ok.match(c.estado().error, /rama principal|traer|mirar|preparar/);
+});
+
+test('no sube una copia vacía ni si desaparecen de golpe la mayoría de las notas', async () => {
+  const remoto = bare(), T = tareas('tareas-h');
+  for (const n of ['Dos', 'Tres', 'Cuatro']) fs.writeFileSync(path.join(T, n + '.md'), '# ' + n + '\n');
+  let cuando = new Date('2026-04-01T10:00:00');
+  const c = monta(T, remoto, { ahora: () => cuando });
+  await c.haz();
+  ok.equal(c.estado().error, '');
+  const antes = git(remoto, 'rev-parse', 'tablero-notas').trim();
+  for (const n of ['Dos', 'Tres', 'Cuatro']) fs.rmSync(path.join(T, n + '.md'));
+  cuando = new Date('2026-04-02T10:00:00');
+  await c.haz();
+  ok.match(c.estado().error, /mayoría/);
+  ok.equal(git(remoto, 'rev-parse', 'tablero-notas').trim(), antes);
+  fs.rmSync(path.join(T, 'Una.md'));
+  cuando = new Date('2026-04-03T10:00:00');
+  await c.haz();
+  ok.match(c.estado().error, /No hay notas|mayoría/);
+  ok.equal(git(remoto, 'rev-parse', 'tablero-notas').trim(), antes);
+});
+
+test('si la primera subida o una posterior falla, el siguiente intento termina', async () => {
+  const remoto = bare(), T = tareas('tareas-i');
+  const hook = path.join(remoto, 'hooks', 'pre-receive');
+  fs.writeFileSync(hook, '#!/bin/sh\nexit 1\n'); fs.chmodSync(hook, 0o755);
+  let cuando = new Date('2026-05-01T10:00:00');
+  const c = monta(T, remoto, { ahora: () => cuando });
+  await c.haz();
+  ok.match(c.estado().error, /subir/);
+  ok.throws(() => git(remoto, 'rev-parse', 'tablero-notas'));
+  fs.rmSync(hook);
+  await c.haz();
+  ok.equal(c.estado().error, '');
+  const uno = git(remoto, 'rev-parse', 'tablero-notas').trim();
+  fs.writeFileSync(hook, '#!/bin/sh\nexit 1\n'); fs.chmodSync(hook, 0o755);
+  fs.writeFileSync(path.join(T, 'Una.md'), '---\ntype: task\nstatus: done\n---\n# Una\n');
+  cuando = new Date('2026-05-02T10:00:00');
+  await c.haz();
+  ok.match(c.estado().error, /subir/);
+  ok.equal(git(remoto, 'rev-parse', 'tablero-notas').trim(), uno);
+  fs.rmSync(hook);
+  await c.haz();
+  ok.equal(c.estado().error, '');
+  ok.notEqual(git(remoto, 'rev-parse', 'tablero-notas').trim(), uno);
+  ok.equal(git(remoto, 'merge-base', '--is-ancestor', uno, 'tablero-notas').trim(), '');
+});
+
+test('mira todas las direcciones de subida y guarda la última hora', async () => {
+  const remoto = bare(), T = tareas('tareas-j');
+  let cuando = new Date('2026-06-01T10:00:00');
+  const c = monta(T, remoto, { ahora: () => cuando });
+  await c.haz();
+  ok.equal(c.estado().error, '');
+  const cuandoSubio = c.estado().ultima;
+  ok.ok(cuandoSubio);
+  const otra = monta(T, remoto, { ahora: () => cuando });
+  ok.equal(otra.estado().ultima, cuandoSubio);
+  const ajeno = path.join(D, 'otro-destino.git'); git(D, 'init', '--bare', ajeno);
+  git(c.dir(), 'remote', 'set-url', '--add', '--push', 'origin', remoto);
+  git(c.dir(), 'remote', 'set-url', '--add', '--push', 'origin', ajeno);
+  fs.writeFileSync(path.join(T, 'Una.md'), '---\ntype: task\nstatus: done\n---\n# Una\n');
+  cuando = new Date('2026-06-02T10:00:00');
+  await c.haz();
+  ok.match(c.estado().error, /dirección de subida/);
+  ok.throws(() => git(ajeno, 'rev-parse', 'tablero-notas'));
+});
+
+test('el clon no entra en otro repositorio, ignora ganchos y no va en las otras copias', async () => {
+  const remoto = bare(), T = tareas('tareas-k');
+  fs.writeFileSync(path.join(remoto, 'hooks', 'pre-receive'), '#!/bin/sh\nexit 0\n');
+  const vault = fs.mkdtempSync(path.join(D, 'vault-')); git(vault, 'init');
+  const g = guardado({ tasksDir: T, configPath: path.join(D, 'k.json'), respaldoDir: vault });
+  const c = copiaGit({ TASKS: T, guardado: g, repo: remoto, rama: 'tablero-notas', remoto, permiteLocal: true, confirma: async () => {} });
+  await c.haz();
+  ok.equal(c.estado().error, '');
+  ok.equal(path.relative(vault, c.dir()).startsWith('..') || path.isAbsolute(path.relative(vault, c.dir())), true);
+  ok.equal(git(c.dir(), 'config', '--get', 'commit.gpgsign').trim(), 'false');
+  ok.equal(git(c.dir(), 'config', '--get', 'core.autocrlf').trim(), 'false');
+  fs.writeFileSync(path.join(c.dir(), '.git', 'hooks', 'pre-commit'), '#!/bin/sh\necho gancho\nexit 1\n');
+  fs.chmodSync(path.join(c.dir(), '.git', 'hooks', 'pre-commit'), 0o755);
+  fs.writeFileSync(path.join(T, 'Una.md'), '---\ntype: task\nstatus: done\n---\n# Una\n');
+  const otra = copiaGit({ TASKS: T, guardado: g, repo: remoto, rama: 'tablero-notas', remoto, permiteLocal: true, confirma: async () => {}, ahora: () => new Date('2026-07-02T10:00:00') });
+  await otra.haz();
+  ok.equal(otra.estado().error, '');
+  const copias = require('./copias.js')({ TASKS: T, guardado: g });
+  copias.haz();
+  const zip = fs.readdirSync(path.join(g.dir, 'copias')).find(f => f.endsWith('.zip'));
+  ok.ok(zip);
+  ok.doesNotMatch(fs.readFileSync(path.join(g.dir, 'copias', zip)).toString('latin1'), /TABLERO-COPIA/);
+  fs.rmSync(c.dir(), { recursive: true, force: true });
 });
