@@ -17,8 +17,10 @@ function vozDe(b) {
   return cab.startsWith('\x1aE\xdf\xa3') && cab.slice(0, 64).includes('webm') && /A_(OPUS|VORBIS)/.test(cab) && !/V_(VP|AV1|MPEG)/.test(cab) ? 'webm' : '';
 }
 
-function crear({ TASKS, Bad, stamp }) {
+function crear({ TASKS, Bad, stamp, minis = '' }) {
   const dir = path.join(TASKS, CARPETA);
+  const claveMini = q => crypto.createHash('sha1').update(path.resolve(q)).digest('hex') + '.jpg';
+  const rutaMini = q => minis ? path.join(minis, claveMini(q)) : '';
   function foto(b) {
     if (b.length > TOPE) throw new Bad(413, `La foto pesa más de ${TOPE >> 20} MB`);
     const tipo = tipoDe(b); if (tipo === 'heic') throw new Bad(415, 'Es una foto HEIC y el tablero no la sabe enseñar: guárdala como JPG'); if (!tipo) throw new Bad(415, 'Solo se pueden guardar fotos: PNG, JPG, GIF, WebP o AVIF');
@@ -54,11 +56,14 @@ function crear({ TASKS, Bad, stamp }) {
     if (!/^adjuntos\/[\w.-]+\.(png|jpg|gif|webp|avif)$/i.test(ruta || '')) throw new Bad(400, 'Falta la foto de la miniatura');
     if (tipoDe(b) !== 'jpg') throw new Bad(415, 'La miniatura tiene que ser JPG');
     const orig = path.join(TASKS, ruta); if (!fs.existsSync(orig)) throw new Bad(404, 'Esa foto no está');
-    fs.writeFileSync(orig.replace(/\.[^.]+$/, '.mini.jpg'), b); return { ruta };
+    if (!minis) throw new Bad(500, 'No hay dónde guardar la miniatura');
+    fs.mkdirSync(minis, { recursive: true }); fs.writeFileSync(rutaMini(orig), b); return { ruta };
   }
   function mini(lista, i) {
     const x = (lista || []).find(y => y.id === i); if (!x?.q) return null;
-    const m = x.q.replace(/\.[^.]+$/, '.mini.jpg'); if (!fs.existsSync(m)) return null;
+    const m = rutaMini(x.q); if (!m) return null;
+    if (!fs.existsSync(x.q)) { try { fs.rmSync(m, { force: true }); } catch {} return null; }
+    if (!fs.existsSync(m)) return null;
     return { b: fs.readFileSync(m), mime: 'image/jpeg' };
   }
   return { foto, voz, recibe, nueva, guarda, guardaMini, mini };

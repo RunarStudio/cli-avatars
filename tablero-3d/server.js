@@ -266,7 +266,7 @@ const stamp = (d = new Date()) => new Date(d - d.getTimezoneOffset() * 6e4).toIS
 const firmas = historial.crear({ IAS, equipo, stamp, bots: otras.grok });
 // Con «firmas» escrito a mano en varias líneas, la firma se guarda igual, sin historial
 const conHistorial = (txt, l) => { if (l === null) return txt; try { return patch(txt, { firmas: l }); } catch (e) { if (e.code !== 422) throw e; return txt; } };
-const { TOPE_VOZ, crear: crearAdjuntos } = require('./adjuntos.js'), adjuntos = crearAdjuntos({ TASKS, Bad, stamp });
+const { TOPE_VOZ, crear: crearAdjuntos } = require('./adjuntos.js'), adjuntos = crearAdjuntos({ TASKS, Bad, stamp, minis: guardado.dir ? path.join(guardado.dir, 'miniaturas') : '' });
 const { cuando, sella, alCambiar } = hechas.crear({ parse, patch });
 function alPermanente(o, set) {
   const n = { ...o, ...set };
@@ -432,18 +432,41 @@ if (require.main === module && cfg.claudeFolder && CLAUDE !== cfg.claudeFolder) 
 if (require.main === module) process.on('uncaughtExceptionMonitor', e => { if (e?.code !== 'EADDRINUSE') errores.apunta(e, 'proceso'); });
 const salud = require('./salud.js'), pagina = require('./pagina.js').crearPagina({ dir: __dirname, viejo });
 const paquetes = require('./paquetes.js').crear({ dir: __dirname });
-const { aligera, recorte } = require('./aligera.js'), vivo = require('./vivo.js').crearVivo();
+const { aligera, recorte } = require('./aligera.js'), vivo = require('./vivo.js').crearVivo(), { huella, vigila } = require('./huella.js');
 const lecturasEstado = new Map();
+function revDe(s) {
+  const { rev, ...resto } = s;
+  return require('crypto').createHash('sha1').update(JSON.stringify(resto)).digest('hex');
+}
 function estadoPara(q) {
-  const s = aligera({ ...state(), ...pagina.estado(), desde: salud.desde });
-  const rev = require('crypto').createHash('sha1').update(JSON.stringify([s.tasks.map(t => [t.file, t.mtime, t.status, t.next, t.toca]), s.chats.map(c => [c.id, c.last, c.working])])).digest('hex').slice(0, 16);
-  s.rev = rev; vivo.mira(rev);
-  const desde = new URL(q.url, 'http://x').searchParams.get('desde');
-  const antes = desde && lecturasEstado.get(desde);
+  const u = new URL(q.url, 'http://x'), ligero = u.searchParams.get('ligero') === '1';
+  let s = { ...state(), ...pagina.estado(), desde: salud.desde };
+  if (!ligero) return s;
+  s = aligera(s);
+  let rev = revDe(s);
+  const ya = lecturasEstado.get(rev);
+  if (ya && revDe(ya) !== revDe(s)) rev = rev + '-' + require('crypto').randomBytes(4).toString('hex');
+  s = { ...s, rev }; vivo.mira(rev);
+  const desde = u.searchParams.get('desde'), antes = desde && lecturasEstado.get(desde);
   lecturasEstado.set(rev, s); if (lecturasEstado.size > 12) lecturasEstado.delete(lecturasEstado.keys().next().value);
   return antes ? recorte(antes, s) : s;
 }
-setInterval(() => { try { if (!vivo.n) return; const s = state(); vivo.mira(require('crypto').createHash('sha1').update(JSON.stringify([s.tasks.map(t => [t.file, t.mtime, t.status, t.next, t.toca]), s.chats.map(c => [c.id, c.last, c.working])])).digest('hex').slice(0, 16)); } catch {} }, 1000).unref?.();
+let sucio = true, ultimaHuella = '', ultimoEstado = 0;
+function miraCambios() {
+  vigila(TASKS, () => { sucio = true; });
+  setInterval(() => {
+    try {
+      if (!vivo.n) return;
+      const ahora = Date.now();
+      if (!sucio && ahora - ultimoEstado < 4000) return;
+      const h = huella({ TASKS, REGISTER, extra: [guardado.dir].filter(Boolean) });
+      if (h === ultimaHuella && ahora - ultimoEstado < 4000) { sucio = false; return; }
+      ultimaHuella = h; sucio = false; ultimoEstado = ahora;
+      const s = aligera({ ...state(), ...pagina.estado(), desde: salud.desde });
+      vivo.mira(revDe(s));
+    } catch {}
+  }, 1000).unref?.();
+}
 let idem; const idemDe = () => idem ||= (() => { try { return require('./idem.js').crear({ dir: guardado.carpeta('idem') }); } catch (e) { console.error(e.message); return require('./idem.js').crear({ dir: path.join(os.tmpdir(), 'tablero-idem') }); } })();
 const enPagina = f => require('./pagina.js').archivos(__dirname).some(([n]) => n === f);
 if (require.main === module) vigilar(http.createServer((q, r) => {
@@ -507,4 +530,4 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
   if (voz) return run(async () => adjuntos.voz(await adjuntos.recibe(q, TOPE_VOZ, 'La nota de voz')));
   let b = ''; q.on('data', d => { b += d; if (b.length > 1e6) q.destroy(); });
   q.on('end', () => run(async () => { const j = JSON.parse(b); const caja = idemDe(); const ik = caja.clave(j, q); if (ik) { const ya = caja.lee(ik); if (ya !== undefined) return ya; } const r = await (() => { if (q.url === '/api/salud') return salud.prueba({ tasks: TASKS, config: cfg.configPath }); if (q.url === '/api/task') return update(j); if (q.url === '/api/iteracion') return iteracion(j); if (q.url === '/api/firma') return firma(j); if (q.url === '/api/archivar') return archivar(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/privada') return privada.pon(j); if (q.url === '/api/notanueva') return adjuntos.nueva(j, cola => text({ file: j.file, cola })); if (q.url === '/api/nota') return adjuntos.guarda(tareaDe(j.file).archivos.find(x => x.id === j.id), j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/guardada') return respuestas.guarda(j); if (q.url === '/api/entrega') return respuestas.cambia(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/duplicar') return duplicar(j); if (q.url === '/api/descopiar') return descopiar(j); if (q.url === '/api/volver') return volver(j); if (q.url === '/api/eliminar') return papelera.elimina(j); if (q.url === '/api/restaurar') return papelera.restaura(j); if (q.url === '/api/borrar') return papelera.borra(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/permiso') return permisos.pon(j); if (q.url === '/api/frecuente') return frecuentes.pon(j); if (q.url === '/api/filtro') return guardados.pon(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); })(); if (ik && q.url !== '/api/privada' && q.url !== '/api/salud') caja.pon(ik, r); return r; }));
-})).listen(PORT, '127.0.0.1', () => { console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})${entra.fuera ? `\nTambién en ${entra.fuera}, a través de tailscale serve` : ''}`); copias.haz(); setInterval(copias.haz, 36e5); });
+})).listen(PORT, '127.0.0.1', () => { console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})${entra.fuera ? `\nTambién en ${entra.fuera}, a través de tailscale serve` : ''}`); copias.haz(); setInterval(copias.haz, 36e5); miraCambios(); });

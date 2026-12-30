@@ -26,11 +26,14 @@ test('una foto: el servidor le pone el nombre, se enlaza y se ve', async t => {
   const v = await s.ve(`/api/archivo/crudo?file=Una.md&id=${x.id}`); ok.equal(v.h['content-type'], 'image/png'); ok.ok(v.b.equals(PNG));
   await s.manda('/api/text', { file: 'Una.md', old: e.j.body, body: e.j.old }); ok.ok(fs.existsSync(path.join(K, r.j.ruta)), 'deshacer quita el enlace, no la foto');
 });
-test('la miniatura se guarda al lado y el original no cambia', async t => {
+test('la miniatura se guarda en la caché del tablero y el original no cambia', async t => {
   tarea('Mini', 'Texto\n'); const s = await abre(t), r = await s.sube(PNG);
   ok.equal((await s.mini(r.j.ruta, JPG)).c, 200);
   ok.ok(fs.readFileSync(path.join(K, r.j.ruta)).equals(PNG));
-  ok.ok(fs.readFileSync(path.join(K, r.j.ruta.replace(/\.png$/, '.mini.jpg'))).equals(JPG));
+  ok.equal(fs.existsSync(path.join(K, r.j.ruta.replace(/\.png$/, '.mini.jpg'))), false);
+  ok.equal(guardadas().some(f => f.endsWith('.mini.jpg')), false);
+  const hallada = []; const anda = d => { for (const n of fs.readdirSync(d)) { const f = path.join(d, n); if (fs.statSync(f).isDirectory()) anda(f); else if (n.endsWith('.jpg') && fs.readFileSync(f).equals(JPG)) hallada.push(f); } }; anda(D);
+  ok.ok(hallada.length); ok.ok(hallada.every(f => !f.startsWith(K)));
   const e = await s.manda('/api/text', { file: 'Mini.md', cola: `![Foto](${r.j.ruta})` }); ok.equal(e.c, 200);
   const x = (await s.tareas()).find(t => t.file === 'Mini.md').archivos[0];
   const v = await s.ve(`/api/archivo/crudo?file=Mini.md&id=${x.id}&mini=1`); ok.equal(v.h['content-type'], 'image/jpeg'); ok.ok(v.b.equals(JPG));

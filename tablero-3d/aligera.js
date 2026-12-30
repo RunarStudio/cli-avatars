@@ -1,10 +1,10 @@
 // Lo que el tablero no necesita hasta abrir una tarea hecha hace tiempo, y el recorte desde la última lectura.
+// El resumen de rastro se queda: recuentos, marcas e historial lo leen sin abrir la tarea.
 const DIAS = 2 * 864e5;
 
 function floja(t, ahora) {
   if (t.status !== 'done' || !t.cierre || ahora - t.cierre < DIAS) return t;
-  const { rastro, ...resto } = t;
-  return { ...resto, rastro: [], floja: 1 };
+  return { ...t, floja: 1 };
 }
 
 function aligera(s, ahora = Date.now()) {
