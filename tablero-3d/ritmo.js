@@ -1,12 +1,19 @@
 // Cuándo toca el próximo fotograma: seguidos mientras algo se mueve, sueltos si solo laten luces y avatares, y ninguno con la pestaña oculta. Quién lo llama: wake() y frame(), en index.html.
+// Tras 8 s sin tocar nada, 10 por segundo en vez de 20: el latido tarda 4 s y se sigue viendo suave
+const QUIETO=8e3,LENTO=100;
 export function crearRitmo({pinta,oculta=()=>document.hidden,ahora=()=>performance.now(),pide=f=>requestAnimationFrame(f),deja=n=>cancelAnimationFrame(n)}){
-  let raf=0,suelto=0,hasta=0,antes=0;
-  const otro=()=>{if(raf||oculta())return;antes=ahora();raf=pide(pinta)};
+  let raf=0,suelto=0,hasta=0,antes=0,toque=ahora(),solo=false; // solo: el fotograma de ahora venía suelto
+  const otro=()=>{if(raf||oculta())return;antes=ahora();solo=true;raf=pide(pinta)};
+  const lento=()=>ahora()-toque>=QUIETO;
   return{
+    // El dueño toca algo: desde ya, al ritmo de siempre. Devuelve si iba lento
+    toca(){const iba=lento();toque=ahora();return iba},
+    // Cuánto más corre lo que avanza por fotogramas, como el vapor, para ir igual de deprisa
+    get doble(){return solo&&lento()?2:1},
     despierta(ms=1500){if(oculta())return;const n=ahora();hasta=n+ms;if(!raf||n-antes>1e3){deja(raf);antes=n;raf=pide(pinta)}},
     // Al empezar un fotograma: los segundos que cuentan desde el anterior, sin saltos
     paso(now){const s=(now-antes)/1e3;antes=now;return Math.min(.033,s>0?s:.016)},
     // Al acabarlo. mueve: algo no ha llegado a su sitio; en: ms hasta que haga falta otro, o Infinity
-    sigue(now,{mueve,en=1/0}){raf=0;clearTimeout(suelto);if(oculta())return;if(mueve||now<hasta)raf=pide(pinta);else if(en<1/0)suelto=setTimeout(otro,en)},
+    sigue(now,{mueve,en=1/0}){raf=0;solo=false;clearTimeout(suelto);if(oculta())return;if(mueve||now<hasta)raf=pide(pinta);else if(en<1/0)suelto=setTimeout(otro,lento()?Math.max(en,LENTO):en)},
     para(){deja(raf);clearTimeout(suelto);raf=hasta=0}};
 }

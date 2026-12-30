@@ -15,3 +15,9 @@ test('con la pestaña oculta, ninguno; al volver, uno limpio y sin salto', t => 
   e.oculta = false; e.dts.length = 0; r.despierta(); ok.ok(corre(500) > 25); ok.ok(e.dts.every(s => s <= .033), 'dt con tope');
 });
 test('oculta con un fotograma suelto pendiente: tampoco sale', t => { const { e, r, corre } = monta(t, () => ({ en: 50 })); r.despierta(1); corre(500); e.oculta = true; r.para(); ok.equal(corre(5e3), 0); });
+test('quieto un rato, la mitad de fotogramas; al primer toque, los de siempre', t => {
+  const { r, corre } = monta(t, () => ({ en: 50 })); r.despierta(1); const antes = corre(6400), lento = (corre(3200), corre(6400)); ok.ok(antes > 90, 'antes ' + antes); ok.ok(lento < antes * .65 && lento > 45, 'lento ' + lento);
+  ok.equal(r.toca(), true); ok.equal(r.toca(), false); r.despierta(1); ok.ok(corre(6400) > 90);
+});
+test('lo que se mueve de verdad no baja nunca', t => { const { r, corre } = monta(t, () => ({ mueve: true })); r.despierta(1); corre(2e4); ok.equal(corre(1600), 100); });
+test('un turno lejano se respeta: no se adelanta', t => { const { r, corre } = monta(t, () => ({ en: 3e3 })); r.despierta(1); corre(2e4); ok.ok(corre(9e3) <= 3); });

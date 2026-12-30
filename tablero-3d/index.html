@@ -520,6 +520,7 @@ new ResizeObserver(resize).observe(stage);
 /* ---------- bucle: solo corre mientras algo se mueve ---------- */
 const ritmo=crearRitmo({pinta:now=>frame(now)});
 function wake(ms){if(lista.si)return lista.pide();ritmo.despierta(ms)}
+for(const e of['pointerdown','pointermove','wheel','keydown'])addEventListener(e,()=>{if(ritmo.toca()&&!lista.si)wake()},{capture:true,passive:true});
 const mira=()=>{cam.position.set(view.x+Math.sin(view.az)*Math.cos(view.el)*view.dist,Math.sin(view.el)*view.dist,view.z+Math.cos(view.az)*Math.cos(view.el)*view.dist);cam.lookAt(view.x,0,view.z)};
 function frame(now){if(lista.si)return ritmo.para();
   const dt=ritmo.paso(now);let moving=false,glowing=false,nap=1/0;const siesta=n=>{if(n)nap=Math.min(nap,n);else moving=true};if(talla){R.setSize(...talla);talla=null}if(!lay.key){R.render(scene,cam);return ritmo.para()}seguir.paso();const g=goal();if(camara.paso(V,g,dt,calm))moving=true;
@@ -539,7 +540,7 @@ function frame(now){if(lista.si)return ritmo.para();
     const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.copy(hora.papel).multiplyScalar(dim?.45:1);if(b.v.pin)b.v.pin.visible=!dim;if(b.v.vez)b.v.vez.visible=!dim;b.v.tu?.userData.mide(lejos,dim,b.velo);if(alza(b,now))moving=true;if(crece(b,now,LH))moving=true;
     if(b.avs.some(a=>a.adios&&now>a.adios)){b.avs=posar(b.avs,b,b.t.file,b.bots,b.t.status==='done');reparte()}for(const a of b.avs)siesta(a.tick(now,b,dim,calm));
     if(b.v3.lengthSq()>.0004||Math.abs(ds-b.s)>.005||d||b.shake>0)moving=true}
-  siesta(poule.tick(now,dt,filtros.hay,calm,calma.si));siesta(lava.tick(now,filtros.hay,calm));siesta(pico.tick(dt,calm||mov.suave||calma.si));siesta(seVan(now));siesta(estelas.tick(now,calm||mov.suave));siesta(aros.tick(now,calm));siesta(tocada.tick(now,calm));siesta(seleccion.tick());siesta(elegida.tick());siesta(tactil.tick(now,{hover:hover?.t.file,drag:drag?.on?{on:1,file:drag.t.file,zona:drag.q?.n}:null,hole,nivel:nivelTactil(),calma:calmaTactil()}));
+  siesta(poule.tick(now,dt*ritmo.doble,filtros.hay,calm,calma.si));siesta(lava.tick(now,filtros.hay,calm));siesta(pico.tick(dt,calm||mov.suave||calma.si));siesta(seVan(now));siesta(estelas.tick(now,calm||mov.suave));siesta(aros.tick(now,calm));siesta(tocada.tick(now,calm));siesta(seleccion.tick());siesta(elegida.tick());siesta(tactil.tick(now,{hover:hover?.t.file,drag:drag?.on?{on:1,file:drag.t.file,zona:drag.q?.n}:null,hole,nivel:nivelTactil(),calma:calmaTactil()}));
   for(let i=bits.length;i--;){const m=bits[i];m.life-=dt;m.v.y-=m.gr*dt;m.position.addScaledVector(m.v,dt);if(m.position.y<.05){m.position.y=.05;m.v.set(0,0,0)}m.rotation.x+=dt*m.sp;m.rotation.z+=dt*m.sp;m.scale.setScalar(Math.max(0,Math.min(1,m.life*2)));if(m.life<=0){scene.remove(m);bits.splice(i,1)}moving=true}
   mark.visible=!!(drag?.chat&&drag.q&&!drag.over);if(mark.visible)mark.position.set(drag.pt.x,.01,drag.pt.z);
   const abierta=sel&&boxes.get(sel);if(abierta){if(foco.file!==sel)foco.pon(abierta,SKIN.id);else foco.sigue(abierta);if(foco.pulsa(now,animaciones.nivel))glowing=true}else if(foco.visible)foco.quita();
