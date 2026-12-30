@@ -18,4 +18,5 @@ test('la firma avisa media hora antes y caduca a su hora', async () => {
 test('quién la creó y cuándo; sin saber quién, solo el día; sin día, nada', async () => {
   const { creada } = await import('./firma.js'), y = new Date().getFullYear(), de = (created, creada_por = '') => creada({ created, creada_por });
   a.deepEqual([de(y + '-12-05', 'Claude'), de(y + '-12-05'), de('2025-03-05', 'Grok · Revisor'), de('', 'Claude'), de('ayer')], ['Creada por Claude el 5 dic.', 'Creada el 5 dic.', 'Creada por Grok · Revisor el 5 mar 2025.', '', '']);
+  a.equal(creada({ created: y + '-12-05', creada_por: 'Claude', creada_hora: '14:20' }), 'Creada por Claude el 5 dic, 14:20.');
 });

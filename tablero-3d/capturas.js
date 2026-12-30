@@ -19,7 +19,7 @@ export function crearCapturas({boxes,tareas,url,cara,esc,cambia}){
     for(const k of hay.keys())if(!vivas.has(k))hay.delete(k);for(const f of puesta.keys())if(!boxes.has(f))puesta.delete(f);pon();sigue()}
   // cabe: si en esa cara puede ir; las que llevan varias IAs no tienen sitio
   function dibuja(g,t,cabe,der,abajo,ocupa){const k=lista(t);puesta.set(t.file,k);const s=k&&cabe&&sitio(der,abajo,ocupa);if(!s)return;const[x,y,w,h]=s;
-    g.save();g.beginPath();g.roundRect(x,y,w,h,14);g.fillStyle='#fff';g.fill();g.beginPath();g.roundRect(x+5,y+5,w-10,h-10,10);g.clip();g.drawImage(hay.get(k).c,x+5,y+5,w-10,h-10);g.restore()}
+    g.save();g.beginPath();g.roundRect(x,y,w,h,14);g.fillStyle='#fff';g.fill();g.beginPath();g.roundRect(x+5,y+5,w-10,h-10,10);g.clip();g.drawImage(hay.get(k).c,x+5,y+5,w-10,h-10);g.restore();return s}
   const html=t=>{const k=lista(t);return k?`<img class="captura" src="${esc(hay.get(k).src)}" alt="Última captura">`:''};
   return{revisa,dibuja,html};
 }

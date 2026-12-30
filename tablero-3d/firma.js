@@ -3,8 +3,8 @@ const dia=d=>d.toLocaleDateString('es',{day:'numeric',month:'short',...(d.getFul
 export const cuando=ms=>{const d=new Date(ms);return dia(d)+', '+d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})};
 const mismoDia=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString(),hora=ms=>new Date(ms).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
 
-// Quién creó la tarea y qué día. Sin fecha en la nota, nada
-export function creada(t){const d=new Date(t.created.slice(0,10)+'T00:00');return isNaN(d)?'':`Creada${t.creada_por&&' por '+t.creada_por} el ${dia(d)}.`}
+// Quién creó la tarea, qué día y a qué hora, si la nota la dice. Sin fecha, nada
+export function creada(t){const d=new Date(t.created.slice(0,10)+'T00:00');return isNaN(d)?'':`Creada${t.creada_por&&' por '+t.creada_por} el ${dia(d)}${t.creada_hora?', '+t.creada_hora:''}.`}
 export function hace(ms,ahora=Date.now()){const m=Math.max(0,Math.floor((ahora-ms)/6e4)),h=Math.floor(m/60),d=Math.floor(h/24);
   return'hace '+(m<1?'menos de 1 min':h<1?m+' min':d<1?h+' h'+(m%60?` ${m%60} min`:''):d+(d>1?' días':' día')+(h%24?` ${h%24} h`:''))}
 // Lo que se sabe de quien la tiene ahora. en: '' la principal, o su sitio en el equipo

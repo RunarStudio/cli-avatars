@@ -135,6 +135,7 @@ import {crearDeslizar} from './gestos.js';
 import {crearPresencia,crearHudPresencia} from './presencia.js';
 import {quienesEnCaja,recorte} from './avatares-caja.js';
 import {pastillas,PARADA,porPrisa,sitios,anchoMarca,dibujaMarcas,colorPrio,esperaPrueba,preguntaVieja} from './caja-marcas.js';
+import {marca as marcaEdad,dibujaMarca} from './edad.js';
 import {crearLimpieza,faltaPasoAlPasar} from './limpieza.js';
 import {crearCierreNota} from './cierre-nota.js';
 import {htmlPasa,setDePase,htmlChoque,htmlBotsHoy,htmlHistorialExtra,htmlSemana,htmlFirmasBot,htmlCierres,htmlColumnasHoy} from './ias-historial.js';
@@ -285,7 +286,7 @@ function cut(g,s,w){if(g.measureText(s).width<=w)return s;while(s&&g.measureText
 function wrap(g,s,w,max,menos=[]){const out=[],W=i=>w-(menos[Math.min(i,max-1)]||0);let l='';for(const x of s.split(' ')){const n=l?l+' '+x:x;if(g.measureText(n).width>W(out.length)&&l){out.push(l);l=x}else l=n}out.push(l);if(out.length>max){out[max-1]=out.slice(max-1).join(' ');out.length=max}return out.map((l,i)=>cut(g,l,W(i)))}
 const legible=c=>{const{r,g,b}=new T.Color(c);return .2126*r+.7152*g+.0722*b>.18?contraste.si?'#000':'#1a0c20':'#fff'};
 let porPasos;
-const FRANJA=54,face=t=>tex(1024,640,(g,w,h)=>{
+const conEdad=new Set(),FRANJA=54,face=t=>tex(1024,640,(g,w,h)=>{
   const cuantos=enCaja(t).length,av=cuantos===1?1:0,varios=cuantos>1,duda=open(t).some(c=>c.asks),hueco=!cuantos?[]:varios?[0,duda?340:0]:duda?[250,500,330]:[200,420,420],c=t.chat,old=c&&c.archived,cinta=espera.corto(t),baja=cinta?98:0,et=etiquetas(t),pasos=cuenta(t.body),ds=distintivos(t),{tinta,sombra}=SKIN.cara(g,w,h,t),entera=w,fr0=t.proyecto?FRANJA:0;
   g.save();if(fr0){dibujaFranja(g,t.proyecto,20,24,38,h-48,tinta);g.translate(fr0,0);w-=fr0}
   g.fillStyle=tinta;let z=cinta?84:varios?90:duda?108:126,L;do{g.font=`600 ${z}px ${FD}`;L=wrap(g,t.title,w-90,varios||cinta&&(et.length||pasos.total||ds.length)?2:3,hueco);z-=8}while(z>(telefono()&&(cinta||cuantos)?78:cinta?62:cuantos?70:94)&&(L.some(l=>l.endsWith('…'))||(et.length||pasos.total||ds.length)&&L.length>2));
@@ -306,9 +307,10 @@ const FRANJA=54,face=t=>tex(1024,640,(g,w,h)=>{
   }else{
     yp=varios?baja+(L.length>1?214:112)+(et.length?68:0):h-272;pw=pasos.total&&dibujaPasos(g,pasos,45,yp,cuantos>2?270:varios?400:Math.min(libre,400),{...estilo,papel:legible(tinta)}); // en un hueco suyo: ni título, ni etiquetas, ni aviso, ni avatares
     const bajo=!varios||!cinta,dx=bajo&&varios||!pw?0:pw+16;fila=dx+dibujaDistintivos(g,ds,45+dx,bajo?varios?h-256:h-274:yp+4,varios?90:104,(varios?cuantos>2?270:485:libre)-dx,tinta,FD);
-    if(et.length){if(varios)dibuja(g,et,45,baja+(L.length>1?214:112),cuantos>2?270:485,56,estilo);else if(!fila)ocupa.push([45,h-246,dibuja(g,et,45,h-246,libre,76,estilo),76]);else if(L.length<3)ocupa.push([45,h-342,dibuja(g,et,45,h-342,w-90-av*420,58,estilo),58]);else if(libre-fila>(et.length>1?280:190))ocupa.push([61+fila,h-246,dibuja(g,et,61+fila,h-246,libre-fila-16,76,estilo),76])}}
+    if(et.length){if(varios)ocupa.push([45,baja+(L.length>1?214:112),dibuja(g,et,45,baja+(L.length>1?214:112),cuantos>2?270:485,56,estilo),56]);else if(!fila)ocupa.push([45,h-246,dibuja(g,et,45,h-246,libre,76,estilo),76]);else if(L.length<3)ocupa.push([45,h-342,dibuja(g,et,45,h-342,w-90-av*420,58,estilo),58]);else if(libre-fila>(et.length>1?280:190))ocupa.push([61+fila,h-246,dibuja(g,et,61+fila,h-246,libre-fila-16,76,estilo),76])}}
   porPasos?.apunta(t.file,45+fr0,yp,pw);
-  if(!varios){ocupa.push([45,h-274,Math.max(pw||0,fila),106]);capturas.dibuja(g,t,1,w-28-av*300,h-176,ocupa)}else capturas.dibuja(g,t,0);
+  ocupa.push([45,h-274,Math.max(varios?0:pw||0,fila),106]);if(varios)ocupa.push([45,yp,pw||0,104]);const cap=capturas.dibuja(g,t,!varios,w-28-av*300,h-176,ocupa);if(cap)ocupa.push(cap);if(av)ocupa.push([w-420,0,420,h]);
+  conEdad[dibujaMarca(g,t,{alto:telefono()?62:52,tinta,letra:FD,x:45,der:w-(varios?185:t.status==='done'?130:45),techo:ocupa[L.length-1][1],suelo:h-172,ocupa})&&t.status!=='done'?'add':'delete'](t.file);
   if(cinta)dibujaCinta(g,w,baja,cinta,{letra:FD});
   g.restore();SKIN.remate(g,entera,h,t);
 },MOVIL?.625:1); // en el móvil, menos memoria
@@ -361,7 +363,7 @@ function buildLosa(t){
   {const filo=new T.Mesh(gRim,new T.MeshBasicMaterial({color:colorPrio(t)}));filo.position.y=H+.01;filo.raycast=()=>{};cima.add(filo)}
   return{g,h:H,lid,top,glow,pin,tu,who,cima,pisos:[],canto:H+.02,losa:1,collar,vez}
 }
-const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,distintivos(t),t.proyecto,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.due,t.priority,t.prueba,t.toca_desde,t.toca_visto,t.ia_desde,t.missing,ias(t),iaOf(t),t.ia_bot,t.rastro?.reabre,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge,!!seguimiento?.parada(t)]);
+const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,distintivos(t),t.proyecto,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.due,t.priority,t.prueba,t.toca_desde,t.toca_visto,t.ia_desde,t.missing,ias(t),iaOf(t),t.ia_bot,t.rastro?.reabre,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge,!!seguimiento?.parada(t),marcaEdad(t)]);
 function drop3d(b){funde(b.v.g,1);scene.remove(b.v.g);b.v.lid.material.dispose();b.v.collar?.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();b.v.tu?.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
 // Avatares de una caja: uno por bot que trabaja o pregunta. El recorte a 8 lo hace posar(); aquí van todos para el +N
 function enCaja(t){return quienesEnCaja(t,{curran,open,quien,dirige,caida:ia=>lava.caida(S,ia)})}
@@ -646,7 +648,7 @@ function abreEn(t){abreTarea(t.file);if(pliegue.deRato)resize();$('#panel').scro
 $('#cam').onclick=()=>{volver.olvida();centra(!entero);guardada.apunta()};$('#verchats').onclick=()=>{cuentasPop.cierra();$('#verchats').setAttribute('aria-expanded',document.documentElement.classList.toggle('chats'))};
 // Qué hace en la poule: descansa, o trabaja en algo que el tablero no puede saber
 const deLibre=x=>x.lava?'todas tus IAs conectan. Si una falla, sus bots caen aquí.':x.falla?(x.nombre===x.ia?'':x.ia+' no conecta. ')+x.falla+(x.mas?` Hay ${x.mas} más de ${x.ia} igual.`:''):!x.color?'está libre.':x.tarea?`está trabajando en «${x.tarea}», que ahora no se ve en el tablero.`:'está trabajando, pero ninguna tarea abierta lo nombra. '+([...S.chats,...S.bots].some(c=>c.id===x.chat.id)?'Arrástralo desde la lista hasta su caja.':'Súmalo a su tarea en «Quién la trabaja».');
-function tip(e,b){const el=$('#tip');el.hidden=!b;if(!b)return;const t=b.t,c=t?.chat;el.innerHTML=!t?`<b>${esc(b.nombre)}</b>${esc(deLibre(b).replace(/^./,l=>l.toUpperCase()))}`:`<b>${esc(t.title)}</b>${esc(t.next||'Sin siguiente paso')}<br><span style="color:var(--mute)">${c?esc(c.title)+' · '+(c.archived?'archivado':k(c.ctx)):'Sin chat vinculado'}${t.team.length?'<br>También: '+t.team.map(m=>esc(m.ia+(m.nochat?'':' · '+m.title))).join(', '):''}</span>${espera.aviso(t)}${firmas.aviso(t)}`;
+function tip(e,b){const el=$('#tip');el.hidden=!b;if(!b)return;const t=b.t,c=t?.chat;el.innerHTML=!t?`<b>${esc(b.nombre)}</b>${esc(deLibre(b).replace(/^./,l=>l.toUpperCase()))}`:`<b>${esc(t.title)}</b>${esc(t.next||'Sin siguiente paso')}<br><span style="color:var(--mute)">${c?esc(c.title)+' · '+(c.archived?'archivado':k(c.ctx)):'Sin chat vinculado'}${t.team.length?'<br>También: '+t.team.map(m=>esc(m.ia+(m.nochat?'':' · '+m.title))).join(', '):''}</span>${marcaEdad(t)?'<br>'+(t.status==='done'?'':'Abierta: ')+marcaEdad(t):''}${espera.aviso(t)}${firmas.aviso(t)}`;
   el.style.left=Math.min(e.clientX+16,cv.getBoundingClientRect().right-el.offsetWidth-8)+'px';el.style.top=(e.clientY+20+el.offsetHeight>innerHeight?e.clientY-el.offsetHeight-12:e.clientY+20)+'px'}
 /* chats de la bandeja: arrastrables sobre cajas o suelo */
 let ghost=null;
@@ -1055,7 +1057,7 @@ function muda(a,b){const{c,pasa}=mudanza(a,b),i=store.get('invocadas',{});for(co
 $('#panel').addEventListener('change',e=>{if(e.target.matches('select')&&e.target.id!=='ppaso-bot')e.target.blur()}); // sin foco, el panel se repinta con el cambio. El bot del compositor se queda, para no perder el paso a medias
 let psig='',trayHtml='';const folds=store.get('grupos',{});
 $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.target.isConnected&&(folds[g]??(g==='chats'||g==='grok'))!==e.target.open){folds[g]=e.target.open;store.set('grupos',folds);trayHtml=''}},true);
-function refresh(){
+let pintado;function refresh(){pintado=today(); // a medianoche cambian los días abiertos
   pregunta.asienta();aparta();etis.apunta();filtros.limpia();bandeja.pinta();entregas.pinta();avisos.mira();paso.mira();acciones.mira();bigMira();
   ultimas.pinta();const mias=vistas.filter(FIL.mine[1]).length,toc=$('#tocan');toc.innerHTML=`${marcaTurno('turno')}<b>${mias}</b><span>${mias===1?'te toca':'te tocan'}</span>`;toc.disabled=!mias;toc.setAttribute('aria-pressed',filtros.tiene('mine'));const nperm=vistas.filter(t=>t.permanente==='1'&&t.status!=='done'&&t.status!=='parked').length;$('#counts').innerHTML=`<button data-f="perm"${nperm?'':' disabled'} aria-pressed="${filtros.tiene('perm')}"><b>${nperm}</b>permanentes</button>`+(conBarra()?TOP:TOP.filter(id=>id!=='mine')).map(id=>[id,FIL[id][0],vistas.filter(FIL[id][1]).length]).map(([id,l,n])=>`<button${n?'':' disabled'} data-f="${id}"${id==='ask'&&!MOVIL?' title="Tecla P: abre la siguiente"':''} aria-pressed="${filtros.tiene(id)}"><b>${n}</b>${l}</button>`).join('');
   $('#ias').innerHTML='<span class="fijo"><button id="abre-vista" aria-expanded="false" aria-controls="mirador">Vista</button>'+consumo.boton()+rotas.boton()+pausa.boton()+'</span><span>Por IA</span>'+Object.keys(IA).map(n=>{const c=vistas.filter(FIL[n][1]).length,w=S.tasks.filter(t=>ias(t).includes(n)).length;const u=[...S.chats,...S.bots.filter(b=>!S.tasks.some(t=>t.status!=='done'&&[t.chat,...t.team].some(c=>c?.id===b.id)))].filter(x=>x.working&&x.ia===n).length;return`<button data-f="${n}" aria-pressed="${filtros.tiene(n)}" title="${esc(actividad.titulo(n))}"${c?'':' disabled'}><span><i style="background:${IA[n]}"></i>${n} <b>${c}</b>${w||u?`<small>${w?w+' trabajando'+(u?`, +${u} sin tarea`:''):u+' trabajando sin tarea'}</small>`:''}</span>${actividad.html(n)}</button>`}).join('');filtros.pinta();atajos.cuenta();
@@ -1090,7 +1092,7 @@ let last='',marca='',cuerpo='',turno=0; // marca: si nada ha cambiado, el servid
 async function load(){if(busy||drag)return;const mio=turno;let txt;
   try{const r=await fetch('/api/state',{headers:marca?{'If-None-Match':marca}:{},signal:AbortSignal.timeout(15000)});if(!r.ok&&r.status!==304)return conexion.falla(esSuya(r));txt=r.status===304?cuerpo:await r.text();if(r.status!==304){cuerpo=txt;marca=r.headers.get('ETag')||''}}catch{return conexion.falla()}
   if(conexion.bien()){last='';loadAv(sel)}if(busy||drag||mio!==turno)return;
-  try{lee(arrancado,()=>{if(txt===last){if(aparta())refresh();else if(!lista.si)syncBoxes();firmas.cuenta();actividad.cuenta();avisos.alDia();relevos.mira();recordar.mira();return}last=txt;S=JSON.parse(txt);conDuende(S.goblinBots);solo.servidor(S.soloLectura);for(const t of S.tasks)for(const n of t.antes)if(!S.tasks.some(x=>x.file===n+'.md'))muda(n+'.md',t.file);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;refresh();avisos.alDia();novedades.cuenta();nueva.mira();espera.mira();relevos.mira();recordar.mira()})}
+  try{lee(arrancado,()=>{if(txt===last){if(aparta()||pintado!==today())refresh();else if(!lista.si)syncBoxes();firmas.cuenta();actividad.cuenta();avisos.alDia();relevos.mira();recordar.mira();return}last=txt;S=JSON.parse(txt);conDuende(S.goblinBots);solo.servidor(S.soloLectura);for(const t of S.tasks)for(const n of t.antes)if(!S.tasks.some(x=>x.file===n+'.md'))muda(n+'.md',t.file);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;refresh();avisos.alDia();novedades.cuenta();nueva.mira();espera.mira();relevos.mira();recordar.mira()})}
   catch(e){console.error(e)}}
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on){endDrag();sonido.da('no')}else if(!document.querySelector('dialog[open]')&&!seguir.suelta()&&!visor.escape()&&!vestidor.cierra()&&!vista.cierra()&&!bandeja.cierra()&&!seguimiento.cierra()&&!seleccion.limpia())sel?select(null):plena.cierra()}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
 // Lo que se perdería al recargar la página
@@ -1116,6 +1118,7 @@ const SITIOS={turno:()=>{const l=[...boxes.values()].filter(b=>tuyas.de(b.t)),b=
   espera:()=>{const b=[...boxes.values()].find(b=>espera.lista(b.t).length);return b&&cubo({x:b.p.x-BW/2,y:b.v.h,z:b.p.z-BD/2},{x:b.p.x+BW/2,y:b.v.h+.05,z:b.p.z+BD/2})},
   duende:()=>{const a=avataresVivos().find(a=>a.bot.piel!==a.bot.ia);return a&&deAvatar(a)},
   caja:()=>{const b=[...boxes.values()].find(b=>b.bots.length<2&&ultima(b.t));return b&&cubo({x:b.p.x-BW/2,y:0,z:b.p.z-BD/2},{x:b.p.x+BW/2,y:b.v.h+.05,z:b.p.z+BD/2})},
+  abierta:()=>{const b=[...boxes.values()].find(b=>conEdad.has(b.t.file));return b&&cubo({x:b.p.x-BW/2,y:b.v.h,z:b.p.z-BD/2},{x:b.p.x+BW/2,y:b.v.h+.05,z:b.p.z+BD/2})},
   permanente:()=>{const b=[...boxes.values()].find(b=>b.v.vez);return b&&cubo({x:b.p.x-BW/2,y:0,z:b.p.z-BD/2},{x:b.p.x+BW/2,y:.6,z:b.p.z+BD/2})},
   puente:()=>{const a=[...boxes.values()].flatMap(b=>b.avs).find(a=>a.puente);return a&&deAvatar(a)}};
 // La tarea que enseña un paso de la columna (#p…) o del visor (#v…)

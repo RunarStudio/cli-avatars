@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'edad-caja',fecha:'2026-12-30',titulo:'Cuándo se abrió',pasos:[
+    {en:'abierta',t:'En la caja, con un calendario pequeño, cuánto lleva abierta: hoy, la hora; después, los días. Es lo primero que se va si la caja está llena.'}]},
   ...(telefono()?[{id:'sesenta',fecha:'2026-12-30',titulo:'Con sesenta tareas, se lee',pasos:[
     {en:'#ir',t:'El tablero abre en una columna, con los títulos a tamaño de leer: la última que elegiste. Baja con el dedo; para ir a otra, su pestaña.'},
     {en:'#cam',t:'«Ver todo» enseña el tablero entero, y otro toque vuelve a tu columna. Ahora está aquí arriba, donde no tapa ninguna caja.'},

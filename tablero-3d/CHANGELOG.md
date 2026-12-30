@@ -5,6 +5,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 ## Sin publicar
 
 **Nuevo**
+- En la caja y en la «Lista», cuánto lleva abierta una tarea: hoy, la hora en que se creó; después, los días. Es una marca discreta y, si la caja va llena, no sale. La fecha y la hora enteras están en la tarea abierta. Las de antes no tienen hora: solo se ven los días.
 - En Windows, `Tablero3D.exe` abre el tablero sin ventana negra. En la bandeja: abrir, reiniciar, iniciar con Windows y salir. `windows\instalar.cmd` lo construye, lo pone en el menú Inicio y lo arranca al iniciar sesión; `windows\desinstalar.cmd` lo quita.
 - En la tarea abierta, «Pasar a otra IA» elige quién la lleva. No abre ningún chat.
 - Si dos IAs guardan la misma nota con menos de un minuto de diferencia, la tarea lo avisa.

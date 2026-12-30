@@ -3,3 +3,4 @@
 #prueba-caja{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 #prueba-caja button{min-height:44px}
 .filo-prio{pointer-events:none}
+.edad{white-space:nowrap}
