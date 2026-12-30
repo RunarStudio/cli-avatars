@@ -11,6 +11,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - **Crear una tarea con el pulgar**: en el móvil, «+» pide solo el título y el siguiente paso, y «Crear» se queda encima del teclado. Lo demás está en «Más opciones».
 - **Una columna a pantalla completa** en el móvil: toca otra vez su pestaña. Se cierra tirando hacia abajo, con ✕ o con «atrás», y al cerrar una tarea abierta desde ahí vuelves a ella.
 - **Notas de voz desde el móvil**: «Voz», junto a «Foto», graba hasta 2 minutos. La oyes antes de guardarla, queda en la nota de la tarea y también suena en el PC. Una IA no puede oírla.
+- **Favoritas**: una estrella en la tarea, que se ve en su caja y en su tarjeta. «Favoritas», en los recuentos, deja solo esas; el enlace del filtro también vale. No cambia el orden: para eso está «Fijar».
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 
 **Arreglado**

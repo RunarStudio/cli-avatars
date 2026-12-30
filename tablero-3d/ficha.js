@@ -34,7 +34,7 @@ export function claveDe(t,{zona,prioridad,vence,dia}={}){
 // Pestaña y modo de la columna. Lo guarda index.html; muda() lo pasa al renombrar
 export function crearFicha(){
   let tab='resumen',edita='';
-  const FORM=/^#(psube|psitio|pzone|pprio|pdue|ptoca|pnext|pcopia|pnfuera|petis|peti|pespera|pesp|pquien|pmas|pmasb|pinvoca|prefs|pref|prefg|pnueva2|pfoto2|pver|pedit|pnota|pcreada)/;
+  const FORM=/^#(psube|psitio|pzone|pprio|pdue|ptoca|pnext|pcopia|pnfuera|petis|peti|pespera|pesp|pquien|pmas|pmasb|pinvoca|prefs|pref|prefg|pnueva2|pfoto2|pver|pedit|pnota|pcreada|porg)/;
   return{
     get tab(){return tab},get edita(){return edita},
     lee:f=>edita!==f,

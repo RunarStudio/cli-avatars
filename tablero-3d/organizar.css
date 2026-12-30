@@ -1,0 +1,5 @@
+/* Lo que el dueño le pone a una tarea: en la columna, en su tarjeta y en «Vista». */
+.dists{display:inline-flex;gap:4px;vertical-align:-3px}.dist{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;font:800 13px/1 var(--disp)}.dist svg{width:100%;height:100%;fill:currentColor}
+.dist.favorita svg{overflow:visible;fill:#ffc928;stroke:#3a2500;stroke-width:1.6;paint-order:stroke}
+#porg{margin:10px 0 4px}#porg .row{margin:0}#porg button{min-height:32px;padding:4px 12px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);font-size:14px}#porg [aria-pressed=true],.ficha-clave [data-org][aria-pressed=true]{background:var(--rose);color:var(--tinta)}
+.movil #porg button{border-radius:22px}.movil :is(#porg button,.ficha-clave [data-org]){min-height:44px}.movil .ficha-clave [data-org]{border-radius:22px}

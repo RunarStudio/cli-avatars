@@ -10,6 +10,9 @@ const NOVEDADES=[
     {en:'#new',t:'«+» pide solo el título y el siguiente paso, con «Crear» siempre a la vista. La IA, las plantillas y las permanentes están en «Más opciones».'},
     {en:'#tocan',t:'«TÚ» con un número: las que te esperan. Cada toque te lleva a la siguiente, las preguntas primero.'},
     {en:'#cuentas-pop #verchats',t:'En la flecha de al lado están los demás recuentos, y ahora también «Chats».'}]}]:[]),
+  {id:'favoritas',fecha:'2026-12-30',titulo:'Tus favoritas, con estrella',pasos:[
+    {en:'#porg',t:'«☆ Favorita» le pone una estrella a la tarea, en su caja y en su tarjeta. También está en el resumen. No la mueve de sitio: para eso está «Fijar».'},
+    {en:'#tocan',t:'En los recuentos sale «favoritas»: púlsalo y el tablero enseña solo esas.'}]},
   {id:'voz',fecha:'2026-12-30',titulo:'Apunta con la voz',pasos:[
     {en:'#pvoz',t:'Graba hasta 2 minutos, óyela y guárdala: queda en la nota de la tarea y se oye desde ahí, también en el PC. Una IA no puede oírla.'}]},
   {id:'consumo',fecha:'2026-12-29',titulo:'Cuánto Claude gasta cada tarjeta',pasos:[
