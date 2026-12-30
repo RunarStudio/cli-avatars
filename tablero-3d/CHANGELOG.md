@@ -14,6 +14,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - «Copiar nota» copia la nota de la tarea abierta. La nota privada no se copia.
 - En la lista, «Me toca» separa «Preguntas» y «Otras acciones» solo cuando hay de las dos. Las etiquetas van encima de las tarjetas, no dentro.
 - En «Editar», «Añadir» suma una línea al siguiente paso sin borrar lo que ya había.
+- En la tarea abierta, el siguiente paso se lee arriba. La caja de abajo empieza vacía: lo que escribes ahí es el paso nuevo. Si la dejas vacía, el paso de ahora no se borra, tampoco al enviar a un bot o al guardar una nota. Para corregir el texto de ahora, tócalo o entra en «Editar».
 - Un clip en la caja, la tarjeta de la «Lista» y el panel de las tareas con una nota de voz u otra nota adjunta. Las imágenes y los archivos que la nota solo cita no cuentan.
 - «Mis filtros», en «Vista»: guarda con un nombre lo que tienes filtrado y vuelve a ponerlo con un toque. Hasta 12, los mismos en el PC y en el teléfono.
 - En el teléfono, las skins también están en «Vista», en una fila con su muestra: un toque la cambia y «Vista» sigue abierta.

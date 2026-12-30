@@ -109,7 +109,7 @@ export function htmlPaso({ esc, texto = '', bots = [], elegido = '', ocupado = f
   const e = typeof esc === 'function' ? esc : s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const primario = bot.ia ? envia : guarda;
   return `<form id="ppaso" class="paso-asigna" autocomplete="off">
-<label class="paso-txt">Siguiente paso<textarea id="ppaso-txt" rows="2" maxlength="600" aria-label="Siguiente paso" placeholder="Qué hay que hacer ahora">${e(texto)}</textarea></label>
+<label class="paso-txt">Siguiente paso<textarea id="ppaso-txt" rows="2" maxlength="600" aria-label="Nuevo siguiente paso" placeholder="Escribe el nuevo paso">${e(texto)}</textarea></label>
 <label class="paso-bot">Bot<select id="ppaso-bot" aria-label="Bot asignado">${ops.map(o => `<option value="${e(o.id)}"${o.id === elegido ? ' selected' : ''}>${e(o.l)}</option>`).join('')}</select></label>
 <div class="paso-acc"><button type="submit" id="ppaso-guarda" class="main"${primario ? '' : ' disabled'}>${e(rotuloPaso({ texto, bot, enviando: ocupado }))}</button><button type="button" id="ppaso-solo"${bot.ia ? '' : ' hidden'}${guarda ? '' : ' disabled'}>${e(rotuloSolo({ enviando: ocupado }))}</button></div>
 </form>`;

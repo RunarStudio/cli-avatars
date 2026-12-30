@@ -27,6 +27,8 @@
 .fchip.falta{opacity:.7}
 a.fchip{color:var(--ink);text-decoration:none}.movil a.fchip{min-height:44px}
 #panel.lee #peditar{display:none}
+#psiguiente-lee[role=button]{cursor:pointer;border-radius:8px}
+.movil #psiguiente-lee[role=button]{min-height:44px;padding:8px 0}
 #panel.edita :is(#presumen,#phistorial,#pcomposer,#pturno){display:none}
 #panel.historial :is(#presumen,#peditar,#pcomposer){display:none}
 #panel.lee #pmano,#panel.historial #pmano{position:static;margin:0;padding:0;background:none}
