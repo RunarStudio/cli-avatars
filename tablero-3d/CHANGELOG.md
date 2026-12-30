@@ -4,6 +4,11 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 
 ## Sin publicar
 
+**Más ligero**
+- Con la pestaña oculta, el tablero deja de dibujar del todo; al volver sale entero, sin saltos. Los avisos, los recordatorios y el número de la pestaña siguen igual. En la «Lista» ya no se dibujaba.
+- Si no tocas nada durante unos segundos, el tablero dibuja la mitad de fotogramas. Las luces y los avatares siguen vivos, y al primer toque vuelve a ir como siempre. Si algo se mueve de verdad, no baja.
+- Si el tablero va a tirones un buen rato, baja solo la calidad del dibujo, paso a paso: primero las sombras, luego algo de nitidez y, en Pradera, la hierba alta. Los títulos se siguen leyendo. «Rendimiento», en «Ajustes», dice cuál hay puesta y deja tenerla siempre completa. Al recargar o cambiar de skin empieza completa.
+
 **Nuevo**
 - El teléfono puede abrir la última copia de las tareas si el PC no responde. La copia se queda en el aparato, dice su edad y no guarda notas privadas. En «Ajustes» se borra. Los cambios hechos sin conexión se envían al volver, en orden, y si la nota cambió en el PC no se pisa.
 - El código de la página sale junto y con una dirección que cambia cuando cambia el código. El HTML y las tareas se piden siempre.

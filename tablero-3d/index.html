@@ -203,6 +203,9 @@ import './leyenda.js';
 import {porFijada,puesto,chincheta,fija} from './fijar.js';
 import * as orden from './orden.js';
 import {crearPausa} from './pausa.js';
+import {crearRitmo} from './ritmo.js';
+import {crearCalidad} from './calidad.js';
+import {crearRendimiento} from './rendimiento.js';
 import {crearJunta} from './junta.js';
 import {crearLibres} from './libres.js';
 import {crearSeleccion} from './seleccion.js';
@@ -518,11 +521,12 @@ const borde=crearBorde(resize),pliegue=crearPliegue({cierra(){bandeja.cierra();s
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;talla=[w,h];cam.aspect=w/h;cam.updateProjectionMatrix();if(lista.si){filtros.coloca();vista.coloca();return lista.pide()}pliegue.pinta();if(lay.key&&!drag&&!borde.tira&&!pliegue.deRato&&w!==winW){const gira=winW&&telefono();winW=w;cols=0;if(!telefono())pickCols();plan();place();if(gira&&!entero)aColumna(lista.zona())}else if(lay.key)encuadra();filtros.coloca();vista.coloca();wake()}let winW=0;
 new ResizeObserver(resize).observe(stage);
 /* ---------- bucle: solo corre mientras algo se mueve ---------- */
-let slow=0,awake=0,raf=0,prev=0;
-function wake(ms=1500){if(lista.si)return lista.pide();const n=performance.now();awake=n+ms;if(!raf||n-prev>1e3){cancelAnimationFrame(raf);prev=n;raf=requestAnimationFrame(frame)}}
+const ritmo=crearRitmo({pinta:now=>frame(now)}),calidad=crearCalidad({R,sol:sun,store,skin:()=>SKIN});
+function wake(ms){if(lista.si)return lista.pide();ritmo.despierta(ms)}
+for(const e of['pointerdown','pointermove','wheel','keydown'])addEventListener(e,()=>{if(ritmo.toca()&&!lista.si)wake()},{capture:true,passive:true});
 const mira=()=>{cam.position.set(view.x+Math.sin(view.az)*Math.cos(view.el)*view.dist,Math.sin(view.el)*view.dist,view.z+Math.cos(view.az)*Math.cos(view.el)*view.dist);cam.lookAt(view.x,0,view.z)};
-function frame(now){if(lista.si)return raf=0;
-  const raw=(now-prev)/1e3,dt=Math.min(.033,raw>0?raw:.016);prev=now;let moving=false,glowing=false,nap=1/0;const siesta=n=>{if(n)nap=Math.min(nap,n);else moving=true};if(talla){R.setSize(...talla);talla=null}if(!lay.key){R.render(scene,cam);raf=0;return}seguir.paso();const g=goal();if(camara.paso(V,g,dt,calm))moving=true;
+function frame(now){if(lista.si)return ritmo.para();
+  const dt=ritmo.paso(now);calidad.mira(ritmo.seguido,ritmo.ms);calidad.aplica();let moving=false,glowing=false,nap=1/0;const siesta=n=>{if(n)nap=Math.min(nap,n);else moving=true};if(talla){R.setSize(...talla);talla=null}if(!lay.key){R.render(scene,cam);return ritmo.para()}seguir.paso();const g=goal();if(camara.paso(V,g,dt,calm))moving=true;
   if(Math.abs(g.dist-view.dist)>.01||Math.abs(V.az-view.az)>.001)moving=true;
   mira();mapa.pinta();if(MOVIL)atajos.marca();
   const lejos=porUnidad(view.dist);for(const b of boxes.values()){
@@ -539,7 +543,7 @@ function frame(now){if(lista.si)return raf=0;
     const ds=dim?.55:1;b.s+=(ds-b.s)*Math.min(1,dt*12);b.v.g.scale.setScalar(b.s);b.v.top.material.color.copy(hora.papel).multiplyScalar(dim?.45:1);if(b.v.pin)b.v.pin.visible=!dim;if(b.v.vez)b.v.vez.visible=!dim;b.v.tu?.userData.mide(lejos,dim,b.velo);if(alza(b,now))moving=true;if(crece(b,now,LH))moving=true;
     if(b.avs.some(a=>a.adios&&now>a.adios)){b.avs=posar(b.avs,b,b.t.file,b.bots,b.t.status==='done');reparte()}for(const a of b.avs)siesta(a.tick(now,b,dim,calm));
     if(b.v3.lengthSq()>.0004||Math.abs(ds-b.s)>.005||d||b.shake>0)moving=true}
-  siesta(poule.tick(now,dt,filtros.hay,calm,calma.si));siesta(lava.tick(now,filtros.hay,calm));siesta(pico.tick(dt,calm||mov.suave||calma.si));siesta(seVan(now));siesta(estelas.tick(now,calm||mov.suave));siesta(aros.tick(now,calm));siesta(tocada.tick(now,calm));siesta(seleccion.tick());siesta(elegida.tick());siesta(tactil.tick(now,{hover:hover?.t.file,drag:drag?.on?{on:1,file:drag.t.file,zona:drag.q?.n}:null,hole,nivel:nivelTactil(),calma:calmaTactil()}));
+  siesta(poule.tick(now,dt*ritmo.doble,filtros.hay,calm,calma.si));siesta(lava.tick(now,filtros.hay,calm));siesta(pico.tick(dt,calm||mov.suave||calma.si));siesta(seVan(now));siesta(estelas.tick(now,calm||mov.suave));siesta(aros.tick(now,calm));siesta(tocada.tick(now,calm));siesta(seleccion.tick());siesta(elegida.tick());siesta(tactil.tick(now,{hover:hover?.t.file,drag:drag?.on?{on:1,file:drag.t.file,zona:drag.q?.n}:null,hole,nivel:nivelTactil(),calma:calmaTactil()}));
   for(let i=bits.length;i--;){const m=bits[i];m.life-=dt;m.v.y-=m.gr*dt;m.position.addScaledVector(m.v,dt);if(m.position.y<.05){m.position.y=.05;m.v.set(0,0,0)}m.rotation.x+=dt*m.sp;m.rotation.z+=dt*m.sp;m.scale.setScalar(Math.max(0,Math.min(1,m.life*2)));if(m.life<=0){scene.remove(m);bits.splice(i,1)}moving=true}
   mark.visible=!!(drag?.chat&&drag.q&&!drag.over);if(mark.visible)mark.position.set(drag.pt.x,.01,drag.pt.z);
   const abierta=sel&&boxes.get(sel);if(abierta){if(foco.file!==sel)foco.pon(abierta,SKIN.id);else foco.sigue(abierta);if(foco.pulsa(now,animaciones.nivel))glowing=true}else if(foco.visible)foco.quita();
@@ -547,7 +551,7 @@ function frame(now){if(lista.si)return raf=0;
   for(const z of lay.zones)z.m.material.emissive.set(drag?.q===z?SKIN.sobre:'#000');
   for(const m of[...rotulos.children,SKIN.cal,poule.cartel,lava.cartel])if(m)m.material.color.copy(hora.papel);
   try{hud.etiquetas({hoverId:sobreAvatar,zoomCerca:porUnidad(view.dist)>=48})}catch{}
-  R.render(scene,cam);const tapa=visor.tapa;raf=!tapa&&(moving||now<awake)?requestAnimationFrame(frame):0;clearTimeout(slow);if(!raf&&!tapa&&(glowing||nap<1/0)&&!calm)slow=setTimeout(()=>{if(!raf){prev=performance.now();raf=requestAnimationFrame(frame)}},glowing?50:nap)} // el latido va a ~15 fps para no gastar; bajo el visor, un fotograma por cambio
+  R.render(scene,cam);if(visor.tapa)ritmo.para();else ritmo.sigue(now,{mueve:moving,en:calm?1/0:glowing?50:nap})} // el latido, a 20 por segundo para no gastar; bajo el visor, un fotograma por cambio
 const gBit=new T.BoxGeometry(.16,.16,.16),mBits=[0,1,2,3].map(()=>mat('#fff'));
 function burst(x,y,z,n,cols,up,life){if(calm||mov.suave)return;n=calma.pocas(n);for(let i=0;i<n;i++){const m=new T.Mesh(gBit,cols[i%cols.length]),a=Math.random()*6.28,s=1+Math.random()*3.4;m.position.set(x,y,z);m.v=new T.Vector3(Math.cos(a)*s,up*(.6+Math.random()*.7),Math.sin(a)*s);m.gr=15;m.sp=4+Math.random()*8;m.life=life*(.7+Math.random()*.5);scene.add(m);bits.push(m)}}
 const puff=b=>{if(b.dropped){burst(b.p.x,.1,b.p.z+BD/2,7,[mBits[1]],1.6,.4);b.dropped=0}};
@@ -558,7 +562,7 @@ function viste(id){
   mark.material.color.set(SKIN.marca);mAgua.color.set(SKIN.espuma);mLava.color.set((SKIN.lava??LAVA).gota);mBits.forEach((m,i)=>m.color.set(SKIN.bits[i]));
   hora.pon();
   clearTimeout(tibio);tibio=setTimeout(()=>{if(lista.si)return;const r=new T.Raycaster();r.setFromCamera(new T.Vector2(-.9,0),cam);pico.calienta(r,()=>R.render(scene,cam))},1500); // que el primer golpe no espere a la gráfica
-  if(id){pico.limpia();for(const b of boxes.values())b.sig='';refresh();aligera()}}let tibio=0;
+  if(id){calidad.nueva();pico.limpia();for(const b of boxes.values())b.sig='';refresh();aligera()}}let tibio=0;
 // Una vez por skin: el mejor de tres fotogramas, para no culpar a la gráfica de un tirón de otra cosa
 const medidas=new Set();let medir1=0;
 function aligera(){clearTimeout(medir1);if(!SKIN.aligera||medidas.has(SKIN.id)||lista.si)return;medir1=setTimeout(()=>{if(document.hidden||lista.si)return;medidas.add(SKIN.id);const g=R.getContext(),b=new Uint8Array(4);
@@ -1130,7 +1134,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on){endDrag();sonid
 // Lo que se perdería al recargar la página
 const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':fotos.va?'espera a que suba la foto':voz.abierta?'guarda o descarta la nota de voz':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||nt.falta||acciones.aMedias()||etis.aMedias()||privada.aMedias()||paso.aMedias()?'guarda o borra el texto que tienes a medias':'';
 const proyectos=crearProyectos({esc,FIL,todas:()=>S.tasks,filtros:()=>filtros,ajustes:()=>ajustes,zonas:ZLISTA,zona:zonaLista,dueño:()=>OWNER,ia:t=>invocar.asignada(t)?iaOf(t):''});
-const ajustes=crearAjustes({partes:[fuera.parte,proyectos.parte,crearSalud({estado:()=>S,post}).parte,crearContraste({cambia(){lay.cuentas=poule.cuenta=lava.dice='';viste(SKIN.id);repinta()}}).parte,crearLetra({cambia:()=>resize()}).parte,crearCrean({post,estado:()=>S}),crearRespaldo({esc}),eliminadas.parte,crearSolo({aMedias:()=>aMedias(),cambia(){if(!arrancado)return;repinta();refresh();relevos.mira()}}),hora.parte,sonido.parte,calma.parte],say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,version:()=>S.version,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
+const ajustes=crearAjustes({partes:[fuera.parte,proyectos.parte,crearSalud({estado:()=>S,post}).parte,crearContraste({cambia(){lay.cuentas=poule.cuenta=lava.dice='';viste(SKIN.id);repinta()}}).parte,crearLetra({cambia:()=>resize()}).parte,crearCrean({post,estado:()=>S}),crearRespaldo({esc}),eliminadas.parte,crearSolo({aMedias:()=>aMedias(),cambia(){if(!arrancado)return;repinta();refresh();relevos.mira()}}),hora.parte,sonido.parte,crearRendimiento({calidad,despierta:()=>wake()}).parte,calma.parte],say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,version:()=>S.version,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
 const nueva=crearVersionNueva({estado:()=>S,aMedias:()=>aMedias(),reinicia:()=>ajustes.abrir('','#actualizaciones')});
 /* ---------- recorrido de novedades ---------- */
 // Sitios del suelo 3D que puede señalar un paso: puntos en el espacio que encierran la cosa
@@ -1166,6 +1170,6 @@ const novedades=crearNovedades({store,aMedias,ajustes,
     const x=Math.max(r.left,Math.min(...X)),y=Math.max(r.top,Math.min(...Y));return new DOMRect(x,y,Math.min(r.right,Math.max(...X))-x,Math.min(r.bottom,Math.max(...Y))-y)}});
 sistema.onchange=()=>{animaciones.mide();calm=mov.quieto;ajustes.pinta();wake()};
 await document.fonts.ready;junta.mira();resize();await load();resize();repone();arrancado=true;aligera();ajustes.avisa();if(enlaceFiltro.llega()||await enlace.llega())novedades.cuenta();else novedades.alAbrir();setInterval(load,4000);addEventListener('focus',load);addEventListener('online',()=>{fuera.vacia();load()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();loadAv(sel);wake()}});cv.addEventListener('webglcontextrestored',()=>wake()); // al volver de otra app o de la pantalla apagada
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return ritmo.para();load();loadAv(sel);wake()});cv.addEventListener('webglcontextrestored',()=>wake()); // al volver de otra app o de la pantalla apagada
 $('#toast').addEventListener('click',e=>{if(MOVIL&&!e.target.closest('button'))$('#toast').hidden=true});
 </script></body></html>
