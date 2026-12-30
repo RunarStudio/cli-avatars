@@ -10,6 +10,9 @@ const NOVEDADES=[
     {en:'#new',t:'«+» pide solo el título y el siguiente paso, con «Crear» siempre a la vista. La IA, las plantillas y las permanentes están en «Más opciones».'},
     {en:'#tocan',t:'«TÚ» con un número: las que te esperan. Cada toque te lleva a la siguiente, las preguntas primero.'},
     {en:'#cuentas-pop #verchats',t:'En la flecha de al lado están los demás recuentos, y ahora también «Chats».'}]}]:[]),
+  {id:'tallas',fecha:'2026-12-30',titulo:'S, M o L',pasos:[
+    {en:'#porg',t:'Di cuánto crees que lleva: S, M o L. La letra sale en la caja y en la tarjeta. Es solo una marca: no cambia el orden ni la fecha.'},
+    {en:'#mi-tallas',t:'En «Vista», deja solo las S para un rato corto, o solo las L.'}]},
   {id:'ambito',fecha:'2026-12-30',titulo:'Trabajo o personal',pasos:[
     {en:'#porg',t:'Marca la tarea como «Trabajo» o «Personal»: un maletín o una casa en su caja y en su tarjeta. Pulsa otra vez para quitarlo.'},
     {en:'#tocan',t:'En los recuentos, «de trabajo» y «personales» dejan solo las unas o las otras.'}]},

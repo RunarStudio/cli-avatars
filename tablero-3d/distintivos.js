@@ -5,18 +5,19 @@ const TRAZO={ // en 24 × 24
   personal:'M12 2.2L23 11.6l-1.7 1.9L20 12.4V21h-5.7v-6H9.7v6H4v-8.6l-1.3 1.1L1 11.6z',
   favorita:'M12 1.5l3.2 6.9 7.5.9-5.5 5.2 1.4 7.4L12 18.3l-6.6 3.6 1.4-7.4L1.3 9.3l7.5-.9z'};
 const ORO='#ffc928',FILO='#3a2500';
-export const distintivos=t=>[t.favorita&&{k:'favorita',d:'Favorita'},t.ambito&&{k:t.ambito,d:t.ambito==='trabajo'?'De trabajo':'Personal'}].filter(Boolean);
+export const distintivos=t=>[t.favorita&&{k:'favorita',d:'Favorita'},t.talla&&{k:'talla',l:t.talla,d:'Tamaño '+t.talla},t.ambito&&{k:t.ambito,d:t.ambito==='trabajo'?'De trabajo':'Personal'}].filter(Boolean);
 
 // Los que quepan en tope, en fila. Devuelve lo que ocupan
-export function dibujaDistintivos(g,l,x,y,alto,tope,tinta){
+export function dibujaDistintivos(g,l,x,y,alto,tope,tinta,letra){
   const hueco=alto*.14,n=Math.min(l.length,Math.floor((tope+hueco)/(alto+hueco)));if(n<1)return 0;
-  l.slice(0,n).forEach(({k},i)=>{const oro=k==='favorita',m=oro?0:alto*.09,e=(alto-2*m)/24,p=new Path2D(TRAZO[k]);g.save();g.translate(x+i*(alto+hueco),y);
+  l.slice(0,n).forEach(({k,l:s},i)=>{const oro=k==='favorita',m=oro?0:alto*.09,e=(alto-2*m)/24,p=!s&&new Path2D(TRAZO[k]);g.save();g.translate(x+i*(alto+hueco),y);
     if(!oro){g.fillStyle=tinta;g.globalAlpha=.2;g.beginPath();g.roundRect(0,0,alto,alto,alto*.2);g.fill();g.globalAlpha=1}
+    if(s){g.font=`800 ${alto*.8}px ${letra}`;g.fillText(s,(alto-g.measureText(s).width)/2,alto*.79);return g.restore()}
     g.translate(m,m);g.scale(e,e);if(oro){g.lineJoin='round';g.lineWidth=2.6;g.strokeStyle=FILO;g.stroke(p);g.fillStyle=ORO}g.fill(p);g.restore()});
   return n*(alto+hueco)-hueco}
 const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${TRAZO[k]}"/></svg>`;
 export const htmlProyecto=(n,esc)=>`<span class="proy"><i style="background:${fondoProyecto(n)}"></i>${esc(n)}</span>`;
-export const htmlDistintivos=t=>{const l=distintivos(t);return l.length?`<span class="dists">${l.map(({k,d})=>`<i class="dist ${k}" role="img" aria-label="${d}" title="${d}">${svg(k)}</i>`).join('')}</span>`:''};
+export const htmlDistintivos=t=>{const l=distintivos(t);return l.length?`<span class="dists">${l.map(({k,l:s,d})=>`<i class="dist ${k}" role="img" aria-label="${d}" title="${d}">${s||svg(k)}</i>`).join('')}</span>`:''};
 
 // Un proyecto, siempre del mismo color y en todos los aparatos: sale de su nombre. Lejos de los de las IAs y de los estados; la mitad van a trozos
 const COLORES=['#12b5ad','#f36fb0','#d8e04a','#8a5a30','#f4efe0','#8a9299','#8c1f5c','#a5e3f0'];
