@@ -217,6 +217,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `conexiones.js` | Estado de la conexión con cada IA y el texto para conectarla |
 | `novedades.js` | Recorrido por lo nuevo. La lista de entradas está al principio |
 | `movil.js`, `movil.css` | El tablero en un móvil o una tableta: qué aparato es, los dedos sobre el suelo 3D, a qué tarea apunta un toque, la barra de pestañas, el teclado y el aspecto. Lo que cambia, en «Desde el móvil» |
+| `alta.js` | «Nueva tarea» en el móvil: título y siguiente paso, y el resto en «Más opciones» (`#nmas`). Un campo nuevo del formulario que no sea imprescindible se añade a su lista |
 | `gestos.js`, `gestos.css` | Deslizar una tarjeta de la lista del móvil: cuándo es de lado, qué hace cada lado y la tarjeta que sigue al dedo |
 | `gestos.test.js` | `node --test`: el eje, el borde, el tercio y a qué zona lleva cada lado. Pásalo si tocas `gestos.js` |
 | `manifest.webmanifest`, `icono-*.png` | El tablero como aplicación en la pantalla de inicio: nombre, colores e icono. Los pasos y «Recargar el tablero», en `ajustes.js` |

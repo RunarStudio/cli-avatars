@@ -6,6 +6,7 @@ const NOVEDADES=[
     {en:'#ir',t:'Abajo, una pestaña por columna, con cuántas tareas tiene: te lleva a ella. El «?» avisa de una pregunta, la luz en «IAs», de que alguien trabaja. «+» crea una tarea.'},
     {en:'#ir',t:'En «Lista» se ve una columna cada vez: la de la pestaña que elijas. Este aparato recuerda la última.'},
     {en:'#modo[role]',t:'En «Lista», desliza una tarjeta a la izquierda para aparcarla y a la derecha para devolverla a «Me toca». «Deshacer» sale al momento, y el motivo es opcional.'},
+    {en:'#new',t:'«+» pide solo el título y el siguiente paso, con «Crear» siempre a la vista. La IA, las plantillas y las permanentes están en «Más opciones».'},
     {en:'#tocan',t:'«TÚ» con un número: las que te esperan. Cada toque te lleva a la siguiente, las preguntas primero.'},
     {en:'#verchats',t:'En la flecha de al lado están los demás recuentos, y ahora también «Chats».'}]}]:[]),
   {id:'voz',fecha:'2026-12-30',titulo:'Apunta con la voz',pasos:[
@@ -189,7 +190,7 @@ const NOVEDADES=[
   {id:'reabrir',fecha:'2026-12-25',titulo:'Reabre lo que ya estaba hecho',pasos:[
     {en:'#preabre',t:'Una tarea hecha vuelve a estar activa con un clic, con quien la tenía y con todo lo suyo. No avisa a ninguna IA. «Deshacer» la devuelve a «Hecho».'}]},
   {id:'plantillas',fecha:'2026-12-25',titulo:'Empieza con la tarea ya escrita',pasos:[
-    {en:'#new',t:'Al crear una tarea, pulsa «Revisar PR» o «Arreglar bug»: rellenan el título y un siguiente paso listo para una IA. Cambia lo que quieras; lo que ya hayas escrito no se toca.'}]},
+    {en:'#new',t:`Al crear una tarea, ${MOVIL?'abre «Más opciones» y ':''}pulsa «Revisar PR» o «Arreglar bug»: rellenan el título y un siguiente paso listo para una IA. Lo que ya hayas escrito no se toca.`}]},
   {id:'teclas',fecha:'2026-12-25',titulo:'Dos teclas para ir más rápido',pasos:[
     {en:'#teclas',t:'En el tablero, N abre una tarea nueva y P te lleva a la siguiente que te pregunta, una tras otra. No saltan mientras escribes.'}]},
   {id:'te-tocan',fecha:'2026-12-25',titulo:'Lo que te toca, siempre a la vista',pasos:[

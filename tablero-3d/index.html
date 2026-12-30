@@ -126,6 +126,7 @@ import {crearEliminadas} from './eliminadas.js';
 import {solo,crearSolo} from './solo.js';
 import {crearMapa} from './mapa.js';
 import {crearLista} from './lista.js';
+import {crearAlta} from './alta.js';
 import {crearDeslizar} from './gestos.js';
 import {crearPresencia,crearHudPresencia} from './presencia.js';
 import {crearActividad} from './actividad.js';
@@ -963,6 +964,7 @@ const lista=crearLista({esc,store,zonas:ZLISTA,prioridades:PT,IA,vistas:()=>vist
 async function pasaA(f,z){const t=byF(f);if(!t||!await write(t,cambiaA(t,z),0,undefined,'soltar'))return;
   say(`${z==='mine'?'Te toca':'Aparcada'}: «${t.title}».${pausa.oculta(t)?' No se ve porque está en pausa.':''}`,[['Deshacer',async()=>{$('#aparque-elige')?.remove();const u=undo.at(-1);if(u?.file===byF(f)?.file&&u.set&&Object.keys(u.set).join()==='aparque')await doUndo();doUndo()},1]],8000)}
 if(MOVIL)crearDeslizar({el:$('#lista'),quieto:()=>solo.si,calma:()=>mov.quieto||mov.suave,zonaDe:f=>zoneOf(byF(f)),mueve:pasaA,vibra:()=>vibra('touch')});
+crearAlta();
 crearFoto({si:()=>!lista.si,R,vista,say,limpia(){hover=null;mark.visible=false;wake()},dibuja:()=>R.render(scene,cam)});
 // Lo que tapa el tablero se cierra. Con un texto a medias pregunta, y si no, se queda todo como está
 function despeja(){novedades.para();if($('#big').open){if(!bigOff())return false;$('#big').close()}if($('#dlg').open){if(($('#ntitle').value+$('#nnext').value).trim()&&!confirm('Tienes una tarea nueva a medias. ¿Descartarla?'))return false;$('#dlg').close('')}
