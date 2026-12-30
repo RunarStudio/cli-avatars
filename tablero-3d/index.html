@@ -204,7 +204,7 @@ import './leyenda.js';
 import {porFijada,puesto,chincheta,fija} from './fijar.js';
 import * as orden from './orden.js';
 import {crearPausa} from './pausa.js';
-import {quita as quitaPrimera} from './primera.js';
+import {quita as quitaPrimera,antes as antesDeMontar} from './primera.js';
 import {crearRitmo} from './ritmo.js';
 import {crearCalidad} from './calidad.js';
 import {crearAhorro} from './ahorro.js';
@@ -1129,7 +1129,7 @@ $('#q').oninput=()=>{filtros.pinta();atajos.cuenta();vista.pinta();enlace.pinta(
 let last='',marca='',cuerpo='',turno=0; // marca: si nada ha cambiado, el servidor no lo manda otra vez
 async function load(){if(busy||drag)return;const mio=turno;let txt;
   try{const r=await fetch('/api/state',{headers:marca?{'If-None-Match':marca}:{},signal:AbortSignal.timeout(15000)});if(!r.ok&&r.status!==304)return conexion.falla(esSuya(r));txt=r.status===304?cuerpo:await r.text();if(r.status!==304){cuerpo=txt;marca=r.headers.get('ETag')||''}}catch{return conexion.falla()}
-  if(conexion.bien()){last='';loadAv(sel)}if(busy||drag||mio!==turno)return;
+  if(conexion.bien()){last='';loadAv(sel)}if(busy||drag||mio!==turno)return;if(!arrancado)await antesDeMontar(txt);
   try{lee(arrancado,()=>{if(txt===last){if(aparta()||pintado!==today())refresh();else if(!lista.si)syncBoxes();firmas.cuenta();actividad.cuenta();avisos.alDia();relevos.mira();recordar.mira();return}last=txt;S=JSON.parse(txt);conDuende(S.goblinBots);solo.servidor(S.soloLectura);for(const t of S.tasks)for(const n of t.antes)if(!S.tasks.some(x=>x.file===n+'.md'))muda(n+'.md',t.file);OWNER=S.owner||'Me';ZONES.mine.set.toca=OWNER;refresh();avisos.alDia();novedades.cuenta();nueva.mira();espera.mira();relevos.mira();recordar.mira()})}
   catch(e){console.error(e)}}
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on){endDrag();sonido.da('no')}else if(!document.querySelector('dialog[open]')&&!seguir.suelta()&&!visor.escape()&&!vestidor.cierra()&&!vista.cierra()&&!bandeja.cierra()&&!seguimiento.cierra()&&!seleccion.limpia())sel?select(null):plena.cierra()}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
@@ -1172,7 +1172,7 @@ const novedades=crearNovedades({store,aMedias,ajustes,
   sitio(en){const f=SITIOS[en];if(!f)return $(en)?.getBoundingClientRect();const l=f();if(!l)return;const r=cv.getBoundingClientRect(),p=l.map(q=>q.project(cam)),X=p.map(q=>r.left+(q.x+1)/2*r.width),Y=p.map(q=>r.top+(1-q.y)/2*r.height);
     const x=Math.max(r.left,Math.min(...X)),y=Math.max(r.top,Math.min(...Y));return new DOMRect(x,y,Math.min(r.right,Math.max(...X))-x,Math.min(r.bottom,Math.max(...Y))-y)}});
 sistema.onchange=()=>{animaciones.mide();calm=mov.quieto;ajustes.pinta();wake()};
-await document.fonts.ready;junta.mira();resize();await load();resize();repone();arrancado=true;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!last)return;rendimiento.abierto();quitaPrimera({toca:abreTarea,sigue:lista.si||lista.junta?(...a)=>lista.sigue(...a):(f,z)=>telefono()&&byF(f)&&vuela(z,byF(f))})}));aligera();ajustes.avisa();if(enlaceFiltro.llega()||await enlace.llega())novedades.cuenta();else novedades.alAbrir();setInterval(load,4000);addEventListener('focus',load);addEventListener('online',load);
+await document.fonts.ready;junta.mira();resize();await load();resize();repone();arrancado=true;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!last)return;quitaPrimera({ms:rendimiento.abierto(),toca:abreTarea,sigue:lista.si||lista.junta?(...a)=>lista.sigue(...a):(f,z)=>telefono()&&byF(f)&&vuela(z,byF(f))})}));aligera();ajustes.avisa();if(enlaceFiltro.llega()||await enlace.llega())novedades.cuenta();else novedades.alAbrir();setInterval(load,4000);addEventListener('focus',load);addEventListener('online',load);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return ritmo.para();load();loadAv(sel);wake()});cv.addEventListener('webglcontextrestored',()=>wake()); // al volver de otra app o de la pantalla apagada
 $('#toast').addEventListener('click',e=>{if(MOVIL&&!e.target.closest('button'))$('#toast').hidden=true});
 </script></body></html>

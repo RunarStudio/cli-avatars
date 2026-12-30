@@ -15,3 +15,7 @@ test('columnas: la elegida delante, quien pregunta arriba, sin archivadas, y de 
   const ve = antes => columnas(l, { zona, turno, antes }).map(c => [c.z, c.n, c.l.map(t => t.file).join('')]);
   ok.deepEqual(ve(), [['mine', 3, 'cba'], ['permanentes', 1, 'g'], ['claude', 1, 'd'], ['done', 1, '']]); ok.equal(ve('claude')[0][0], 'claude');
 });
+test('se pinta antes de montar el 3D si la última vez tardó; sin saberlo, con cien tareas o más', async () => {
+  const { tardara } = await import('./primera.js');
+  ok.deepEqual([tardara(900, 500), tardara(2600, 5), tardara(null, 60), tardara(null, 100)], [false, true, false, true]);
+});
