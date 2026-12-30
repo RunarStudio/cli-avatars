@@ -37,7 +37,7 @@ function pide(port, ruta, host, extra = {}) {
   });
 }
 
-function ruta(x) {
+function camino(x) {
   x = String(x || '').replace(/^\.\//, '');
   if (!x || /^https?:/.test(x) || x.startsWith('data:')) return '';
   return x.startsWith('/') ? x : '/' + x;
@@ -45,7 +45,7 @@ function ruta(x) {
 
 function archivosPagina(html) {
   const u = new Set(['/']);
-  for (const m of html.matchAll(/\b(?:href|src)="(?!https?:)([^"]+)"/g)) { const r = ruta(m[1]); if (r) u.add(r); }
+  for (const m of html.matchAll(/\b(?:href|src)="(?!https?:)([^"]+)"/g)) { const r = camino(m[1]); if (r) u.add(r); }
   for (const m of html.matchAll(/\bfrom\s*['"]\.\/([^'"]+)['"]/g)) u.add('/' + m[1]);
   return [...u];
 }
@@ -56,10 +56,10 @@ async function sigue(port, host, vistos, cola) {
     const r = await pide(port, ruta, host); if (r.c !== 200) continue;
     const t = r.h['content-type'] || '', txt = r.h['content-encoding'] === 'gzip' ? require('zlib').gunzipSync(r.b).toString('utf8') : r.b.toString('utf8');
     if (/html|javascript|css/.test(t) || ruta === '/') {
-      for (const m of txt.matchAll(/\b(?:href|src)="(?!https?:)([^"]+)"/g)) { const r = ruta(m[1]); if (r) cola.push(r); }
+      for (const m of txt.matchAll(/\b(?:href|src)="(?!https?:)([^"]+)"/g)) { const r = camino(m[1]); if (r) cola.push(r); }
       for (const m of txt.matchAll(/\bfrom\s*['"]\.\/([^'"]+)['"]/g)) cola.push('/' + m[1]);
       for (const m of txt.matchAll(/\bimport\s*\(\s*['"]\.\/([^'"]+)['"]/g)) cola.push('/' + m[1]);
-      for (const m of txt.matchAll(/url\(([^)]+)\)/g)) { const r = ruta(m[1].replace(/['"]/g, '')); if (r) cola.push(r); }
+      for (const m of txt.matchAll(/url\(([^)]+)\)/g)) { const r = camino(m[1].replace(/['"]/g, '')); if (r) cola.push(r); }
     }
   }
 }
@@ -79,7 +79,7 @@ async function httpCarga(port, host, cache) {
     const tipo = r.h['content-type'] || '';
     const body = r.h['content-encoding'] === 'gzip' ? require('zlib').gunzipSync(r.b).toString('utf8') : r.b.toString('utf8');
     if (/html|javascript|css/.test(tipo)) {
-      for (const m of body.matchAll(/\b(?:href|src)="(?!https?:)([^"]+)"/g)) { const r = ruta(m[1]); if (r) cola.push(r); }
+      for (const m of body.matchAll(/\b(?:href|src)="(?!https?:)([^"]+)"/g)) { const r = camino(m[1]); if (r) cola.push(r); }
       for (const m of body.matchAll(/\bfrom\s*['"]\.\/([^'"]+)['"]/g)) cola.push('/' + m[1]);
       for (const m of body.matchAll(/\bimport\s*\(\s*['"]\.\/([^'"]+)['"]/g)) cola.push('/' + m[1]);
     }
@@ -114,7 +114,7 @@ async function chrome(puerto) {
   let id = 0; const espera = new Map(), ev = [];
   ws.onmessage = m => { const j = JSON.parse(m.data); if (j.id && espera.has(j.id)) { espera.get(j.id)(j); espera.delete(j.id); } else ev.push(j); };
   const send = (method, params = {}) => new Promise(si => { const n = ++id; espera.set(n, si); ws.send(JSON.stringify({ id: n, method, params })); });
-  return { proc, dir, ws, send, ev, close() { try { ws.close(); } catch {} proc.kill(); fs.rmSync(dir, { recursive: true, force: true }); } };
+  return { proc, dir, ws, send, ev, close() { try { ws.close(); } catch {} try { proc.kill(); } catch {} try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} } };
 }
 
 async function navegador(url) {
@@ -182,7 +182,7 @@ async function navegador(url) {
     };
     informe.navegador = await navegador('http://' + HOST + ':' + frente + '/');
   } finally {
-    puerta.close(); srv.kill(); fs.rmSync(raiz, { recursive: true, force: true });
+    try { puerta.close(); } catch {} try { srv.kill(); } catch {} try { fs.rmSync(raiz, { recursive: true, force: true }); } catch {}
   }
   const txt = JSON.stringify(informe, null, 2);
   if (OUT) fs.writeFileSync(OUT, txt);

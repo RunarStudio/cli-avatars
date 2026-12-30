@@ -121,10 +121,18 @@ ${page}
 function hash(s) { return createHash('sha1').update(s).digest('hex').slice(0, 12); }
 
 function crear({ dir, disco = fs }) {
-  let marca = '', hecho = null, fallo = '';
+  let marca = '', visto = '', hecho = null, fallo = '', nombres = ['index.html'];
+  function huella() {
+    return nombres.map(f => { try { const s = disco.statSync(path.join(dir, f)); return f + ':' + s.mtimeMs + ':' + s.size; } catch { return f + ':0'; } }).join('|');
+  }
   function mira() {
+    const ahora = huella();
+    if (ahora === visto && (hecho || fallo)) return;
     const html = disco.readFileSync(path.join(dir, 'index.html'), 'utf8');
-    const firmas = archivos(dir, disco).map(([f, b]) => f + ':' + (b ? b.length : 0) + ':' + (b ? createHash('sha1').update(b).digest('hex').slice(0, 8) : '')).join('|');
+    const lista = archivos(dir, disco);
+    nombres = lista.map(([f]) => f);
+    const firmas = lista.map(([f, b]) => f + ':' + (b ? b.length : 0) + ':' + (b ? createHash('sha1').update(b).digest('hex').slice(0, 8) : '')).join('|');
+    visto = huella();
     if (firmas === marca && (hecho || fallo)) return;
     marca = firmas; hecho = null; fallo = '';
     try {
