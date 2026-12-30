@@ -91,10 +91,14 @@ function siguienteReintento({ caidas, ahora, primera, estableDesde }) {
 }
 
 // El proceso sigue vivo pero no contesta. Tres fallos seguidos: hay que reiniciarlo.
-function colgado({ propio, vivo, responde, fallos = 0 }) {
-  if (!propio || !vivo || responde) return { fallos: 0, reinicia: false };
+// Un arranque lento, o el rato justo después de despertar, no cuenta: el servidor sano aún puede tardar.
+const ARRANQUE_MS = 90000, SALTO_MS = 15000, GRACIA_MS = 30000;
+function colgado({ propio, vivo, responde, fallos = 0, visto = false, desdeArranque = ARRANQUE_MS, salto = false, gracia = false }) {
+  if (!propio || !vivo) return { fallos: 0, reinicia: false, visto: false };
+  if (responde) return { fallos: 0, reinicia: false, visto: true };
+  if ((!visto && desdeArranque < ARRANQUE_MS) || salto || gracia) return { fallos: 0, reinicia: false, visto };
   fallos += 1;
-  return { fallos, reinicia: fallos >= 3 };
+  return { fallos, reinicia: fallos >= 3, visto };
 }
 
 function recortaLog(texto, tope = LOG_TOPE) {
@@ -121,7 +125,7 @@ async function cli(argv) {
 }
 
 module.exports = {
-  REINTENTOS, VENTANA_MS, ESTABLE_MS, LOG, LOG_TOPE, esperaMs,
+  REINTENTOS, VENTANA_MS, ESTABLE_MS, LOG, LOG_TOPE, ARRANQUE_MS, SALTO_MS, GRACIA_MS, esperaMs,
   ajustes, sonda, decision, abreAlArrancar, comandoInicio, siguienteReintento, colgado, recortaLog, carpetaTablero, puertoOido,
 };
 if (require.main === module) cli(process.argv.slice(2)).catch(e => { console.error(e.message); process.exit(1); });

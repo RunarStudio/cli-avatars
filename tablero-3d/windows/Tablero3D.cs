@@ -138,7 +138,8 @@ sealed class Bandeja : ApplicationContext
     IntPtr trabajo = IntPtr.Zero;
     bool propio, parando, reinicioPedido;
     int puerto = 8770, mudos;
-    long ultimaSonda;
+    long ultimaSonda, arranco, graciaHasta;
+    bool visto;
     string url = "http://127.0.0.1:8770/";
     string tasksDir = "";
     long estableDesde;
@@ -244,6 +245,11 @@ sealed class Bandeja : ApplicationContext
         AsignaTrabajo(servidor);
         propio = true;
         estableDesde = Ahora();
+        arranco = estableDesde;
+        visto = false;
+        mudos = 0;
+        graciaHasta = 0;
+        ultimaSonda = 0;
         Log("servidor pid=" + servidor.Id);
         EsperaListo();
     }
@@ -267,10 +273,14 @@ sealed class Bandeja : ApplicationContext
     void MiraSiCuelga()
     {
         long ahora = Ahora();
-        if (ahora - ultimaSonda < 5000) return;
+        // Un salto largo del reloj es el PC que acaba de despertar: no se cuenta como cuelgue.
+        bool salto = ultimaSonda > 0 && ahora - ultimaSonda > 15000;
+        if (!salto && ahora - ultimaSonda < 5000) return;
         ultimaSonda = ahora;
+        if (salto) { mudos = 0; graciaHasta = ahora + 30000; }
         bool responde = SondaLenta() == "tablero";
-        if (responde) { mudos = 0; return; }
+        if (responde) { mudos = 0; visto = true; graciaHasta = 0; return; }
+        if ((!visto && ahora - arranco < 90000) || ahora < graciaHasta) return;
         mudos++;
         if (mudos < 3) return;
         mudos = 0;

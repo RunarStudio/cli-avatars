@@ -89,10 +89,17 @@ test('CLI ajustes y sonda imprimen JSON con el puerto de config.json', async () 
 });
 
 test('un servidor vivo que no responde se reinicia al tercer fallo', () => {
-  ok.deepEqual(L.colgado({ propio: true, vivo: true, responde: true, fallos: 2 }), { fallos: 0, reinicia: false });
-  ok.deepEqual(L.colgado({ propio: true, vivo: true, responde: false, fallos: 0 }), { fallos: 1, reinicia: false });
-  ok.deepEqual(L.colgado({ propio: true, vivo: true, responde: false, fallos: 2 }), { fallos: 3, reinicia: true });
-  ok.deepEqual(L.colgado({ propio: false, vivo: true, responde: false, fallos: 2 }), { fallos: 0, reinicia: false });
+  ok.deepEqual(L.colgado({ propio: true, vivo: true, responde: true, fallos: 2, visto: true }), { fallos: 0, reinicia: false, visto: true });
+  ok.deepEqual(L.colgado({ propio: true, vivo: true, responde: false, fallos: 0, visto: true }), { fallos: 1, reinicia: false, visto: true });
+  ok.deepEqual(L.colgado({ propio: true, vivo: true, responde: false, fallos: 2, visto: true }), { fallos: 3, reinicia: true, visto: true });
+  ok.deepEqual(L.colgado({ propio: false, vivo: true, responde: false, fallos: 2, visto: true }), { fallos: 0, reinicia: false, visto: false });
+});
+
+test('un arranque lento o el despertar no reinician un servidor que aún no ha contestado', () => {
+  ok.deepEqual(L.colgado({ propio: true, vivo: true, responde: false, fallos: 2, visto: false, desdeArranque: 20000 }), { fallos: 0, reinicia: false, visto: false });
+  ok.deepEqual(L.colgado({ propio: true, vivo: true, responde: false, fallos: 2, visto: true, salto: true }), { fallos: 0, reinicia: false, visto: true });
+  ok.deepEqual(L.colgado({ propio: true, vivo: true, responde: false, fallos: 2, visto: true, gracia: true }), { fallos: 0, reinicia: false, visto: true });
+  ok.deepEqual(L.colgado({ propio: true, vivo: true, responde: false, fallos: 2, visto: false, desdeArranque: L.ARRANQUE_MS }), { fallos: 3, reinicia: true, visto: false });
 });
 
 test('el .cs del lanzador usa el mismo tope de reintentos y el menú en español', () => {
@@ -102,4 +109,5 @@ test('el .cs del lanzador usa el mismo tope de reintentos y el menú en español
   ok.ok(cs.includes('--silencioso')); ok.ok(cs.includes('tablero-lanzador.log'));
   ok.ok(!/taskkill/.test(cs) || cs.includes('Kill'));
   ok.ok(cs.includes('MiraSiCuelga')); ok.ok(cs.includes('no responde'));
+  ok.ok(cs.includes('90000')); ok.ok(cs.includes('15000')); ok.ok(cs.includes('30000')); ok.ok(cs.includes('graciaHasta'));
 });
