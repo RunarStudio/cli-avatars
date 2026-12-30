@@ -163,6 +163,7 @@ import {crearFotos,mini} from './fotos.js';
 import {crearVoz} from './voz.js';
 import {crearFiltros,llano} from './filtros.js';
 import {crearVista} from './vista.js';
+import {crearMisFiltros} from './mis-filtros.js';
 import {crearSkinsVista} from './skins-vista.js';
 import {crearRotas} from './rotas.js';
 import {crearCierre} from './cerrar.js';
@@ -993,6 +994,7 @@ const fotos=crearFotos({esc,say,no:noSePudo,corta:()=>conexion.corta(),tareas:()
 const voz=crearVoz({esc,say,no:noSePudo,corta:()=>conexion.corta(),tareas:()=>[byF(sel),...S.tasks].filter(Boolean),ve:verFoto,alFinal:(f,cola)=>saveText(f,{cola})});
 const notas=crearNotas({esc,post,tarea:byF,tareas:()=>[byF(sel),...S.tasks].filter(Boolean),edita:(t,n)=>bigNote(t,true,n),ve:verFoto,apila(u){undo.push(u);$('#undo').disabled=false}});
 const vista=crearVista();
+crearMisFiltros({esc,post,estado:()=>S,say,vista,filtros:()=>filtros,nombra:f=>enlaceFiltro.nombra(f),pon:x=>enlaceFiltro.pon(x)});
 crearSkinsVista({vista,viste});
 presenta=crearPresenta({vista,despierta:()=>wake(),antes(){const v=visor.guarda(),l=lista.si;if(visor.tapa)visor.minimiza();vista.cierra();cuentasPop.cierra();hover=null;if(l)lista.pon(false);return()=>{v();if(l)lista.pon(true)}}});
 const dia=crearDia({esc,estado:()=>S,dueño:()=>OWNER,abiertas:t=>fuente.de(t),tarea:byF,abre:t=>abreEn(t),vista});

@@ -236,4 +236,4 @@ To recover from a copy, by hand: close the board, open the ZIP with a double cli
 - Note, file and chat text is escaped before it is rendered.
 - The process never stores passwords or tokens. Chat folders of other apps are read only.
 
-This folder is meant as a public, generic base. Keep personal `config.json`, `lecturas.json`, `permisos.json`, `frecuentes.json`, task notes, and `prs.json` out of git.
+This folder is meant as a public, generic base. Keep personal `config.json`, `lecturas.json`, `permisos.json`, `frecuentes.json`, `filtros-guardados.json`, task notes, and `prs.json` out of git.

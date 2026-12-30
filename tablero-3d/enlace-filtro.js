@@ -13,8 +13,10 @@ export function crearEnlaceFiltro({FIL,filtros,hay,say,despeja}){
   b.onclick=async()=>{const{puestos,texto}=filtros,u=enlaceFiltro(location,puestos,texto);
     try{await navigator.clipboard.writeText(u)}catch{const i=document.createElement('input');i.readOnly=true;i.value=u;i.ariaLabel='Enlace a este filtro';i.onblur=()=>{i.replaceWith(b)};b.replaceWith(i);i.focus();i.select();return say('El navegador no me deja copiar. Te dejo el enlace seleccionado: cópialo tú.',[],8000)}
     say(`Enlace copiado: abre el tablero con este filtro puesto. Guárdalo en tus marcadores si lo usas a menudo.${texto?` Lleva escrito lo que buscas, «${texto}».`:''}`,[],8000)};
+  const nombra=f=>Object.hasOwn(FIL,f)&&!/^[A-Z]/.test(f)?FIL[f][0]:f.replace(/^e:/,'#').replace(/^p:/,'proyecto ').normalize('NFC');
+  // Pone unos filtros en lugar de los que había; lo que no existe se queda fuera y se dice
+  function pon({l,q}){const r=reparte(l,FIL,hay),di=l=>l.map(f=>`«${nombra(f).replace(/^«|»$/g,'')}»`).join(', '),n=[r.no.length&&`No conozco ${di(r.no)}: lo dejo fuera del filtro.`,r.vacios.length&&`Ahora ninguna tarea es de ${di(r.vacios)}.`].filter(Boolean);
+    filtros.pon(r.pon,q);if(n.length)say(n.join(' '),[],12000)}
   // Pone solo lo que trae el enlace. La dirección se queda limpia
-  function llega(){const p=deHash(location.hash);if(!p)return false;history.replaceState(null,'',location.pathname+location.search);if(!despeja())return true;
-    const r=reparte(p.l,FIL,hay),di=l=>l.map(f=>`«${f.replace(/^e:/,'#').replace(/^p:/,'proyecto ').normalize('NFC')}»`).join(', '),n=[r.no.length&&`No conozco ${di(r.no)}: lo dejo fuera del filtro.`,r.vacios.length&&`Ahora ninguna tarea es de ${r.vacios.map(f=>`«${FIL[f][0]}»`).join(', ')}.`].filter(Boolean);
-    filtros.pon(r.pon,p.q);if(n.length)say(n.join(' '),[],12000);return true}
-  addEventListener('hashchange',llega);return{llega}}
+  function llega(){const p=deHash(location.hash);if(!p)return false;history.replaceState(null,'',location.pathname+location.search);if(!despeja())return true;pon(p);return true}
+  addEventListener('hashchange',llega);return{llega,pon,nombra}}

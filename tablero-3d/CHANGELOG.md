@@ -5,6 +5,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 ## Sin publicar
 
 **Nuevo**
+- «Mis filtros», en «Vista»: guarda con un nombre lo que tienes filtrado y vuelve a ponerlo con un toque. Hasta 12, los mismos en el PC y en el teléfono.
 - En el teléfono, las skins también están en «Vista», en una fila con su muestra: un toque la cambia y «Vista» sigue abierta.
 - En «Proyectos», «Copiar» se lleva las tareas de uno como texto, por columnas y sin las archivadas. Si el navegador no deja copiar, baja un .txt.
 - «Proyectos» en «Ajustes»: cuántas tareas abiertas y hechas tiene cada uno, con «Sin proyecto» al final. Al tocar uno, el tablero deja solo sus tareas.
