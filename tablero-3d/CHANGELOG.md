@@ -11,6 +11,11 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - «Copiar informe de errores», en «Salud del tablero» de «Ajustes»: si algo falla en el servidor, un texto para dárselo a un bot, a la vista antes de copiarlo. Dice qué falló, dónde y cuántas veces, sin mensajes, títulos, rutas de tu PC ni claves. No se envía a ningún sitio. También con `node tarea.js errores`.
 
 **Más ligero**
+- Al abrir, solo baja la skin que usas. Las demás, «Ajustes», «Consumo» y los paneles que casi no se abren, llegan al abrirlos. Las miniaturas del selector de skins siguen igual.
+- El navegador pide solo las tareas que cambiaron desde la última lectura. Quien no mande esa marca sigue recibiendo la lista entera.
+- El historial de una hecha de hace más de dos días se pide al abrirla. Los recuentos, la búsqueda y los totales por proyecto siguen contando esas tareas.
+- Las fotos adjuntas se ven en pequeño. El original no se toca.
+- El tablero avisa al navegador cuando algo cambia, en lugar de preguntar cada pocos segundos. Si el aviso no llega, vuelve a preguntar.
 - Si el tablero tarda más de un segundo en abrirse, sale antes una lista sencilla con tus tareas: columnas, siguiente paso y qué te espera. Toca una y se abrirá en cuanto esté el tablero. Al llegar el 3D o la «Lista», lo que leías sigue a la vista. Si abre deprisa, no sale. Tu elección entre 3D y «Lista» no cambia.
 - Con la pestaña oculta, el tablero deja de dibujar del todo; al volver sale entero, sin saltos. Los avisos, los recordatorios y el número de la pestaña siguen igual. En la «Lista» ya no se dibujaba.
 - Si no tocas nada durante unos segundos, el tablero dibuja la mitad de fotogramas. Las luces y los avatares siguen vivos, y al primer toque vuelve a ir como siempre. Si algo se mueve de verdad, no baja.

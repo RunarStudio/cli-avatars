@@ -2,9 +2,10 @@
 // SKIN es la puesta y cambia con ponSkin(). index.html, poule.js y lava.js le piden lo suyo cada vez que construyen algo.
 import * as T from 'three';
 import { golpes } from './forja.js';
-import { mazmorra } from './mazmorra.js';
-import { cyberpunk } from './cyberpunk.js';
-import { playaSkin as playa } from './playa.js';
+// Las otras skins se piden al usarlas. Aquí solo queda su ficha, para el selector y las miniaturas.
+const mazmorra = { id: 'mazmorra', nombre: 'Mazmorra', que: 'Piedra, antorchas y un Mimic', barra: '#14110f' };
+const cyberpunk = { id: 'cyberpunk', nombre: 'Cyberpunk', que: 'Azotea, neón y un koi de luz', barra: '#0d1215' };
+const playa = { id: 'playa', nombre: 'Playa', que: 'Arena, marea y un castillo', barra: '#0d2536', fondo: '#0f7f93', hemi: ['#d8efff', '#b98f58', 1.55], sol: ['#fff0d2', 3.0] };
 const { min, max, abs, sin, cos, hypot, PI, floor, ceil, round } = Math;
 const azar = (i, j = 0) => { const x = sin(i * 127.1 + j * 311.7 + 11.7) * 43758.5453; return x - floor(x); };
 const lim = (x, a = 0, b = 1) => min(b, max(a, x)), sua = (a, b, x) => { x = lim((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -216,5 +217,11 @@ function figura(g, w, h) {
 
 export const SKINS = { synthwave, pradera, mazmorra, cyberpunk, playa };
 const pagina = document.documentElement.dataset; // la pone index.html antes de pintar nada, para que no se vea la otra
-export let SKIN = SKINS[pagina.skin] ?? synthwave;
+export let SKIN = SKINS[pagina.skin]?.geo ? SKINS[pagina.skin] : (SKINS[pagina.skin] ? pradera : synthwave);
 export function ponSkin(id) { SKIN = SKINS[id]; pagina.skin = id; document.querySelector('[name=theme-color]').content = SKIN.barra; try { localStorage.skin = id; } catch {} }
+const CARGA = { mazmorra: () => import('./mazmorra.js').then(m => m.mazmorra), cyberpunk: () => import('./cyberpunk.js').then(m => m.cyberpunk), playa: () => import('./playa.js').then(m => m.playaSkin) };
+export async function cargaSkin(id) {
+  if (!CARGA[id] || SKINS[id]?.geo) return SKINS[id] || SKIN;
+  SKINS[id] = await CARGA[id]();
+  return SKINS[id];
+}

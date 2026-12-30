@@ -50,6 +50,17 @@ function crear({ TASKS, Bad, stamp }) {
     if (!Buffer.from(txt).equals(b)) throw new Bad(415, 'Esa nota no está en UTF-8: edítala en tu PC'); if (hoy !== lf(cuerpo(old))) throw new Bad(409, 'Otro programa cambió esta nota mientras la editabas');
     const s = acaba(body), t = x.q + '.tmp-tablero'; fs.writeFileSync(t, bom + (txt.includes('\r\n') ? s.replace(/\n/g, '\r\n') : s)); fs.renameSync(t, x.q); return { old: hoy, body: s };
   }
-  return { foto, voz, recibe, nueva, guarda };
+  function guardaMini(ruta, b) {
+    if (!/^adjuntos\/[\w.-]+\.(png|jpg|gif|webp|avif)$/i.test(ruta || '')) throw new Bad(400, 'Falta la foto de la miniatura');
+    if (tipoDe(b) !== 'jpg') throw new Bad(415, 'La miniatura tiene que ser JPG');
+    const orig = path.join(TASKS, ruta); if (!fs.existsSync(orig)) throw new Bad(404, 'Esa foto no está');
+    fs.writeFileSync(orig.replace(/\.[^.]+$/, '.mini.jpg'), b); return { ruta };
+  }
+  function mini(lista, i) {
+    const x = (lista || []).find(y => y.id === i); if (!x?.q) return null;
+    const m = x.q.replace(/\.[^.]+$/, '.mini.jpg'); if (!fs.existsSync(m)) return null;
+    return { b: fs.readFileSync(m), mime: 'image/jpeg' };
+  }
+  return { foto, voz, recibe, nueva, guarda, guardaMini, mini };
 }
 module.exports = { CARPETA, TOPE_VOZ, tipoDe, vozDe, crear };

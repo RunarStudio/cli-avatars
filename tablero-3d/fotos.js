@@ -20,7 +20,8 @@ async function achica(f){
 // alFinal(file,texto): lo añade al final de la nota. editor(): el texto que se está escribiendo, si lo hay. ve(ruta): la abre en el visor. tareas(): dónde buscar una foto
 export function crearFotos({esc,say,no,corta,tareas,sel,alFinal,editor,ve}){
   let va=0;
-  async function sube(f){const b=await achica(f);let r,j;try{r=await fetch('/api/foto',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:b});j=await r.json()}catch{corta();throw Error('no hay conexión con el tablero')}if(!r.ok)throw Error(j.error);return j.ruta}
+  async function miniatura(b){const u=URL.createObjectURL(b),i=new Image();try{i.src=u;await i.decode();const k=Math.min(1,320/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas'),g=c.getContext('2d');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);return await new Promise(si=>c.toBlob(si,'image/jpeg',.72))}catch{return null}finally{URL.revokeObjectURL(u)}}
+  async function sube(f){const b=await achica(f);let r,j;try{r=await fetch('/api/foto',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:b});j=await r.json()}catch{corta();throw Error('no hay conexión con el tablero')}if(!r.ok)throw Error(j.error);const m=await miniatura(b);if(m)try{await fetch('/api/foto-mini?ruta='+encodeURIComponent(j.ruta),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:m})}catch{}return j.ruta}
   // ed: el editor donde se pegó. Si al acabar ya se ha cerrado, van al final de la nota
   async function pon(files,file,ed=null){
     const l=[...files].filter(fotoMovil),otros=files.length-l.length;if(solo.si)return say('Solo lectura: aquí no se cambia nada.',[],4000);
@@ -54,4 +55,4 @@ export function crearFotos({esc,say,no,corta,tareas,sel,alFinal,editor,ve}){
   document.addEventListener('click',e=>{const b=e.target.closest?.('[data-foto]');if(b)ve(b.dataset.foto)});
   return{elige,html,get va(){return va>0}};
 }
-export const mini=(t,x)=>`/api/archivo/crudo?file=${encodeURIComponent(t.file)}&id=${encodeURIComponent(x.id)}&m=${x.m}`;
+export const mini=(t,x)=>`/api/archivo/crudo?file=${encodeURIComponent(t.file)}&id=${encodeURIComponent(x.id)}&m=${x.m}&mini=1`;

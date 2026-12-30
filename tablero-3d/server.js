@@ -432,6 +432,18 @@ if (require.main === module && cfg.claudeFolder && CLAUDE !== cfg.claudeFolder) 
 if (require.main === module) process.on('uncaughtExceptionMonitor', e => { if (e?.code !== 'EADDRINUSE') errores.apunta(e, 'proceso'); });
 const salud = require('./salud.js'), pagina = require('./pagina.js').crearPagina({ dir: __dirname, viejo });
 const paquetes = require('./paquetes.js').crear({ dir: __dirname });
+const { aligera, recorte } = require('./aligera.js'), vivo = require('./vivo.js').crearVivo();
+const lecturasEstado = new Map();
+function estadoPara(q) {
+  const s = aligera({ ...state(), ...pagina.estado(), desde: salud.desde });
+  const rev = require('crypto').createHash('sha1').update(JSON.stringify([s.tasks.map(t => [t.file, t.mtime, t.status, t.next, t.toca]), s.chats.map(c => [c.id, c.last, c.working])])).digest('hex').slice(0, 16);
+  s.rev = rev; vivo.mira(rev);
+  const desde = new URL(q.url, 'http://x').searchParams.get('desde');
+  const antes = desde && lecturasEstado.get(desde);
+  lecturasEstado.set(rev, s); if (lecturasEstado.size > 12) lecturasEstado.delete(lecturasEstado.keys().next().value);
+  return antes ? recorte(antes, s) : s;
+}
+setInterval(() => { try { if (!vivo.n) return; const s = state(); vivo.mira(require('crypto').createHash('sha1').update(JSON.stringify([s.tasks.map(t => [t.file, t.mtime, t.status, t.next, t.toca]), s.chats.map(c => [c.id, c.last, c.working])])).digest('hex').slice(0, 16)); } catch {} }, 1000).unref?.();
 let idem; const idemDe = () => idem ||= (() => { try { return require('./idem.js').crear({ dir: guardado.carpeta('idem') }); } catch (e) { console.error(e.message); return require('./idem.js').crear({ dir: path.join(os.tmpdir(), 'tablero-idem') }); } })();
 const enPagina = f => require('./pagina.js').archivos(__dirname).some(([n]) => n === f);
 if (require.main === module) vigilar(http.createServer((q, r) => {
@@ -465,7 +477,9 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (/^\/(elenco|skins)\.webp$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/webp');
     if (/^\/[\w.-]+\.js$/.test(q.url) && enPagina(q.url.slice(1))) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
     if (/^\/[\w.-]+\.css$/.test(q.url) && enPagina(q.url.slice(1))) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
-    if (q.url === '/api/state') return run(() => ({ ...state(), ...pagina.estado(), desde: salud.desde }));
+    if (q.url === '/api/avisos' || q.url.startsWith('/api/avisos?')) return vivo.abre(q, r);
+    if (q.url === '/api/state' || q.url.startsWith('/api/state?')) return run(() => estadoPara(q));
+    if (q.url.startsWith('/api/tarea?')) return run(() => { const f = new URL(q.url, 'http://x').searchParams.get('file'); const t = state().tasks.find(x => x.file === f); if (!t) throw Object.assign(Error('no está'), { code: 404 }); return t; });
     if (q.url.startsWith('/api/avances?')) return run(() => avances(new URL(q.url, 'http://x').searchParams.get('file')));
     if (!q.url.startsWith('/api/')) return send(404, { error: 'no existe' });
     const u = new URL(q.url, 'http://x'), de = fn => fn(u.searchParams.get('file'), u.searchParams.get('id'));
@@ -480,15 +494,16 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
       r.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${nombre}"`, 'X-Notas': encodeURIComponent(JSON.stringify({ n, adjuntos, sin: faltan.length, faltan: faltan.slice(0, 5) })), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); return r.end(b);
     } catch (e) { return send(mal(e), { error: e.message }); }
     // El archivo tal cual, para verlo en su propia pestaña: imagen, nota de voz o texto plano, nunca una página que se ejecute
-    if (u.pathname === '/api/archivo/crudo') try { const { b, mime } = de((f, i) => archivos.lee(tareaDe(f).archivos, i));
+    if (u.pathname === '/api/archivo/crudo') try { const mini = u.searchParams.get('mini') === '1'; const { b, mime } = de((f, i) => mini ? (adjuntos.mini(tareaDe(f).archivos, i) || archivos.lee(tareaDe(f).archivos, i)) : archivos.lee(tareaDe(f).archivos, i));
       r.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Cross-Origin-Resource-Policy': 'same-origin' }); return r.end(b);
     } catch (e) { return send(mal(e), { error: e.message }); }
     return send(404, { error: 'no existe' });
   }
   // Escribir solo desde esta misma página
-  const foto = q.url === '/api/foto', voz = q.url === '/api/voz'; if (q.method !== 'POST' || !entra.origen(q) || q.headers['content-type'] !== (foto || voz ? 'application/octet-stream' : 'application/json')) return send(403, { error: 'origen' });
+  const foto = q.url === '/api/foto', voz = q.url === '/api/voz', mini = q.url.startsWith('/api/foto-mini'); if (q.method !== 'POST' || !entra.origen(q) || q.headers['content-type'] !== (foto || voz || mini ? 'application/octet-stream' : 'application/json')) return send(403, { error: 'origen' });
   if (cfg.soloLectura) return send(403, { error: 'el tablero está en solo lectura' });
   if (foto) return run(async () => adjuntos.foto(await adjuntos.recibe(q)));
+  if (mini) return run(async () => adjuntos.guardaMini(new URL(q.url, 'http://x').searchParams.get('ruta'), await adjuntos.recibe(q, 400000, 'La miniatura')));
   if (voz) return run(async () => adjuntos.voz(await adjuntos.recibe(q, TOPE_VOZ, 'La nota de voz')));
   let b = ''; q.on('data', d => { b += d; if (b.length > 1e6) q.destroy(); });
   q.on('end', () => run(async () => { const j = JSON.parse(b); const caja = idemDe(); const ik = caja.clave(j, q); if (ik) { const ya = caja.lee(ik); if (ya !== undefined) return ya; } const r = await (() => { if (q.url === '/api/salud') return salud.prueba({ tasks: TASKS, config: cfg.configPath }); if (q.url === '/api/task') return update(j); if (q.url === '/api/iteracion') return iteracion(j); if (q.url === '/api/firma') return firma(j); if (q.url === '/api/archivar') return archivar(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/privada') return privada.pon(j); if (q.url === '/api/notanueva') return adjuntos.nueva(j, cola => text({ file: j.file, cola })); if (q.url === '/api/nota') return adjuntos.guarda(tareaDe(j.file).archivos.find(x => x.id === j.id), j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/guardada') return respuestas.guarda(j); if (q.url === '/api/entrega') return respuestas.cambia(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/duplicar') return duplicar(j); if (q.url === '/api/descopiar') return descopiar(j); if (q.url === '/api/volver') return volver(j); if (q.url === '/api/eliminar') return papelera.elimina(j); if (q.url === '/api/restaurar') return papelera.restaura(j); if (q.url === '/api/borrar') return papelera.borra(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/permiso') return permisos.pon(j); if (q.url === '/api/frecuente') return frecuentes.pon(j); if (q.url === '/api/filtro') return guardados.pon(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); })(); if (ik && q.url !== '/api/privada' && q.url !== '/api/salud') caja.pon(ik, r); return r; }));

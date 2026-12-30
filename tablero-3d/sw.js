@@ -13,6 +13,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(q.url);
   if (u.origin !== location.origin) return;
   if (PRIVADO.test(u.pathname) || q.headers.get('authorization')) return;
+  if (u.pathname === '/api/avisos' || (q.headers.get('accept') || '').includes('text/event-stream')) return;
   e.respondWith((async () => {
     try {
       const r = await fetch(q);

@@ -11,7 +11,7 @@ async function abre(t, ...mas) {
   const s = spawn(process.execPath, [path.join(__dirname, 'server.js'), '--port', port, '--tasks', K, '--config', path.join(D, 'no.json'), ...mas], { env, stdio: 'pipe' }); t.after(() => s.kill());
   await new Promise((si, no) => { s.stdout.once('data', si); s.once('exit', no); });
   const pide = (method, u, b, h = {}) => new Promise((si, no) => { const q = http.request({ port, host: '127.0.0.1', method, path: u, headers: { host: 'localhost:' + port, ...(method === 'POST' && { origin: 'http://localhost:' + port }), ...h } }, r => { const l = []; r.on('data', d => l.push(d)); r.on('end', () => { const b = Buffer.concat(l); let j; try { j = JSON.parse(b); } catch {} si({ c: r.statusCode, h: r.headers, b, j }); }); }); q.on('error', no); q.end(b); });
-  return { sube: (b, h) => pide('POST', '/api/foto', b, { 'content-type': 'application/octet-stream', ...h }), manda: (u, j) => pide('POST', u, JSON.stringify(j), { 'content-type': 'application/json' }), ve: u => pide('GET', u), tareas: async () => (await pide('GET', '/api/state')).j.tasks };
+  return { sube: (b, h) => pide('POST', '/api/foto', b, { 'content-type': 'application/octet-stream', ...h }), mini: (ruta, b) => pide('POST', '/api/foto-mini?ruta=' + encodeURIComponent(ruta), b, { 'content-type': 'application/octet-stream' }), manda: (u, j) => pide('POST', u, JSON.stringify(j), { 'content-type': 'application/json' }), ve: u => pide('GET', u), tareas: async () => (await pide('GET', '/api/state')).j.tasks };
 }
 const guardadas = () => { try { return fs.readdirSync(A).sort(); } catch { return []; } };
 
@@ -26,13 +26,23 @@ test('una foto: el servidor le pone el nombre, se enlaza y se ve', async t => {
   const v = await s.ve(`/api/archivo/crudo?file=Una.md&id=${x.id}`); ok.equal(v.h['content-type'], 'image/png'); ok.ok(v.b.equals(PNG));
   await s.manda('/api/text', { file: 'Una.md', old: e.j.body, body: e.j.old }); ok.ok(fs.existsSync(path.join(K, r.j.ruta)), 'deshacer quita el enlace, no la foto');
 });
+test('la miniatura se guarda al lado y el original no cambia', async t => {
+  tarea('Mini', 'Texto\n'); const s = await abre(t), r = await s.sube(PNG);
+  ok.equal((await s.mini(r.j.ruta, JPG)).c, 200);
+  ok.ok(fs.readFileSync(path.join(K, r.j.ruta)).equals(PNG));
+  ok.ok(fs.readFileSync(path.join(K, r.j.ruta.replace(/\.png$/, '.mini.jpg'))).equals(JPG));
+  const e = await s.manda('/api/text', { file: 'Mini.md', cola: `![Foto](${r.j.ruta})` }); ok.equal(e.c, 200);
+  const x = (await s.tareas()).find(t => t.file === 'Mini.md').archivos[0];
+  const v = await s.ve(`/api/archivo/crudo?file=Mini.md&id=${x.id}&mini=1`); ok.equal(v.h['content-type'], 'image/jpeg'); ok.ok(v.b.equals(JPG));
+  const o = await s.ve(`/api/archivo/crudo?file=Mini.md&id=${x.id}`); ok.ok(o.b.equals(PNG));
+});
 test('no entra lo que no es una foto, lo que pesa demasiado ni una ruta', async t => {
   const s = await abre(t), antes = guardadas();
   for (const b of [Buffer.from('<svg onload="x()"/>'), Buffer.from('hola'), Buffer.alloc(0)]) ok.equal((await s.sube(b, { 'content-type': 'image/png' })).c, 403), ok.equal((await s.sube(b)).c, 415);
   const heic = await s.sube(caja('heic')); ok.equal(heic.c, 415); ok.match(heic.j.error, /HEIC/);
   const grande = await s.sube(Buffer.concat([PNG, Buffer.alloc(12 << 20)])); ok.equal(grande.c, 413); ok.match(grande.j.error, /12 MB/);
   ok.equal((await s.sube(PNG, { 'x-nombre': '../../fuera.png', 'content-disposition': 'attachment; filename="../fuera.png"' })).c, 200);
-  ok.equal(guardadas().length, antes.length + 1); ok.ok(!fs.existsSync(path.join(D, 'fuera.png')) && !fs.existsSync(path.join(K, 'fuera.png'))); ok.ok(guardadas().every(f => /^\d{4}-\d\d-\d\d-\d{6}-[0-9a-f]{6}\.(png|jpg)$/.test(f)), guardadas().join());
+  ok.equal(guardadas().length, antes.length + 1); ok.ok(!fs.existsSync(path.join(D, 'fuera.png')) && !fs.existsSync(path.join(K, 'fuera.png'))); ok.ok(guardadas().every(f => /^\d{4}-\d\d-\d\d-\d{6}-[0-9a-f]{6}(\.mini)?\.(png|jpg)$/.test(f)), guardadas().join());
 });
 test('ni desde otra página ni en solo lectura', async t => {
   const antes = guardadas().length, s = await abre(t), l = await abre(t, '--solo-lectura');

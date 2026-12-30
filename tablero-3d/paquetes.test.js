@@ -31,6 +31,10 @@ test('la página de verdad se junta y el hash cambia si cambia un módulo', t =>
   const hash = p.estado().hash; ok.equal(p.archivo('/b/' + hash + '/tablero.js').t, 'text/javascript');
   ok.match(p.archivo('/b/' + hash + '/tablero.js').b.toString(), /from '\/primera\.js'/);
   ok.equal(p.archivo('/b/000000000000/tablero.js'), null);
+  ok.ok(!a.modulos.includes('mazmorra.js')); ok.ok(!a.modulos.includes('ajustes.js')); ok.ok(!a.modulos.includes('consumo-ui.js'));
+  ok.match(a.js, /parte-mazmorra\.js|parte-ajustes\.js/);
+  ok.equal(p.archivo('/b/' + hash + '/parte-ajustes.js').t, 'text/javascript');
+  ok.doesNotMatch(p.archivo('/b/' + hash + '/tablero.js').b.toString(), /__def\("mazmorra\.js"/);
 });
 
 test('si no puede juntar, devuelve la página de siempre', t => {
