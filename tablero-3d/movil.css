@@ -13,7 +13,7 @@
 @media(max-width:860px),(max-height:500px){
  .movil header{gap:6px 8px;padding:calc(8px + var(--st)) calc(12px + var(--sr)) 12px calc(12px + var(--sl))}.movil h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  /* Una fila con lo de siempre, y otra con quién trabaja y el sonido */
- .movil #cuentas{display:contents}.movil #cuentas button{min-height:44px}.movil #q{flex:1 1 90px;width:90px}.movil #presencia{flex:1 1 200px}.movil #cuentas #silencio{order:9}
+ .movil #cuentas{display:contents}.movil #cuentas button{min-height:44px}.movil #q{flex:1 1 90px;width:90px}.movil #presencia{flex:1 1 200px}.solo.movil #presencia{flex-basis:110px}.movil #cuentas #silencio{order:9}
  .movil #cuentas #tocan{align-items:center;gap:0;padding:4px 10px}.movil #cuentas #tocan:enabled{background:#fff4d6;color:#17120b}.movil #cuentas #tocan:enabled b{color:inherit}.movil #tocan span{display:none}.movil #tocan-grupo{gap:0}.movil #cuentas #cuentas-mas{min-width:40px;align-items:center;justify-content:center;font-size:15px}.movil #cuentas-pop{max-height:calc(100% - 16px);overflow-y:auto}
  .movil #tocan.preguntan .tu path{fill:#fff4d6;stroke:#17120b;stroke-width:2}.movil #tocan.preguntan .tu text{fill:#17120b}
  .movil #abrir-ajustes{width:44px;padding:0;font-size:0}.movil #abrir-ajustes::before{content:'⚙\FE0E';font-size:21px}
