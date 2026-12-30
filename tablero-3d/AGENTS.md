@@ -255,6 +255,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `conexiones.js` | Estado de la conexión con cada IA y el texto para conectarla |
 | `novedades.js` | Recorrido por lo nuevo. La lista de entradas está al principio |
 | `movil.js`, `movil.css` | El tablero en un móvil o una tableta: qué aparato es, los dedos sobre el suelo 3D, a qué tarea apunta un toque, la barra de pestañas, el teclado y el aspecto. Lo que cambia, en «Desde el móvil» |
+| `ritmo.js`, `ritmo.test.js` | Cuándo se dibuja: seguido mientras algo se mueve, suelto si solo laten luces y avatares, nunca con la pestaña oculta ni en la «Lista». `wake()` y el final de `frame()` lo llaman. Pasa la prueba si lo tocas |
 | `reparto.js`, `reparto.test.js` | El suelo en un teléfono, en cuentas: cuántas cajas caben a lo ancho, dónde va cada zona y a qué tamaño se ve. Pasa la prueba si lo tocas |
 | `telefono.css` | Los mandos sobre el 3D en un teléfono: la franja de arriba, la barra de pestañas y lo que se acorta |
 | `plena.js`, `plena.css` | Una columna a pantalla completa en el móvil: abrirla desde su pestaña, tirar de ella y cerrarla |

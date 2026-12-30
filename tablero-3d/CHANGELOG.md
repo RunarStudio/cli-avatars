@@ -4,6 +4,9 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 
 ## Sin publicar
 
+**Más ligero**
+- Con la pestaña oculta, el tablero deja de dibujar del todo; al volver sale entero, sin saltos. Los avisos, los recordatorios y el número de la pestaña siguen igual. En la «Lista» ya no se dibujaba.
+
 **Nuevo**
 - La búsqueda encuentra una tarea por el bot que la firmó y por sus títulos de antes. Esos títulos se ven en «Historial».
 - Si dos tareas abiertas tienen exactamente el mismo siguiente paso, la tarea lo avisa. También avisa si el paso es tan largo que la lista o el mensaje a la IA lo cortan.

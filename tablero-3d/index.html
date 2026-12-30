@@ -203,6 +203,7 @@ import './leyenda.js';
 import {porFijada,puesto,chincheta,fija} from './fijar.js';
 import * as orden from './orden.js';
 import {crearPausa} from './pausa.js';
+import {crearRitmo} from './ritmo.js';
 import {crearJunta} from './junta.js';
 import {crearLibres} from './libres.js';
 import {crearSeleccion} from './seleccion.js';
@@ -517,11 +518,11 @@ const borde=crearBorde(resize),pliegue=crearPliegue({cierra(){bandeja.cierra();s
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;talla=[w,h];cam.aspect=w/h;cam.updateProjectionMatrix();if(lista.si){filtros.coloca();vista.coloca();return lista.pide()}pliegue.pinta();if(lay.key&&!drag&&!borde.tira&&!pliegue.deRato&&w!==winW){const gira=winW&&telefono();winW=w;cols=0;if(!telefono())pickCols();plan();place();if(gira&&!entero)aColumna(lista.zona())}else if(lay.key)encuadra();filtros.coloca();vista.coloca();wake()}let winW=0;
 new ResizeObserver(resize).observe(stage);
 /* ---------- bucle: solo corre mientras algo se mueve ---------- */
-let slow=0,awake=0,raf=0,prev=0;
-function wake(ms=1500){if(lista.si)return lista.pide();const n=performance.now();awake=n+ms;if(!raf||n-prev>1e3){cancelAnimationFrame(raf);prev=n;raf=requestAnimationFrame(frame)}}
+const ritmo=crearRitmo({pinta:now=>frame(now)});
+function wake(ms){if(lista.si)return lista.pide();ritmo.despierta(ms)}
 const mira=()=>{cam.position.set(view.x+Math.sin(view.az)*Math.cos(view.el)*view.dist,Math.sin(view.el)*view.dist,view.z+Math.cos(view.az)*Math.cos(view.el)*view.dist);cam.lookAt(view.x,0,view.z)};
-function frame(now){if(lista.si)return raf=0;
-  const raw=(now-prev)/1e3,dt=Math.min(.033,raw>0?raw:.016);prev=now;let moving=false,glowing=false,nap=1/0;const siesta=n=>{if(n)nap=Math.min(nap,n);else moving=true};if(talla){R.setSize(...talla);talla=null}if(!lay.key){R.render(scene,cam);raf=0;return}seguir.paso();const g=goal();if(camara.paso(V,g,dt,calm))moving=true;
+function frame(now){if(lista.si)return ritmo.para();
+  const dt=ritmo.paso(now);let moving=false,glowing=false,nap=1/0;const siesta=n=>{if(n)nap=Math.min(nap,n);else moving=true};if(talla){R.setSize(...talla);talla=null}if(!lay.key){R.render(scene,cam);return ritmo.para()}seguir.paso();const g=goal();if(camara.paso(V,g,dt,calm))moving=true;
   if(Math.abs(g.dist-view.dist)>.01||Math.abs(V.az-view.az)>.001)moving=true;
   mira();mapa.pinta();if(MOVIL)atajos.marca();
   const lejos=porUnidad(view.dist);for(const b of boxes.values()){
@@ -546,7 +547,7 @@ function frame(now){if(lista.si)return raf=0;
   for(const z of lay.zones)z.m.material.emissive.set(drag?.q===z?SKIN.sobre:'#000');
   for(const m of[...rotulos.children,SKIN.cal,poule.cartel,lava.cartel])if(m)m.material.color.copy(hora.papel);
   try{hud.etiquetas({hoverId:sobreAvatar,zoomCerca:porUnidad(view.dist)>=48})}catch{}
-  R.render(scene,cam);const tapa=visor.tapa;raf=!tapa&&(moving||now<awake)?requestAnimationFrame(frame):0;clearTimeout(slow);if(!raf&&!tapa&&(glowing||nap<1/0)&&!calm)slow=setTimeout(()=>{if(!raf){prev=performance.now();raf=requestAnimationFrame(frame)}},glowing?50:nap)} // el latido va a ~15 fps para no gastar; bajo el visor, un fotograma por cambio
+  R.render(scene,cam);if(visor.tapa)ritmo.para();else ritmo.sigue(now,{mueve:moving,en:calm?1/0:glowing?50:nap})} // el latido, a 20 por segundo para no gastar; bajo el visor, un fotograma por cambio
 const gBit=new T.BoxGeometry(.16,.16,.16),mBits=[0,1,2,3].map(()=>mat('#fff'));
 function burst(x,y,z,n,cols,up,life){if(calm||mov.suave)return;n=calma.pocas(n);for(let i=0;i<n;i++){const m=new T.Mesh(gBit,cols[i%cols.length]),a=Math.random()*6.28,s=1+Math.random()*3.4;m.position.set(x,y,z);m.v=new T.Vector3(Math.cos(a)*s,up*(.6+Math.random()*.7),Math.sin(a)*s);m.gr=15;m.sp=4+Math.random()*8;m.life=life*(.7+Math.random()*.5);scene.add(m);bits.push(m)}}
 const puff=b=>{if(b.dropped){burst(b.p.x,.1,b.p.z+BD/2,7,[mBits[1]],1.6,.4);b.dropped=0}};
@@ -1164,6 +1165,6 @@ const novedades=crearNovedades({store,aMedias,ajustes,
     const x=Math.max(r.left,Math.min(...X)),y=Math.max(r.top,Math.min(...Y));return new DOMRect(x,y,Math.min(r.right,Math.max(...X))-x,Math.min(r.bottom,Math.max(...Y))-y)}});
 sistema.onchange=()=>{animaciones.mide();calm=mov.quieto;ajustes.pinta();wake()};
 await document.fonts.ready;junta.mira();resize();await load();resize();repone();arrancado=true;aligera();ajustes.avisa();if(enlaceFiltro.llega()||await enlace.llega())novedades.cuenta();else novedades.alAbrir();setInterval(load,4000);addEventListener('focus',load);addEventListener('online',load);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();loadAv(sel);wake()}});cv.addEventListener('webglcontextrestored',()=>wake()); // al volver de otra app o de la pantalla apagada
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return ritmo.para();load();loadAv(sel);wake()});cv.addEventListener('webglcontextrestored',()=>wake()); // al volver de otra app o de la pantalla apagada
 $('#toast').addEventListener('click',e=>{if(MOVIL&&!e.target.closest('button'))$('#toast').hidden=true});
 </script></body></html>
