@@ -8,7 +8,7 @@ const { mira, frase } = require('./cabecera.js'), utf8 = b => { const s = b.toSt
 
 const titular = (body, a, b) => body.replace(/^(# +)(.+?)(?=[ \t]*$)/m, (l, c, t) => igual(t) === igual(a) ? c + b : l);
 
-module.exports = { igual, limpiaTitulo, antiguos, titular, crear({ versiones, TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp }) {
+module.exports = { igual, limpiaTitulo, antiguos, titular, crear({ versiones, TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp, rastroLog }) {
   const de = f => path.join(TASKS, f), notas = () => listNotes().filter(f => f.endsWith('.md'));
   // La nota de ese nombre; si no la hay, la única que se llamó así
   function actual(file) {
@@ -51,7 +51,7 @@ module.exports = { igual, limpiaTitulo, antiguos, titular, crear({ versiones, TA
     const listo = enlazar(patch(s.slice(0, s.length - p.body.length) + body, { antes }), viejo, title);
     if (igual(viejo) !== igual(title)) mover(A, B, buf, listo);
     else { save(A, listo); try { fs.renameSync(A, B); } catch (e) { save(A, txt); throw ocupada(e); } }  // solo mayúsculas: en Windows es el mismo archivo
-    versiones.mueve(file, nuevo);
+    versiones.mueve(file, nuevo); rastroLog?.mueve(file, nuevo);
     let enlaces = 0, sin = 0;
     for (const f of notas()) if (f !== nuevo) try {
       const b = fs.readFileSync(de(f)), s = b.toString('utf8'), n = enlazar(s, viejo, title); if (n === s) continue;

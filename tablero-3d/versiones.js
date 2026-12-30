@@ -55,5 +55,15 @@ module.exports = function versiones({ TASKS, OWNER, Bad, guardado, parse, antigu
     const { n, e } = abre(file), x = v && hay(file).find(x => x.v === v); if (v && !x) throw new Bad(404, 'Esa versión ya no está');
     return { antes: x && esencia(leeV(file, x), n), ahora: e, firma: firma(e) };
   }
-  return { CAMPOS, previa, luego, nueva, mueve, saca, trae, olvida, lista, una, error: () => error };
+  // Instantáneas en orden, con el estado y la columna de cada una. Sirve para el rastro; no inventa quién escribió
+  function pasos(file) {
+    const f = path.join(TASKS, file); let txt; try { txt = fs.readFileSync(f, 'utf8'); } catch { return []; }
+    const lee = raw => { const p = parse(raw) || { o: {}, body: raw }; return { status: p.o.status || 'active', next: p.o.next || '', toca: p.o.toca || '', body: lf(p.body || '') }; };
+    const l = hay(file).map(x => ({ t: x.t, quien: x.quien, ...lee(leeV(file, x)) }));
+    const ahora = lista(file).ahora, cur = lee(txt), u = l.at(-1);
+    if (!u || u.status !== cur.status || u.next !== cur.next || u.toca !== cur.toca || u.body !== cur.body) l.push({ t: ahora.t, quien: ahora.quien, ...cur });
+    else if (!u.quien && ahora.quien) u.quien = ahora.quien;
+    return l;
+  }
+  return { CAMPOS, previa, luego, nueva, mueve, saca, trae, olvida, lista, una, pasos, error: () => error };
 };

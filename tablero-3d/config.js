@@ -21,8 +21,11 @@ function resolveFrom(base, p) {
 function load() {
   const configPath = path.resolve(argv('config') || process.env.TABLERO_CONFIG || path.join(DIR, 'config.json'));
   const file = fs.existsSync(configPath) ? (readJson(configPath) || {}) : {};
-  const tasksRaw = argv('tasks') || process.env.TABLERO_TASKS_DIR || file.tasksDir || './tasks';
+  const tasksCli = argv('tasks'), tasksEnv = process.env.TABLERO_TASKS_DIR;
+  const tasksRaw = tasksCli || tasksEnv || file.tasksDir || './tasks';
   const tasksDir = resolveFrom(DIR, tasksRaw);
+  // Una carpeta de config.json es un montaje real. Solo es prueba si se pisa ahora (flag o entorno) o se marca a propósito
+  const prueba = !!(tasksCli || tasksEnv || file.prueba === true || file.test === true);
   const port = +(argv('port') || process.env.TABLERO_PORT || file.port || 8770);
   const owner = String(file.owner || 'Me').replace(/[\r\n]+/g, ' ').trim().slice(0, 40) || 'Me';
   const vaultName = String(file.vaultName || '').trim();
@@ -46,7 +49,7 @@ function load() {
   const consumoFile = consumoRaw ? resolveFrom(DIR, String(consumoRaw)) : path.join(home, '.claude', 'consumo-tarjetas.json');
   const projectsDir = path.join(home, '.claude', 'projects');
   return {
-    consumoFile, projectsDir, dir: DIR, configPath, tasksDir, defaultTasksDir: path.resolve(DIR, './tasks'),
+    consumoFile, projectsDir, dir: DIR, configPath, tasksDir, defaultTasksDir: path.resolve(DIR, './tasks'), prueba,
     port: Number.isFinite(port) && port > 0 ? port : 8770,
     owner, vaultName, chatRegisterPath, respaldoDir, soloLectura, defaultArea, coordinator, origin, claudeBin, claudeFolder, goblinBots, trackers, prs,
   };

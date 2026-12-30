@@ -6,15 +6,17 @@ const ESC = .86;
 // Un sitio por avatar: [x, z, escala]. La caja mide 3 × 1,9: con dos o más, las figuras van fuera del borde
 // para que el título y la franja de abajo se lean. Una sola sigue en la esquina de siempre.
 const BORDE = [[-1.58, -1.22], [-.5, -1.28], [.5, -1.28], [1.58, -1.22], [1.72, .15], [1.58, 1.38], [-1.58, 1.38], [-1.72, .15]];
+// Con 4 a 8, más juntos al borde y un poco más grandes: se nota el grupo y el título sigue libre
+const JUNTO = [[-1.48, -1.08], [-.42, -1.12], [.42, -1.12], [1.48, -1.08], [1.52, .12], [1.48, 1.12], [-1.48, 1.12], [-1.52, .12]];
 export function lugares(n) {
   n = Math.max(0, n | 0);
   if (!n) return [];
   if (n === 1) return [[1.1, .74, ESC]];
-  const k = n <= 2 ? .7 : n <= 4 ? .58 : n <= 6 ? .5 : .44;
+  const k = n <= 2 ? .7 : n <= 4 ? .66 : n <= 6 ? .6 : .54;
   if (n === 2) return [[-1.62, .12, k], [1.62, .12, k]];
-  const paso = BORDE.length / n;
+  const anillo = n >= 4 ? JUNTO : BORDE, paso = anillo.length / n;
   return Array.from({ length: n }, (_, i) => {
-    const [x, z] = BORDE[Math.round(i * paso) % BORDE.length];
+    const [x, z] = anillo[Math.round(i * paso) % anillo.length];
     return [x, z, k];
   });
 }

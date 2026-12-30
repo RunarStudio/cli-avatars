@@ -65,6 +65,7 @@ export function pastillas(t, { zona, ahora = Date.now() } = {}) {
   const f = ultimaFirma(t, ahora);
   if (f && t.status !== 'done' && f !== h) l.push({ txt: 'Firma ' + f, title: f === 'ahora' ? 'Última firma ahora' : 'Última firma hace ' + f, fondo: '#2c2433', tinta: '#f3e9cf' });
   if (esperaPrueba(t)) l.push({ txt: 'Por probar', title: 'Esperando tu prueba', fondo: '#1f6f8a', tinta: '#fff' });
+  const n = t?.rastro?.reabre; if (n > 0) l.push({ txt: n === 1 ? 'Reabierta' : 'Reabierta ' + n, title: n === 1 ? 'Se reabrió una vez' : 'Se reabrió ' + n + ' veces', fondo: '#4a3a62', tinta: '#fff' });
   return l;
 }
 

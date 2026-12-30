@@ -17,3 +17,11 @@ test('«goblinBots» llega limpia, y la versión es la de VERSION', async t => {
 test('relativa: desde la carpeta del tablero, como las demás', async t => { const { e } = await lanza(t, '..'); ok.equal(e.claudeFolder, path.dirname(__dirname)); });
 for (const v of [undefined, '', '  ', null]) test(`sin definir (${JSON.stringify(v)}): la del tablero, sin avisar`, async t => { const { e, err } = await lanza(t, v); ok.equal(e.claudeFolder, __dirname); ok.equal(err(), ''); });
 for (const v of [path.join(D, 'no existe'), path.join(D, 'archivo')]) test('si no es una carpeta, lo dice en la consola y usa la del tablero: ' + path.basename(v), async t => { const { e, err } = await lanza(t, v); ok.equal(e.claudeFolder, __dirname); ok.match(err(), /claudeFolder/); ok.ok(err().includes(v)); });
+test('la carpeta de config.json no marca PRUEBA; --tasks sí', async t => {
+  const { e } = await lanza(t, ''); ok.equal(e.test, true);
+  const port = await require('./puerto-libre.js').libre(), c = path.join(D, 'config-real.json'), T = path.join(D, 'reales'); fs.mkdirSync(T, { recursive: true }); fs.writeFileSync(c, JSON.stringify({ tasksDir: T }));
+  const env2 = { ...env }; delete env2.TABLERO_TASKS_DIR;
+  const s = spawn(process.execPath, [path.join(__dirname, 'server.js'), '--port', port, '--config', c], { env: env2, stdio: 'pipe' }); t.after(() => s.kill());
+  await new Promise((si, no) => { s.stdout.once('data', si); s.once('exit', no); });
+  const real = await (await fetch(`http://localhost:${port}/api/state`)).json(); ok.equal(real.test, false);
+});
