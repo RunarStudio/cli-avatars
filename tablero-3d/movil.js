@@ -34,6 +34,7 @@ export function crearDedos(cv,{quieto,press,drag,coge,mueve,pan,agarra,pellizca,
   // Al soltar, el tablero sigue un poco
   function suelta(p){const a=rastro[0],b=rastro.at(-1),t=b&&b.t-a.t;if(calma()||!(t>15)||performance.now()-b.t>60)return;let vx=(b.x-a.x)/t,vy=(b.y-a.y)/t,antes=performance.now();if(Math.hypot(vx,vy)<.15)return;
     const paso=n=>{const dt=Math.min(32,Math.max(0,n-antes)),k=Math.exp(-dt/300);antes=n;lleva(p,b,{x:b.x+vx*dt,y:b.y+vy*dt});vx*=k;vy*=k;prisa=Math.hypot(vx,vy);if(prisa>.02)inercia=requestAnimationFrame(paso);else prisa=0};inercia=requestAnimationFrame(paso)}
+  addEventListener('pointerdown',e=>{if(e.target!==cv)para()},true); // una pestaña pulsada con el tablero aún lanzado manda ella
   cv.addEventListener('pointerdown',e=>{if(!dedo(e))return;if(e.isPrimary)l.clear();const v=para();l.set(e.pointerId,P(e));rastro=[];clearTimeout(reloj);const p=press();if(l.size>1){if(p){p.corre=1;p.varios=1}return agarra()}if(!p)return;
     p.pan=true;p.t=e.timeStamp;if(v>.6)p.corre=p.varios=1; // un toque que frena un tablero lanzado solo lo frena
     else if(p.b&&!quieto())reloj=setTimeout(()=>{if(press()!==p||p.corre)return;p.pan=false;p.toque=1;coge();const q=l.get(e.pointerId);mueve({clientX:q.x,clientY:q.y,pointerType:'touch'});navigator.vibrate?.(12);clearInterval(orilla);orilla=setInterval(bordea,30)},PULSAR)});

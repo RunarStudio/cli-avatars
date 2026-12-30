@@ -57,6 +57,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 **Arreglado**
 - En el teléfono, ningún botón tapa ya las cajas: «Ver todo» y «Volver» están arriba, las pestañas van en su propia barra y Shuffle se ha mudado a «Vista».
 - En el teléfono, «Por IA» y la cuenta de bots de arriba se ven enteras o más cortas, nunca a medias, y el altavoz no pisa ningún número.
+- En el teléfono, la última caja de cada columna queda sobre la barra, sin pasar de largo al vacío, y una pestaña responde aunque el tablero siga deslizándose.
 - En el móvil, el «×3» de una caja ya no asoma por encima de «Vista».
 - Una caja con dos bots de la misma IA, o un Grok con `--puente Claude` y otro bot, ya no enseña un solo avatar con el ×2. El taller de cuerpos vuelve a cargar, así que las figuras se ven.
 - En el móvil, al pasar a «Lista» ya no queda flotando el «×3» del tablero.

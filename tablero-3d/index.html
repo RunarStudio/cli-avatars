@@ -562,7 +562,9 @@ const zoneAt=p=>p&&lay.zones.find(q=>p.x>=q.x-.18&&p.x<=q.x+q.w+.18&&p.z>=q.z-la
 const dockAt=e=>[...document.querySelectorAll('#dock div')].find(d=>{const r=d.getBoundingClientRect();return e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom});
 let press=null,tipT=0;
 // La cámara puede centrarse en cualquier punto del suelo. "room" recoge el desplazamiento al alejar, para volver al tablero entero.
-function bound(room=1){const g=goal(),x=g.x-V.cx,z=g.z-V.cz,w=lay.w/2,d=lay.d/2;V.cx=T.MathUtils.clamp(V.cx,(-w-lay.lm-x)*room,(lay.x1-x)*room);V.cz=T.MathUtils.clamp(V.cz,(lay.z0-z)*room,(d+(lay.tel?4:0)-z)*room)}
+function bound(room=1){const g=goal(),x=g.x-V.cx,z=g.z-V.cz,w=lay.w/2,d=lay.d/2;V.cx=T.MathUtils.clamp(V.cx,(-w-lay.lm-x)*room,(lay.x1-x)*room);V.cz=T.MathUtils.clamp(V.cz,(lay.z0-z)*room,((lay.tel?finDe(g.dist):d)-z)*room)}
+// Hasta dónde baja un teléfono: el final sobre la barra de pestañas, o la última zona empezando arriba
+function finDe(dist){const y=(1-lay.bot/stage.clientHeight*2)*Math.tan(cam.fov*Math.PI/360);return Math.max(lay.d/2+.6-y*dist/(Math.sin(V.el)+y*Math.cos(V.el)),...lay.zones.filter(q=>!q.p).map(q=>q.z-(tumbado()?1.35:1)-lay.d/2+alBorde({dist,el:V.el})))}
 // El punto del suelo que agarras sigue bajo el cursor
 const pan=manual((x0,y0,x1,y1)=>{aim({clientX:x0,clientY:y0});const a=at(0);aim({clientX:x1,clientY:y1});const b=at(0);if(!a||!b)return;const m=lay.w,dx=T.MathUtils.clamp(a.x-b.x,-m,m),dz=T.MathUtils.clamp(a.z-b.z,-m,m),ox=V.cx,oz=V.cz;V.cx+=dx;V.cz+=dz;bound();
   view.x+=V.cx-ox;view.z+=V.cz-oz;cam.position.x+=V.cx-ox;cam.position.z+=V.cz-oz;cam.updateMatrixWorld();wake()});
