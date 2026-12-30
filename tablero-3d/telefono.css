@@ -14,3 +14,10 @@
 @media(max-height:500px){
  .movil #stage>:is(#cam,#regresa){right:calc(234px + var(--sr))}.movil #stage #ias{max-width:calc(100% - 326px - var(--sl) - var(--sr))}
 }
+/* El recuento de arriba: enteros o nada */
+#presencia-n i{font-style:normal}.movil #presencia[data-corto="1"] #presencia-n i,.movil #presencia:is([data-corto="2"],[data-corto="3"]) #presencia-n span,.movil #presencia[data-corto="3"] .presencia-ia span{display:none}
+@media(max-width:500px),(max-height:500px){
+ .movil #presencia{gap:4px}.movil #presencia-n{padding:4px 6px;align-items:center}.movil .presencia-ia{padding:3px 5px}
+ .movil #stage #ias button[data-f]{flex:1 1 0;min-width:0;padding:3px 6px;align-items:flex-start}.movil #stage #ias button[data-f]>span{padding:0;gap:5px}.movil #stage #ias button[data-f]>span small{display:none}
+ .movil #stage #ias .hizo{display:flex;flex-wrap:wrap;gap:0 4px;height:1.3em;overflow:hidden;font-size:11.5px}.movil #stage #ias .hizo span{width:auto;padding:0;white-space:nowrap;font-size:inherit;line-height:inherit}
+}

@@ -134,7 +134,7 @@ export function filaDe(ia, piel) {
 
 const $ = s => document.querySelector(s);
 
-export function crearHudPresencia({ estado, quien, IA, cuerpos, cuerpoDe, filtros, ve, veSinTarea, cerca, proyecta, avatares, cajas, nivel, despierta, esc }) {
+export function crearHudPresencia({ estado, quien, IA, cuerpos, cuerpoDe, filtros, ve, veSinTarea, cerca, proyecta, avatares, cajas, nivel, despierta, esc, estrecha }) {
   const header = document.querySelector('header');
   header.insertAdjacentHTML('beforeend', `<div id="presencia" hidden>
     <button type="button" id="presencia-n" aria-pressed="false"></button>
@@ -160,11 +160,18 @@ export function crearHudPresencia({ estado, quien, IA, cuerpos, cuerpoDe, filtro
     setTimeout(() => { caja.classList.remove('pulso', 'salta'); iasEl.querySelectorAll('.flash').forEach(e => e.classList.remove('flash')); }, quieto() ? 0 : 700);
   }
 
+  // En una pantalla estrecha, el recuento y las tres IAs caben enteros: si no, se van la frase, «bots» y los nombres, por ese orden
+  function ajusta() {
+    if (!estrecha?.()) return delete caja.dataset.corto;
+    for (const n of [0, 1, 2, 3]) { caja.dataset.corto = n; if (iasEl.getBoundingClientRect().right - caja.getBoundingClientRect().left + caja.scrollLeft <= caja.clientWidth + .5) break; }
+  }
+  addEventListener('resize', ajusta);
+
   function pinta() {
     const S = estado(), r = recuento(S, { quien });
     ultimo = r;
     caja.hidden = false;
-    nBtn.innerHTML = `<b>${r.n}</b><span>${r.n === 1 ? 'bot trabajando ahora' : 'bots trabajando ahora'}</span>`;
+    nBtn.innerHTML = `<b>${r.n}</b><span>${r.n === 1 ? 'bot' : 'bots'}<i> trabajando ahora</i></span>`;
     nBtn.title = solo ? 'Quitar «solo activos»' : 'Ver solo las cajas con alguien trabajando';
     nBtn.setAttribute('aria-pressed', solo);
     nBtn.setAttribute('aria-label', fraseAhora(r.n) + (solo ? '. Solo activos' : ''));
@@ -172,7 +179,7 @@ export function crearHudPresencia({ estado, quien, IA, cuerpos, cuerpoDe, filtro
     des.hidden = !d; des.innerHTML = d ? `<button type="button" id="presencia-sin" >${esc(d)}</button>` : '';
     iasEl.innerHTML = IAS.map(ia => {
       const n = r.porIA[ia] || 0, on = filtros?.tiene?.(ia);
-      return `<button type="button" class="presencia-ia" data-ia="${ia}" aria-pressed="${!!on}" style="--c:${IA[ia]}" title="Filtrar ${ia}"><i class="silueta"></i>${ia} <b>${n}</b></button>`;
+      return `<button type="button" class="presencia-ia" data-ia="${ia}" aria-pressed="${!!on}" style="--c:${IA[ia]}" title="Filtrar ${ia}"><i class="silueta"></i><span>${ia}</span> <b>${n}</b></button>`;
     }).join('');
     const cuerposL = cuerpos?.() || [];
     caras.innerHTML = r.lista.map(b => {
@@ -187,7 +194,7 @@ export function crearHudPresencia({ estado, quien, IA, cuerpos, cuerpoDe, filtro
         anima(true);
       }
     }
-    prev = r.lista; visto = true;
+    ajusta(); prev = r.lista; visto = true;
     document.documentElement.classList.toggle('solo-activos', solo);
     return r;
   }
