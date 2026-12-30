@@ -1,0 +1,6 @@
+#ppasa{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:10px 0}
+#ppasa label{display:flex;flex-direction:column;gap:4px;font-size:14px}
+#ppasa select,#ppasa button,#pnext-deshace{min-height:44px}
+.choque{margin:8px 0;padding:8px 10px;border-radius:8px;background:#5a3a12;color:#fff}
+.semana-cierres,.firmas-bot{margin:8px 0 0;color:var(--mute);font-size:14px}
+#lista .grupo-quien{margin:10px 2px 4px;color:var(--mute);font:600 13px/1.2 var(--disp)}

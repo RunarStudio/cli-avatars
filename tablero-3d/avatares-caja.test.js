@@ -40,7 +40,9 @@ test('sitios: 1, 2, 6 y 8 caben; el recorte deja +N a partir de 9', () => {
   ok.equal(lugares(1).length, 1); ok.equal(lugares(2).length, 2); ok.equal(lugares(6).length, 6); ok.equal(lugares(8).length, 8);
   const seis = lugares(6);
   ok.ok(seis.every((p, i) => seis.findIndex(q => q[0] === p[0] && q[1] === p[1]) === i), 'cada uno en su sitio');
-  for (const n of [2, 6, 8]) for (const [x, z] of lugares(n)) ok.ok(Math.abs(x) >= 1.45 || Math.abs(z) >= 1.05, 'fuera de la cara');
+  for (const n of [2, 6, 8]) for (const [x, z] of lugares(n)) ok.ok(Math.abs(x) >= 1.4 || Math.abs(z) >= 1.02, 'fuera de la cara');
+  ok.ok(lugares(6)[0][2] > .5, 'con varios, algo más grandes');
+  ok.ok(Math.max(...lugares(6).map(p => Math.hypot(p[0], p[1]))) < 1.9, 'más juntos que antes');
   const r = recorte(Array.from({ length: 11 }, (_, i) => i));
   ok.equal(r.visibles.length, 8); ok.equal(r.extra, 3);
   ok.equal(recorte([1, 2]).extra, 0);

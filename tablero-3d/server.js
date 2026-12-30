@@ -14,7 +14,7 @@ const PROJ = path.join(os.homedir(), '.claude', 'projects');
 const KEYS = ['status', 'toca', 'priority', 'next', 'due', 'chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'refs', 'pregunta', 'respuestas', 'pregunta_de', 'archivos', 'cerrada', 'archivada', 'etiquetas', 'fijada', 'espera', 'permanente', 'repite', 'weekdays', 'times_per_week', 'every_n_days', 'proxima', 'racha', 'veces', 'iteraciones', 'pospuesta', 'aparque', 'prueba', 'toca_desde', 'aparcada', 'area', ...organiza.CAMPOS];
 const IAS = ['Claude', 'Cursor', 'Grok'], copias = require('./copias.js')({ TASKS, guardado });
 const ALLOWED = { status: ['active', 'waiting', 'parked', 'done'], priority: ['high', 'medium', 'low'], ia: ['', ...IAS], puente: ['', 'Claude'], aparque: ['', 'luego', 'bloqueada', 'descartada'], prueba: ['', '1'] };
-const tocaMarcas = require('./toca-marcas.js');
+const tocaMarcas = require('./toca-marcas.js'), rastro = require('./rastro.js');
 
 function ensureTasks() { try { fs.mkdirSync(TASKS, { recursive: true }); } catch {} }
 ensureTasks();
@@ -26,6 +26,7 @@ const FM = /^(\uFEFF?---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/;
 const unq = v => { v = v.trim(); if (v[0] === '"') { try { return JSON.parse(v); } catch { return v.slice(1, -1); } } return v[0] === "'" ? v.slice(1, -1).replace(/''/g, "'") : v; };
 const enc = v => v === '' ? '' : /^[\p{L}\d][\p{L}\d _.\-]*$/u.test(v) ? ' ' + v : ' ' + JSON.stringify(v);
 const ITEM = /^\s*-(?:\s+|$)/; // una línea de lista: solo se leen en «etiquetas» y «espera»
+const rastroLog = require('./rastro-log.js')({ guardado, parse: (...a) => parse(...a), OWNER });
 function parse(txt) {
   const m = FM.exec(txt); if (!m) return null;
   const o = {}, lista = l => l.map(unq).filter(Boolean).join(' | '); let ult, abre = '';
@@ -54,7 +55,7 @@ function patch(txt, set) {
 }
 // Para escribir en ella: con la cabecera rota, no
 function abre(f) { const b = fs.readFileSync(f), mal = cabecera.mira(b); if (mal) throw new Bad(422, cabecera.frase(mal)); return b.toString('utf8'); }
-function save(file, txt, por) { const t = file + '.tmp-tablero', n = path.basename(file); versiones.previa(n); fs.writeFileSync(t, txt); fs.renameSync(t, file); versiones.luego(n, txt, por); }
+function save(file, txt, por) { const t = file + '.tmp-tablero', n = path.basename(file); versiones.previa(n); fs.writeFileSync(t, txt); fs.renameSync(t, file); versiones.luego(n, txt, por); rastroLog.apunta(n, txt, por); }
 
 /* ---------- chats ---------- */
 const cache = new Map(), ctxCache = new Map();
@@ -176,7 +177,7 @@ function state(conRuta) {
     const texto = title + '\n' + (p.o.next || '') + '\n' + p.body, suyos = archivos.deTarea(texto, p.o.archivos, carpetas(c, team, all));
     let mtime = 0; try { mtime = Math.floor(fs.statSync(file).mtimeMs); } catch {}
     tasks.push({ file: name, title, antes, status: p.o.status || 'active', toca: p.o.toca || '', priority: p.o.priority || 'medium', next: p.o.next || '', due: p.o.due || '', cerrada: p.o.cerrada || '', archivada: p.o.archivada || '', etiquetas: p.o.etiquetas || '', fijada: p.o.fijada || '', ...organiza.publico(p.o), espera: p.o.espera || '', ...permanentes.publico(p.o), firmas: firmas.ver(p.o), ...(p.o.status === 'done' ? cuando(file, p.o) : { cierre: 0, aprox: false }),
-      ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', creada_por: p.o.creada_por || '', body: p.body, chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', pospuesta: p.o.pospuesta || '', aparque: p.o.aparque || '', prueba: p.o.prueba || '', toca_desde: p.o.toca_desde || '', aparcada: p.o.aparcada || '', ...tocaMarcas.evidencia({ o: p.o, firmas: firmas.ver(p.o), mtime, owner: OWNER, historial: historialDe(name) }), area: p.o.area || '', duda: duda(p.o), entregas: entregas.lista(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file, mtime });
+      ia: IAS.includes(p.o.ia) ? p.o.ia : '', ia_bot: p.o.ia_bot || '', ia_desde: p.o.ia_desde || '', puente: p.o.puente || '', created: p.o.created || '', creada_por: p.o.creada_por || '', body: p.body, rastro: (() => { try { const p = rastroLog.lee(name); return rastro.de(p.length ? p : versiones.pasos(name), { dueño: OWNER }); } catch { return rastro.de([]); } })(), chatRef: p.o.chat || '', equipo: p.o.equipo || '', team, pins: p.o.refs || '', pregunta: p.o.pregunta || '', respuestas: p.o.respuestas || '', pregunta_de: p.o.pregunta_de || '', pospuesta: p.o.pospuesta || '', aparque: p.o.aparque || '', prueba: p.o.prueba || '', toca_desde: p.o.toca_desde || '', aparcada: p.o.aparcada || '', ...tocaMarcas.evidencia({ o: p.o, firmas: firmas.ver(p.o), mtime, owner: OWNER, historial: historialDe(name) }), area: p.o.area || '', duda: duda(p.o), entregas: entregas.lista(p.o), refs: refs.deTarea(texto, p.o.refs), fijados: p.o.archivos || '', archivos: conRuta ? suyos : suyos.map(archivos.publica), missing: !!(ids.length && !c), chat: c ? { ...pub(c), origin } : null, path: file, mtime });
   }
   // A quién espera cada una, y si se esperan en círculo
   const red = dependencias.mira(tasks.map(t => ({ file: t.file, title: t.title, status: t.status, o: { espera: t.espera, antes: [...t.antes].reverse().join(' | ') } }))); let tiradas;
@@ -198,7 +199,7 @@ function state(conRuta) {
   const bots = extra.filter(c => c.ia === 'Grok').sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
   live.push(...extra.filter(c => c.ia === 'Cursor' && !used.has(c.id) && Date.now() - c.last < 14 * 864e5));
   live.sort((a, b) => b.working - a.working || b.last - a.last);
-  return { tasks, consumoError, crean: permisos.crean(), frecuentes: frecuentes.lista(), rotas, bots, chats: live, limite: historial.LIMITE, actividad: actividad({ Claude: all, Grok: deGrok, Cursor: deCursor }, [...firmadas, ...dudas]), root: ROOT, claudeFolder: CLAUDE, goblinBots: cfg.goblinBots, version: VERSION, test: path.resolve(TASKS) !== path.resolve(cfg.defaultTasksDir), owner: OWNER, origen: entra?.fuera || '', soloLectura: cfg.soloLectura, vaultName: cfg.vaultName, refs: refs.publico(), conexiones: conexiones({ Claude: all, Grok: deGrok, Cursor: deCursor }, firmadas, { SESS: carpetasSesiones().at(-1), PROJ }, OWNER) };
+  return { tasks, consumoError, crean: permisos.crean(), frecuentes: frecuentes.lista(), rotas, bots, chats: live, limite: historial.LIMITE, actividad: actividad({ Claude: all, Grok: deGrok, Cursor: deCursor }, [...firmadas, ...dudas]), root: ROOT, claudeFolder: CLAUDE, goblinBots: cfg.goblinBots, version: VERSION, test: !!cfg.prueba, owner: OWNER, origen: entra?.fuera || '', soloLectura: cfg.soloLectura, vaultName: cfg.vaultName, refs: refs.publico(), conexiones: conexiones({ Claude: all, Grok: deGrok, Cursor: deCursor }, firmadas, { SESS: carpetasSesiones().at(-1), PROJ }, OWNER) };
 }
 
 /* ---------- avances ---------- */
@@ -284,7 +285,7 @@ function iteracion({ file, nota, por }, quien) {
 }
 const privada = require('./privada.js')({ guardado, Bad, actual: f => actual(f) });
 const versiones = privada.sigue(require('./versiones.js')({ TASKS, OWNER, Bad, guardado, parse, antiguos: nombres.antiguos, titular: nombres.titular }));
-const { actual, renombrar, duplicar, descopiar } = nombres.crear({ versiones, TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp });
+const { actual, renombrar, duplicar, descopiar } = nombres.crear({ versiones, TASKS, OWNER, FM, Bad, parse, patch, save, sella, listNotes, stamp, rastroLog });
 const papelera = require('./papelera.js')({ TASKS, Bad, guardado, versiones, actual, parse, igual: nombres.igual, antiguos: nombres.antiguos });
 // Las notas que son tareas, con lo que hace falta para saber quién espera a quién
 const tareas = () => listNotes().filter(f => f.endsWith('.md')).flatMap(file => { try { const { o } = parse(fs.readFileSync(path.join(TASKS, file), 'utf8')); return o.type === 'task' ? [{ file, title: file.slice(0, -3), status: o.status, o }] : []; } catch { return []; } });
@@ -414,7 +415,7 @@ function create({ title, set }, por) {
   const area = cfg.defaultArea ? `\narea: ${JSON.stringify(cfg.defaultArea)}` : '';
   const txt = `---\ntype: task\nstatus: ${s.status}\ntoca:${enc(s.toca)}\npriority: ${s.priority}${area}\nnext:${enc(s.next)}\ndue:${s.due ? enc(s.due) : ''}\ncreated: ${day}\n${['chat', 'ia', 'ia_bot', 'ia_desde', 'puente', 'equipo', 'cerrada', 'etiquetas', 'fijada', 'firmas', 'creada_por', 'permanente', 'repite', 'weekdays', 'times_per_week', 'every_n_days', 'proxima', 'racha', 'veces', 'iteraciones', 'toca_desde', 'prueba', 'aparcada', ...organiza.CAMPOS].filter(k => s[k]).map(k => k + ':' + enc(s[k]) + '\n').join('')}---\n# ${title}\n`;
   try { fs.writeFileSync(path.join(TASKS, title + '.md'), txt, { flag: 'wx' }); } catch (e) { throw e.code === 'EEXIST' ? new Bad(409, 'Ya hay una tarea con ese nombre') : e; }
-  versiones.nueva(title + '.md', txt, por); return { file: title + '.md' };
+  versiones.nueva(title + '.md', txt, por); rastroLog.apunta(title + '.md', txt, por); return { file: title + '.md' };
 }
 
 /* ---------- http ---------- */
@@ -439,10 +440,11 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(enlaces-nota|junta|capturas|resalta|foto-columna|mis-respuestas|cartel|presenta|tocadas|gestos|plena|alta|distintivos|subtareas|recordar|nota-privada|organizar|elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|libres|vuelve-icono|vista-guardada|volver|seguir|seleccion|grupo|orden|preguntas|preguntas-extra|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos|voz|notas|turno|marca-turno|ficha|movimiento|fundido|viaje|brillo|cambios|estela|aro|signo|pisos|camara|compositor|sugeridas|foco|envio|indice|microsonidos|presencia|pila|tocada|tactil|ultimas|calma|trabajan|leyenda|seguimiento|linea-tiempo|enlace-filtro|consumo-ui|elegida|letra|contraste|pasos|version-nueva|salud-ajustes|avatares-caja|caja-marcas|limpieza|cierre-nota)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(enlaces-nota|junta|capturas|resalta|foto-columna|mis-respuestas|cartel|presenta|tocadas|gestos|plena|alta|distintivos|subtareas|recordar|nota-privada|organizar|elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|libres|vuelve-icono|vista-guardada|volver|seguir|seleccion|grupo|orden|preguntas|preguntas-extra|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos|voz|notas|turno|marca-turno|ficha|movimiento|fundido|viaje|brillo|cambios|estela|aro|signo|pisos|camara|compositor|sugeridas|foco|envio|indice|microsonidos|presencia|pila|tocada|tactil|ultimas|calma|trabajan|leyenda|seguimiento|linea-tiempo|enlace-filtro|consumo-ui|elegida|letra|contraste|pasos|version-nueva|salud-ajustes|avatares-caja|caja-marcas|limpieza|cierre-nota|ias-historial)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
     if (q.url === '/preguntas-extra.css') return send(200, fs.readFileSync(path.join(__dirname, 'preguntas-extra.css')), 'text/css');
     if (/^\/(gestos|plena|organizar|skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma|espera|varias|dia|comparar|por-entregar|fotos|voz|notas|turno|ficha|hud|seguimiento|letra|contraste|pasos|presenta|mis-respuestas|junta|presencia|tactil)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (q.url === '/caja-marcas.css') return send(200, fs.readFileSync(path.join(__dirname, 'caja-marcas.css')), 'text/css');
+    if (q.url === '/ias-historial.css') return send(200, fs.readFileSync(path.join(__dirname, 'ias-historial.css')), 'text/css');
     if (/^\/icono-(180|192|512|maskable)\.png$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/png');
     if (q.url === '/manifest.webmanifest') return send(200, fs.readFileSync(path.join(__dirname, 'manifest.webmanifest')), 'application/manifest+json');
     if (/^\/(elenco|skins)\.webp$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/webp');

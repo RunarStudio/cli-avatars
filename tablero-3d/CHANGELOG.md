@@ -5,6 +5,14 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 ## Sin publicar
 
 **Nuevo**
+- En la tarea abierta, «Pasar a otra IA» elige quién la lleva. No abre ningún chat.
+- Si dos IAs guardan la misma nota con menos de un minuto de diferencia, la tarea lo avisa.
+- En «Resumen del día»: cierres de la semana, un número por día; las cerradas de hoy agrupadas por quién las cerró, tú aparte de cada IA; cuántas tareas ha firmado cada bot; y los cambios de columna de hoy.
+- En la caja, la IA y el bot que tiene la firma, y cuántas veces se reabrió si las versiones lo dicen.
+- En la tarea abierta, qué bots la modificaron hoy. En «Historial», qué cambió el siguiente paso, cuánto cambió la nota desde la última lectura, y «Deshacer solo el siguiente paso».
+- En la «Lista», la columna «IAs» se agrupa por quién tiene cada tarea. El tablero 3D no cambia de sitio.
+- «PRUEBA ·» en la pestaña solo si la carpeta de tareas se pisa ahora con `--tasks` o `TABLERO_TASKS_DIR`, o si `config.json` lo marca. Una carpeta puesta en `config.json` es un montaje real.
+- Con 4 a 8 avatares en una caja, las figuras van algo más grandes y más juntas. El título se sigue leyendo.
 - En una caja, un avatar por cada bot que trabaja, no uno por IA. Si hay muchos, se ven hasta ocho y el resto sale como +N. El título sigue leyéndose.
 - La fecha límite se ve en la caja: hoy y vencida van marcadas. Se pone en «Editar», como hasta ahora.
 - En «Me toca», cuánto lleva esperándote. Si la nota no tiene la hora, se usa una prueba real: una versión, la última suelta o la fecha del archivo. No se inventa.

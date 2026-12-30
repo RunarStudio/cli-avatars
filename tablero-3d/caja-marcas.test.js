@@ -35,6 +35,10 @@ test('prueba no es una pregunta; el filo sigue la prioridad', () => {
   ok.equal(colorPrio({ priority: 'low' }), PRIO.low);
 });
 
+test('reabierta: el número sale de las versiones, y sin dato no se inventa', () => {
+  ok.ok(pastillas({ status: 'active', rastro: { reabre: 2 } }).some(x => x.txt === 'Reabierta 2'));
+  ok.ok(!pastillas({ status: 'active' }).some(x => /Reabierta/.test(x.txt)));
+});
 test('pregunta de más de 24 h', () => {
   ok.equal(preguntaVieja([{ t: AHORA - 25 * 36e5 }], AHORA), true);
   ok.equal(preguntaVieja([{ t: AHORA - 2 * 36e5 }], AHORA), false);
