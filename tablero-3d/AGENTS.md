@@ -44,7 +44,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `playa.js`, `castillo.js`, `orilla.js` | La skin Playa, su castillo de arena y las herramientas de los dos: la arena y el mar, las rocas, las palmeras, las sombrillas y las conchas. El reloj, las piezas y el pincel los toma de `forja.js` |
 | `columna.js`, `columna.css` | La columna: su lado (izquierda o derecha), su ancho (el borde que se arrastra) y, con una tarea abierta, la fila de la zona, «Quién la trabaja» y la nota sin lo que ya sale en «Avances» |
 | `columnas.test.js` | `node --test`: que la columna, «Por responder», el vestidor y el borde vayan en la fila del tablero. Pásalo si tocas la rejilla de la página |
-| `ficha.js`, `ficha.css`, `ficha.test.js` | La ficha limpia: extracto, archivos e IAs de la lista; pestañas Resumen e Historial; lectura, «Editar» y el compositor de abajo |
+| `ficha.js`, `ficha.css`, `ficha.test.js` | La ficha limpia: archivos e IAs de la lista; pestañas Resumen e Historial; lectura, «Editar» y el compositor de abajo |
 | `compositor.js`, `compositor.test.js` | Siguiente paso y bot: «Enviar a …» guarda e invoca; «Solo guardar» solo escribe la nota |
 | `envio.js`, `envio.test.js` | A dónde va un envío: `/api/enviar`, enlace de Grok, chat nuevo o el enlace del chat |
 | `indice.js`, `indice.test.js` | El índice de una tarea, listo para pegar en un chat, y la ficha corta de tres líneas para una persona. «Copiar índice» y «Copiar ficha» en la barra |
