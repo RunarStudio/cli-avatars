@@ -14,6 +14,8 @@ const NOVEDADES=[
     {en:'#penlaces',t:'Si la nota lleva la dirección de un PR o de un commit, aquí tienes su botón. Se abre en otra pestaña; el tablero no la visita por su cuenta.'}]},
   {id:'tocadas',fecha:'2026-12-30',titulo:'Lo que se movió hoy',pasos:[
     {en:'#mi-tocadas',t:'En «Vista», deja solo las tareas tocadas hoy, ayer o esta semana, por ti o por una IA. Se suma a los demás filtros.'}]},
+  {id:'ficha-corta',fecha:'2026-12-30',titulo:'Tres líneas para mandar',pasos:[
+    {en:'#pcopia-ficha',t:'Copia el título, el siguiente paso y quién la tiene, en texto normal. «Copiar índice» sigue al lado, para dárselo a una IA.'}]},
   {id:'privada',fecha:'2026-12-30',titulo:'Una nota solo para ti',pasos:[
     {en:'#ppriv',t:'«Nota privada»: ábrela y escribe. No va en la nota de la tarea, en la búsqueda, en el ZIP ni en lo que reciben las IAs.'},
     {en:'#ppriv',t:'No es una caja fuerte: una IA con acceso a todo el disco podría abrir ese archivo. No pongas contraseñas.'}]},

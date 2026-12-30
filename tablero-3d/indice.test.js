@@ -45,3 +45,14 @@ test('una permanente incluye el horario', () => {
   ok.match(s, /^Siguiente paso: Salir 5 km$/m);
   ok.match(s, /^IA: Cursor$/m);
 });
+
+test('la ficha corta son tres líneas: título, siguiente paso y quién la tiene', () => {
+  const f = (t, o) => I.fichaCorta({ title: 'Panel limpio', next: 'Revisar\nel compositor', toca: 'Me', ia_bot: '', status: 'active', body: 'nada de esto', ...t }, { dueño: 'Me', ...o });
+  ok.equal(f(), 'Panel limpio\nSiguiente paso: Revisar el compositor\nLa tiene: yo');
+  ok.equal(f({ next: '', toca: 'Claude', ia_bot: 'Nora' }, { ia: 'Claude' }), 'Panel limpio\nSiguiente paso: sin anotar\nLa tiene: Claude · Nora');
+  ok.match(f({}, { ia: 'Grok' }), /La tiene: yo, con Grok$/);
+  ok.match(f({ toca: 'Alex' }, { dueño: 'Sam' }), /La tiene: Alex$/);
+  ok.match(f({ toca: '' }, { dueño: 'Sam' }), /La tiene: Sam$/);
+  ok.match(f({ status: 'done' }), /Está hecha$/);
+  ok.equal(I.fichaCorta(null), '');
+});

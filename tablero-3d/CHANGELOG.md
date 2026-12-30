@@ -21,6 +21,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - **Nota privada**: un apartado plegado en cada tarea, solo para ti. No va en la nota, en la búsqueda, en «Copiar índice», en «Comparar», en el ZIP ni en las copias, y `tarea.js` no la enseña. Sigue a la tarea si cambia de nombre o pasa por la papelera; una copia nace sin ella. No es una caja fuerte: una IA con acceso a todo el disco podría abrir ese archivo, así que no pongas contraseñas.
 - **Los PR y commits de la nota, como botones**: pega su dirección en la nota y sale en «Enlaces», arriba en la tarea («PR 12 · repositorio»). No hace falta configurar nada.
 - **Tocadas hoy, ayer o esta semana**: en «Vista», para dejar solo lo que se movió. La semana empieza en lunes, cuenta también lo que escriben tus IAs y vale en el enlace del filtro.
+- **Copiar una ficha corta**: junto a «Copiar índice», tres líneas de texto para mandar a alguien: título, siguiente paso y quién la tiene. En el móvil, los dos botones dicen «Índice» y «Ficha».
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 
 **Arreglado**

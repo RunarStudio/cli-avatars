@@ -37,3 +37,13 @@ export function indiceTarea(t, { zona, dueño, pregunta, raiz } = {}) {
   if (raiz) lineas.push('Tablero: ' + String(raiz).replace(/\\/g, '/') + '/AGENTS.md');
   return lineas.join('\n');
 }
+
+// Tres líneas para mandar a una persona: qué es, qué falta y quién la tiene
+export function fichaCorta(t, { dueño = '', ia = '' } = {}) {
+  if (!t) return '';
+  const una = s => String(s || '').replace(/\s+/g, ' ').trim();
+  const conIA = ia && ia + (t.ia_bot ? ' · ' + t.ia_bot : ''), toca = una(t.toca) || dueño;
+  const persona = toca === dueño && dueño === 'Me' ? 'yo' : toca;
+  const quien = !conIA ? persona : !toca || toca === ia ? conIA : `${persona}, con ${conIA}`;
+  return [una(t.title), 'Siguiente paso: ' + (una(t.next) || 'sin anotar'), t.status === 'done' ? 'Está hecha' : 'La tiene: ' + (quien || 'nadie')].join('\n');
+}

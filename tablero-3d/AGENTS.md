@@ -46,7 +46,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `ficha.js`, `ficha.css`, `ficha.test.js` | La ficha limpia: extracto, archivos e IAs de la lista; pestañas Resumen e Historial; lectura, «Editar» y el compositor de abajo |
 | `compositor.js`, `compositor.test.js` | Siguiente paso y bot: «Enviar a …» guarda e invoca; «Solo guardar» solo escribe la nota |
 | `envio.js`, `envio.test.js` | A dónde va un envío: `/api/enviar`, enlace de Grok, chat nuevo o el enlace del chat |
-| `indice.js`, `indice.test.js` | El índice de una tarea, listo para pegar en un chat. «Copiar índice» en la barra |
+| `indice.js`, `indice.test.js` | El índice de una tarea, listo para pegar en un chat, y la ficha corta de tres líneas para una persona. «Copiar índice» y «Copiar ficha» en la barra |
 | `enlaces-nota.js`, `enlaces-nota.test.js` | «Enlaces», en el resumen: las direcciones https de PR y commits que lleva la nota, como botones. No usa `config.json` (eso es `refs.js`) y el tablero no las visita |
 | `plegar.js`, `plegar.css` | Plegar la columna entera con el botón del borde, y devolverla |
 | `mapa.js`, `mapa.css` | El minimapa de la esquina: zonas, cajas y lo que ve la cámara. En un teléfono no sale |

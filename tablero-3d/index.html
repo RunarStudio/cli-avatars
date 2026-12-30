@@ -172,7 +172,7 @@ import {crearEspera,dibujaCinta} from './espera.js';
 import {crearHilos} from './hilos.js';
 import {htmlPaso,opcionesBot,botElegido,elegidoDe,puedeGuardar,puedeEnviar,payloadPaso,frasePaso,rotuloPaso,rotuloSolo,promptPaso,destinoPaso} from './compositor.js';
 import {viaDestino,grokUrl as grokPrompt,newUrl as urlNueva} from './envio.js';
-import {indiceTarea} from './indice.js';
+import {indiceTarea,fichaCorta} from './indice.js';
 import {htmlEnlaces} from './enlaces-nota.js';
 import {crearTocadas} from './tocadas.js';
 import {crearFoco} from './foco.js';
@@ -834,9 +834,10 @@ function lineaTurno(t){const x=tuyas.de(t),s=tuyas.dice(t,OWNER);return x?`<div 
 function copiaExec(s){const a=document.createElement('textarea');a.value=s;a.contentEditable='true';a.setAttribute('contenteditable','true');a.style.cssText='position:fixed;top:0;left:0;width:2em;height:2em;padding:0;border:0;outline:none;background:transparent;font-size:16px';document.body.append(a);a.focus();a.select();try{a.setSelectionRange(0,s.length)}catch{}let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}
 async function copiaTexto(s){s=String(s??'');if(copiaExec(s))return true;try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(s);return true}}catch{}return false}
 async function copiaIndice(t){if(!t)return;const z=t.permanente==='1'&&t.status!=='done'&&t.status!=='parked'?'Permanentes':ZONES[zoneOf(t)]?.t,q=fuente.de(t)[0],txt=indiceTarea(t,{zona:z,dueño:OWNER,pregunta:q?.texto,raiz:ROOTU()});
-  const ok=await copiaTexto(txt);if(!ok)return say('El navegador no me deja copiar. Pega el índice a mano desde la nota.',[],8000);
-  const b=$('#pcopia-indice');if(b){b.textContent='Copiado ✓';b.classList.add('ok');clearTimeout(copiaIndice.t);copiaIndice.t=setTimeout(()=>{const x=$('#pcopia-indice');if(x){x.textContent='Copiar índice';x.classList.remove('ok')}},2500)}
-  say('Índice de la tarea copiado.',[],3000)}
+  if(await copiaTexto(txt)){copiado('#pcopia-indice');say('Índice de la tarea copiado.',[],3000)}else say('El navegador no me deja copiar. Pega el índice a mano desde la nota.',[],8000)}
+async function copiaFicha(t){if(await copiaTexto(fichaCorta(t,{dueño:OWNER,ia:invocar.asignada(t)?iaOf(t):''}))){copiado('#pcopia-ficha');say('Copiados el título, el siguiente paso y quién la tiene.',[],3000)}else say('El navegador no me deja copiar.',[],8000)}
+const COPIAR=[['indice','índice'],['ficha','ficha']],rotuloCopiar=x=>`${icono('copia')}<span>Copiar</span>${x}`;
+function copiado(s){const b=$(s);if(!b)return;b.textContent='Copiado ✓';b.classList.add('ok');clearTimeout(copiado.t);copiado.t=setTimeout(()=>{for(const[id,x]of COPIAR){const b=$('#pcopia-'+id);if(b){b.innerHTML=rotuloCopiar(x);b.classList.remove('ok')}}},2500)}
 const ficha=crearFicha();
 const diaCorto=s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'});
 function htmlPermResumen(t){const p=t.perm;if(!p)return'';return`<div id="pperm" class="perm-caja"><h3>Permanente</h3><p class="perm-linea"><span class="prog">${esc(p.badge)}</span><span class="${p.vencida?'tarde':''}">${esc(p.cuando)}</span><span>Racha ${p.racha} · ${p.veces} ${p.veces===1?'vez':'veces'}</span>${p.semana?`<span>${esc(p.semana)} esta semana</span>`:''}</p>${solo.si?'':`<div class="hecha-vez-caja"><input id="pnota-vez" maxlength="200" placeholder="Nota corta, si quieres" aria-label="Nota de esta vez"><button id="phecha" class="main">Hecha esta vez</button></div>`}</div>`}
@@ -871,7 +872,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   const edita=ficha.edita===t.file,tab=edita?'resumen':ficha.tab;
   el.className='ficha '+(edita?'edita':tab==='historial'?'historial':'lee');
   el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button>${edita?'':trabajan.html(t)}<h2>${esc(t.title)}${edita?'':`<button id="ptitulo" title="Copiar el título" aria-label="Copiar el título">${icono('copia')}</button>`}</h2>${seguimiento?.htmlParada(t)||''}${lineaTurno(t)}${consumo.linea(t)}${rotas.html(t)}${edita?'':acciones.html(t)}
-<div class="ficha-barra"><div class="ficha-tabs" role="tablist"><button id="ptab-resumen" role="tab" aria-selected="${tab!=='historial'}">Resumen</button><button id="ptab-historial" role="tab" aria-selected="${tab==='historial'}">Historial</button></div><div class="ficha-barra-acc"><button type="button" id="pcopia-indice" aria-label="Copiar índice">Copiar índice</button>${edita?'<button id="plisto2">Listo</button>':solo.si?'':'<button id="peditar-tarea" class="main">Editar</button>'}</div></div>
+<div class="ficha-barra"><div class="ficha-tabs" role="tablist"><button id="ptab-resumen" role="tab" aria-selected="${tab!=='historial'}">Resumen</button><button id="ptab-historial" role="tab" aria-selected="${tab==='historial'}">Historial</button></div><div class="ficha-barra-acc">${COPIAR.map(([id,x])=>`<button type="button" id="pcopia-${id}" aria-label="Copiar ${x}">${rotuloCopiar(x)}</button>`).join('')}${edita?'<button id="plisto2">Listo</button>':solo.si?'':'<button id="peditar-tarea" class="main">Editar</button>'}</div></div>
 <div id="pcuerpo">${edita?'':enlace.html(t)}${htmlResumen(t)}${htmlHistorial(t)}${htmlEditar(t)}${eliminadas.boton}</div>${htmlComposer(t)}`;
   const sc=$('#pcuerpo');if(sc)sc.scrollTop=el.dataset.f===t.file?top:0;$('#pcomposer').scrollTop=el.dataset.f===t.file?abajo:0;el.scrollTop=el.dataset.f===t.file?todo:0;el.dataset.f=t.file;panel.t=t;const nota=$('#pnota');if(nota)nota.cuerpo=t.body;const era={toca:t.toca,due:t.due};
   const cur=()=>byF(t.file),on=(id,ev,fn)=>{const e=$('#'+id);if(e)e[ev]=()=>{const x=cur();if(x)fn(x,e.value.trim())}};
@@ -881,7 +882,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   acciones.enlaza(cur);columna.enlaza(cur);$('#pquien')?.addEventListener('click',firmas.pulsa);organiza.enlaza(cur);subt.enlaza(cur);recordar.enlaza(cur);privada.enlaza();etis.enlaza(cur);espera.enlaza(cur);pregunta.enlaza();if($('#pinvoca'))$('#pinvoca').onclick=e=>{const b=e.target.closest('button'),x=cur();if(b&&x){if(b.dataset.inv)b.blur();invocar.pulsa(x,b,e.detail)}};
   $('#ptab-resumen').onclick=()=>{ficha.ponEdita('');ficha.ponTab('resumen');panel()};$('#ptab-historial').onclick=()=>{ficha.ponEdita('');ficha.ponTab('historial');panel();paintAv(t.file)};
   on('peditar-tarea','onclick',x=>{ficha.ponEdita(x.file);panel()});on('plisto','onclick',()=>{ficha.ponEdita('');panel()});on('plisto2','onclick',()=>{ficha.ponEdita('');panel()});
-  if($('#pcopia-indice'))$('#pcopia-indice').onclick=()=>copiaIndice(cur()||t);
+  if($('#pcopia-indice'))$('#pcopia-indice').onclick=()=>copiaIndice(cur()||t);on('pcopia-ficha','onclick',copiaFicha);
   on('phecha','onclick',x=>marcaHecha(x.file));
   const pintaProg=()=>{const on=$('#ppermanente')?.checked,m=$('#prepite')?.value;$('#pprogcampos')&&($('#pprogcampos').hidden=!on);if($('#pweekdays'))$('#pweekdays').hidden=m!=='weekdays';if($('#pvecesl'))$('#pvecesl').hidden=m!=='times_per_week';if($('#pcadal'))$('#pcadal').hidden=m!=='every_n_days'};
   if($('#ppermanente')){$('#ppermanente').onchange=pintaProg;$('#prepite').onchange=pintaProg;$('#pprogguarda').onclick=()=>guardaProg(cur())}
