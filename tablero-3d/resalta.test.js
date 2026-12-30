@@ -1,0 +1,7 @@
+// node --test : dónde se marca lo que se busca en un título. No abre ningún navegador.
+const test=require('node:test'),ok=require('node:assert/strict'),fs=require('fs'),path=require('path'),lee=f=>import('data:text/javascript,'+encodeURIComponent(fs.readFileSync(path.join(__dirname,f),'utf8')));
+const con=async()=>{const{tramos,porLineas}=await lee('resalta.js'),{llano}=await lee('filtros.js');return{ve:(s,q)=>tramos(s,q,llano).map(([a,b])=>s.slice(a,b)),lin:(s,L,q)=>porLineas(s,L,q,llano).map((l,i)=>l.map(([a,b])=>L[i].slice(a,b)))}};
+test('sin mirar tildes ni mayúsculas, como la búsqueda; la ñ sí cuenta',async()=>{const{ve}=await con();ok.deepEqual(ve('Botón y BOTONERA','boton'),['Botón','BOTON']);ok.deepEqual(ve('Año del ano','ano'),['ano']);ok.deepEqual(ve('Boto\u0301n nuevo','botón'),['Boto\u0301n']);ok.deepEqual(ve('🚀 Lanzar','lan'),['Lan'])});
+test('sin búsqueda, o si la palabra está en otra parte de la nota, nada',async()=>{const{ve}=await con();ok.deepEqual(ve('Algo','  '),[]);ok.deepEqual(ve('Algo','otra'),[])});
+test('en la línea que toca, también si se parte entre dos o acaba en puntos',async()=>{const{lin}=await con(),t='Dibujar el mapa de estrellas';
+  ok.deepEqual(lin(t,['Dibujar el','mapa de','estrellas'],'mapa'),[[],['mapa'],[]]);ok.deepEqual(lin(t,['Dibujar el','mapa de','estrellas'],'el mapa'),[['el'],['mapa'],[]]);ok.deepEqual(lin(t,['Dibujar el','mapa de estr…'],'estrellas'),[[],['estr']]);ok.deepEqual(lin(t,['Dibujar el','mapa…'],'estrellas'),[[],[]])});

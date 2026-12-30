@@ -5,3 +5,4 @@
 /* Lo que te toca va fuera de la tira que se desliza: siempre a la vista. */
 #cuentas #tocan{flex:none;background:var(--slab);color:var(--ink);font-weight:600}#cuentas #tocan b{color:var(--rose)}#tocan:disabled{opacity:.7}
 #cuentas-pop #abre-bandeja,#cuentas-pop #abre-entregas,#cuentas-pop #counts button{width:100%}
+::highlight(busca){background-color:#ffe14a;color:#101418}

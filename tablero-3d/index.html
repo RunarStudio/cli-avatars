@@ -121,6 +121,7 @@ import {crearFicha,archivosDe,iasDe,claveDe} from './ficha.js';
 import {crearPliegue} from './plegar.js';
 import {crearFoto} from './foto.js';
 import {crearFotoColumna} from './foto-columna.js';
+import {crearResalta} from './resalta.js';
 import {crearRespaldo} from './respaldo.js';
 import {crearAnteriores} from './anteriores.js';
 import {crearEliminadas} from './eliminadas.js';
@@ -269,6 +270,7 @@ const mat=(c,r=.75)=>new T.MeshStandardMaterial({color:c,roughness:r});
 const piezas={};let G,M;
 const floor=new T.Mesh(new T.PlaneGeometry(400,400).rotateX(-Math.PI/2),mat('#fff',1));floor.position.y=-.6;floor.receiveShadow=true;scene.add(floor);
 const ground=new T.Group(),rotulos=new T.Group(),boxes=new Map(),bits=[];scene.add(ground,rotulos);
+const resalta=crearResalta({boxes,llano,cara:t=>t.permanente==='1'?faceLosa(t):face(t),despierta:()=>wake()});
 const FD='Bahnschrift,"DIN Alternate","Segoe UI",sans-serif';
 function tex(w,h,draw,f=1){const c=document.createElement('canvas'),g=c.getContext('2d');c.width=w*f;c.height=h*f;g.scale(f,f);draw(g,w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=R.capabilities.getMaxAnisotropy();return t}
 function cut(g,s,w){if(g.measureText(s).width<=w)return s;while(s&&g.measureText(s+'…').width>w)s=s.slice(0,-1);return s.trimEnd()+'…'}
@@ -279,7 +281,7 @@ const FRANJA=54,face=t=>tex(1024,640,(g,w,h)=>{
   const cuantos=enCaja(t).length,av=cuantos===1?1:0,varios=cuantos>1,duda=open(t).some(c=>c.asks),hueco=!cuantos?[]:varios?[0,duda?340:0]:duda?[250,500,330]:[200,420,420],c=t.chat,old=c&&c.archived,cinta=espera.corto(t),baja=cinta?98:0,et=varios&&cinta&&late(t)?[]:etiquetas(t),pasos=cuenta(t.body),ds=distintivos(t),{tinta,sombra}=SKIN.cara(g,w,h,t),entera=w,fr0=t.proyecto?FRANJA:0;
   g.save();if(fr0){dibujaFranja(g,t.proyecto,20,24,38,h-48,tinta);g.translate(fr0,0);w-=fr0}
   g.fillStyle=tinta;let z=cinta?84:varios?90:duda?108:126,L;do{g.font=`600 ${z}px ${FD}`;L=wrap(g,t.title,w-90,varios||cinta&&(et.length||pasos.total||ds.length)?2:3,hueco);z-=8}while(z>(cinta?62:cuantos?70:94)&&(L.some(l=>l.endsWith('…'))||(et.length||pasos.total||ds.length)&&L.length>2));
-  if(sombra)[g.shadowColor,g.shadowBlur,g.shadowOffsetY]=sombra;L.forEach((l,i)=>g.fillText(l,45,baja+(cinta?80:varios?96:118)+i*(z+14)));g.shadowColor='transparent';
+  if(sombra)[g.shadowColor,g.shadowBlur,g.shadowOffsetY]=sombra;L.forEach((l,i)=>g.fillText(l,45,baja+(cinta?80:varios?96:118)+i*(z+14)));g.shadowColor='transparent';resalta.dibuja(g,t,L,45,baja+(cinta?80:varios?96:118),z+14,z+8);
   if(t.team.length&&t.status!=='done'){const L=[{id:'',ia:iaOf(t),title:c?.orq?t.ia_bot||'Grok':c&&!old?c.title:iaOf(t)},...t.team],n=Math.min(L.length,3),sw=w/n;
     for(let i=0;i<n;i++){const m=L[i],more=i===2&&L.length>3,fr=more?SKIN.gris:IA[m.ia];g.fillStyle=fr;g.fillRect(i*sw,h-160,sw-(i<n-1?10:0),160);g.fillStyle=legible(fr);g.font=`600 76px ${FD}`;const e=firmas.peor(t,(more?L.slice(2):[m]).map(m=>m.id)),q=e?96:0;if(e)dibujaReloj(g,e,i*sw,h-160,110,160);g.fillText(more?'+'+(L.length-2):cut(g,m.title.replace(/^(Pipeline|Release|Bug|Other) · /,''),sw-60-q-(i===n-1?av*150:0)),i*sw+30+q,h-54)}
   }else{const who=iaOf(t),W=t.status!=='done'&&who!=='Claude'?who:'',bot=c&&c.ia===W&&!c.orq?c.title:t.ia_bot||(c?.orq?'por repartir':'');const fr=W?IA[W]:c&&!old?SKIN.LV[lvl(c.ctx)]||'#b9a5c0':SKIN.gris;g.fillStyle=fr;g.fillRect(0,h-160,w,160);
@@ -305,7 +307,7 @@ const faceLosa=t=>tex(1024,640,(g,w,h)=>{
   g.fillStyle=tinta;g.textAlign='left';g.textBaseline='alphabetic';
   let z=148,L;do{g.font=`700 ${z}px ${FD}`;L=wrap(g,t.title,w-150,2);z-=8}while(z>96&&L.some(l=>l.endsWith('…')));
   if(sombra){g.fillStyle=sombra;L.forEach((l,i)=>g.fillText(l,72,196+i*(z+16)+7))}
-  g.fillStyle=tinta;L.forEach((l,i)=>g.fillText(l,72,196+i*(z+16)));
+  g.fillStyle=tinta;L.forEach((l,i)=>g.fillText(l,72,196+i*(z+16)));resalta.dibuja(g,t,L,72,196,z+16,z+8);
   const badge=horarioLosa(t);g.font=`700 78px ${FD}`;const bw=g.measureText(badge).width;
   g.strokeStyle=tinta;g.lineWidth=10;g.lineCap='round';g.beginPath();g.arc(96,h-92,30,.45,5.5);g.stroke();g.beginPath();g.moveTo(118,h-120);g.lineTo(132,h-98);g.lineTo(104,h-96);g.stroke();
   g.fillStyle=tinta;g.fillText(badge,146,h-70);
@@ -957,7 +959,7 @@ const rotas=crearRotas({esc,estado:()=>S,tarea:byF,select:abreTarea,vista});
 let filtros;
 const seguimiento=crearSeguimiento({esc,store,tareas:()=>S.tasks,zona:zoneOf,dueño:()=>OWNER,pregunta:t=>fuente.de(t)[0]?.texto||t.pregunta||'',abre:f=>abreTarea(f),pulsa:f=>filtros.pulsa(f),tiene:f=>filtros.tiene(f),repinta:()=>refresh(),say});
 FIL.vieja=['>48h sin cambios',t=>seguimiento.vieja(t)];FIL.hoy=['solo lo mío de hoy',t=>seguimiento.hoy(t)];
-filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(t=>!archivada(t)),verPausadas:()=>pausa.muestra(),etiquetas,repinta:()=>refresh(),despierta:()=>wake()});
+filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(t=>!archivada(t)),verPausadas:()=>pausa.muestra(),etiquetas,repinta:()=>refresh(),despierta(){resalta.pinta();wake()}});
 const sitioDe=av=>av.raiz.getWorldPosition(new T.Vector3()),seguir=crearSeguir({V,camara,avatares:avataresVivos,punto:sitioDe});camara.alMano=()=>{seguir.suelta();volver.olvida();guardada.apunta()};
 // Al que va a pie se le sigue con un toque. Sobre una caja, solo si se le da a él
 function quienAnda(e,caja){const l=avataresVivos(),r=cv.getBoundingClientRect();if(!l.some(a=>a.viaje))return null;aim(e);const a=avatarBajo();if(a?.viaje)return a;return caja?null:andando(l,e,av=>{const p=sitioDe(av);p.y+=.6;p.project(cam);return[r.left+(p.x+1)/2*r.width,r.top+(1-p.y)/2*r.height]},e.pointerType==='touch'?34:22)}
