@@ -3,12 +3,18 @@ import {marca as marcaTurno} from './marca-turno.js';
 import {extracto,archivosDe,iasDe} from './ficha.js';
 import {puntos} from './presencia.js';
 import {cuenta} from './casillas.js';
+import {barra,conBarra} from './movil.js';
 const $=s=>document.querySelector(s),d=document.documentElement,PR=['high','medium','low'],HECHAS=6;
 
-export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,puesto,asigna,quienes,trabajan,vence,espera,dia,fuente,pregunta,entrega,filtros,tarea,abre,cambia,marca,turno,hecha}){
+export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,columnaDe,puesto,asigna,quienes,trabajan,vence,espera,dia,fuente,pregunta,entrega,filtros,tarea,abre,cambia,marca,turno,hecha}){
   $('#stage').insertAdjacentHTML('beforeend','<section id="lista" aria-label="Lista de tareas"></section><div id="modo" role="group" aria-label="Cómo ver las tareas"><button data-lista="">3D</button><button data-lista="1">Lista</button></div>');
-  const el=$('#lista'),{firma,pastillas,para,aviso}=pregunta.partes,cartas=new Map();let si=d.classList.contains('lista'),pedido=0,pulsa=false,todas=false,orden='',cab='';
+  const el=$('#lista'),{firma,pastillas,para,aviso}=pregunta.partes,cartas=new Map();let si=d.classList.contains('lista'),pedido=0,pulsa=false,todas=false,orden='',cab='',pestana=store.get('pestana','mine');
+  el.insertAdjacentHTML('beforeend','<p id="nada" hidden></p>');
   const botones=()=>document.querySelectorAll('#modo button').forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.lista===si));
+
+  // Con la barra de abajo se ve una columna cada vez, con sus permanentes delante. Sin ella, todas
+  const sola=()=>conBarra()?pestana:'';
+  function elige(z){if(z===pestana)return;pestana=z;store.set('pestana',z);todas=false;if(si){pinta();if(sola())el.scrollTop=0}}
 
   // La respondida se queda en su sitio, dicho lo que se envió, hasta que se vuelve a entrar
   const pide=(t,c)=>fuente.de(t).length>0||!!c?.hecha;
@@ -25,29 +31,30 @@ ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${
   // Lo primero que se ve no se mueve de su sitio aunque cambie lo de arriba
   function quieto(fn){const y=e=>e.getBoundingClientRect().top,a=y(el),v=[...el.querySelectorAll('.tar')].find(e=>e.getBoundingClientRect().bottom>a+4),antes=v&&el.scrollTop>0&&y(v);fn();if(antes!==undefined&&antes!==false&&v.isConnected)el.scrollTop+=y(v)-antes}
   function pinta(){if(!si||pulsa)return;coloca();const l=vistas(),q=new Map(l.map(t=>[t.file,t]));for(const[f,c]of cartas)if(!q.has(f)){if(c.v)pregunta.suelta(c.v);c.el.remove();cartas.delete(f)}
-    const grupos=Object.keys(zonas).map(z=>{const suyas=l.filter(t=>zonaDe(t)===z),ve=suyas.filter(t=>!filtros().fuera(t)).sort((a,b)=>pide(b,cartas.get(b.file))-pide(a,cartas.get(a.file))||(z==='done'||z==='parked'?0:PR.indexOf(a.priority)-PR.indexOf(b.priority))||puesto(a)-puesto(b)),corta=z==='done'&&!todas&&!filtros().hay&&ve.length>HECHAS;return{z,n:suyas.length,hay:ve.length,ve:corta?ve.slice(0,HECHAS):ve,corta}});
-    const o=JSON.stringify(grupos.map(g=>[g.z,g.ve.map(t=>t.file)])),k=JSON.stringify(grupos.map(g=>[g.n,g.hay,g.corta]));
+    const grupos=Object.keys(zonas).map(z=>{const suyas=l.filter(t=>zonaDe(t)===z&&(!sola()||columnaDe(t)===sola())),ve=suyas.filter(t=>!filtros().fuera(t)).sort((a,b)=>pide(b,cartas.get(b.file))-pide(a,cartas.get(a.file))||(z==='done'||z==='parked'?0:PR.indexOf(a.priority)-PR.indexOf(b.priority))||puesto(a)-puesto(b)),corta=z==='done'&&!todas&&!filtros().hay&&ve.length>HECHAS;return{z,n:suyas.length,hay:ve.length,ve:corta?ve.slice(0,HECHAS):ve,corta}});
+    const o=JSON.stringify(grupos.map(g=>[g.z,g.ve.map(t=>t.file)])),k=sola()+JSON.stringify(grupos.map(g=>[g.n,g.hay,g.corta]));
     quieto(()=>{
       if(cab!==k||orden!==o){if(orden&&orden!==o)pregunta.frena();cab=k;orden=o;
         for(const g of grupos){let s=el.querySelector(`[data-zona=${g.z}]`);if(!s){s=document.createElement('section');s.dataset.zona=g.z;s.innerHTML='<h2></h2><div class="tars"></div><button class="mas" data-mas></button>';el.append(s)}
-          s.hidden=g.z==='parked'&&!g.n||filtros().hay&&!g.hay;s.querySelector('h2').innerHTML=`${esc(zonas[g.z].t)} <b>${g.hay===g.n?g.n:g.hay+' de '+g.n}</b>`;const m=s.querySelector('.mas');m.hidden=!g.corta;m.textContent=`Ver las ${g.hay}`;
+          s.hidden=sola()?!g.hay:g.z==='parked'&&!g.n||filtros().hay&&!g.hay;s.querySelector('h2').innerHTML=`${esc(zonas[g.z].t)} <b>${g.hay===g.n?g.n:g.hay+' de '+g.n}</b>`;const m=s.querySelector('.mas');m.hidden=!g.corta;m.textContent=`Ver las ${g.hay}`;
           const nuevas=g.ve.map(t=>{let c=cartas.get(t.file);if(!c){c={el:document.createElement('article')};c.el.className='tar';cartas.set(t.file,c)}return c.el}),caja=s.querySelector('.tars');
           if(nuevas.length!==caja.children.length||nuevas.some((e,i)=>e!==caja.children[i]))caja.replaceChildren(...nuevas)}
+        const n=grupos.reduce((a,g)=>a+g.n,0),nada=$('#nada');nada.hidden=!sola()||grupos.some(g=>g.hay);nada.textContent=n?`${n===1?'La única tarea de aquí no cumple':`Ninguna de las ${n} de aquí cumple`} los filtros.`:'Aquí no hay ninguna tarea.';
         const ve=new Set(grupos.flatMap(g=>g.ve.map(t=>t.file)));for(const[f,c]of cartas)if(!ve.has(f))c.el.remove()}
       for(const g of grupos)for(const t of g.ve){const c=cartas.get(t.file),h=html(t,c);c.el.dataset.f=t.file;c.el.classList.toggle('breve',g.z==='done'||g.z==='parked');if(h!==c.visto){c.visto=h;c.el.innerHTML=h;if(c.v)pregunta.enlaza(c.v,c.el.querySelector('.preg'))}}});
     pregunta.boton();marca()}
   // Varios avisos seguidos, una sola pintada
   const pideCarta=()=>{if(!pedido)pedido=requestAnimationFrame(()=>{pedido=0;asigna();pinta()})};
   function coloca(){const a=$('#ias'),f=$('#filtrado');el.style.top=Math.max(a.offsetTop+a.offsetHeight,f.hidden?0:f.offsetTop+f.offsetHeight)+6+'px'}
-  const zona=()=>{const y=el.getBoundingClientRect().top+60,l=[...el.children].filter(s=>!s.hidden);return(l.filter(s=>s.getBoundingClientRect().top<=y).at(-1)||l[0])?.dataset.zona||''};
+  const zona=()=>{if(sola())return sola();const y=el.getBoundingClientRect().top+60,l=[...el.children].filter(s=>!s.hidden);return(l.filter(s=>s.getBoundingClientRect().top<=y).at(-1)||l[0])?.dataset.zona||''};
 
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&'mas'in b.dataset){todas=true;return pinta()}if(b&&'hecha'in b.dataset){e.preventDefault();e.stopPropagation();const f=e.target.closest('.tar')?.dataset.f;if(f&&hecha)hecha(f);return}if(b&&!('abre'in b.dataset))return;const f=e.target.closest('.tar')?.dataset.f,c=cartas.get(f);if(!c||!b&&getSelection().toString())return;if(c.v?.q&&b?.dataset.abre)pregunta.fija(c.v);abre(f)});
   el.addEventListener('pointerdown',()=>pulsa=true);for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(pulsa){pulsa=false;setTimeout(pinta)}}); // repintar bajo el dedo se come el toque
   el.addEventListener('scroll',()=>marca(),{passive:true});
   $('#modo').onclick=e=>{const b=e.target.closest('button');if(!b||!!b.dataset.lista===si)return;si=!si;store.set('lista',si);d.classList.toggle('lista',si);botones();for(const c of cartas.values())c.hecha='';todas=false;cambia()};
-  botones();
-  return{get si(){return si},pide:pideCarta,pinta,zona,
+  botones();barra.addEventListener('change',pideCarta);
+  return{get si(){return si},pide:pideCarta,pinta,zona,elige,
     // La tarjeta de una tarea, o el principio de una zona, a la vista
-    ve(f,z){pinta();if(f&&tarea(f)?.status==='done'&&!cartas.get(f)?.el.isConnected){todas=true;pinta()}const e=f?cartas.get(f)?.el:el.querySelector(`[data-zona=${z}]`);e?.scrollIntoView({block:'start'});marca()},
+    ve(f,z){if(sola())elige(f?columnaDe(tarea(f)):z);pinta();if(f&&tarea(f)?.status==='done'&&!cartas.get(f)?.el.isConnected){todas=true;pinta()}const e=f?cartas.get(f)?.el:!sola()&&el.querySelector(`[data-zona=${z}]`);if(!e)el.scrollTop=0;else e.scrollIntoView({block:'start'});marca()},
     muda(pasa){pasa(cartas)}};
 }

@@ -4,6 +4,7 @@ import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
   ...(MOVIL?[{id:'pestanas',fecha:'2026-12-30',titulo:'Todo al alcance del pulgar',pasos:[
     {en:'#ir',t:'Abajo, una pestaña por columna, con cuántas tareas tiene: te lleva a ella. El «?» avisa de una pregunta, la luz en «IAs», de que alguien trabaja. «+» crea una tarea.'},
+    {en:'#ir',t:'En «Lista» se ve una columna cada vez: la de la pestaña que elijas. Este aparato recuerda la última.'},
     {en:'#tocan',t:'«TÚ» con un número: las que te esperan. Cada toque te lleva a la siguiente, las preguntas primero.'},
     {en:'#verchats',t:'En la flecha de al lado están los demás recuentos, y ahora también «Chats».'}]}]:[]),
   {id:'voz',fecha:'2026-12-30',titulo:'Apunta con la voz',pasos:[
