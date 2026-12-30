@@ -6,6 +6,8 @@ export const llano=s=>s.normalize('NFD').replace(/[\u0300-\u0302\u0308]/g,'').to
 export function crearFiltros({FIL,IA,tareas,archivo,verArchivo,pausadas,verPausadas,etiquetas,repinta,despierta}){
   $('#ias').insertAdjacentHTML('afterend','<div id="filtrado" hidden><span role="status"></span><button id="enpausadas" hidden></button><button id="enarchivo" hidden></button><button>Quitar todo</button></div>');
   const el=$('#filtrado'),puestos=new Set();let fuera=new Set(),dicho='';
+  // Los de un mismo grupo (el tercer dato de FIL) se quitan unos a otros
+  const suma=f=>{const g=FIL[f][2];if(g)for(const x of puestos)if(FIL[x][2]===g)puestos.delete(x);puestos.add(f)};
   const busca=()=>llano($('#q').value.trim());
   // El texto de cada tarea, con su nota, se prepara una vez por cambio de datos
   let textos=new Map();const texto=t=>textos.get(t.file)??(textos.set(t.file,llano([t.title,t.next,t.toca,t.proyecto,...etiquetas(t).map(e=>'#'+e),...[t.chat,...t.team].map(c=>c?.title),t.body].join('\n'))),textos.get(t.file));
@@ -21,7 +23,7 @@ export function crearFiltros({FIL,IA,tareas,archivo,verArchivo,pausadas,verPausa
   $('#enarchivo').onclick=()=>verArchivo();$('#enpausadas').onclick=()=>verPausadas();
   el.lastChild.onclick=()=>{puestos.clear();$('#q').value='';repinta()};
   return{pinta,coloca,cumple:t=>cumple(t),fuera:t=>fuera.has(t.file),tiene:f=>puestos.has(f),get hay(){return !el.hidden},get puestos(){return[...puestos]},get texto(){return $('#q').value.trim()},
-    pon(l,q){puestos.clear();for(const f of l)puestos.add(f);$('#q').value=q;repinta()},
-    pulsa(f){puestos.delete(f)||puestos.add(f);repinta()},
+    pon(l,q){puestos.clear();for(const f of l)suma(f);$('#q').value=q;repinta()},
+    pulsa(f){puestos.delete(f)||suma(f);repinta()},
     limpia(){textos=new Map();for(const f of puestos)if(!tareas().some(FIL[f][1])&&!(f.startsWith('e:')&&[...archivo(),...pausadas()].some(FIL[f][1])))puestos.delete(f)}};
 }
