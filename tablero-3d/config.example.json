@@ -4,6 +4,8 @@
   "origin": "",
   "tasksDir": "./tasks",
   "respaldoDir": "",
+  "copiaGitRepo": "",
+  "copiaGitRama": "",
   "soloLectura": false,
   "vaultName": "",
   "chatRegisterPath": "",

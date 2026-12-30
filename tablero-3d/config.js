@@ -37,6 +37,8 @@ function load() {
   const respaldoDir = file.respaldoDir ? resolveFrom(DIR, String(file.respaldoDir)) : '';
   const copiaOtra = file.copiaOtra ? resolveFrom(DIR, String(file.copiaOtra)) : '';
   const copiaOtraTope = Number.isFinite(+file.copiaOtraTope) && +file.copiaOtraTope > 0 ? Math.min(60, +file.copiaOtraTope) : 14;
+  const copiaGitRepo = String(file.copiaGitRepo || '').trim();
+  const copiaGitRama = String(file.copiaGitRama || '').trim();
   const claudeFolder = resolveFrom(DIR, String(file.claudeFolder || '').trim());
   const soloLectura = process.argv.includes('--solo-lectura') || file.soloLectura === true;
   const goblinBots = (Array.isArray(file.goblinBots) ? file.goblinBots : []).map(s => String(s).trim()).filter(Boolean);
@@ -53,7 +55,7 @@ function load() {
   return {
     consumoFile, projectsDir, dir: DIR, configPath, tasksDir, defaultTasksDir: path.resolve(DIR, './tasks'), prueba,
     port: Number.isFinite(port) && port > 0 ? port : 8770,
-    owner, vaultName, chatRegisterPath, respaldoDir, copiaOtra, copiaOtraTope, soloLectura, defaultArea, coordinator, origin, claudeBin, claudeFolder, goblinBots, trackers, prs,
+    owner, vaultName, chatRegisterPath, respaldoDir, copiaOtra, copiaOtraTope, copiaGitRepo, copiaGitRama, soloLectura, defaultArea, coordinator, origin, claudeBin, claudeFolder, goblinBots, trackers, prs,
   };
 }
 

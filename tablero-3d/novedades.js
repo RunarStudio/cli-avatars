@@ -2,6 +2,8 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'copia-git',fecha:'2026-12-30',titulo:'Copia en un repositorio privado',pasos:[
+    {en:'#abrir-ajustes',t:'En «Ajustes» ves si la copia a un repositorio privado está apagada, la última subida o el error. Se enciende solo en config.json de este PC. No lleva notas privadas ni fotos.'}]},
   {id:'lote-l',fecha:'2026-12-30',titulo:'Abre más ligero',pasos:[
     {en:'#abrir-ajustes',t:'«Ajustes», «Consumo» y las skins que no usas se cargan al abrirlos. Las miniaturas de las skins siguen a la vista.'}]},
   {id:'lote-k',fecha:'2026-12-30',titulo:'Si el PC no responde',pasos:[
