@@ -11,6 +11,11 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - «Copiar informe de errores», en «Salud del tablero» de «Ajustes»: si algo falla en el servidor, un texto para dárselo a un bot, a la vista antes de copiarlo. Dice qué falló, dónde y cuántas veces, sin mensajes, títulos, rutas de tu PC ni claves. No se envía a ningún sitio. También con `node tarea.js errores`.
 
 **Más ligero**
+- Al abrir, solo baja la skin que usas. Las demás, «Ajustes», «Consumo» y los paneles que casi no se abren, llegan al abrirlos. Las miniaturas del selector de skins siguen igual.
+- El navegador pide solo las tareas que cambiaron desde la última lectura. Quien no pida el estado ligero sigue recibiendo la lista entera, con el rastro.
+- Una hecha de hace más de dos días se marca para pedirla entera al abrirla. El resumen del rastro se queda, así que recuentos, marcas e historial siguen bien. Si ya se pidió, el siguiente refresco no la vuelve a dejar a medias.
+- Las fotos adjuntas se ven en pequeño. La miniatura va en la caché del tablero, no junto a la foto. El original no se toca.
+- El tablero avisa al navegador cuando algo cambia, en lugar de preguntar cada pocos segundos. Mira las fechas de los archivos y, de vez en cuando, el estado entero. Si el aviso no llega, vuelve a preguntar. También hay una lectura de seguridad cada medio minuto.
 - Si el tablero tarda más de un segundo en abrirse, sale antes una lista sencilla con tus tareas: columnas, siguiente paso y qué te espera. Toca una y se abrirá en cuanto esté el tablero. Al llegar el 3D o la «Lista», lo que leías sigue a la vista. Si abre deprisa, no sale. Tu elección entre 3D y «Lista» no cambia.
 - Con la pestaña oculta, el tablero deja de dibujar del todo; al volver sale entero, sin saltos. Los avisos, los recordatorios y el número de la pestaña siguen igual. En la «Lista» ya no se dibujaba.
 - Si no tocas nada durante unos segundos, el tablero dibuja la mitad de fotogramas. Las luces y los avatares siguen vivos, y al primer toque vuelve a ir como siempre. Si algo se mueve de verdad, no baja.
@@ -19,7 +24,18 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - «Rendimiento» dice también cuánto tardó en abrirse el tablero esta vez y cuántos dibujos por segundo hace mientras algo se mueve, o que está en reposo.
 - `node prueba-500.js` prueba el tablero con 500 tareas inventadas y avisa si algo va más lento o pesa más que antes. Va aparte de `node --test`, que solo cuenta archivos y bytes, sin cronómetro.
 
+**A salvo**
+- Si una actualización no arranca, el tablero vuelve solo a la versión anterior. Vale también si lo nuevo ni siquiera llega a abrirse, y si trajiste el cambio a mano con `git merge --ff-only`. No se queda reiniciando en bucle. Una versión que ya había arrancado bien no se mata por tardar. No vuelve atrás si el puerto está ocupado, si lo paras tú o si el PC se cortó a medias.
+- En «Ajustes», «Volver a la versión anterior», con confirmación. Solo en este PC: no se envía nada, no se tocan las notas y no lo hace si hay cambios tuyos sin guardar en Git. Los archivos que Git no sigue no lo impiden. No borra commits: la rama se queda donde estaba. Luego se puede volver a la nueva. Si volviste a una versión que no tiene ese botón, la rama sigue en la nueva: `git switch` esa rama, o `node arranca.js --adelante` si ese archivo sigue ahí.
+- Una copia diaria más, a otra carpeta o disco, apagada de entrada. El destino solo se pone en config.json de este PC. Si el disco no está, lo avisa. No borra nada que no haya creado ella, y no acepta una carpeta dentro de las tareas.
+- Una vez por semana se prueba, en una carpeta temporal, que la última copia se abre. El resultado sale en «Ajustes».
+- En una nota rota, si el fallo es sencillo, se puede ver el arreglo, confirmarlo y deshacerlo. Antes se guarda la nota. El tablero no la reescribe solo.
+
 **Nuevo**
+- El teléfono puede abrir la última copia de las tareas si el PC no responde. La copia se queda en el aparato, dice su edad y no guarda notas privadas. En «Ajustes» se borra. Los cambios hechos sin conexión se envían al volver, en orden, y si la nota cambió en el PC no se pisa.
+- El código de la página sale junto y con una dirección que cambia cuando cambia el código. El HTML y las tareas se piden siempre.
+- En Windows, el lanzador no reinicia el servidor por no contestar mientras arranca, ni justo después de que el PC despierte. El lanzador instalado solo cambia al volver a pasar `windows\instalar.cmd`.
+
 - La búsqueda encuentra una tarea por el bot que la firmó y por sus títulos de antes. Esos títulos se ven en «Historial».
 - Si dos tareas abiertas tienen exactamente el mismo siguiente paso, la tarea lo avisa. También avisa si el paso es tan largo que la lista o el mensaje a la IA lo cortan.
 - En «Vista», «Siguiente pregunta» abre la pregunta abierta más antigua. Al contestar una, el tablero ofrece abrir la siguiente.

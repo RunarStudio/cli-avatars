@@ -1,10 +1,16 @@
 // Tablero 3D: local server with no dependencies. Listens only on 127.0.0.1.
+if (require.main === module && process.env.TABLERO_DENTRO !== '1') { require('./arranca.js').corre(); return; }
+if (require.main === module && process.env.TABLERO_DENTRO === '1') process.on('disconnect', () => process.exit(0));
 // Reads: task notes, optional chat register, chat metadata and token usage.
 // Writes: task notes. Sends: messages to open Claude chats (mensajes.js), only when the owner presses Send.
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar, viejo } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js'), dependencias = require('./dependencias.js'), historial = require('./firmas.js'), lecturas = require('./lecturas.js'), permisos = require('./permisos.js'), frecuentes = require('./frecuentes.js'), guardados = require('./filtros-guardados.js'), entregas = require('./entregas.js'), permanentes = require('./permanentes.js'), organiza = require('./organiza.js'), { zip, notas: todas, adjuntos: conFotos } = require('./zip.js'), guardado = require('./guardado.js')(cfg), errores = require('./errores.js')(guardado);
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cfg = require('./config.js'), otras = require('./otras-ias.js'), { enviar } = require('./mensajes.js'), refs = require('./refs.js'), { buscar, actualizar, vigilar, viejo, pideReinicio } = require('./actualizar.js'), { conexiones } = require('./conexiones.js'), abiertas = require('./abiertas.js'), archivos = require('./archivos.js'), acceso = require('./acceso.js'), ligero = require('./ligero.js'), { carpetasSesiones } = require('./sesiones.js'), nombres = require('./nombres.js'), hechas = require('./hechas.js'), marcas = require('./marcas.js'), cabecera = require('./cabecera.js'), dependencias = require('./dependencias.js'), historial = require('./firmas.js'), lecturas = require('./lecturas.js'), permisos = require('./permisos.js'), frecuentes = require('./frecuentes.js'), guardados = require('./filtros-guardados.js'), entregas = require('./entregas.js'), permanentes = require('./permanentes.js'), organiza = require('./organiza.js'), { zip, notas: todas, adjuntos: conFotos } = require('./zip.js'), guardado = require('./guardado.js')(cfg), errores = require('./errores.js')(guardado);
 const ROOT = cfg.dir;
 const TASKS = cfg.tasksDir;
 const VERSION = (() => { try { return fs.readFileSync(path.join(__dirname, 'VERSION'), 'utf8').trim(); } catch { return ''; } })();
+const copiaOtra = require('./copia-otra.js')({ TASKS: cfg.tasksDir, destino: cfg.copiaOtra, guardado, tope: cfg.copiaOtraTope });
+const pruebaCopia = require('./prueba-copia.js')({ guardado });
+const versionesGit = require('./arranca.js');
+let arreglos;
 // Dónde se abre un chat nuevo de Claude: la de la configuración, si existe
 const CLAUDE = cfg.claudeFolder && fs.statSync(cfg.claudeFolder, { throwIfNoEntry: false })?.isDirectory() ? cfg.claudeFolder : ROOT;
 const PORT = cfg.port;
@@ -262,11 +268,12 @@ async function mensaje({ id, text }) {
 
 /* ---------- escritura ---------- */
 class Bad extends Error { constructor(code, m) { super(m); this.code = code; } }
+arreglos = require('./arregla.js')({ TASKS, guardado, Bad });
 const stamp = (d = new Date()) => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 const firmas = historial.crear({ IAS, equipo, stamp, bots: otras.grok });
 // Con «firmas» escrito a mano en varias líneas, la firma se guarda igual, sin historial
 const conHistorial = (txt, l) => { if (l === null) return txt; try { return patch(txt, { firmas: l }); } catch (e) { if (e.code !== 422) throw e; return txt; } };
-const { TOPE_VOZ, crear: crearAdjuntos } = require('./adjuntos.js'), adjuntos = crearAdjuntos({ TASKS, Bad, stamp });
+const { TOPE_VOZ, crear: crearAdjuntos } = require('./adjuntos.js'), adjuntos = crearAdjuntos({ TASKS, Bad, stamp, minis: guardado.dir ? path.join(guardado.dir, 'miniaturas') : '' });
 const { cuando, sella, alCambiar } = hechas.crear({ parse, patch });
 function alPermanente(o, set) {
   const n = { ...o, ...set };
@@ -431,13 +438,53 @@ if (require.main === module && cfg.claudeFolder && CLAUDE !== cfg.claudeFolder) 
 // Si el servidor se cae, queda apuntado; se cae igual
 if (require.main === module) process.on('uncaughtExceptionMonitor', e => { if (e?.code !== 'EADDRINUSE') errores.apunta(e, 'proceso'); });
 const salud = require('./salud.js'), pagina = require('./pagina.js').crearPagina({ dir: __dirname, viejo });
+const paquetes = require('./paquetes.js').crear({ dir: __dirname });
+const { aligera, recorte } = require('./aligera.js'), vivo = require('./vivo.js').crearVivo(), { huella, vigila } = require('./huella.js');
+const lecturasEstado = new Map();
+function revDe(s) {
+  const { rev, ...resto } = s;
+  return require('crypto').createHash('sha1').update(JSON.stringify(resto)).digest('hex');
+}
+function estadoPara(q) {
+  const u = new URL(q.url, 'http://x'), ligero = u.searchParams.get('ligero') === '1';
+  let s = { ...state(), ...pagina.estado(), desde: salud.desde };
+  if (!ligero) return s;
+  s = aligera(s);
+  let rev = revDe(s);
+  const ya = lecturasEstado.get(rev);
+  if (ya && revDe(ya) !== revDe(s)) rev = rev + '-' + require('crypto').randomBytes(4).toString('hex');
+  s = { ...s, rev }; vivo.mira(rev);
+  const desde = u.searchParams.get('desde'), antes = desde && lecturasEstado.get(desde);
+  lecturasEstado.set(rev, s); if (lecturasEstado.size > 12) lecturasEstado.delete(lecturasEstado.keys().next().value);
+  return antes ? recorte(antes, s) : s;
+}
+let sucio = true, ultimaHuella = '', ultimoEstado = 0;
+function miraCambios() {
+  vigila(TASKS, () => { sucio = true; });
+  setInterval(() => {
+    try {
+      if (!vivo.n) return;
+      const ahora = Date.now();
+      if (!sucio && ahora - ultimoEstado < 4000) return;
+      const h = huella({ TASKS, REGISTER, extra: [guardado.dir].filter(Boolean) });
+      if (h === ultimaHuella && ahora - ultimoEstado < 4000) { sucio = false; return; }
+      ultimaHuella = h; sucio = false; ultimoEstado = ahora;
+      const s = aligera({ ...state(), ...pagina.estado(), desde: salud.desde });
+      vivo.mira(revDe(s));
+    } catch {}
+  }, 1000).unref?.();
+}
+let idem; const idemDe = () => idem ||= (() => { try { return require('./idem.js').crear({ dir: guardado.carpeta('idem') }); } catch (e) { console.error(e.message); return require('./idem.js').crear({ dir: path.join(os.tmpdir(), 'tablero-idem') }); } })();
+const enPagina = f => require('./pagina.js').archivos(__dirname).some(([n]) => n === f);
 if (require.main === module) vigilar(http.createServer((q, r) => {
-  const send = (c, b, t = 'application/json') => { const h = { 'Content-Type': t + (t.startsWith('image/') ? '' : '; charset=utf-8'), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }; if (t === 'application/json') b = JSON.stringify(b); if (entra.deFuera(q)) [c, b] = ligero(q, c, h, b); r.writeHead(c, h); r.end(b); };
+  const send = (c, b, t = 'application/json') => { const largo = /^\/b\/[0-9a-f]{12}\//.test(q.url); const h = { 'Content-Type': t + (t.startsWith('image/') ? '' : '; charset=utf-8'), 'Cache-Control': largo ? 'public, max-age=31536000, immutable' : 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }; if (t === 'application/json') b = JSON.stringify(b); if (entra.deFuera(q)) [c, b] = ligero(q, c, h, b); else if (largo && c === 200) h['Cache-Control'] = 'public, max-age=31536000, immutable'; r.writeHead(c, h); r.end(b); };
   const run = async fn => { try { send(200, await fn()); } catch (e) { if (!e.code || typeof e.code !== 'number') console.error(e); send(mal(e), { error: e.message }); } };
   const mal = e => { if (typeof e.code === 'number') return e.code; errores.apunta(e, q.url); return 500; };
   if (!entra.host(q)) return send(403, { error: 'host' });
   if (q.method === 'GET') {
-    if (q.url === '/') return send(200, pagina.html(), 'text/html');
+    if (q.url === '/') return send(200, paquetes.html(pagina.html()), 'text/html');
+    { const p = paquetes.archivo(q.url); if (p) return send(200, p.b, p.t); }
+    if (q.url === '/sw.js') return send(200, fs.readFileSync(path.join(__dirname, 'sw.js')), 'text/javascript');
     if (q.url === '/avatares.js') return send(200, fs.readFileSync(path.join(__dirname, 'avatares.js')), 'text/javascript');
     if (q.url === '/poule.js') return send(200, fs.readFileSync(path.join(__dirname, 'poule.js')), 'text/javascript');
     if (q.url === '/lava.js') return send(200, fs.readFileSync(path.join(__dirname, 'lava.js')), 'text/javascript');
@@ -449,7 +496,7 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(primera|ritmo|calidad|ahorro|rendimiento|reparto|edad|hoja-paso|columnas-lista|nueva-proyecto|proyectos|skins-vista|mis-filtros|enlaces-nota|junta|capturas|resalta|foto-columna|mis-respuestas|cartel|presenta|tocadas|gestos|plena|alta|distintivos|subtareas|recordar|nota-privada|organizar|elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|libres|vuelve-icono|vista-guardada|volver|seguir|seleccion|grupo|orden|preguntas|preguntas-extra|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos|voz|notas|turno|marca-turno|ficha|movimiento|fundido|viaje|brillo|cambios|estela|aro|signo|pisos|camara|compositor|sugeridas|foco|envio|indice|microsonidos|presencia|pila|tocada|tactil|ultimas|calma|trabajan|leyenda|seguimiento|linea-tiempo|enlace-filtro|consumo-ui|elegida|letra|contraste|pasos|version-nueva|salud-ajustes|avatares-caja|caja-marcas|limpieza|cierre-nota|ias-historial|lote-h)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(primera|ritmo|calidad|ahorro|rendimiento|reparto|edad|hoja-paso|columnas-lista|nueva-proyecto|proyectos|skins-vista|mis-filtros|enlaces-nota|junta|capturas|resalta|foto-columna|mis-respuestas|cartel|presenta|tocadas|gestos|plena|alta|distintivos|subtareas|recordar|nota-privada|organizar|elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|libres|vuelve-icono|vista-guardada|volver|seguir|seleccion|grupo|orden|preguntas|preguntas-extra|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos|voz|notas|turno|marca-turno|ficha|movimiento|fundido|viaje|brillo|cambios|estela|aro|signo|pisos|camara|compositor|sugeridas|foco|envio|indice|microsonidos|presencia|pila|tocada|tactil|ultimas|calma|trabajan|leyenda|seguimiento|linea-tiempo|enlace-filtro|consumo-ui|elegida|letra|contraste|pasos|version-nueva|salud-ajustes|avatares-caja|caja-marcas|limpieza|cierre-nota|ias-historial|lote-h|fuera)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
     if (q.url === '/preguntas-extra.css') return send(200, fs.readFileSync(path.join(__dirname, 'preguntas-extra.css')), 'text/css');
     if (/^\/(telefono|gestos|hoja-paso|plena|organizar|skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma|espera|varias|dia|comparar|por-entregar|fotos|voz|notas|turno|ficha|hud|seguimiento|letra|contraste|pasos|presenta|mis-respuestas|junta|presencia|tactil)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (q.url === '/caja-marcas.css') return send(200, fs.readFileSync(path.join(__dirname, 'caja-marcas.css')), 'text/css');
@@ -458,7 +505,11 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (/^\/icono-(180|192|512|maskable)\.png$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/png');
     if (q.url === '/manifest.webmanifest') return send(200, fs.readFileSync(path.join(__dirname, 'manifest.webmanifest')), 'application/manifest+json');
     if (/^\/(elenco|skins)\.webp$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/webp');
-    if (q.url === '/api/state') return run(() => ({ ...state(), ...pagina.estado(), desde: salud.desde }));
+    if (/^\/[\w.-]+\.js$/.test(q.url) && enPagina(q.url.slice(1))) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/[\w.-]+\.css$/.test(q.url) && enPagina(q.url.slice(1))) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
+    if (q.url === '/api/avisos' || q.url.startsWith('/api/avisos?')) return vivo.abre(q, r);
+    if (q.url === '/api/state' || q.url.startsWith('/api/state?')) return run(() => estadoPara(q));
+    if (q.url.startsWith('/api/tarea?')) return run(() => { const f = new URL(q.url, 'http://x').searchParams.get('file'); const t = state().tasks.find(x => x.file === f); if (!t) throw Object.assign(Error('no está'), { code: 404 }); return t; });
     if (q.url.startsWith('/api/avances?')) return run(() => avances(new URL(q.url, 'http://x').searchParams.get('file')));
     if (!q.url.startsWith('/api/')) return send(404, { error: 'no existe' });
     const u = new URL(q.url, 'http://x'), de = fn => fn(u.searchParams.get('file'), u.searchParams.get('id'));
@@ -468,21 +519,24 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (u.pathname === '/api/privada') return run(() => de(privada.lee));
     if (u.pathname === '/api/errores') return run(() => ({ texto: errores.informe() }));
     if (u.pathname === '/api/papelera') return run(() => papelera.lista());
-    if (u.pathname === '/api/respaldo') return run(() => ({ dir: guardado.dir, aviso: guardado.aviso, versiones: versiones.error(), copias: copias.estado() }));
+    if (u.pathname === '/api/respaldo') return run(() => ({ dir: guardado.dir, aviso: guardado.aviso, versiones: versiones.error(), copias: copias.estado(), otra: copiaOtra.estado(), prueba: pruebaCopia.estado() }));
+    if (u.pathname === '/api/version') return run(() => versionesGit.estado());
+    if (u.pathname === '/api/rota-arreglo') return run(() => arreglos.mira(u.searchParams.get('file')));
     if (u.pathname === '/api/exportar') try { const { b, nombre, n, adjuntos, faltan } = exportar();
       r.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${nombre}"`, 'X-Notas': encodeURIComponent(JSON.stringify({ n, adjuntos, sin: faltan.length, faltan: faltan.slice(0, 5) })), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); return r.end(b);
     } catch (e) { return send(mal(e), { error: e.message }); }
     // El archivo tal cual, para verlo en su propia pestaña: imagen, nota de voz o texto plano, nunca una página que se ejecute
-    if (u.pathname === '/api/archivo/crudo') try { const { b, mime } = de((f, i) => archivos.lee(tareaDe(f).archivos, i));
+    if (u.pathname === '/api/archivo/crudo') try { const mini = u.searchParams.get('mini') === '1'; const { b, mime } = de((f, i) => mini ? (adjuntos.mini(tareaDe(f).archivos, i) || archivos.lee(tareaDe(f).archivos, i)) : archivos.lee(tareaDe(f).archivos, i));
       r.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Cross-Origin-Resource-Policy': 'same-origin' }); return r.end(b);
     } catch (e) { return send(mal(e), { error: e.message }); }
     return send(404, { error: 'no existe' });
   }
   // Escribir solo desde esta misma página
-  const foto = q.url === '/api/foto', voz = q.url === '/api/voz'; if (q.method !== 'POST' || !entra.origen(q) || q.headers['content-type'] !== (foto || voz ? 'application/octet-stream' : 'application/json')) return send(403, { error: 'origen' });
+  const foto = q.url === '/api/foto', voz = q.url === '/api/voz', mini = q.url.startsWith('/api/foto-mini'); if (q.method !== 'POST' || !entra.origen(q) || q.headers['content-type'] !== (foto || voz || mini ? 'application/octet-stream' : 'application/json')) return send(403, { error: 'origen' });
   if (cfg.soloLectura) return send(403, { error: 'el tablero está en solo lectura' });
   if (foto) return run(async () => adjuntos.foto(await adjuntos.recibe(q)));
+  if (mini) return run(async () => adjuntos.guardaMini(new URL(q.url, 'http://x').searchParams.get('ruta'), await adjuntos.recibe(q, 400000, 'La miniatura')));
   if (voz) return run(async () => adjuntos.voz(await adjuntos.recibe(q, TOPE_VOZ, 'La nota de voz')));
   let b = ''; q.on('data', d => { b += d; if (b.length > 1e6) q.destroy(); });
-  q.on('end', () => run(() => { const j = JSON.parse(b); if (q.url === '/api/salud') return salud.prueba({ tasks: TASKS, config: cfg.configPath }); if (q.url === '/api/task') return update(j); if (q.url === '/api/iteracion') return iteracion(j); if (q.url === '/api/firma') return firma(j); if (q.url === '/api/archivar') return archivar(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/privada') return privada.pon(j); if (q.url === '/api/notanueva') return adjuntos.nueva(j, cola => text({ file: j.file, cola })); if (q.url === '/api/nota') return adjuntos.guarda(tareaDe(j.file).archivos.find(x => x.id === j.id), j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/guardada') return respuestas.guarda(j); if (q.url === '/api/entrega') return respuestas.cambia(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/duplicar') return duplicar(j); if (q.url === '/api/descopiar') return descopiar(j); if (q.url === '/api/volver') return volver(j); if (q.url === '/api/eliminar') return papelera.elimina(j); if (q.url === '/api/restaurar') return papelera.restaura(j); if (q.url === '/api/borrar') return papelera.borra(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/permiso') return permisos.pon(j); if (q.url === '/api/frecuente') return frecuentes.pon(j); if (q.url === '/api/filtro') return guardados.pon(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); throw new Bad(404, 'no existe'); }));
-})).listen(PORT, '127.0.0.1', () => { console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})${entra.fuera ? `\nTambién en ${entra.fuera}, a través de tailscale serve` : ''}`); copias.haz(); setInterval(copias.haz, 36e5); });
+  q.on('end', () => run(async () => { const j = JSON.parse(b); const caja = idemDe(); const ik = caja.clave(j, q); if (ik) { const ya = caja.lee(ik); if (ya !== undefined) return ya; } const r = await (async () => { if (q.url === '/api/salud') return salud.prueba({ tasks: TASKS, config: cfg.configPath }); if (q.url === '/api/task') return update(j); if (q.url === '/api/iteracion') return iteracion(j); if (q.url === '/api/firma') return firma(j); if (q.url === '/api/archivar') return archivar(j); if (q.url === '/api/text') return text(j); if (q.url === '/api/privada') return privada.pon(j); if (q.url === '/api/notanueva') return adjuntos.nueva(j, cola => text({ file: j.file, cola })); if (q.url === '/api/nota') return adjuntos.guarda(tareaDe(j.file).archivos.find(x => x.id === j.id), j); if (q.url === '/api/contestada') return contestada(j); if (q.url === '/api/guardada') return respuestas.guarda(j); if (q.url === '/api/entrega') return respuestas.cambia(j); if (q.url === '/api/new') return create(j); if (q.url === '/api/renombrar') return renombrar(j); if (q.url === '/api/duplicar') return duplicar(j); if (q.url === '/api/descopiar') return descopiar(j); if (q.url === '/api/volver') return volver(j); if (q.url === '/api/eliminar') return papelera.elimina(j); if (q.url === '/api/restaurar') return papelera.restaura(j); if (q.url === '/api/borrar') return papelera.borra(j); if (q.url === '/api/enviar') return mensaje(j); if (q.url === '/api/permiso') return permisos.pon(j); if (q.url === '/api/frecuente') return frecuentes.pon(j); if (q.url === '/api/filtro') return guardados.pon(j); if (q.url === '/api/buscar') return buscar(); if (q.url === '/api/actualizar') return actualizar(); if (q.url === '/api/volver-version' || q.url === '/api/adelante-version') { const r = await versionesGit.cambia(q.url === '/api/adelante-version' ? 'adelante' : 'atras'); if (r.reinicia) pideReinicio(); return r; } if (q.url === '/api/rota-arreglo') return arreglos.aplica(j.file); if (q.url === '/api/rota-deshace') return arreglos.deshace(j.file); if (q.url === '/api/prueba-copia') return pruebaCopia.haz({ forzar: true }); throw new Bad(404, 'no existe'); })(); if (ik && q.url !== '/api/privada' && q.url !== '/api/salud') caja.pon(ik, r); return r; }));
+})).listen(PORT, '127.0.0.1', () => { console.log(`Tablero 3D en http://localhost:${PORT}  (tareas: ${TASKS})${entra.fuera ? `\nTambién en ${entra.fuera}, a través de tailscale serve` : ''}`); copias.haz(); copiaOtra.haz(); pruebaCopia.haz(); setInterval(() => { copias.haz(); copiaOtra.haz(); pruebaCopia.haz(); }, 36e5); miraCambios(); });

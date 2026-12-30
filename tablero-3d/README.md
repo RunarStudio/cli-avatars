@@ -61,6 +61,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `conexiones.js` | Tells whether Claude, Cursor and Grok are connected, why not, and the prompt that makes that AI sign its work here |
 | `novedades.js` | Short tour of what is new, shown once after an update. Every visible change adds an entry |
 | `actualizar.js`, `boton-actualizar.js` | “Buscar actualizaciones” fetches and counts. “Actualizar” stays grey until there is something, then fast-forwards this copy to the latest of its own branch, on click only, and restarts the server if its code changed. Local changes in the way are left untouched |
+| `arranca.js` | Starts the server and, if a new version never answers, checks out the previous commit without moving the branch or dropping unpushed commits. A version that already started well is not killed for being slow. If you rolled back to a version whose page has no way forward, the branch is still on the new commit: `git switch` that branch, or `node arranca.js --adelante` if that file is still there |
 | `gestos.js`, `plena.js`, `alta.js`, with their `.css` and tests | On a phone: swipe a card to park it, open one column full screen, and the short “Nueva tarea” |
 | `movil.js`, `movil.css`, `ligero.js` | The board on a phone: touch gestures, on-screen keyboard, layout, and compressed answers |
 | `manifest.webmanifest`, `icono-*.png`, `app.test.js` | The board as an app on the home screen: name, colours and icon |
@@ -189,7 +190,7 @@ The server keeps listening on `127.0.0.1`. [`tailscale serve`](https://tailscale
 
 **Voice notes.** “Voz”, in an open task, records up to 2 minutes and 5 MB. You listen to it before saving, and it plays on the PC too. The phone asks for the microphone the first time, and it only works over the https address. Nothing transcribes it: an AI cannot hear it.
 
-The installed app has no browser bar; to reload it, use “Recargar el tablero” in “Ajustes”. On an iPhone it may start with its own saved settings (skin, avatars, box positions), apart from Safari's. There is no service worker and no copy of your notes for offline use: with the PC off or Tailscale disconnected it cannot open, and you see the phone's own error page. If it was already open, the board says it cannot reach your PC.
+The installed app has no browser bar; to reload it, use “Recargar el tablero” in “Ajustes”. On an iPhone it may start with its own saved settings (skin, avatars, box positions), apart from Safari's. After a first visit over the https address, the phone keeps the last copy of the tasks on the device, marked offline with its age. Private notes and keys are not stored. Changes made offline wait in a queue and go out in order when the PC answers again; if the note changed on the PC, the board says so and does not overwrite it. “Ajustes” can delete the copy and the queue. A 502 from the private proxy counts as the PC being off.
 
 To switch it off: `tailscale serve --https=443 off`, and empty `origin`. `--bg` survives a restart of the PC until you do.
 

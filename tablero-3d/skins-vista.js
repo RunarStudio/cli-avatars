@@ -8,6 +8,6 @@ export function crearSkinsVista({vista,viste}){
   // Al repintarse, la fila sigue donde estaba, con la elegida a la vista
   const sitio=x=>{const f=document.querySelector('#mi-skins .fila'),b=f?.querySelector('[aria-pressed=true]');if(b)f.scrollLeft=Math.min(b.offsetLeft-f.offsetLeft-16,Math.max(x,b.offsetLeft-f.offsetLeft+b.offsetWidth+16-f.clientWidth))};
   vista.suma('mi-skins',{html(){const x=document.querySelector('#mi-skins .fila')?.scrollLeft||0;queueMicrotask(()=>sitio(x));
-    return`<h3>Skin</h3><div class="fila">${l.map((s,i)=>`<button data-k="${s.id}" aria-pressed="${s===SKIN}" style="--n:${i/(l.length-1)}"><i style="background-size:${l.length*100}% 100%"></i>${s.nombre}</button>`).join('')}</div>`},
+    return`<h3>Skin</h3><div class="fila">${l.map((s,i)=>`<button data-k="${s.id}" aria-pressed="${s.id===SKIN.id}" style="--n:${i/(l.length-1)}"><i style="background-size:${l.length*100}% 100%"></i>${s.nombre}</button>`).join('')}</div>`},
     clic(b){if(b.dataset.k!==SKIN.id)viste(b.dataset.k)}});
 }

@@ -137,7 +137,9 @@ sealed class Bandeja : ApplicationContext
     Process servidor;
     IntPtr trabajo = IntPtr.Zero;
     bool propio, parando, reinicioPedido;
-    int puerto = 8770;
+    int puerto = 8770, mudos;
+    long ultimaSonda, arranco, graciaHasta;
+    bool visto;
     string url = "http://127.0.0.1:8770/";
     string tasksDir = "";
     long estableDesde;
@@ -178,6 +180,8 @@ sealed class Bandeja : ApplicationContext
         if (aviso.WaitOne(0)) Abrir();
         if (servidor != null && servidor.HasExited && propio && !parando && !reinicioPedido)
             TrasCaida();
+        if (propio && servidor != null && !servidor.HasExited && !parando && !reinicioPedido)
+            MiraSiCuelga();
         if (reinicioPedido && (servidor == null || servidor.HasExited))
         {
             reinicioPedido = false;
@@ -221,7 +225,7 @@ sealed class Bandeja : ApplicationContext
         }
         ProcessStartInfo psi = new ProcessStartInfo();
         psi.FileName = node;
-        psi.Arguments = "server.js";
+        psi.Arguments = File.Exists(Path.Combine(dir, "arranca.js")) ? "arranca.js" : "server.js";
         psi.WorkingDirectory = dir;
         psi.UseShellExecute = false;
         psi.CreateNoWindow = true;
@@ -241,6 +245,11 @@ sealed class Bandeja : ApplicationContext
         AsignaTrabajo(servidor);
         propio = true;
         estableDesde = Ahora();
+        arranco = estableDesde;
+        visto = false;
+        mudos = 0;
+        graciaHasta = 0;
+        ultimaSonda = 0;
         Log("servidor pid=" + servidor.Id);
         EsperaListo();
     }
@@ -259,6 +268,43 @@ sealed class Bandeja : ApplicationContext
     {
         EsperaListo();
         if (Sonda() == "tablero") Abrir();
+    }
+
+    void MiraSiCuelga()
+    {
+        long ahora = Ahora();
+        // Un salto largo del reloj es el PC que acaba de despertar: no se cuenta como cuelgue.
+        bool salto = ultimaSonda > 0 && ahora - ultimaSonda > 15000;
+        if (!salto && ahora - ultimaSonda < 5000) return;
+        ultimaSonda = ahora;
+        if (salto) { mudos = 0; graciaHasta = ahora + 30000; }
+        bool responde = SondaLenta() == "tablero";
+        if (responde) { mudos = 0; visto = true; graciaHasta = 0; return; }
+        if ((!visto && ahora - arranco < 90000) || ahora < graciaHasta) return;
+        mudos++;
+        if (mudos < 3) return;
+        mudos = 0;
+        Log("el servidor sigue abierto y no responde");
+        MataServidor();
+        TrasCaida();
+    }
+
+    string SondaLenta()
+    {
+        try
+        {
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + puerto + "/api/state");
+            req.Timeout = 2500;
+            req.ReadWriteTimeout = 2500;
+            using (HttpWebResponse r = (HttpWebResponse)req.GetResponse())
+            using (StreamReader rd = new StreamReader(r.GetResponseStream(), Encoding.UTF8))
+            {
+                string b = rd.ReadToEnd();
+                if ((int)r.StatusCode == 200 && b.IndexOf("\"tasks\"", StringComparison.Ordinal) >= 0) return "tablero";
+            }
+        }
+        catch { }
+        return "mudo";
     }
 
     void TrasCaida()
@@ -330,9 +376,27 @@ sealed class Bandeja : ApplicationContext
         ExitThread();
     }
 
+    void MataArbol(int pid)
+    {
+        try
+        {
+            ProcessStartInfo k = new ProcessStartInfo();
+            k.FileName = "taskkill";
+            k.Arguments = "/PID " + pid + " /T /F";
+            k.CreateNoWindow = true;
+            k.UseShellExecute = false;
+            Process p = Process.Start(k);
+            if (p != null) p.WaitForExit(4000);
+        }
+        catch { }
+    }
+
     void MataServidor()
     {
+        int pid = 0;
+        try { if (servidor != null) pid = servidor.Id; } catch { }
         CierraTrabajo();
+        if (pid > 0) MataArbol(pid);
         if (servidor != null && !servidor.HasExited)
         {
             try { servidor.Kill(); } catch { }

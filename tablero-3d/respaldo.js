@@ -13,9 +13,12 @@ export function crearRespaldo({esc}){
       if($('#zip-dice').textContent==='Preparando el ZIP…')di(`ZIP hecho, con ${cuantas(n,adjuntos)}.${no}`)
     }catch(e){di(e instanceof TypeError?'El tablero no responde. Mira si sigue abierto en tu PC.':esc(e.message))}finally{b.disabled=false}}
   async function mira(){const e=$('#copias');
-    try{const r=await fetch('/api/respaldo'),{dir,aviso,versiones,copias:c}=await r.json();if(!r.ok)return;
+    try{const r=await fetch('/api/respaldo'),todo=await r.json(),{dir,aviso,versiones,copias:c}=todo;if(!r.ok)return;
       e.innerHTML=[c.error&&`<b>${esc(c.error)}.</b>`,c.faltan.length?`<b>En la última no están</b>, porque no se dejan leer: ${esc(c.faltan.slice(0,5).join(', '))}${c.faltan.length>5?'…':''}.`:'',c.n?`La última, ${hora(c.fecha)}, con ${cuantas(c.notas)}. Hay ${c.n}, ${peso(c.bytes)} en total.`:'Aún no hay ninguna.','Se hace una al abrir el tablero y, si algo cambió, otra cada hora. <b>No llevan las fotos</b>: esas, solo en el ZIP de arriba.',aviso&&esc(aviso)+'.',versiones&&`<b>${esc(versiones)}.</b>`,dir&&`Están en tu PC: <code>${esc(dir)}</code>`].filter(Boolean).join(' ');
+      const o=todo.otra,p=todo.prueba,caja=$('#copia-extra');
+      const prueba=p?`${p.bien?'':'<b>'}Prueba de la copia: ${esc(p.que)}${p.bien?'':'</b>'}`:'Aún no se ha probado si la última copia se abre.';
+      if(caja)caja.innerHTML=[!o||!o.activa?'La copia a otra carpeta está apagada. Se enciende solo en config.json de este PC, con «copiaOtra». No se puede poner desde aquí.':null,o?.error&&`<b>${esc(o.error)}</b>`,o?.aviso&&`<b>${esc(o.aviso)}</b>`,o?.activa?(o.n?`Hay ${o.n} en la otra carpeta.`:'Aún no hay ninguna copia extra.'):'',prueba].filter(Boolean).join(' ');
     }catch{e.textContent='El tablero no responde.'}}
-  return{html:`<section id="respaldo"><h3>Tus notas a salvo</h3><button id="zip" class="main">Descargar todas las notas</button><p class="pc" role="status" id="zip-dice">Un ZIP con todas las notas de la carpeta tal cual, también las archivadas, y lo de «adjuntos»: notas aparte y fotos. Las versiones anteriores y la papelera no van dentro.</p><h4>Copias automáticas</h4><p class="pc" id="copias"></p></section>`,
-    lista(){$('#zip').onclick=descarga},alAbrir:mira};
+  return{html:`<section id="respaldo"><h3>Tus notas a salvo</h3><button id="zip" class="main">Descargar todas las notas</button><p class="pc" role="status" id="zip-dice">Un ZIP con todas las notas de la carpeta tal cual, también las archivadas, y lo de «adjuntos»: notas aparte y fotos. Las versiones anteriores y la papelera no van dentro.</p><h4>Copias automáticas</h4><p class="pc" id="copias"></p><h4>Copia en otra carpeta</h4><p class="pc" id="copia-extra"></p><button id="prueba-copia">Probar ahora la última copia</button></section>`,
+    lista(){$('#zip').onclick=descarga;const b=$('#prueba-copia');if(b)b.onclick=async()=>{b.disabled=true;try{await fetch('/api/prueba-copia',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});await mira()}finally{b.disabled=false}}},alAbrir:mira};
 }

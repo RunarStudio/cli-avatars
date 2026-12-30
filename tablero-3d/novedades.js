@@ -2,6 +2,11 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'lote-l',fecha:'2026-12-30',titulo:'Abre más ligero',pasos:[
+    {en:'#abrir-ajustes',t:'«Ajustes», «Consumo» y las skins que no usas se cargan al abrirlos. Las miniaturas de las skins siguen a la vista.'}]},
+  {id:'lote-k',fecha:'2026-12-30',titulo:'Si el PC no responde',pasos:[
+    {en:'#abrir-ajustes',t:'Si el PC no responde, ves la última copia de las tareas y desde cuándo es. Los cambios quedan pendientes y salen solos al volver. Si la nota cambió allí, no se pisa.'},
+    {en:'#abrir-ajustes',t:'En «Ajustes» puedes borrar la copia y la cola de este aparato. Las notas privadas no se guardan aquí.'}]},
   {id:'informe-errores',fecha:'2026-12-30',titulo:'Si algo falla, un informe',pasos:[
     {en:'#salud [data-informe]',t:'Copia los errores del tablero para dárselos a un bot. Debajo ves lo que se copia: dónde y cuándo falló, sin títulos, rutas de tu PC ni claves. No se envía nada.'}]},
   {id:'rendimiento',fecha:'2026-12-30',titulo:'Un tablero más ligero',pasos:[
@@ -380,9 +385,9 @@ export function crearNovedades({store,aMedias,ajustes,hay,prepara,sitio,recuerda
     }else Object.assign(f.style,{left:W/2+'px',top:'-99px',width:0,height:0});
     c.style.left=lim(x,12,W-w-12)+'px';c.style.top=lim(y,12,H-h-12)+'px';
   }
-  function ir(n){
+  async function ir(n){
     i=n;const p=pasos[i],fin=i===pasos.length-1,dentro=ajustes.tiene(p.en);d.close();
-    if(dentro)ajustes.abrir();else ajustes.cerrar();prepara(p.en);
+    if(dentro)await ajustes.abrir();else ajustes.cerrar();prepara(p.en);
     d.innerHTML=`<div class="foco"></div><div class="carta" role="status"><h2></h2><p></p><div class="row"><small>${i+1} de ${pasos.length}</small>${fin?'':'<button data-a="fin">Saltar</button>'}${i?'<button data-a="-1" aria-label="Anterior">←</button>':''}<button class="main" data-a="1">${fin?'Listo':'Siguiente →'}</button></div></div>`;
     d.querySelector('h2').textContent=p.titulo;d.querySelector('p').textContent=p.t;d.showModal();d.querySelector('.main').focus();coloca();
   }
