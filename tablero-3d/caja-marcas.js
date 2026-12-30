@@ -55,32 +55,73 @@ export function colorPrio(t) {
   return PRIO[t?.priority] || PRIO.medium;
 }
 
-// Pastillas cortas para la cara 3D. Devuelve [{txt, fondo, tinta}]
+// Pastillas cortas para la cara 3D. Devuelve [{txt, prisa, fondo, tinta}]
 export function pastillas(t, { zona, ahora = Date.now() } = {}) {
   const l = [];
   const due = textoDue(t, ahora), e = estadoDue(t, ahora);
-  if (due) l.push({ txt: due, fondo: e === 'vencida' ? '#b3203a' : e === 'hoy' ? '#c47b12' : '#3a3344', tinta: '#fff' });
+  if (due) l.push({ txt: due, prisa: e === 'luego' ? 3 : 0, fondo: e === 'vencida' ? '#b3203a' : e === 'hoy' ? '#c47b12' : '#3a3344', tinta: '#fff' });
   const h = horasEspera(t, { zona, ahora });
-  if (h) l.push({ txt: (t.toca_aprox ? '≥' : '') + 'Espera ' + h, title: (t.toca_aprox ? 'Al menos ' : 'Lleva ') + h + ' en «Me toca»', fondo: '#3d4a6b', tinta: '#fff' });
+  if (h) l.push({ txt: (t.toca_aprox ? '≥' : '') + 'Espera ' + h, prisa: 2, title: (t.toca_aprox ? 'Al menos ' : 'Lleva ') + h + ' en «Me toca»', fondo: '#3d4a6b', tinta: '#fff' });
   const f = ultimaFirma(t, ahora);
-  if (f && t.status !== 'done' && f !== h) l.push({ txt: 'Firma ' + f, title: f === 'ahora' ? 'Última firma ahora' : 'Última firma hace ' + f, fondo: '#2c2433', tinta: '#f3e9cf' });
-  if (esperaPrueba(t)) l.push({ txt: 'Por probar', title: 'Esperando tu prueba', fondo: '#1f6f8a', tinta: '#fff' });
-  const n = t?.rastro?.reabre; if (n > 0) l.push({ txt: n === 1 ? 'Reabierta' : 'Reabierta ' + n, title: n === 1 ? 'Se reabrió una vez' : 'Se reabrió ' + n + ' veces', fondo: '#4a3a62', tinta: '#fff' });
+  if (f && t.status !== 'done' && f !== h) l.push({ txt: 'Firma ' + f, prisa: 5, title: f === 'ahora' ? 'Última firma ahora' : 'Última firma hace ' + f, fondo: '#2c2433', tinta: '#f3e9cf' });
+  if (esperaPrueba(t)) l.push({ txt: 'Por probar', prisa: 1, title: 'Esperando tu prueba', fondo: '#1f6f8a', tinta: '#fff' });
+  const n = t?.rastro?.reabre; if (n > 0) l.push({ txt: n === 1 ? 'Reabierta' : 'Reabierta ' + n, prisa: 4, title: n === 1 ? 'Se reabrió una vez' : 'Se reabrió ' + n + ' veces', fondo: '#4a3a62', tinta: '#fff' });
   return l;
 }
 
-export function dibujaPastillas(g, l, x, y, alto = 52) {
-  if (!l.length) return 0;
-  g.save(); g.font = `600 ${Math.round(alto * .62)}px Bahnschrift,"DIN Alternate","Segoe UI",sans-serif`;
-  let w = 0;
+// Lo más urgente, primero: es lo que se queda en la caja si no cabe todo. «Parada» la añade index.html
+export const PARADA = { txt: 'Parada', prisa: 2, fondo: '#8a6230', tinta: '#fff' };
+export const porPrisa = l => [...l].sort((a, b) => a.prisa - b.prisa);
+
+const AIRE = 10;
+const LETRA = 'Bahnschrift,"DIN Alternate","Segoe UI",sans-serif', PASOS = 104, ETIQ = 58;
+const fuente = alto => `600 ${Math.round(alto * .62)}px ${LETRA}`;
+export const anchoMarca = (g, txt, alto) => { g.save(); g.font = fuente(alto); const w = g.measureText(txt).width + 28; g.restore(); return w; };
+
+// Las marcas en filas, pegadas abajo, enteras: si no caben todas, las últimas pasan a «+N». [] si no cabe ni la primera
+function enFilas(l, { x, y0, y1, ancho, alto, mide }) {
+  const tope = Math.floor((y1 - y0 + AIRE) / (alto + AIRE));
+  const pon = m => {
+    const out = []; let cx = 0, f = 0;
+    for (const p of m) {
+      const w = mide(p.txt, alto); if (cx && cx + w > ancho) { cx = 0; f++; }
+      if (f >= tope || w > ancho) return null;
+      out.push({ ...p, x: x + cx, f, w, alto }); cx += w + AIRE;
+    }
+    return out.map(({ f: k, ...p }) => ({ ...p, y: y1 - alto - (f - k) * (alto + AIRE) }));
+  };
+  for (let n = l.length; n; n--) {
+    const r = pon(n < l.length ? [...l.slice(0, n), { txt: '+' + (l.length - n), fondo: '#2c2433', tinta: '#f3e9cf' }] : l); if (r) return r;
+  }
+  return pon(l.slice(0, 1)) || [];
+}
+
+// Un sitio para cada cosa entre el título (techo) y la banda (suelo): abajo los pasos y distintivos, encima las marcas y arriba
+// las etiquetas. Sin hueco encima, las marcas van junto a los pasos. ancho: el de abajo; arriba: el que deja la cabeza del avatar.
+// etiquetas null: no tienen fila; caben, si acaso, tras los distintivos
+export function sitios(l, { x, techo, suelo, ancho, arriba = ancho, altos, mide, pasos = 0, distintivos = false, etiquetas = false }) {
+  const abajo = pasos || distintivos, yp = suelo - PASOS, w = abajo ? arriba : ancho, y1 = abajo ? yp - AIRE : suelo, tras = pasos ? pasos + 16 : 0;
+  const fila = y => ({ x, y, w: arriba, alto: ETIQ });
+  if (!l.length) return { marcas: [], yp, dx: tras, etiquetas: etiquetas && y1 - ETIQ >= techo ? fila(y1 - ETIQ) : null };
+  for (const alto of altos) for (const y0 of etiquetas ? [techo + ETIQ + AIRE, techo] : [techo]) {
+    const m = enFilas(l, { x, y0, y1, ancho: w, alto, mide }); if (!m.length) continue;
+    const u = m.at(-1), dx = u.x + u.w + AIRE - x;
+    return { marcas: m, yp, dx: tras, etiquetas: !etiquetas ? null : y0 > techo ? fila(m[0].y - AIRE - ETIQ) : w - dx > 230 ? { x: x + dx, y: u.y, w: w - dx, alto } : null };
+  }
+  for (const alto of abajo ? altos : []) {
+    const m = enFilas(l, { x: x + tras, y0: yp, y1: suelo, ancho: ancho - tras, alto, mide });
+    if (m.length) return { marcas: m, yp, dx: Math.max(...m.map(p => p.x + p.w)) + 16 - x, etiquetas: null };
+  }
+  return { marcas: [], yp, dx: tras, etiquetas: null };
+}
+
+export function dibujaMarcas(g, l) {
+  g.save();
   for (const p of l) {
-    const q = g.measureText(p.txt).width + 28;
-    g.fillStyle = p.fondo; g.beginPath(); g.roundRect(x + w, y, q, alto, 12); g.fill();
-    g.fillStyle = p.tinta; g.fillText(p.txt, x + w + 14, y + alto * .72);
-    w += q + 10;
+    g.font = fuente(p.alto); g.fillStyle = p.fondo; g.beginPath(); g.roundRect(p.x, p.y, p.w, p.alto, 12); g.fill();
+    g.fillStyle = p.tinta; g.fillText(p.txt, p.x + 14, p.y + p.alto * .72);
   }
   g.restore();
-  return w;
 }
 
 export function marcasLista(t, { zona, ahora = Date.now() } = {}) {

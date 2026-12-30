@@ -56,3 +56,38 @@ test('pastillas: no inventa horas ni firmas; espera y firma se distinguen', () =
   const r = pastillas({ status: 'active', toca_desde: '2026-12-30T13:00', ia_desde: '2026-12-30T13:00' }, { zona: 'mine', ahora: AHORA });
   ok.equal(r.filter(x => /Espera|Firma/.test(x.txt)).length, 1);
 });
+
+// Una cara de 1024 × 640: título desde arriba, banda en 480. Cada letra, 20 de ancho a 56 de alto
+const mide = (s, alto) => s.length * 20 * alto / 56 + 28, SUELO = 472;
+const TODAS = () => porPrisa(pastillas({ status: 'active', due: '2026-12-28', toca_desde: '2026-12-29T09:00', ia_desde: '2026-12-22T14:00', prueba: '1', rastro: { reabre: 2 } }, { zona: 'mine', ahora: AHORA }));
+const pisa = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.alto && b.y < a.y + a.alto;
+
+test('por prisa: vencida, por probar, espera, reabierta y firma; una fecha lejana va tras la espera', () => {
+  ok.deepEqual(TODAS().map(p => p.txt), ['Venció 28/12', 'Por probar', 'Espera 30 h', 'Reabierta 2', 'Firma 8 d']);
+  const l = porPrisa([...pastillas({ status: 'active', due: '2027-01-09', ia_desde: '2026-12-22T14:00' }, { zona: 'claude', ahora: AHORA }), PARADA]);
+  ok.deepEqual(l.map(p => p.txt), ['Parada', '9/1', 'Firma 8 d']);
+});
+
+test('sitios: ninguna marca pisa el título, la banda, los pasos, las etiquetas ni otra marca, y siempre queda la más urgente', () => {
+  let n = 0;
+  for (const techo of [160, 260, 290, 360, 422]) for (const altos of [[68, 56, 48], [56, 48]]) for (const ancho of [934, 794, 644, 590]) for (const arriba of [ancho, Math.min(ancho, 460)])
+    for (const pasos of [0, 170, 340]) for (const distintivos of [false, true]) for (const etiquetas of [false, true]) for (let k = 1; k <= 5; k++) {
+      if (techo > 368 && (pasos || distintivos || etiquetas)) continue; // con pasos o etiquetas el título ya se encoge
+      const l = TODAS().slice(0, k), q = sitios(l, { x: 45, techo, suelo: SUELO, ancho, arriba, altos, mide, pasos, distintivos, etiquetas }), m = q.marcas; n++;
+      const dicho = JSON.stringify({ techo, altos, ancho, arriba, pasos, distintivos, etiquetas, k });
+      ok.equal(m[0]?.txt, 'Venció 28/12', dicho);
+      const otras = [...pasos ? [{ x: 45, y: q.yp, w: pasos, alto: 104 }] : [], ...q.etiquetas ? [q.etiquetas] : []];
+      for (const p of [...m, ...otras]) ok.ok(p.y >= techo && p.y + p.alto <= SUELO && p.x + p.w <= 45 + ancho, dicho);
+      const todo = [...m, ...otras]; todo.forEach((a, i) => todo.slice(i + 1).forEach(b => ok.ok(!pisa(a, b), dicho)));
+      // Los distintivos empiezan en dx, en la fila de los pasos
+      if (distintivos) for (const p of m) ok.ok(p.y + p.alto <= q.yp || p.x + p.w <= 45 + q.dx, dicho);
+      const mas = m.find(p => /^\+/.test(p.txt)); if (mas) ok.equal(+mas.txt.slice(1) + m.length - 1, k, dicho);
+    }
+  ok.ok(n > 1000);
+});
+
+test('sitios: con hueco salen todas; sin él, las que sobran se cuentan', () => {
+  const de = o => sitios(TODAS(), { x: 45, suelo: SUELO, ancho: 934, altos: [56, 48], mide, ...o }).marcas.map(p => p.txt);
+  ok.equal(de({ techo: 160 }).length, 5);
+  ok.deepEqual(de({ techo: 360, pasos: 170, ancho: 644 }), ['Venció 28/12', '+4']);
+});
