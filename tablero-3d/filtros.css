@@ -6,3 +6,4 @@
 #cuentas #tocan{flex:none;background:var(--slab);color:var(--ink);font-weight:600}#cuentas #tocan b{color:var(--rose)}#tocan:disabled{opacity:.7}
 #cuentas-pop #abre-bandeja,#cuentas-pop #abre-entregas,#cuentas-pop #counts button{width:100%}
 ::highlight(busca){background-color:#ffe14a;color:#101418}
+.movil #filtrado span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.25}

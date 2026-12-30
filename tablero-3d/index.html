@@ -213,6 +213,7 @@ import {crearTeclas} from './teclas.js';
 import {crearSonido} from './sonido.js';
 import {crearHora} from './hora.js';
 import {crearPlantillas} from './plantillas.js';
+import {crearProyectos} from './proyectos.js';
 import {crearNuevaProyecto} from './nueva-proyecto.js';
 import {crearTurno} from './turno.js';
 import {crearSeguimiento} from './seguimiento.js';
@@ -1006,7 +1007,9 @@ let filtros;
 const seguimiento=crearSeguimiento({esc,store,tareas:()=>S.tasks,zona:zoneOf,dueño:()=>OWNER,pregunta:t=>fuente.de(t)[0]?.texto||t.pregunta||'',abre:f=>abreTarea(f),pulsa:f=>filtros.pulsa(f),tiene:f=>filtros.tiene(f),repinta:()=>refresh(),say});
 FIL.vieja=['>48h sin cambios',t=>seguimiento.vieja(t)];FIL.hoy=['solo lo mío de hoy',t=>seguimiento.hoy(t)];
 FIL.preg24=['preguntas de más de 24 h',t=>preguntaVieja(fuente.de(t))];
-filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(pausa.oculta),verPausadas:()=>pausa.muestra(),etiquetas,repinta:()=>refresh(),despierta(){resalta.pinta();if(lista.junta)lista.pide();wake()}});
+// Una etiqueta o un proyecto siguen puestos aunque ahora ninguna de sus tareas esté a la vista
+const sigue=f=>(/^[ep]:/.test(f)?S.tasks:vistas).some(FIL[f][1]);
+filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(pausa.oculta),verPausadas:()=>pausa.muestra(),sigue,etiquetas,repinta:()=>refresh(),despierta(){resalta.pinta();if(lista.junta)lista.pide();wake()}});
 limpieza=crearLimpieza({esc,store,tareas:()=>S.tasks,zona:zoneOf,pregunta:t=>fuente.de(t),write,say,vista,filtros:()=>filtros,dueño:()=>OWNER,refresca:()=>refresh(),sel:()=>sel});
 Object.assign(FIL,limpieza.FIL);
 const cierreNota=crearCierreNota({say,post,load:()=>load()});
@@ -1067,7 +1070,7 @@ function despeja(){novedades.para();if($('#big').open){if(!bigOff())return false
   $('#cerrar').close();anteriores.cierra();dia.cierra();consumo.cierra();comparar.cierra();eliminadas.cierra();ajustes.cerrar();visor.minimiza();vista.cierra();return true}
 const enlace=crearEnlace({esc,estado:()=>S,load,say,select,repinta:()=>repinta(),despeja,rotas,enfoca:t=>{if(lista.si)return lista.ve(t.file);const b=boxes.get(t.file);if(b){volver.antes();enfoca(b.to,$('#panel'),claro()*1.3)}},
   porque:t=>!(lista.si?vistas.some(v=>v.file===t.file):boxes.has(t.file))?{fuera:1,dice:archivada(t)?'Su caja no se ve porque está archivada.':'Su caja no se ve porque has ocultado lo que está en pausa.'}:filtros.fuera(t)?{dice:'Su caja se ve apagada porque no cumple los filtros que tienes puestos.'}:null});
-const enlaceFiltro=crearEnlaceFiltro({FIL,filtros,say,despeja,hay:f=>(f.startsWith('e:')?S.tasks:vistas).some(FIL[f][1])});
+const enlaceFiltro=crearEnlaceFiltro({FIL,filtros,say,despeja,hay:sigue});
 const capturas=crearCapturas({boxes,tareas:()=>vistas,url:mini,cara,esc,cambia(){if(lista.junta)lista.pide();wake()}});
 /* ---------- refresco ---------- */
 // Una tarea con otro nombre es la misma: conserva su caja, su sitio, sus borradores y sus pestañas
@@ -1079,7 +1082,7 @@ $('#panel').addEventListener('change',e=>{if(e.target.matches('select')&&e.targe
 let psig='',trayHtml='';const folds=store.get('grupos',{});
 $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.target.isConnected&&(folds[g]??(g==='chats'||g==='grok'))!==e.target.open){folds[g]=e.target.open;store.set('grupos',folds);trayHtml=''}},true);
 let pintado;function refresh(){pintado=today(); // a medianoche cambian los días abiertos
-  pregunta.asienta();aparta();etis.apunta();filtros.limpia();bandeja.pinta();entregas.pinta();avisos.mira();paso.mira();acciones.mira();bigMira();
+  pregunta.asienta();aparta();etis.apunta();proyectos.apunta();filtros.limpia();bandeja.pinta();entregas.pinta();avisos.mira();paso.mira();acciones.mira();bigMira();
   ultimas.pinta();const mias=vistas.filter(FIL.mine[1]).length,toc=$('#tocan');toc.innerHTML=`${marcaTurno('turno')}<b>${mias}</b><span>${mias===1?'te toca':'te tocan'}</span>`;toc.disabled=!mias;toc.setAttribute('aria-pressed',filtros.tiene('mine'));const nperm=vistas.filter(t=>t.permanente==='1'&&t.status!=='done'&&t.status!=='parked').length;$('#counts').innerHTML=`<button data-f="perm"${nperm?'':' disabled'} aria-pressed="${filtros.tiene('perm')}"><b>${nperm}</b>permanentes</button>`+(conBarra()?TOP:TOP.filter(id=>id!=='mine')).map(id=>[id,FIL[id][0],vistas.filter(FIL[id][1]).length]).map(([id,l,n])=>`<button${n?'':' disabled'} data-f="${id}"${id==='ask'&&!MOVIL?' title="Tecla P: abre la siguiente"':''} aria-pressed="${filtros.tiene(id)}"><b>${n}</b>${l}</button>`).join('');
   $('#ias').innerHTML='<span class="fijo"><button id="abre-vista" aria-expanded="false" aria-controls="mirador">Vista</button>'+consumo.boton()+rotas.boton()+pausa.boton()+'</span><span>Por IA</span>'+Object.keys(IA).map(n=>{const c=vistas.filter(FIL[n][1]).length,w=S.tasks.filter(t=>ias(t).includes(n)).length;const u=[...S.chats,...S.bots.filter(b=>!S.tasks.some(t=>t.status!=='done'&&[t.chat,...t.team].some(c=>c?.id===b.id)))].filter(x=>x.working&&x.ia===n).length;return`<button data-f="${n}" aria-pressed="${filtros.tiene(n)}" title="${esc(actividad.titulo(n))}"${c?'':' disabled'}><span><i style="background:${IA[n]}"></i>${n} <b>${c}</b>${w||u?`<small>${w?w+' trabajando'+(u?`, +${u} sin tarea`:''):u+' trabajando sin tarea'}</small>`:''}</span>${actividad.html(n)}</button>`}).join('');filtros.pinta();atajos.cuenta();
   if(!ghost){const nt={};for(const t of S.tasks)if(t.status!=='done')for(const c of open(t))nt[c.id]=(nt[c.id]||0)+1;
@@ -1118,7 +1121,8 @@ async function load(){if(busy||drag)return;const mio=turno;let txt;
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(drag?.on){endDrag();sonido.da('no')}else if(!document.querySelector('dialog[open]')&&!seguir.suelta()&&!visor.escape()&&!vestidor.cierra()&&!vista.cierra()&&!bandeja.cierra()&&!seguimiento.cierra()&&!seleccion.limpia())sel?select(null):plena.cierra()}if(document.querySelector('dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!typing){e.preventDefault();doUndo()}if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus()}});
 // Lo que se perdería al recargar la página
 const aMedias=()=>drag?'suelta lo que estás arrastrando':sending.size?'espera a que salga el mensaje':busy?'espera a que se guarde la tarea':fotos.va?'espera a que suba la foto':voz.abierta?'guarda o descarta la nota de voz':Object.values(drafts).some(v=>v?.trim())||$('#btext')&&$('#big').open||$('#dlg').open||nt.falta||acciones.aMedias()||etis.aMedias()||privada.aMedias()||paso.aMedias()?'guarda o borra el texto que tienes a medias':'';
-const ajustes=crearAjustes({partes:[crearSalud({estado:()=>S,post}).parte,crearContraste({cambia(){lay.cuentas=poule.cuenta=lava.dice='';viste(SKIN.id);repinta()}}).parte,crearLetra({cambia:()=>resize()}).parte,crearCrean({post,estado:()=>S}),crearRespaldo({esc}),eliminadas.parte,crearSolo({aMedias:()=>aMedias(),cambia(){if(!arrancado)return;repinta();refresh();relevos.mira()}}),hora.parte,sonido.parte,calma.parte],say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,version:()=>S.version,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
+const proyectos=crearProyectos({esc,FIL,todas:()=>S.tasks,filtros:()=>filtros,ajustes:()=>ajustes,zonas:ZLISTA,zona:zonaLista,dueño:()=>OWNER,ia:t=>invocar.asignada(t)?iaOf(t):''});
+const ajustes=crearAjustes({partes:[proyectos.parte,crearSalud({estado:()=>S,post}).parte,crearContraste({cambia(){lay.cuentas=poule.cuenta=lava.dice='';viste(SKIN.id);repinta()}}).parte,crearLetra({cambia:()=>resize()}).parte,crearCrean({post,estado:()=>S}),crearRespaldo({esc}),eliminadas.parte,crearSolo({aMedias:()=>aMedias(),cambia(){if(!arrancado)return;repinta();refresh();relevos.mira()}}),hora.parte,sonido.parte,calma.parte],say,post,aMedias,esc,conexiones:()=>S.conexiones,origen:()=>S.origen,version:()=>S.version,animaciones,avisos,viste,parar:()=>{busy++;return()=>busy--},repasar:()=>novedades.ver(1)});
 const nueva=crearVersionNueva({estado:()=>S,aMedias:()=>aMedias(),reinicia:()=>ajustes.abrir('','#actualizaciones')});
 /* ---------- recorrido de novedades ---------- */
 // Sitios del suelo 3D que puede señalar un paso: puntos en el espacio que encierran la cosa

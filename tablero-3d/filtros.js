@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s);
 // Sin tildes, pero la ñ sigue siendo ñ
 export const llano=s=>s.normalize('NFD').replace(/[\u0300-\u0302\u0308]/g,'').toLowerCase();
 
-export function crearFiltros({FIL,IA,tareas,archivo,verArchivo,pausadas,verPausadas,etiquetas,repinta,despierta}){
+export function crearFiltros({FIL,IA,tareas,archivo,verArchivo,pausadas,verPausadas,sigue,etiquetas,repinta,despierta}){
   $('#ias').insertAdjacentHTML('afterend','<div id="filtrado" hidden><span role="status"></span><button id="enpausadas" hidden></button><button id="enarchivo" hidden></button><button>Quitar todo</button></div>');
   const el=$('#filtrado'),puestos=new Set();let fuera=new Set(),dicho='';
   // Los de un mismo grupo (el tercer dato de FIL) se quitan unos a otros
@@ -25,5 +25,5 @@ export function crearFiltros({FIL,IA,tareas,archivo,verArchivo,pausadas,verPausa
   return{pinta,coloca,cumple:t=>cumple(t),fuera:t=>fuera.has(t.file),tiene:f=>puestos.has(f),get hay(){return !el.hidden},get puestos(){return[...puestos]},get texto(){return $('#q').value.trim()},
     pon(l,q){puestos.clear();for(const f of l)suma(f);$('#q').value=q;repinta()},
     pulsa(f){puestos.delete(f)||suma(f);repinta()},
-    limpia(){textos=new Map();for(const f of puestos)if(!tareas().some(FIL[f][1])&&!(f.startsWith('e:')&&[...archivo(),...pausadas()].some(FIL[f][1])))puestos.delete(f)}};
+    limpia(){textos=new Map();for(const f of puestos)if(!sigue(f))puestos.delete(f)}};
 }
