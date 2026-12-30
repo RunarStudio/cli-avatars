@@ -3,6 +3,7 @@ prs.json
 lecturas.json
 permisos.json
 frecuentes.json
+filtros-guardados.json
 consumo-tarjetas*.json
 tasks/*.md
 adjuntos/

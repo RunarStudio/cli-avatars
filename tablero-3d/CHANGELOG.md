@@ -14,6 +14,9 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - «Copiar nota» copia la nota de la tarea abierta. La nota privada no se copia.
 - En la lista, «Me toca» separa «Preguntas» y «Otras acciones» solo cuando hay de las dos. Las etiquetas van encima de las tarjetas, no dentro.
 - En «Editar», «Añadir» suma una línea al siguiente paso sin borrar lo que ya había.
+- Un clip en la caja, la tarjeta de la «Lista» y el panel de las tareas con una nota de voz u otra nota adjunta. Las imágenes y los archivos que la nota solo cita no cuentan.
+- «Mis filtros», en «Vista»: guarda con un nombre lo que tienes filtrado y vuelve a ponerlo con un toque. Hasta 12, los mismos en el PC y en el teléfono.
+- En el teléfono, las skins también están en «Vista», en una fila con su muestra: un toque la cambia y «Vista» sigue abierta.
 - En «Proyectos», «Copiar» se lleva las tareas de uno como texto, por columnas y sin las archivadas. Si el navegador no deja copiar, baja un .txt.
 - «Proyectos» en «Ajustes»: cuántas tareas abiertas y hechas tiene cada uno, con «Sin proyecto» al final. Al tocar uno, el tablero deja solo sus tareas.
 - «+ Del mismo proyecto», junto a «+ Subtarea», crea una tarea que solo toma el proyecto de la que tienes abierta. El diálogo dice cuál es y deja quitarlo.
