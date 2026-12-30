@@ -5,6 +5,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 ## Sin publicar
 
 **Nuevo**
+- «Proyectos» en «Ajustes»: cuántas tareas abiertas y hechas tiene cada uno, con «Sin proyecto» al final. Al tocar uno, el tablero deja solo sus tareas.
 - «+ Del mismo proyecto», junto a «+ Subtarea», crea una tarea que solo toma el proyecto de la que tienes abierta. El diálogo dice cuál es y deja quitarlo.
 - En la caja y en la «Lista», cuánto lleva abierta una tarea: hoy, la hora en que se creó; después, los días. Es una marca discreta y, si la caja va llena, no sale. La fecha y la hora enteras están en la tarea abierta. Las de antes no tienen hora: solo se ven los días.
 - En «Vista», qué columnas salen en la «Lista». Se recuerda en cada navegador y siempre queda una. En el 3D siguen todas. Al final de la lista se dice cuántas tareas hay en las ocultas; si abres una de ellas, su columna vuelve mientras la miras.
@@ -63,6 +64,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 
 **Arreglado**
+- En el teléfono, el aviso de lo filtrado usa dos líneas: antes cortaba el nombre del filtro.
 - En el teléfono: «Ver todo» ya no tapa el aviso de lo que hay en pausa (ahora es ⏸ y el número), la ✕ de «Vista» no tapa los botones al bajar, y «Hoy la modificaron» se lee entero. En «Hecho», el sello y las hojas se apartan de las letras del título. «En pausa» ya no cuenta las hechas de otros días.
 - En la caja, la fecha, «Por probar», «Espera», «Parada», «Reabierta» y «Firma» tienen su propia fila: ya no pisan los pasos, los distintivos, las etiquetas ni el título, ni se salen por el borde. Si no caben todas, quedan las más urgentes y «+N»; el resto se ve en la «Lista». En el teléfono son algo más grandes si hay sitio.
 - En el teléfono, ningún botón tapa ya las cajas: «Ver todo» y «Volver» están arriba, las pestañas van en su propia barra y Shuffle se ha mudado a «Vista».

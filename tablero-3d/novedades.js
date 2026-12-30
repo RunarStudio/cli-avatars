@@ -3,7 +3,8 @@
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
   {id:'por-proyecto',fecha:'2026-12-30',titulo:'Trabajar por proyecto',pasos:[
-    {en:'#psubt [data-mismo]',t:'«+ Del mismo proyecto» crea una tarea que solo toma el proyecto de la abierta. Lo demás empieza vacío, y el proyecto se puede quitar ahí mismo.'}]},
+    {en:'#psubt [data-mismo]',t:'«+ Del mismo proyecto» crea una tarea que solo toma el proyecto de la abierta. Lo demás empieza vacío, y el proyecto se puede quitar ahí mismo.'},
+    {en:'#proyectos',t:'En «Ajustes», cuántas tareas abiertas y hechas tiene cada proyecto. Toca uno y el tablero deja solo las suyas; «Quitar todo» vuelve a enseñarlas todas.'}]},
   {id:'columnas-lista',fecha:'2026-12-30',titulo:'Tu «Lista», con tus columnas',pasos:[
     {en:'#mi-columnas',t:'En «Vista» eliges qué columnas salen en la «Lista» de este navegador. Los recuentos siguen contando todas, y en el 3D no cambia nada.'}]},
   {id:'poner-espera',fecha:'2026-12-30',titulo:'A «En espera», con un botón',pasos:[

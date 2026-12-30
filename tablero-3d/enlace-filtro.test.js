@@ -4,7 +4,7 @@ let M, llano; test.before(async () => { M = await import('./enlace-filtro.js'); 
 const loc = { origin: 'http://127.0.0.1:8765', pathname: '/' }, vuelve = (l, q) => M.deHash(new URL(M.enlaceFiltro(loc, l, q)).hash);
 
 test('ida y vuelta: tildes, etiquetas y texto con signos', () => {
-  for (const [l, q] of [[['mine', 'Claude'], ''], [[llano('e:Diseño'), 'e:a, b & c'], 'año = 100% (ya)!'], [[], 'cañón #3 🚀'], [['vieja', 'hoy'], "l'hora"]]) ok.deepEqual(vuelve(l, q), { l, q });
+  for (const [l, q] of [[['mine', 'Claude'], ''], [[llano('e:Diseño'), 'e:a, b & c'], 'año = 100% (ya)!'], [[], 'cañón #3 🚀'], [['vieja', 'hoy'], "l'hora"], [[llano('p:Mapa del Cielo')], '']]) ok.deepEqual(vuelve(l, q), { l, q });
   ok.match(M.enlaceFiltro(loc, ['e:a b'], 'x'), /^http:\/\/127\.0\.0\.1:8765\/#filtros=e%3Aa%20b&buscar=x$/);
 });
 test('a mano, cortado o repetido también se lee', () => {
