@@ -310,7 +310,7 @@ const conEdad=new Set(),FRANJA=54,face=t=>tex(1024,640,(g,w,h)=>{
     if(et.length){if(varios)ocupa.push([45,baja+(L.length>1?214:112),dibuja(g,et,45,baja+(L.length>1?214:112),cuantos>2?270:485,56,estilo),56]);else if(!fila)ocupa.push([45,h-246,dibuja(g,et,45,h-246,libre,76,estilo),76]);else if(L.length<3)ocupa.push([45,h-342,dibuja(g,et,45,h-342,w-90-av*420,58,estilo),58]);else if(libre-fila>(et.length>1?280:190))ocupa.push([61+fila,h-246,dibuja(g,et,61+fila,h-246,libre-fila-16,76,estilo),76])}}
   porPasos?.apunta(t.file,45+fr0,yp,pw);
   ocupa.push([45,h-274,Math.max(varios?0:pw||0,fila),106]);if(varios)ocupa.push([45,yp,pw||0,104]);const cap=capturas.dibuja(g,t,!varios,w-28-av*300,h-176,ocupa);if(cap)ocupa.push(cap);if(av)ocupa.push([w-420,0,420,h]);
-  conEdad[dibujaMarca(g,t,{alto:telefono()?62:52,tinta,letra:FD,x:45,der:w-(varios?185:t.status==='done'?130:45),techo:ocupa[L.length-1][1],suelo:h-172,ocupa})&&t.status!=='done'?'add':'delete'](t.file);
+  conEdad[dibujaMarca(g,t,{alto:telefono()?62:52,tinta,letra:FD,x:45,der:w-(varios?185:t.status==='done'?240:45),izq:t.status==='done',techo:ocupa[L.length-1][1],suelo:h-172,ocupa})&&t.status!=='done'?'add':'delete'](t.file);
   if(cinta)dibujaCinta(g,w,baja,cinta,{letra:FD});
   g.restore();SKIN.remate(g,entera,h,t);
 },MOVIL?.625:1); // en el móvil, menos memoria

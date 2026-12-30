@@ -1,4 +1,4 @@
-// node --test : los días abiertos y la hora de creación. Pásalo si tocas edad.js
+// node --test : los días abiertos, la hora de creación y el día del cierre. Pásalo si tocas edad.js
 process.env.TZ = 'Europe/Madrid';
 const test = require('node:test'), ok = require('node:assert/strict');
 const en = (...a) => +new Date(...a);
@@ -15,7 +15,13 @@ test('sin la hora no se inventa; sin fecha, hecha o permanente, nada', async () 
   const { edad } = await import('./edad.js'), a = en(2026, 11, 30, 10), de = o => edad({ status: 'active', created: '2026-12-30', ...o }, a);
   ok.deepEqual([de({}), de({ created: '2026-12-01' }), de({ created: '' }), de({ created: 'ayer' }), de({ created: '2026-12-31' }), de({ status: 'done' }), de({ permanente: '1' }), de({ status: 'parked' })], ['Hoy', '29 días', '', '', '', '', '', 'Hoy']);
 });
+test('el cierre: el día de esta semana, la fecha en las de antes, y «hacia» si es aproximada', async () => {
+  const { cerrada } = await import('./edad.js'), a = en(2026, 11, 30, 10), de = (d, o) => cerrada({ status: 'done', cierre: en(...d), ...o }, a); // miércoles
+  ok.deepEqual([de([2026, 11, 30, 9]), de([2026, 11, 29, 23, 59]), de([2026, 11, 28, 0, 0]), de([2026, 11, 27, 23, 59]), de([2025, 11, 23, 12])], ['Hecho el miércoles', 'Hecho el martes', 'Hecho el lunes', 'dom 27 dic', 'mar 23 dic 2025']);
+  ok.deepEqual([de([2026, 11, 29, 12], { aprox: true }), de([2026, 11, 23, 12], { aprox: true }), de([2026, 11, 29], { status: 'active' }), cerrada({ status: 'done', cierre: 0 }, a)], ['Hecho hacia el martes', 'hacia el mié 23 dic', '', '']);
+});
 test('en la caja solo ocupa un hueco libre: derecha, izquierda, más arriba o nada', async () => {
   const { sitio } = await import('./edad.js'), en = (...ocupa) => sitio(200, 50, { x: 45, der: 979, techo: 300, suelo: 470, ocupa });
+  ok.deepEqual(sitio(200, 50, { x: 45, der: 979, techo: 300, suelo: 470, ocupa: [], izq: true }), [45, 420]);
   ok.deepEqual([en(), en([800, 400, 100, 60]), en([45, 400, 900, 60]), en([45, 300, 900, 170]), en([800, 400, 0, 60])], [[779, 420], [45, 420], [779, 340], null, [779, 420]]);
 });
