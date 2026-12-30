@@ -2,6 +2,10 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'rendimiento',fecha:'2026-12-30',titulo:'Un tablero más ligero',pasos:[
+    {en:'#rendimiento dl',t:'Cuánto tardó en abrirse, los dibujos por segundo y la calidad. Si tarda más de un segundo, sale antes una lista sencilla: toca una tarea y se abrirá en cuanto pueda.'},
+    {en:'#rendimiento [data-ahorro]',t:'«Ahorro de batería»: sin animaciones ni sombras. Se sigue viendo quién trabaja, quién pregunta y qué te espera. Al apagarlo vuelve lo que tenías elegido.'},
+    {en:'#rendimiento [data-calidad]',t:'Si el tablero va a tirones, baja solo la calidad, paso a paso. Enciende esto si la prefieres siempre completa.'}]},
   {id:'lote-h',fecha:'2026-12-30',titulo:'Preguntas, bots y el siguiente paso',pasos:[
     {en:'#abre-vista',t:'En «Vista»: «Siguiente pregunta» abre la más antigua, filtras por un bot, ordenas las IAs por la última firma y ves permanentes quietas y bots libres.'},
     {en:'#ptab-historial',t:'En «Historial» están los títulos de antes y cuántas veces volvió a «Me toca» esta semana, si el rastro lo dice.'},

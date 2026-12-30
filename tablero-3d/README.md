@@ -23,6 +23,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `pasos.js`, `pasos.css`, `pasos.test.js` | Tap the `3/5` on a box, or on its card in the phone list, and tick its steps right there. Saved in the note, with Undo |
 | `elegida.js`, `elegida.test.js` | The box picked with the keyboard: arrows go to the one beside it, Enter opens it |
 | `enlace-filtro.js`, `enlace-filtro.test.js` | “Copiar enlace”: a link that opens the board with the same filters and search |
+| `primera.js`, `ritmo.js`, `calidad.js`, `ahorro.js`, `rendimiento.js`, with their `.test.js` | Light on the machine: a plain list if the board takes over a second to open, how often it draws, quality that steps down when it stutters, the battery saver, and “Rendimiento” in “Ajustes” with the numbers |
 | `contraste.js`, `contraste.css` | High contrast over any look, from “Ajustes”. Follows the system until you choose |
 | `letra.js`, `letra.css` | Three text sizes for the side column and, on a phone, for the open task |
 | `pagina.js`, `version-nueva.js`, `pagina.test.js` | A strip that says this tab is older than the files the board now serves. It never reloads by itself |

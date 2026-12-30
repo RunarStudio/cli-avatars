@@ -73,5 +73,7 @@ ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${
     al_lado(v){if(v===junta)return;junta=v;if(v){$('#stage').after(el);pinta()}else $('#stage').append(el)},pide:pideCarta,pinta,zona,elige,pon,
     // La tarjeta de una tarea, o el principio de una zona, a la vista
     ve(f,z){const c=f?(sola()?columnaDe:zonaDe)(tarea(f)):z;if(sola())elige(c);else asoma=columnas.fuera(c)?c:'';pinta();if(f&&tarea(f)?.status==='done'&&!cartas.get(f)?.el.isConnected){todas=true;pinta()}const e=f?cartas.get(f)?.el:!sola()&&el.querySelector(`[data-zona=${z}]`);if(!e)el.scrollTop=0;else e.scrollIntoView({block:'start'});marca()},
+    // La misma tarjeta a la misma altura que en la lista de mientras se abre
+    sigue(f,z,y){this.ve(f,z);const e=cartas.get(f)?.el;if(e)el.scrollTop+=e.getBoundingClientRect().top-y},
     muda(pasa){pasa(cartas)}};
 }
