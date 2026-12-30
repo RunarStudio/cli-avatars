@@ -2,7 +2,7 @@
 #pantes,#pvueltas{margin:0 0 8px}
 #pcriterio,#pcriterio-lee{white-space:pre-wrap}
 #psiguiente-lee{white-space:pre-wrap}
-.grupo-mine{margin:10px 4px 4px;font:600 14px/1.2 var(--disp);color:var(--mute)}
+.tars>.grupo-mine{grid-column:1/-1;margin:8px 2px 0;font:600 14px/1.2 var(--disp);color:var(--mute)}
 #mirador .lote-h button,#mirador .lote-h select{min-height:44px}
 #mirador .lote-h ul{margin:6px 0 0;padding:0;list-style:none}
 #mirador .lote-h li{margin:0 0 4px}

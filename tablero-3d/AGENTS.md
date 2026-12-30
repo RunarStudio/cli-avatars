@@ -297,6 +297,7 @@ Fuera de la carpeta de tareas, el tablero guarda lo de respaldo en `respaldoDir`
 | `pospuesta` | Hasta cuándo una pregunta queda apartada. Un sello `AAAA-MM-DDTHH:MM` o un JSON de clave → sello. Lo pone la página al pulsar «Posponer»; al pasar la hora se quita |
 | `aparque` | Motivo al aparcar: `luego`, `bloqueada` o `descartada`. Vacío si no se dijo. Se quita al salir de `parked` |
 | `prueba` | `1` si una IA pide que el dueño pruebe lo hecho. Lo pone `tarea.js soltar <IA> "Título" --prueba`. El dueño lo quita. No es una pregunta |
+| `criterio` | Qué hace falta para dar la tarea por hecha. Opcional, hasta 600 caracteres. En la página, «Para darla por hecha». `tarea.js` lo pone con `--criterio "<texto>"` en `nueva`, `empezar` o `soltar`. Vacío, se quita |
 | `toca_desde` | Cuándo pasó a «Me toca». Lo pone el servidor. Si falta, la página usa una versión, la última suelta o el mtime. No se escribe una fecha inventada |
 | `aparcada` | Cuándo se aparcó. Lo pone el servidor. Si falta, el filtro de una semana usa una versión o el mtime como mínimo |
 | `area` | Proyecto o área de la nota. Si falta, vale la primera etiqueta |
