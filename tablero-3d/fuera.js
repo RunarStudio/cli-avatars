@@ -41,7 +41,7 @@ async function borra(k) {
 }
 
 export function crearFuera({ conexion, say, load }) {
-  let copia = null, cola = [], conflicto = '';
+  let copia = null, cola = [], conflicto = '', vaciando = null;
   const listo = (async () => {
     try { copia = await lee(CLAVE) || null; cola = await lee(COLA) || []; } catch { copia = null; cola = []; }
     pinta();
@@ -102,20 +102,24 @@ export function crearFuera({ conexion, say, load }) {
       return { pendiente: true, prev: body.expect || {} };
     },
     async vacia() {
-      await listo; if (!cola.length || conflicto) return false;
-      while (cola.length) {
-        const c = cola[0];
-        let r, j = {};
-        try {
-          r = await fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': c.body.idem || '' }, body: JSON.stringify(c.body) });
-          if (r.status === 502 || r.status === 503 || r.status === 504) return false;
-          j = await r.json().catch(() => ({}));
-        } catch { return false; }
-        if (r.status === 409) { conflicto = 'Un cambio pendiente choca con lo que hay ahora en el PC. No se ha pisado.'; pinta(); say?.(conflicto, [], 8000); return false; }
-        if (!r.ok) { conflicto = j.error || 'No se pudo enviar un cambio pendiente.'; pinta(); return false; }
-        cola.shift(); await guardaCola();
-      }
-      conflicto = ''; pinta(); return true;
+      if (vaciando) return vaciando;
+      vaciando = (async () => {
+        await listo; if (!cola.length || conflicto) return false;
+        while (cola.length) {
+          const c = cola[0];
+          let r, j = {};
+          try {
+            r = await fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': c.body.idem || '' }, body: JSON.stringify(c.body) });
+            if (r.status === 502 || r.status === 503 || r.status === 504) return false;
+            j = await r.json().catch(() => ({}));
+          } catch { return false; }
+          if (r.status === 409) { conflicto = 'Un cambio pendiente choca con lo que hay ahora en el PC. No se ha pisado.'; pinta(); say?.(conflicto, [], 8000); return false; }
+          if (!r.ok) { conflicto = j.error || 'No se pudo enviar un cambio pendiente.'; pinta(); return false; }
+          cola.shift(); await guardaCola();
+        }
+        conflicto = ''; pinta(); return true;
+      })().finally(() => { vaciando = null; });
+      return vaciando;
     },
     async borra() {
       copia = null; cola = []; conflicto = '';
