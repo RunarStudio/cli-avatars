@@ -8,6 +8,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - Cada tarea tiene un nombre fijo, el campo `id` de su nota, y las órdenes de `tarea.js` lo aceptan como `id:xxxx` en lugar del título: siguen valiendo aunque le cambies el nombre. Las nuevas nacen con él; las de antes lo reciben cuando se escribe en ellas. Los títulos valen igual que siempre.
 - `--json` en cualquier orden de `tarea.js`: la respuesta sale como datos, también los errores, para un bot que no quiera leer frases. Sin él, el texto es el de siempre.
 - `node tarea.js ordenes <IA> cambios.json`: hasta 50 cambios, en una o varias tareas, con una sola orden. Se miran todos antes de empezar: si uno no vale, no se escribe nada. Valen las mismas reglas y permisos de siempre, y no envía nada a nadie.
+- «Copiar informe de errores», en «Salud del tablero» de «Ajustes»: si algo falla en el servidor, un texto para dárselo a un bot, a la vista antes de copiarlo. Dice qué falló, dónde y cuántas veces, sin mensajes, títulos, rutas de tu PC ni claves. No se envía a ningún sitio. También con `node tarea.js errores`.
 
 **Más ligero**
 - Si el tablero tarda más de un segundo en abrirse, sale antes una lista sencilla con tus tareas: columnas, siguiente paso y qué te espera. Toca una y se abrirá en cuanto esté el tablero. Al llegar el 3D o la «Lista», lo que leías sigue a la vista. Si abre deprisa, no sale. Tu elección entre 3D y «Lista» no cambia.

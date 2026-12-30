@@ -13,7 +13,7 @@ module.exports = function privada({ guardado, Bad, actual }) {
     return { texto };
   }
   // Si algo falla, lo de la tarea sigue adelante y la nota privada se queda donde estaba
-  const sinParar = fn => (...a) => { try { fn(...a); } catch (e) { console.error('No he podido mover una nota privada: ' + e.message); } };
+  const sinParar = fn => (...a) => { try { fn(...a); } catch (e) { console.error('No he podido mover una nota privada: ' + e.message); require('./errores.js')(guardado).apunta(e); } };
   // Nunca se pisa ni se borra: la de una tarea que ya no está se aparta, y la nueva con su nombre empieza limpia
   const aparta = file => { if (fs.existsSync(ruta(file))) fs.renameSync(ruta(file), ruta(`${Date.now()} ${file}`)); };
   const mueve = (a, b) => { const esta = fs.existsSync(ruta(a)); if (!esta || !fs.existsSync(ruta(b)) || fs.statSync(ruta(a)).ino !== fs.statSync(ruta(b)).ino) aparta(b); if (esta) fs.renameSync(ruta(a), ruta(b)); };

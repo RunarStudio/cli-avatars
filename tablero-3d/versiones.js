@@ -6,7 +6,7 @@ const lf = s => s.replace(/\r\n?/g, '\n'), firma = e => crypto.createHash('sha1'
 const marcas = s => s.replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX]\]/gm, '$1]'), pequeno = (a, b) => a.next === b.next && marcas(a.body) === marcas(b.body);
 
 module.exports = function versiones({ TASKS, OWNER, Bad, guardado, parse, antiguos, titular }) {
-  let error = '';
+  let error = ''; const errores = require('./errores.js')(guardado);
   const ruta = (...n) => path.join(guardado.dir, 'versiones', ...n), leeV = (file, x) => fs.readFileSync(ruta(file, x.v), 'utf8');
   const hay = file => { try { return fs.readdirSync(ruta(file)).sort().flatMap(v => { const m = NOMBRE.exec(v); return m ? [{ v, t: +m[1], quien: m[2] }] : []; }); } catch { return []; } };
   // Lo que se guarda y se devuelve: el texto, con el título de hoy, y los campos del dueño
@@ -15,7 +15,7 @@ module.exports = function versiones({ TASKS, OWNER, Bad, guardado, parse, antigu
     const p = parse(txt) || { o: {}, body: txt }; return { body: antes.reduce((b, a) => titular(b, a, hoy), lf(p.body)).replace(/\n*$/, '\n'), ...Object.fromEntries(CAMPOS.map(k => [k, p.o[k] || (k === 'priority' ? 'medium' : '')])) };
   }
   // Si falla, el cambio de la nota sigue adelante
-  const sinParar = fn => (...a) => { try { fn(...a); error = ''; } catch (e) { error = 'No he podido guardar la versión anterior de una nota: ' + e.message; console.error(error); } };
+  const sinParar = fn => (...a) => { try { fn(...a); error = ''; } catch (e) { error = 'No he podido guardar la versión anterior de una nota: ' + e.message; console.error(error); errores.apunta(e); } };
   function pon(file, b, t, quien) {
     const u = hay(file).at(-1); t = Math.max(Math.floor(t), u ? u.t + 1 : 0);
     guardado.escribe(path.join(guardado.carpeta('versiones', file), `${String(t).padStart(13, '0')}_${quien.replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)}.md`), b);

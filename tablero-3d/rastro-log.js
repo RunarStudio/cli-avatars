@@ -13,7 +13,7 @@ module.exports = function rastroLog({ guardado, parse, OWNER }) {
     const l = lee(file), u = l.at(-1);
     if (u && u.quien === paso.quien && u.status === paso.status && u.next === paso.next && u.toca === paso.toca && u.body === paso.body) return;
     l.push(paso);
-    try { fs.writeFileSync(ruta(file), JSON.stringify(l.slice(-TOPE))); } catch (e) { console.error('No he podido apuntar el rastro de una nota: ' + e.message); }
+    try { fs.writeFileSync(ruta(file), JSON.stringify(l.slice(-TOPE))); } catch (e) { console.error('No he podido apuntar el rastro de una nota: ' + e.message); require('./errores.js')(guardado).apunta(e); }
   }
   function mueve(a, b) {
     try { if (fs.existsSync(ruta(a))) fs.renameSync(ruta(a), ruta(b)); } catch {}
