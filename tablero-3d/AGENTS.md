@@ -282,6 +282,7 @@ Fuera de la carpeta de tareas, el tablero guarda lo de respaldo en `respaldoDir`
 | `favorita` | `1` si es favorita. La pone el dueño; no cambia su sitio. Vacía, la línea se va |
 | `madre` | De qué tarea es subtarea: `"[[Título]]"`, una sola. Un solo nivel: una subtarea no tiene subtareas. Vacía, la línea se va |
 | `proyecto` | Un proyecto, de 40 letras como mucho. Su color sale del nombre. Vacía, la línea se va |
+| `ambito` | `trabajo` o `personal`. Otra cosa no cuenta |
 | `permanente`, `repite`, `weekdays`, `times_per_week`, `every_n_days` | Tarea que se repite. `repite` es `weekdays` (días 1–7, lunes=1), `times_per_week` o `every_n_days`. Sin `permanente`, la nota no cambia |
 | `proxima`, `racha`, `veces`, `iteraciones` | Próxima fecha, racha, total e historial JSON de cada vez (`t`, `por`, `nota`). Los escribe el servidor al marcar «Hecha esta vez»; una permanente no pasa a `done` |
 | `refs` | PRs y tickets fijados a mano, si hay trackers: `pr:123`, `PROJ-42` o la dirección de una PR de otro repositorio |

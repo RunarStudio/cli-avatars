@@ -10,6 +10,9 @@ const NOVEDADES=[
     {en:'#new',t:'«+» pide solo el título y el siguiente paso, con «Crear» siempre a la vista. La IA, las plantillas y las permanentes están en «Más opciones».'},
     {en:'#tocan',t:'«TÚ» con un número: las que te esperan. Cada toque te lleva a la siguiente, las preguntas primero.'},
     {en:'#cuentas-pop #verchats',t:'En la flecha de al lado están los demás recuentos, y ahora también «Chats».'}]}]:[]),
+  {id:'ambito',fecha:'2026-12-30',titulo:'Trabajo o personal',pasos:[
+    {en:'#porg',t:'Marca la tarea como «Trabajo» o «Personal»: un maletín o una casa en su caja y en su tarjeta. Pulsa otra vez para quitarlo.'},
+    {en:'#tocan',t:'En los recuentos, «de trabajo» y «personales» dejan solo las unas o las otras.'}]},
   {id:'proyectos',fecha:'2026-12-30',titulo:'Un color para cada proyecto',pasos:[
     {en:'#pproy',t:'Escribe el proyecto de la tarea o elige uno que ya uses. Su caja lleva una franja a la izquierda, siempre del mismo color, y su nombre se lee en la tarjeta.'},
     {en:'#q',t:'Busca el nombre de un proyecto y se quedan solo sus tareas. Nada se oculta por su cuenta.'}]},

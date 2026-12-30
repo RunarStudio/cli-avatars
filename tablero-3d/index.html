@@ -233,7 +233,7 @@ const fuente0=crearPreguntas({open,estado:()=>S,store});
 const fuente={de:t=>filtraPospuestas(fuente0.de(t),t,store),todas:()=>fuente0.todas().filter(q=>{const t=S.tasks.find(x=>x.file===q.file)||{file:q.file};return!estaPospuesta(q,t,store)}),contesta:id=>fuente0.contesta(id),deSuelto:f=>fuente0.deSuelto(f),atrasadas:()=>fuente0.atrasadas()};
 let extra={alAparcar(){},registra(){},trasRefresh(){},trasPanel(){},muda(){},miraTitulo(){}};
 const tuyas=crearTurno({zona:zoneOf,preguntas:fuente.de});
-const FIL={mine:['te tocan',t=>!!tuyas.de(t)],full:['con el chat lleno',t=>t.status!=='done'&&open(t).some(c=>lvl(c.ctx)==='full')],none:['activas sin chat abierto',t=>live(t)&&!open(t).length],vacia:['sin siguiente paso',t=>live(t)&&!t.next?.trim()],ask:['te preguntan',t=>fuente.de(t).length>0],late:['vencidas',late],fav:['favoritas',t=>!!t.favorita],espera:['esperan a otra',t=>espera.lista(t).length>0],perm:['permanentes',t=>t.permanente==='1'&&t.status!=='done']},TOP=Object.keys(FIL).filter(k=>k!=='perm');for(const n in IA)FIL[n]=[n,t=>t.status!=='done'&&(ias(t).includes(n)||t.team.some(m=>m.ia===n)||invocar.asignada(t)&&iaOf(t)===n)];
+const FIL={mine:['te tocan',t=>!!tuyas.de(t)],full:['con el chat lleno',t=>t.status!=='done'&&open(t).some(c=>lvl(c.ctx)==='full')],none:['activas sin chat abierto',t=>live(t)&&!open(t).length],vacia:['sin siguiente paso',t=>live(t)&&!t.next?.trim()],ask:['te preguntan',t=>fuente.de(t).length>0],late:['vencidas',late],fav:['favoritas',t=>!!t.favorita],trabajo:['de trabajo',t=>t.ambito==='trabajo'],personal:['personales',t=>t.ambito==='personal'],espera:['esperan a otra',t=>espera.lista(t).length>0],perm:['permanentes',t=>t.permanente==='1'&&t.status!=='done']},TOP=Object.keys(FIL).filter(k=>k!=='perm');for(const n in IA)FIL[n]=[n,t=>t.status!=='done'&&(ias(t).includes(n)||t.team.some(m=>m.ia===n)||invocar.asignada(t)&&iaOf(t)===n)];
 // Bots de Grok en el orden y los grupos de su barra lateral
 const groups=()=>{const m=new Map();for(const b of S.bots){if(!m.has(b.group))m.set(b.group,[]);m.get(b.group).push(b)}return[...m]};
 // El orquestador de Grok: recibe la tarea y decide qué bot la lleva
@@ -283,7 +283,7 @@ const FRANJA=54,face=t=>tex(1024,640,(g,w,h)=>{
   if(seguimiento?.parada(t)){const s='Parada';g.font=`600 52px ${FD}`;const q=g.measureText(s).width+40,x=28;g.fillStyle='#8a6230';g.beginPath();g.roundRect(x,h-248,q,72,14);g.fill();g.fillStyle='#fff';g.fillText(s,x+20,h-196)}
   const yp=varios?baja+(L.length>1?214:112)+(et.length?68:0):h-272,pw=pasos.total&&dibujaPasos(g,pasos,45,yp,cuantos>2?270:varios?400:Math.min(libre,400),{tinta,papel:legible(tinta),letra:FD}); // en un hueco suyo: ni título, ni etiquetas, ni aviso, ni avatares
   porPasos?.apunta(t.file,45+fr0,yp,pw);
-  const bajo=!varios||!cinta&&!late(t)&&!seguimiento?.parada(t),dx=bajo&&varios||!pw?0:pw+16,fila=dx+dibujaDistintivos(g,ds,45+dx,bajo?varios?h-256:h-274:yp+4,varios?90:104,(varios?cuantos>2?270:485:libre)-dx);
+  const bajo=!varios||!cinta&&!late(t)&&!seguimiento?.parada(t),dx=bajo&&varios||!pw?0:pw+16,fila=dx+dibujaDistintivos(g,ds,45+dx,bajo?varios?h-256:h-274:yp+4,varios?90:104,(varios?cuantos>2?270:485:libre)-dx,tinta);
   if(et.length){if(varios)dibuja(g,et,45,baja+(L.length>1?214:112),cuantos>2?270:485,56,{tinta,letra:FD});else if(!fila)dibuja(g,et,45,h-246,libre,76,{tinta,letra:FD});else if(L.length<3)dibuja(g,et,45,h-342,w-90-av*420,58,{tinta,letra:FD});else if(libre-fila>190)dibuja(g,et,61+fila,h-246,libre-fila-16,76,{tinta,letra:FD})}
   if(cinta)dibujaCinta(g,w,baja,cinta,{letra:FD});
   g.restore();SKIN.remate(g,entera,h,t);
@@ -302,7 +302,7 @@ const faceLosa=t=>tex(1024,640,(g,w,h)=>{
   g.strokeStyle=tinta;g.lineWidth=10;g.lineCap='round';g.beginPath();g.arc(96,h-92,30,.45,5.5);g.stroke();g.beginPath();g.moveTo(118,h-120);g.lineTo(132,h-98);g.lineTo(104,h-96);g.stroke();
   g.fillStyle=tinta;g.fillText(badge,146,h-70);
   if(t.perm?.cuando){g.font=`600 56px ${FD}`;g.globalAlpha=.92;g.fillText(cut(g,t.perm.cuando,w-230-bw),176+bw,h-74);g.globalAlpha=1}
-  dibujaDistintivos(g,distintivos(t),72,404,88,w-150);g.restore();
+  dibujaDistintivos(g,distintivos(t),72,404,88,w-150,tinta);g.restore();
 },MOVIL?.625:1);
 const gHalo=new T.PlaneGeometry(BW+2.2,BD+2.2).rotateX(-Math.PI/2),tHalo=tex(520,410,(g,w,h)=>{g.shadowColor='#fff';g.fillStyle='#fff';for(const b of[70,40,18]){g.shadowBlur=b;g.beginPath();g.roundRect(105,105,w-210,h-210,16);g.fill()}}),gRim=slab(BW+.13,BD+.13,.1,.17,.02);
 const glows={};
@@ -621,7 +621,7 @@ let tt=0;
 function say(msg,acts=[],ms=11000){acts=solo.acciones(acts);const el=$('#toast');clearTimeout(tt);el.hidden=false;el.innerHTML='<p></p><div class="row"></div>';el.firstChild.textContent=msg;for(const[l,fn,main]of acts){const b=document.createElement('button');b.textContent=l;if(main)b.className='main';b.onclick=()=>{el.hidden=true;fn()};el.lastChild.append(b)}if(!acts.length)el.lastChild.remove();tt=setTimeout(()=>el.hidden=true,ms)}
 const conexion=crearConexion();
 async function post(url,body,son){if(solo.si)throw Error('el tablero está en solo lectura');let r,j;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});j=await r.json()}catch{conexion.corta();sonido.mal(url);throw new TypeError(MOVIL?'no hay conexión con tu PC':'el servidor local no responde')}if(!r.ok){sonido.mal(url);throw Object.assign(Error(j.error),{status:r.status})}sonido.bien(url,body,son);return j}
-const F={status:'status',toca:'toca',priority:'priority',next:'next',due:'due',chat:'chatRef',ia:'ia',ia_bot:'ia_bot',ia_desde:'ia_desde',puente:'puente',equipo:'equipo',refs:'pins',pregunta:'pregunta',respuestas:'respuestas',pregunta_de:'pregunta_de',archivos:'fijados',cerrada:'cerrada',archivada:'archivada',etiquetas:'etiquetas',fijada:'fijada',espera:'espera',permanente:'permanente',repite:'repite',weekdays:'weekdays',times_per_week:'times_per_week',every_n_days:'every_n_days',proxima:'proxima',pospuesta:'pospuesta',aparque:'aparque',favorita:'favorita',madre:'madre',proyecto:'proyecto'};
+const F={status:'status',toca:'toca',priority:'priority',next:'next',due:'due',chat:'chatRef',ia:'ia',ia_bot:'ia_bot',ia_desde:'ia_desde',puente:'puente',equipo:'equipo',refs:'pins',pregunta:'pregunta',respuestas:'respuestas',pregunta_de:'pregunta_de',archivos:'fijados',cerrada:'cerrada',archivada:'archivada',etiquetas:'etiquetas',fijada:'fijada',espera:'espera',permanente:'permanente',repite:'repite',weekdays:'weekdays',times_per_week:'times_per_week',every_n_days:'every_n_days',proxima:'proxima',pospuesta:'pospuesta',aparque:'aparque',favorita:'favorita',madre:'madre',proyecto:'proyecto',ambito:'ambito'};
 const quieto=()=>solo.si&&(say('Solo lectura: aquí no se cambia nada.',[],4000),true);
 async function write(t,set,noUndo,was=slots[t.file],son,era){if(quieto())return false; // se mueve ya; si la nota cambió por otro lado, la caja vuelve
   const file=t.file,expect={},old={};if('status'in set||'toca'in set||'priority'in set)for(const x of['status','toca','priority'])expect[x]=t[F[x]]; // compara la posición entera

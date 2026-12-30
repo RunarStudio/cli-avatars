@@ -14,6 +14,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - **Favoritas**: una estrella en la tarea, que se ve en su caja y en su tarjeta. «Favoritas», en los recuentos, deja solo esas; el enlace del filtro también vale. No cambia el orden: para eso está «Fijar».
 - **Subtareas**: «+ Subtarea», en la tarea abierta, crea una ligada a ella. La madre enseña las suyas con cómo van y «2/3»; cada una, un enlace de vuelta. Solo hay un nivel. Cerrar la madre con alguna abierta avisa, pero deja. En «Editar» se cuelga o se suelta una que ya existía.
 - **Proyectos**: en «Editar», escribe a qué proyecto va una tarea o elige uno que ya uses. Su caja y su tarjeta llevan una franja a la izquierda, siempre del mismo color, y el nombre se lee en la tarjeta y en la tarea. También se busca por él. Ninguno se oculta.
+- **Trabajo o personal**: un maletín o una casa en la caja y en la tarjeta. Se pone en «Editar», y en los recuentos hay un filtro para cada uno.
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 
 **Arreglado**

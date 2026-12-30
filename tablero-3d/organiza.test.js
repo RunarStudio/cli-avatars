@@ -23,6 +23,10 @@ test('proyecto: un nombre corto, sin huecos de más', () => {
 test('el color de un proyecto sale de su nombre, dé igual cómo se escriba', async () => {
   const { colorProyecto } = await import('./distintivos.js'); ok.deepEqual(colorProyecto('Lanzamiento'), colorProyecto(' lanzamiento ')); const l = [...'abcdefghijklmnop'].map(n => colorProyecto('Proyecto ' + n)); ok.ok(l.every(x => /^#/.test(x.c))); ok.ok(new Set(l.map(x => x.c + x.trozos)).size > 7);
 });
+test('trabajo o personal, y nada más', () => {
+  const { file: f } = create({ title: 'De trabajo' }), antes = lee(f); pon(f, { ambito: 'trabajo' }); ok.equal(de(f).ambito, 'trabajo'); mal(f, { ambito: 'ocio' }); pon(f, { ambito: '' }); ok.equal(lee(f), antes);
+  fs.writeFileSync(path.join(T, f), antes.replace('\n---\n', '\nambito: "Personal"\n---\n')); ok.equal(de(f).ambito, 'personal'); fs.writeFileSync(path.join(T, f), antes.replace('\n---\n', '\nambito: ocio\n---\n')); ok.equal(de(f).ambito, '');
+});
 test('una nota con todo eso sigue valiendo para «tarea.js», y una copia nace sin lo que es de la otra', () => {
   const { file: f } = create({ title: 'Con todo', set: { favorita: '1' } }); ok.match(lee(f), /^favorita: 1$/m);
   tarea('empezar', 'Claude', 'Con todo'); tarea('soltar', 'Claude', 'Con todo', '--next', 'Seguir'); ok.match(tarea('lista', 'Claude'), /Con todo/); const o = parse(lee(f)).o; ok.equal(o.favorita, '1'); ok.equal(o.next, 'Seguir');
