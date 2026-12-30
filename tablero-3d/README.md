@@ -64,7 +64,7 @@ The board starts with **zero tasks**. Notes live in a configurable folder (`./ta
 | `acceso.js`, `acceso.test.js` | Which addresses may talk to the server: this PC, plus one private https origin if you set it |
 | `config.js` | Loads CLI flags, environment variables, and optional `config.json` |
 | `tarea.js` | CLI for AIs to list, claim, release, or create tasks, to leave a question with answers, and to pick up what you answered from the phone |
-| `organiza.js`, `organizar.js`, `organizar.css`, `distintivos.js`, `organiza.test.js` | What you put on a task to tell it apart at a glance: the marks on its box and its card, and their buttons |
+| `organiza.js`, `organizar.js`, `organizar.css`, `distintivos.js`, `subtareas.js`, `organiza.test.js` | What you put on a task to tell it apart at a glance: the marks on its box and its card, and their buttons. Also subtasks: a normal task linked to its parent |
 | `dependencias.js`, `espera.js`, `espera.css`, `hilos.js`, `dependencias.test.js` | "Waits for": which tasks a task depends on, kept in its note as `[[links]]`; refuses circles, marks the box, and draws threads from the open task |
 | `nombres.js`, `nombres.test.js` | Renames a task, keeps finding it by its old names, and duplicates tasks; `node --test` checks that nothing is lost |
 | `refs.js` | Optional ticket / PR link builder. No-op when trackers are not configured |

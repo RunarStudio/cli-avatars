@@ -170,6 +170,7 @@ function state(conRuta) {
   const red = dependencias.mira(tasks.map(t => ({ file: t.file, title: t.title, status: t.status, o: { espera: t.espera, antes: [...t.antes].reverse().join(' | ') } }))); let tiradas;
   for (const t of tasks) {
     t.esperas = red.de(t.espera).map(x => ({ ...x, como: x.f ? red.estado(x.f) : (tiradas ??= new Set(papelera.lista().map(p => nombres.igual(p.title)))).has(nombres.igual(x.n)) ? 'papelera' : 'falta' }));
+    if (t.madre) t.deMadre = organiza.madre(red, t);
     const c = t.espera && red.circulo(t.file); if (c) t.circulo = c;
   }
   // Consumo acumulado de Claude por tarjeta: si falla, el tablero sigue
@@ -314,6 +315,7 @@ function update({ file, set, expect }, por) {
   if (!p) throw new Bad(422, 'La nota no tiene frontmatter');
   for (const k in expect || {}) if ((p.o[k] || '') !== expect[k]) throw new Bad(409, 'Otro chat cambió esta nota antes que tú');
   if (set.espera) dependencias.valida(tareas(), file, p.o.espera, set.espera, Bad);
+  if (set.madre && set.madre !== p.o.madre) organiza.validaMadre(tareas(), file, set.madre, Bad);
   if (permanentes.es(p.o) && set.status === 'done') throw new Bad(400, 'Una tarea permanente no pasa a «Hecho»: márcala con «Hecha esta vez»');
   txt = sella(f, txt); p = parse(txt); Object.assign(set, alCambiar(p.o, set), alPermanente(p.o, set));
   const prev = {}; for (const k in set) prev[k] = p.o[k] || '';
@@ -391,6 +393,7 @@ function create({ title, set }, por) {
   ensureTasks();
   const s = { status: 'active', toca: OWNER, priority: 'medium', next: '', ...clean(set || {}) }, d = new Date();
   Object.assign(s, alCambiar({}, s), alPermanente({}, s)); if (permanentes.es(s) && s.status === 'done') throw new Bad(400, 'Una tarea permanente no nace en «Hecho»');
+  if (s.madre) organiza.validaMadre(tareas(), '', s.madre, Bad);
   s.firmas = firmas.tras({}, s, por); s.creada_por = por ? por.ia + (por.bot && ' · ' + por.bot) : OWNER;
   const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const area = cfg.defaultArea ? `\narea: ${JSON.stringify(cfg.defaultArea)}` : '';
@@ -421,7 +424,7 @@ if (require.main === module) vigilar(http.createServer((q, r) => {
     if (q.url === '/vestidor.js') return send(200, fs.readFileSync(path.join(__dirname, 'vestidor.js')), 'text/javascript');
     if (q.url === '/ajustes.js') return send(200, fs.readFileSync(path.join(__dirname, 'ajustes.js')), 'text/javascript');
     if (q.url === '/novedades.js') return send(200, fs.readFileSync(path.join(__dirname, 'novedades.js')), 'text/javascript');
-    if (/^\/(gestos|plena|alta|distintivos|organizar|elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|libres|vuelve-icono|vista-guardada|volver|seguir|seleccion|grupo|orden|preguntas|preguntas-extra|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos|voz|notas|turno|marca-turno|ficha|movimiento|fundido|viaje|brillo|cambios|estela|aro|signo|pisos|camara|compositor|sugeridas|foco|envio|indice|microsonidos|presencia|pila|tocada|tactil|ultimas|calma|trabajan|leyenda|seguimiento|linea-tiempo|enlace-filtro|consumo-ui|elegida|letra|contraste|pasos|version-nueva|salud-ajustes)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
+    if (/^\/(gestos|plena|alta|distintivos|subtareas|organizar|elenco|elenco-neon|elenco-clasicos|neon|neon1|neon2|clasicos|clasicos1|clasicos2|puente|forja|mazmorra|mimic|cyberpunk|ciber|koi|playa|orilla|castillo|escultor|cuerpos1|cuerpos2|taller|skins|columna|plegar|foto|mapa|lista|pregunta|invocar|franja|visor|movil|filtros|teclas|plantillas|acciones|vista|archivadas|etiquetas|pausa|fijar|libres|vuelve-icono|vista-guardada|volver|seguir|seleccion|grupo|orden|preguntas|preguntas-extra|bandeja|avisos|casillas|conexion|rotas|medio|cerrar|enlace|firma|actividad|bajar|respaldo|anteriores|eliminadas|solo|espera|hilos|varias|relevos|crean|dia|resumen|comparar|por-entregar|fotos|voz|notas|turno|marca-turno|ficha|movimiento|fundido|viaje|brillo|cambios|estela|aro|signo|pisos|camara|compositor|sugeridas|foco|envio|indice|microsonidos|presencia|pila|tocada|tactil|ultimas|calma|trabajan|leyenda|seguimiento|linea-tiempo|enlace-filtro|consumo-ui|elegida|letra|contraste|pasos|version-nueva|salud-ajustes)\.js$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/javascript');
     if (q.url === '/preguntas-extra.css') return send(200, fs.readFileSync(path.join(__dirname, 'preguntas-extra.css')), 'text/css');
     if (/^\/(gestos|plena|organizar|skins|columna|plegar|mapa|lista|pregunta|visor|movil|filtros|vista|etiquetas|bandeja|conexion|firma|espera|varias|dia|comparar|por-entregar|fotos|voz|notas|turno|ficha|hud|seguimiento|letra|contraste|pasos|presencia|tactil)\.css$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'text/css');
     if (/^\/icono-(180|192|512|maskable)\.png$/.test(q.url)) return send(200, fs.readFileSync(path.join(__dirname, q.url)), 'image/png');
