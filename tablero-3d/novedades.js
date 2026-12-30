@@ -10,6 +10,9 @@ const NOVEDADES=[
     {en:'#new',t:'«+» pide solo el título y el siguiente paso, con «Crear» siempre a la vista. La IA, las plantillas y las permanentes están en «Más opciones».'},
     {en:'#tocan',t:'«TÚ» con un número: las que te esperan. Cada toque te lleva a la siguiente, las preguntas primero.'},
     {en:'#cuentas-pop #verchats',t:'En la flecha de al lado están los demás recuentos, y ahora también «Chats».'}]}]:[]),
+  {id:'proyectos',fecha:'2026-12-30',titulo:'Un color para cada proyecto',pasos:[
+    {en:'#pproy',t:'Escribe el proyecto de la tarea o elige uno que ya uses. Su caja lleva una franja a la izquierda, siempre del mismo color, y su nombre se lee en la tarjeta.'},
+    {en:'#q',t:'Busca el nombre de un proyecto y se quedan solo sus tareas. Nada se oculta por su cuenta.'}]},
   {id:'subtareas',fecha:'2026-12-30',titulo:'Parte una tarea en subtareas',pasos:[
     {en:'#psubt',t:'«+ Subtarea» crea una tarea ligada a esta. Aquí ves todas, con cómo van y cuántas están hechas, y desde cada una vuelves con un toque.'}]},
   {id:'favoritas',fecha:'2026-12-30',titulo:'Tus favoritas, con estrella',pasos:[

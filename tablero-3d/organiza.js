@@ -1,10 +1,11 @@
 // Lo que el dueño le pone a una tarea para organizarse. Todo es opcional: sin ello la nota es como siempre.
 const { si } = require('./permanentes.js'), dependencias = require('./dependencias.js');
-const CAMPOS = ['favorita', 'madre'], MARCAS = ['favorita'];
+const CAMPOS = ['favorita', 'madre', 'proyecto'], MARCAS = ['favorita'];
 // Escrito a mano en la nota también vale «sí» o «true»; lo que no se entiende no cuenta
 function lee(k, v) {
   if (MARCAS.includes(k)) return si(v) ? '1' : '';
   if (k === 'madre') return dependencias.junta(dependencias.lee(v).slice(0, 1));
+  if (k === 'proyecto') return v.replace(/\s+/g, ' ').trim().slice(0, 40);
   return v;
 }
 function limpia(k, v, Bad) { const x = lee(k, v); if (v && !x) throw new Bad(400, 'Valor no válido para ' + k); return x; }

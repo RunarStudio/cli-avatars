@@ -17,6 +17,12 @@ test('madre: una de verdad, un solo nivel, y sigue a la madre cuando cambia de n
   no(otra, '[[Hija]]'); no(m, '[[Otra]]'); no(otra, '[[Otra]]'); no(otra, '[[No existe]]'); ok.throws(() => create({ title: 'Nieta', set: { madre: '[[Hija]]' } }), e => e.code === 422);
   const n = renombrar({ file: m, title: 'Madre nueva' }).file; ok.deepEqual(de(h).deMadre, { n: 'Madre nueva', f: n }); pon(h, { madre: '' }, { madre: '[[Madre nueva]]' }); ok.doesNotMatch(lee(h), /^madre/m); pon(n, { madre: '[[Otra]]' });
 });
+test('proyecto: un nombre corto, sin huecos de más', () => {
+  const { file: f } = create({ title: 'De un proyecto' }), antes = lee(f); pon(f, { proyecto: '  Mapa   del cielo: fase 2 ' }); ok.equal(de(f).proyecto, 'Mapa del cielo: fase 2'); pon(f, { proyecto: 'x'.repeat(60) }); ok.equal(de(f).proyecto.length, 40); pon(f, { proyecto: '' }); ok.equal(lee(f), antes);
+});
+test('el color de un proyecto sale de su nombre, dé igual cómo se escriba', async () => {
+  const { colorProyecto } = await import('./distintivos.js'); ok.deepEqual(colorProyecto('Lanzamiento'), colorProyecto(' lanzamiento ')); const l = [...'abcdefghijklmnop'].map(n => colorProyecto('Proyecto ' + n)); ok.ok(l.every(x => /^#/.test(x.c))); ok.ok(new Set(l.map(x => x.c + x.trozos)).size > 7);
+});
 test('una nota con todo eso sigue valiendo para «tarea.js», y una copia nace sin lo que es de la otra', () => {
   const { file: f } = create({ title: 'Con todo', set: { favorita: '1' } }); ok.match(lee(f), /^favorita: 1$/m);
   tarea('empezar', 'Claude', 'Con todo'); tarea('soltar', 'Claude', 'Con todo', '--next', 'Seguir'); ok.match(tarea('lista', 'Claude'), /Con todo/); const o = parse(lee(f)).o; ok.equal(o.favorita, '1'); ok.equal(o.next, 'Seguir');

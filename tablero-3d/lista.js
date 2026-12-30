@@ -2,7 +2,7 @@
 import {marca as marcaTurno} from './marca-turno.js';
 import {extracto,archivosDe,iasDe} from './ficha.js';
 import {puntos} from './presencia.js';
-import {htmlDistintivos} from './distintivos.js';
+import {htmlDistintivos,htmlProyecto,fondoProyecto} from './distintivos.js';
 import {cuenta} from './casillas.js';
 import {barra,conBarra} from './movil.js';
 const $=s=>document.querySelector(s),d=document.documentElement,PR=['high','medium','low'],HECHAS=6;
@@ -25,7 +25,7 @@ export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,columna
   function html(t,c){const n=linea(t,c),{v}=c,z=zonaDe(t),q=v?.q,quien=quienes(t),viva=z!=='done'&&z!=='parked',txt=extracto(t),arch=archivosDe(t,3),ias=iasDe(t),perm=t.perm,pasos=perm?{}:cuenta(t.body);
     const quienHtml=ias.length?ias.map(x=>`<span class="ia${quien.some(c=>c.ia===x.ia&&c.on)?' on':''}" style="--c:${IA[x.ia]||'var(--mute)'}">${esc(x.bot||x.ia)}${x.hace?` · ${esc(x.hace)}`:''}</span>`).join(''):quien.length?quien.map(c=>`<span class="ia${c.on?' on':''}" style="--c:${IA[c.ia]||'var(--mute)'}">${esc(c.l)}</span>`).join(''):viva?'<span>Sin chat</span>':'';
     const permHtml=perm?`<p class="perm"><span class="prog">${esc(perm.badge)}</span><span class="${perm.vencida?'tarde':''}">${esc(perm.cuando)}</span><span>Racha ${perm.racha} · ${perm.veces} ${perm.veces===1?'vez':'veces'}</span></p>${viva&&hecha?`<button type="button" class="hecha-vez" data-hecha>Hecha esta vez</button>`:''}`:'';
-    return`<button class="tit" data-abre>${puntos(trabajan(t),IA)}${turno(t)?marcaTurno(turno(t).por):''}${t.fijada?'<i class="fija" title="Fijada"></i>':''}${esc(t.title)}</button>${permHtml}<p class="datos">${viva&&!perm?`<span class="pr ${t.priority}">${prioridades[t.priority]||''}</span>`:''}${t.due&&z!=='done'&&!perm?`<span class="${vence(t)?'tarde':''}">${vence(t)?'Venció el ':''}${esc(dia(t.due))}</span>`:''}${espera(t)?`<span class="espera">${esc(espera(t))}</span>`:''}${familia(t)?`<span class="familia">${esc(familia(t))}</span>`:''}${quienHtml}${htmlDistintivos(t)}${pasos.total?`<button data-pasos aria-label="Pasos: ${pasos.hechas} de ${pasos.total}">${pasos.hechas===pasos.total?'✓ ':''}${pasos.hechas}/${pasos.total}</button>`:''}</p>
+    return`<button class="tit" data-abre>${puntos(trabajan(t),IA)}${turno(t)?marcaTurno(turno(t).por):''}${t.fijada?'<i class="fija" title="Fijada"></i>':''}${esc(t.title)}</button>${permHtml}<p class="datos">${viva&&!perm?`<span class="pr ${t.priority}">${prioridades[t.priority]||''}</span>`:''}${t.due&&z!=='done'&&!perm?`<span class="${vence(t)?'tarde':''}">${vence(t)?'Venció el ':''}${esc(dia(t.due))}</span>`:''}${espera(t)?`<span class="espera">${esc(espera(t))}</span>`:''}${t.proyecto?htmlProyecto(t.proyecto,esc):''}${familia(t)?`<span class="familia">${esc(familia(t))}</span>`:''}${quienHtml}${htmlDistintivos(t)}${pasos.total?`<button data-pasos aria-label="Pasos: ${pasos.hechas} de ${pasos.total}">${pasos.hechas===pasos.total?'✓ ':''}${pasos.hechas}/${pasos.total}</button>`:''}</p>
 ${viva&&txt?`<p class="sig">${esc(txt)}</p>`:''}${arch.n?`<p class="arch">${arch.chips.map(x=>`<span class="fchip${x.estado!=='ok'?' falta':''}">${esc(x.l)}</span>`).join('')}${arch.mas?`<span class="masf">+${arch.mas}</span>`:''}</p>`:''}${entrega(t)?`<p class="dicho">${esc(entrega(t))}</p>`:c.hecha&&!q?`<p class="dicho">✓ Contestada: «${esc(c.hecha)}»</p>`:''}
 ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${pastillas(v)}${v.a?'':para(v)}<div class="acc"><p class="m">${esc(v.dicho||(q.ops.length?aviso(v):''))}</p><button data-abre="1">${q.ops.length?'Escribir otra':'Responder'}${n>1?` · y ${n-1} más`:''}</button></div></div>`:''}`}
 
@@ -42,7 +42,7 @@ ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${
           if(nuevas.length!==caja.children.length||nuevas.some((e,i)=>e!==caja.children[i]))caja.replaceChildren(...nuevas)}
         const n=grupos.reduce((a,g)=>a+g.n,0),hay=grupos.reduce((a,g)=>a+g.hay,0),nada=$('#nada');if(sola())$('#cima span').innerHTML=`${esc(zonas[sola()].t)} <b>${hay===n?n:hay+' de '+n}</b>`;nada.hidden=!sola()||hay>0;nada.textContent=n?`${n===1?'La única tarea de aquí no cumple':`Ninguna de las ${n} de aquí cumple`} los filtros.`:'Aquí no hay ninguna tarea.';
         const ve=new Set(grupos.flatMap(g=>g.ve.map(t=>t.file)));for(const[f,c]of cartas)if(!ve.has(f))c.el.remove()}
-      for(const g of grupos)for(const t of g.ve){const c=cartas.get(t.file),h=html(t,c);c.el.dataset.f=t.file;c.el.classList.toggle('breve',g.z==='done'||g.z==='parked');if(h!==c.visto){c.visto=h;c.el.innerHTML=h;if(c.v)pregunta.enlaza(c.v,c.el.querySelector('.preg'))}}});
+      for(const g of grupos)for(const t of g.ve){const c=cartas.get(t.file),h=html(t,c);c.el.dataset.f=t.file;c.el.classList.toggle('con-proy',!!t.proyecto);if(t.proyecto)c.el.style.setProperty('--proy',fondoProyecto(t.proyecto));c.el.classList.toggle('breve',g.z==='done'||g.z==='parked');if(h!==c.visto){c.visto=h;c.el.innerHTML=h;if(c.v)pregunta.enlaza(c.v,c.el.querySelector('.preg'))}}});
     pregunta.boton();marca()}
   // Varios avisos seguidos, una sola pintada
   const pideCarta=()=>{if(!pedido)pedido=requestAnimationFrame(()=>{pedido=0;asigna();pinta()})};
