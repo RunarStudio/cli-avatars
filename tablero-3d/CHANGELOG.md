@@ -23,6 +23,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - **Tocadas hoy, ayer o esta semana**: en «Vista», para dejar solo lo que se movió. La semana empieza en lunes, cuenta también lo que escriben tus IAs y vale en el enlace del filtro.
 - **Copiar una ficha corta**: junto a «Copiar índice», tres líneas de texto para mandar a alguien: título, siguiente paso y quién la tiene. En el móvil, los dos botones dicen «Índice» y «Ficha».
 - **Modo presentación**: «Presentar», en «Vista», o la tecla F. Se queda solo el tablero, sin barras, avisos ni sonido, y las cajas no se pueden abrir ni mover. Sales con Esc o con la ✕ que asoma, y todo sigue como estaba.
+- **Acércate a una columna**: doble toque, o doble clic, en su nombre sobre el tablero. Otro doble toque te devuelve a donde estabas.
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 
 **Arreglado**

@@ -18,6 +18,8 @@ const NOVEDADES=[
     {en:'#pcopia-ficha',t:'Copia el título, el siguiente paso y quién la tiene, en texto normal. «Copiar índice» sigue al lado, para dárselo a una IA.'}]},
   {id:'presenta',fecha:'2026-12-30',titulo:'Solo el tablero',pasos:[
     {en:'#mi-presenta',t:'«Presentar» quita barras, avisos y sonido, y deja el tablero. Se sale con Esc o con la ✕ que asoma al tocar. En el PC, también con la tecla F.'}]},
+  {id:'cartel',fecha:'2026-12-30',titulo:'Doble toque en una columna',pasos:[
+    {en:'nombre',t:'Toca dos veces el nombre de una columna y la cámara se acerca a ella. Otras dos, y vuelves a donde estabas.'}]},
   {id:'privada',fecha:'2026-12-30',titulo:'Una nota solo para ti',pasos:[
     {en:'#ppriv',t:'«Nota privada»: ábrela y escribe. No va en la nota de la tarea, en la búsqueda, en el ZIP ni en lo que reciben las IAs.'},
     {en:'#ppriv',t:'No es una caja fuerte: una IA con acceso a todo el disco podría abrir ese archivo. No pongas contraseñas.'}]},
