@@ -9,16 +9,24 @@
 //   node tarea.js hecha   <Claude|Cursor|Grok> "<título>" [--nota "<texto>"] [--bot <nombre>]
 // «respuestas» te da lo que te contestaron desde el móvil y lo apunta como recogido: sale una sola vez.
 // «lista» con tu nombre apunta que la has leído: el tablero lo enseña. Sin él funciona igual.
+// En lugar del título vale "id:xxxx", el campo «id» de su nota: no cambia aunque la tarea cambie de nombre.
 // Repetir "empezar" renueva la señal: a las 4 h sin renovar, la caja deja de brillar.
 // --puente Claude: solo Grok, mientras dirige a un Claude. Dura lo que la firma; repetir "empezar" sin él lo quita.
-const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER, papelera, entregas, iteracion, text } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js'), { LIMITE } = require('./firmas.js'), { apunta } = require('./lecturas.js'), { crean } = require('./permisos.js'), dependencias = require('./dependencias.js'), { espera, suya } = require('./entregas.js'), permanentes = require('./permanentes.js');
+const fs = require('fs'), path = require('path'), { TASKS, IAS, parse, update, create, stamp, equipo, OWNER, papelera, entregas, iteracion, text } = require('./server.js'), otras = require('./otras-ias.js'), { igual: n, antiguos } = require('./nombres.js'), { lee, frase } = require('./cabecera.js'), { LIMITE } = require('./firmas.js'), { apunta } = require('./lecturas.js'), { crean } = require('./permisos.js'), dependencias = require('./dependencias.js'), { espera, suya } = require('./entregas.js'), permanentes = require('./permanentes.js'), ident = require('./ident.js');
 const a = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) { const k = a[i].slice(2); opt[k] = a[i + 1] && !a[i + 1].startsWith('--') ? a[++i] : '1'; } else pos.push(a[i]);
 const [cmd, who, title, pregunta] = pos, die = m => { console.error('ERROR: ' + m); process.exit(1); };
 const all = () => { try { return fs.readdirSync(TASKS).filter(f => f.endsWith('.md')).map(f => ({ f, t: f.slice(0, -3), ...(parse(fs.readFileSync(path.join(TASKS, f), 'utf8')) || {}) })).filter(x => x.o && x.o.type === 'task'); } catch { return []; } };
+const enPapelera = q => { const x = papelera.busca(q); if (x) die(`«${x.title}» está en la papelera del tablero: la eliminó ${OWNER}. No la crees otra vez; si hace falta, pregúntale.`); };
+function porId(id) {
+  const m = all().filter(x => ident.es(x.o, id)); if (!m.length) enPapelera('id:' + id);
+  if (m.length !== 1) die(m.length ? `hay ${m.length} notas con id:${id}, copiadas a mano: ${m.map(x => x.t).join(' | ')}. Quita la línea «id» de la copia` : `no hay ninguna tarea con id:${id}. Mira la lista`);
+  return m[0];
+}
 function find(q) {
+  const id = ident.pide(q); if (id) return porId(id);
   const l = all(), con = f => l.filter(f), son = (x, f) => [x.t, ...antiguos(x.o)].some(f), exacta = [x => n(x.t) === n(q), x => son(x, t => n(t) === n(q))].map(con).find(r => r.length);
-  const fuera = !exacta && papelera.busca(q); if (fuera) die(`«${fuera.title}» está en la papelera del tablero: la eliminó ${OWNER}. No la crees otra vez; si hace falta, pregúntale.`);
+  if (!exacta) enPapelera(q);
   const m = exacta || con(x => son(x, t => n(t).includes(n(q))));
   const rota = !m.length && lee(path.join(TASKS, q.replace(/[\\/]/g, ' ') + '.md')).mal; if (rota) die(`«${q}»: ${frase(rota)}`);
   if (m.length !== 1) die(m.length ? 'hay varias: ' + m.map(x => x.t).join(' | ') : 'no existe «' + q + '». Mira la lista o usa "nueva".');

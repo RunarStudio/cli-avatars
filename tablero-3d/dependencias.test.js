@@ -6,7 +6,7 @@ Object.assign(process.env, { HOME: D, USERPROFILE: D, APPDATA: D, LOCALAPPDATA: 
 fs.writeFileSync(process.env.TABLERO_CONFIG, '{}');
 const { renombrar, duplicar, update, papelera, state, parse } = require('./server.js');
 const f = t => path.join(T, t + '.md'), lee = t => fs.readFileSync(f(t), 'utf8'), linea = t => /^espera:.*$/m.exec(lee(t))?.[0];
-const nota = (t, mas = '', nl = '\n') => fs.writeFileSync(f(t), `---\ntype: task\nstatus: active\ntoca: Me\n${mas && mas + '\n'}---\n# ${t}\n`.replace(/\n/g, nl));
+const nota = (t, mas = '', nl = '\n') => fs.writeFileSync(f(t), `---\ntype: task\nid: a1b2c3d4\nstatus: active\ntoca: Me\n${mas && mas + '\n'}---\n# ${t}\n`.replace(/\n/g, nl));
 const pon = (t, ...l) => update({ file: t + '.md', set: { espera: l.map(x => `[[${x}]]`).join(' ') } });
 const una = t => state().tasks.find(x => x.title === t), ve = t => una(t).esperas.map(e => [e.n, e.f, e.como]);
 const tarea = (...a) => { const r = spawnSync(process.execPath, [path.join(__dirname, 'tarea.js'), ...a], { env: process.env, encoding: 'utf8' }); return { c: r.status, s: r.stdout + r.stderr }; };
@@ -23,7 +23,7 @@ test('escrita a mano, de cualquiera de las formas de Obsidian', () => {
   nota('A'); nota("L'altra"); nota('B');
   for (const [s, l] of [['espera: "[[A]]"', ['A']], ['espera: [[A]]', ['A']], ['espera: "[[A|la primera]], [[B#Pasos]]"', ['A', 'B']], ['espera:\n  - "[[A]]"\n  - "[[B]]"', ['A', 'B']], ['espera:\n- "[[A.md]]"', ['A']], ["espera: ['[[L''altra]]', '[[A]]']", ["L'altra", 'A']], ['espera: ["[[A]]",\n  "[[B]]"]', ['A', 'B']], ['espera: a', ['a']], ['espera: "[[A]]" # antes [[B]]', ['A']], ['espera:', []], ['espera: []', []], ['espera: "[[carpeta/A]]"', ['A']]])
     { nota('Z', s); ok.deepEqual(una('Z').esperas.map(e => e.n), l, s); ok.ok(una('Z').esperas.every(e => e.f), s); }
-  nota('Z', 'espera:\n  - "[[A]]"\n  - "[[B]]"\nnext: Algo', '\r\n'); pon('Z', 'B'); ok.equal(lee('Z'), '---\r\ntype: task\r\nstatus: active\r\ntoca: Me\r\nespera: ["[[B]]"]\r\nnext: Algo\r\n---\r\n# Z\r\n');
+  nota('Z', 'espera:\n  - "[[A]]"\n  - "[[B]]"\nnext: Algo', '\r\n'); pon('Z', 'B'); ok.equal(lee('Z'), '---\r\ntype: task\r\nid: a1b2c3d4\r\nstatus: active\r\ntoca: Me\r\nespera: ["[[B]]"]\r\nnext: Algo\r\n---\r\n# Z\r\n');
 });
 test('sigue a la otra cuando cambia de nombre, también con un apóstrofo', () => {
   nota('A'); nota("L'uno"); nota('Z'); pon('Z', 'A', "L'uno"); renombrar({ file: 'A.md', title: "D'Artagnan" });

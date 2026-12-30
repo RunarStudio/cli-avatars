@@ -1,5 +1,5 @@
 // La papelera: una nota eliminada sale de la carpeta de tareas con sus versiones y vuelve igual. Nada se va de aquí solo.
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { pide, es } = require('./ident.js');
 const ID = /^\d{13}-[0-9a-f]{6}$/;
 module.exports = function papelera({ TASKS, Bad, guardado, versiones, actual, parse, igual, antiguos }) {
   const ruta = (...n) => path.join(guardado.dir, 'papelera', ...n), quita = d => fs.rmSync(d, { recursive: true, force: true });
@@ -37,7 +37,7 @@ module.exports = function papelera({ TASKS, Bad, guardado, versiones, actual, pa
     if (!Array.isArray(ids)) throw new Bad(400, 'Faltan las tareas'); let n = 0, sin = 0;
     for (const id of ids) if (!nota(id)) sin++; else try { quita(ruta(id)); n++; } catch { sin++; } return { n, sin };
   }
-  // La eliminada con ese nombre, de ahora o de antes
-  const busca = q => lista().find(x => igual(x.title) === igual(q) || antiguos(parse(fs.readFileSync(path.join(ruta(x.id), x.title + '.md'), 'utf8'))?.o || {}).some(a => igual(a) === igual(q)));
+  // La eliminada con ese nombre, de ahora o de antes, o con ese «id:xxxx»
+  const busca = q => lista().find(x => { if (igual(x.title) === igual(q)) return true; const o = parse(fs.readFileSync(path.join(ruta(x.id), x.title + '.md'), 'utf8'))?.o || {}, id = pide(q); return id ? es(o, id) : antiguos(o).some(a => igual(a) === igual(q)); });
   return { elimina, restaura, borra, lista, busca };
 };

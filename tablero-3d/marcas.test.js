@@ -6,11 +6,11 @@ Object.assign(process.env, { HOME: D, USERPROFILE: D, APPDATA: D, LOCALAPPDATA: 
 fs.writeFileSync(process.env.TABLERO_CONFIG, '{}');
 const { update, duplicar, state } = require('./server.js');
 const f = t => path.join(T, t + '.md'), lee = t => fs.readFileSync(f(t), 'utf8'), de = t => state().tasks.find(x => x.title === t).etiquetas;
-const nota = (t, mas = '', nl = '\n') => fs.writeFileSync(f(t), `---\ntype: task\nstatus: active\ntoca: Me\n${mas}next: "Ver: esto"\n---\n# ${t}\n\n- [ ] Uno  \n`.replace(/\n/g, nl)), pon = (t, etiquetas) => update({ file: t + '.md', set: { etiquetas } });
+const nota = (t, mas = '', nl = '\n') => fs.writeFileSync(f(t), `---\ntype: task\nid: a1b2c3d4\nstatus: active\ntoca: Me\n${mas}next: "Ver: esto"\n---\n# ${t}\n\n- [ ] Uno  \n`.replace(/\n/g, nl)), pon = (t, etiquetas) => update({ file: t + '.md', set: { etiquetas } });
 test.beforeEach(() => { fs.rmSync(T, { recursive: true, force: true }); fs.mkdirSync(T); });
 
 test('una etiqueta rara se lee como se escribió', () => {
-  for (const e of ['diseño', 'rápido, y bien', 'dice "hola"', "l'app", 'C# y F#', '100 %: ya', '[ui, web]', '- guion', '\\ruta\\', '🎨 arte', 'true']) { nota('A'); pon('A', e); ok.equal(de('A'), e); ok.equal(lee('A').split('\n').length, 11); }
+  for (const e of ['diseño', 'rápido, y bien', 'dice "hola"', "l'app", 'C# y F#', '100 %: ya', '[ui, web]', '- guion', '\\ruta\\', '🎨 arte', 'true']) { nota('A'); pon('A', e); ok.equal(de('A'), e); ok.equal(lee('A').split('\n').length, 12); }
 });
 test('Bug y bug son la misma, con o sin tildes; la ñ cuenta', () => { nota('A'); pon('A', 'Bug |  bug | Diseño | diséño | caña | cana | #web | | a   b'); ok.equal(de('A'), 'Bug | Diseño | caña | cana | web | a b'); });
 test('una muy larga se recorta, y demasiadas no se guardan', () => {

@@ -52,7 +52,7 @@ test('en una nota rota no se escribe nada', () => {
   s.create({ title: 'Vieja' }); const con = T('next: "a\ndue:', '\n[[Vieja]]\n'); pon(con); ok.equal(s.renombrar({ file: 'Vieja.md', title: 'Nueva' }).sin, 1); ok.equal(fs.readFileSync(f, 'utf8'), con); fs.rmSync(f);
 });
 test('un campo en varias líneas no se pisa a medias', () => {
-  const f = path.join(D, 'Larga.md'), t = T('status: active\nnext: >\n  una\n  dos'); fs.writeFileSync(f, t); ok.throws(() => s.update({ file: 'Larga.md', set: { next: 'x' } }), /varias líneas/); ok.equal(fs.readFileSync(f, 'utf8'), t);
+  const f = path.join(D, 'Larga.md'), t = T('id: a1b2c3d4\nstatus: active\nnext: >\n  una\n  dos'); fs.writeFileSync(f, t); ok.throws(() => s.update({ file: 'Larga.md', set: { next: 'x' } }), /varias líneas/); ok.equal(fs.readFileSync(f, 'utf8'), t);
   s.update({ file: 'Larga.md', set: { status: 'waiting' } }); ok.equal(fs.readFileSync(f, 'utf8'), t.replace('active', 'waiting')); fs.rmSync(f);
 });
 test('el estado trae las rotas y las demás tareas siguen', () => {

@@ -1,7 +1,7 @@
 // node --test : un texto a medias sobre una nota que otro cambia. Nada escrito por otro se pisa sin «Guardar igual», y solo sobre lo que se vio.
 const test = require('node:test'), ok = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path');
 const D = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-medio-')); process.env.HOME = process.env.USERPROFILE = D; process.env.TABLERO_TASKS_DIR = D; process.env.TABLERO_CONFIG = path.join(D, 'no.json');
-const s = require('./server.js'), F = path.join(D, 'N.md'), pon = (c, h = '') => fs.writeFileSync(F, `---\ntype: task\nstatus: active\nnext: Uno\n${h}---\n${c}`), lee = () => fs.readFileSync(F, 'utf8'), choca = fn => ok.throws(fn, e => e.code === 409);
+const s = require('./server.js'), F = path.join(D, 'N.md'), pon = (c, h = '') => fs.writeFileSync(F, `---\ntype: task\nid: a1b2c3d4\nstatus: active\nnext: Uno\n${h}---\n${c}`), lee = () => fs.readFileSync(F, 'utf8'), choca = fn => ok.throws(fn, e => e.code === 409);
 let crearMedio; test.before(async () => { ({ crearMedio } = await import('./medio.js')); }); test.after(() => fs.rmSync(D, { recursive: true, force: true }));
 
 test('sin cambios fuera se guarda sobre lo que había', () => { const m = crearMedio('a\r\nb'); m.mira('a\nb'); ok.equal(m.fuera, false); ok.equal(m.sobre(), 'a\nb'); });

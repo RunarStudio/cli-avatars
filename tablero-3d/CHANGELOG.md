@@ -4,6 +4,9 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 
 ## Sin publicar
 
+**Para tus IAs**
+- Cada tarea tiene un nombre fijo, el campo `id` de su nota, y las órdenes de `tarea.js` lo aceptan como `id:xxxx` en lugar del título: siguen valiendo aunque le cambies el nombre. Las nuevas nacen con él; las de antes lo reciben cuando se escribe en ellas. Los títulos valen igual que siempre.
+
 **Más ligero**
 - Si el tablero tarda más de un segundo en abrirse, sale antes una lista sencilla con tus tareas: columnas, siguiente paso y qué te espera. Toca una y se abrirá en cuanto esté el tablero. Al llegar el 3D o la «Lista», lo que leías sigue a la vista. Si abre deprisa, no sale. Tu elección entre 3D y «Lista» no cambia.
 - Con la pestaña oculta, el tablero deja de dibujar del todo; al volver sale entero, sin saltos. Los avisos, los recordatorios y el número de la pestaña siguen igual. En la «Lista» ya no se dibujaba.
