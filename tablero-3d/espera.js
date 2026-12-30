@@ -39,7 +39,7 @@ ${s.length?`<p class="m">La esperan</p><ul>${s.map(x=>`<li class="${x.status==='
 
   // Las que esperaban y ya no esperan a nadie porque lo último se ha hecho. Se dice; no se avisa a ninguna IA
   function mira(){const hoy=new Map(todas().map(t=>[t.file,lista(t).map(d=>d.file)]));
-    if(antes)for(const t of todas())if(t.status!=='done'&&antes.get(t.file)?.length&&!hoy.get(t.file).length&&antes.get(t.file).some(f=>t.esperas.some(e=>e.f===f)&&tarea(f)?.status==='done'))libres.push(t.file);
+    if(antes)for(const t of todas())if(t.status!=='done'&&!t.silenciada&&antes.get(t.file)?.length&&!hoy.get(t.file).length&&antes.get(t.file).some(f=>t.esperas.some(e=>e.f===f)&&tarea(f)?.status==='done'))libres.push(t.file);
     antes=hoy;if(libres.length){clearTimeout(reloj);reloj=setTimeout(avisa)}}
   function toma(){clearTimeout(reloj);const l=libres.map(tarea).filter(t=>t&&t.status!=='done'&&!lista(t).length);libres=[];if(!l.length)return{dice:'',acts:[]};
     return{dice:(l.length>1?`Ya se pueden empezar ${l.length}: `:'Ya se puede empezar ')+l.slice(0,4).map(t=>`«${t.title}»`).join(', ')+(l.length>4?' y más':'')+'.',acts:l.slice(0,3).map((t,i)=>[l.length>1?`Abrir «${t.title.length>28?t.title.slice(0,27).trimEnd()+'…':t.title}»`:'Abrirla',()=>{const x=tarea(t.file);if(x)abre(x)},!i])}}

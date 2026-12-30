@@ -1,6 +1,7 @@
 /* Lo que el dueño le pone a una tarea: en la columna, en su tarjeta y en «Vista». */
 .dists{display:inline-flex;gap:4px;vertical-align:-3px}.dist{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;font:800 13px/1 var(--disp)}.dist svg{width:100%;height:100%;fill:currentColor}
 .dist:not(.favorita){padding:1.5px;background:var(--line)}.dist.favorita svg{overflow:visible;fill:#ffc928;stroke:#3a2500;stroke-width:1.6;paint-order:stroke}
+.dist .tacha{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 #porg{margin:10px 0 4px}#porg .row{display:inline-flex;margin:0 12px 8px 0;vertical-align:top}#porg button{min-height:32px;padding:4px 12px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);font-size:14px}#porg [aria-pressed=true],.ficha-clave [data-org][aria-pressed=true]{background:var(--rose);color:var(--tinta)}
 .movil #porg button{border-radius:22px}.movil :is(#porg button,.ficha-clave [data-org]){min-height:44px}.movil .ficha-clave [data-org]{border-radius:22px}
 #psubt{margin:14px 0 4px}#psubt:empty{display:none}#psubt ul{margin:0 0 8px;padding:0;list-style:none}#psubt li{display:flex;align-items:center;margin-bottom:4px;border-radius:9px;background:var(--hondo);box-shadow:inset 4px 0 0 var(--mid)}#psubt .hecha{box-shadow:inset 4px 0 0 var(--ok)}#psubt li .ir{flex:1}

@@ -16,6 +16,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - **Proyectos**: en «Editar», escribe a qué proyecto va una tarea o elige uno que ya uses. Su caja y su tarjeta llevan una franja a la izquierda, siempre del mismo color, y el nombre se lee en la tarjeta y en la tarea. También se busca por él. Ninguno se oculta.
 - **Trabajo o personal**: un maletín o una casa en la caja y en la tarjeta. Se pone en «Editar», y en los recuentos hay un filtro para cada uno.
 - **Tamaño S, M o L**: tu estimación, con su letra en la caja y en la tarjeta. Se pone en «Editar» y se filtra en «Vista».
+- **Silenciar una tarea**: en «Editar», «Silenciar avisos». Ni sonido, ni aviso del sistema, ni marca en la pestaña; sus preguntas siguen en «por responder» y en la cuenta. Su caja lleva una campana tachada.
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 
 **Arreglado**

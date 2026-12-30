@@ -30,6 +30,9 @@ test('trabajo o personal, y nada más', () => {
 test('talla: S, M o L, también escrita en minúscula', () => {
   const { file: f } = create({ title: 'Con talla' }), antes = lee(f); pon(f, { talla: 'l' }); ok.match(lee(f), /^talla: L$/m); ok.equal(de(f).talla, 'L'); mal(f, { talla: 'XL' }); pon(f, { talla: '' }); ok.equal(lee(f), antes);
 });
+test('silenciada: se pone, se quita y una copia nace sin ella', () => {
+  const { file: f } = create({ title: 'Callada' }), antes = lee(f); pon(f, { silenciada: '1' }); ok.equal(de(f).silenciada, '1'); ok.equal(de(duplicar({ file: f }).file).silenciada, ''); pon(f, { silenciada: '' }); ok.equal(lee(f), antes);
+});
 test('una nota con todo eso sigue valiendo para «tarea.js», y una copia nace sin lo que es de la otra', () => {
   const { file: f } = create({ title: 'Con todo', set: { favorita: '1' } }); ok.match(lee(f), /^favorita: 1$/m);
   tarea('empezar', 'Claude', 'Con todo'); tarea('soltar', 'Claude', 'Con todo', '--next', 'Seguir'); ok.match(tarea('lista', 'Claude'), /Con todo/); const o = parse(lee(f)).o; ok.equal(o.favorita, '1'); ok.equal(o.next, 'Seguir');

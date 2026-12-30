@@ -8,13 +8,13 @@ function icono(marca,lado=32){const c=document.createElement('canvas'),x=c.getCo
   for(const[color,...p]of[['#c8e069',2,10,16,3,30,10,16,17],['#6f9a3c',2,10,16,17,16,31,2,23],['#4d6f2b',30,10,16,17,16,31,30,23]]){x.fillStyle=color;x.beginPath();for(let i=0;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.fill()}
   if(marca){x.fillStyle='#fff';x.beginPath();x.arc(23,9,9,0,7);x.fill();x.fillStyle='#e0243f';x.beginPath();x.arc(23,9,7,0,7);x.fill()}return c.toDataURL()}
 
-// ve(ids) abre la bandeja por esa pregunta. suena() la da si estás mirando
-export function crearAvisos({fuente,estado,store,say,ve,llegan,suena}){
+// calla(q): de una tarea silenciada; su pregunta se cuenta y sale en la bandeja, pero no avisa. ve(ids) abre la bandeja por esa pregunta. suena() la da si estás mirando
+export function crearAvisos({fuente,estado,store,say,ve,llegan,suena,calla}){
   const nuevas=crearNuevas(),pegado=document.head.appendChild(Object.assign(document.createElement('link'),{rel:'icon',href:icono()}));
   let puede=!MOVIL&&isSecureContext&&'Notification'in window,vuelta=false,llegadas=[],vivos=[]; // llegadas: sin que nadie mirase
   const permiso=()=>puede?Notification.permission:'denied',si=()=>permiso()==='granted'&&store.get('avisos',false),abiertas=ids=>fuente.todas().some(q=>q.ids.some(i=>ids.includes(i)));
 
-  function mira(){const l=fuente.todas(),n=nuevas.mira(l);document.title=(l.length?`(${l.length}) `:'')+(estado().test?'PRUEBA · ':'')+'Tablero 3D';ofrece();if(n.length)llegan(new Set(n.flatMap(q=>q.ids)));
+  function mira(){const l=fuente.todas(),n=nuevas.mira(l).filter(q=>!calla(q));document.title=(l.length?`(${l.length}) `:'')+(estado().test?'PRUEBA · ':'')+'Tablero 3D';ofrece();if(n.length)llegan(new Set(n.flatMap(q=>q.ids)));
     for(const v of vivos)if(!abiertas(v.ids))v.n.close();vivos=vivos.filter(v=>abiertas(v.ids));
     if(!n.length)return;if(!document.hidden&&!vuelta){const ya=store.get('avisadas',{});if(n.some(q=>!q.ids.some(i=>ya[i])))suena();return}llegadas.push(...n);if(!document.hidden)return;pegado.href=icono(1);if(si())avisa(n)}
   // Con dos pestañas avisa una, y ninguna si en la otra se está mirando

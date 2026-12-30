@@ -10,6 +10,8 @@ const NOVEDADES=[
     {en:'#new',t:'«+» pide solo el título y el siguiente paso, con «Crear» siempre a la vista. La IA, las plantillas y las permanentes están en «Más opciones».'},
     {en:'#tocan',t:'«TÚ» con un número: las que te esperan. Cada toque te lleva a la siguiente, las preguntas primero.'},
     {en:'#cuentas-pop #verchats',t:'En la flecha de al lado están los demás recuentos, y ahora también «Chats».'}]}]:[]),
+  {id:'silenciar',fecha:'2026-12-30',titulo:'Silencia solo una tarea',pasos:[
+    {en:'#porg',t:'«Silenciar avisos»: esta tarea no suena, no saca avisos ni marca la pestaña. Sus preguntas siguen en «por responder» y en la cuenta.'}]},
   {id:'tallas',fecha:'2026-12-30',titulo:'S, M o L',pasos:[
     {en:'#porg',t:'Di cuánto crees que lleva: S, M o L. La letra sale en la caja y en la tarjeta. Es solo una marca: no cambia el orden ni la fecha.'},
     {en:'#mi-tallas',t:'En «Vista», deja solo las S para un rato corto, o solo las L.'}]},

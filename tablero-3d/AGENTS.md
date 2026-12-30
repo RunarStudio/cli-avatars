@@ -284,6 +284,7 @@ Fuera de la carpeta de tareas, el tablero guarda lo de respaldo en `respaldoDir`
 | `proyecto` | Un proyecto, de 40 letras como mucho. Su color sale del nombre. Vacía, la línea se va |
 | `ambito` | `trabajo` o `personal`. Otra cosa no cuenta |
 | `talla` | Tamaño estimado: `S`, `M` o `L`. Solo es una marca |
+| `silenciada` | `1` si no avisa: ni sonido, ni aviso del sistema, ni marca en la pestaña. Sus preguntas se cuentan igual (`calla` en `avisos.js`) |
 | `permanente`, `repite`, `weekdays`, `times_per_week`, `every_n_days` | Tarea que se repite. `repite` es `weekdays` (días 1–7, lunes=1), `times_per_week` o `every_n_days`. Sin `permanente`, la nota no cambia |
 | `proxima`, `racha`, `veces`, `iteraciones` | Próxima fecha, racha, total e historial JSON de cada vez (`t`, `por`, `nota`). Los escribe el servidor al marcar «Hecha esta vez»; una permanente no pasa a `done` |
 | `refs` | PRs y tickets fijados a mano, si hay trackers: `pr:123`, `PROJ-42` o la dirección de una PR de otro repositorio |
