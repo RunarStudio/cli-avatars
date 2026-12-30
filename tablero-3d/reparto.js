@@ -9,5 +9,5 @@ export function enTiras(filas,{alto,paso,entre=.16,cabeza,rotulo=1.05},antes={})
   for(let p=0;p<3;p++)['mine','claude','wait'].forEach((n,c)=>{const h=d(filas[n][p]);zs.push({n,p,c,z:fin[c],d:h});fin[c]+=h+entre});
   for(const n of['parked','done']){if(!filas[n])continue;const libres=[0,1,2].filter(c=>c!==calles.parked),corta=libres.reduce((a,b)=>fin[b]<fin[a]-.01||n==='done'&&fin[b]<fin[a]+.01?b:a),c=calles[n]=antes[n]??corta,z=fin[c]+rotulo,h=d(filas[n]);zs.push({n,c,z,d:h});fin[c]=z+h}
   return{zs,calles,fondo:Math.max(...zs.map(q=>q.z+q.d))}}
-// Píxeles por unidad para que las cajas de una columna llenen el ancho sin salirse por abajo, que es donde se ven más grandes. bajo: lo que tapa la barra; tope: el de siempre
-export function escala({ancho,alto,bajo,cajas,el,fov,tope}){const y=(1-2*bajo/alto)*Math.tan(fov*Math.PI/360),cerca=Math.sin(el)/(Math.sin(el)+y*Math.cos(el));return Math.min(tope,(ancho-LADO*2)/(cajas*PASO-.28)*cerca)}
+// Píxeles por unidad para que las cajas de una columna llenen el ancho sin salirse por abajo, que es donde se ven más grandes. bajo: lo que tapa la barra; todo: el ancho con las pestañas al lado, que la perspectiva abre desde su centro; tope: el de siempre
+export function escala({ancho,todo=ancho,alto,bajo,cajas,el,fov,tope}){const y=(1-2*bajo/alto)*Math.tan(fov*Math.PI/360),cerca=Math.sin(el)/(Math.sin(el)+y*Math.cos(el));return Math.min(tope,((todo-LADO*2)*cerca-todo+ancho)/(cajas*PASO-.28))}

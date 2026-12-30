@@ -1,0 +1,16 @@
+/* Los mandos sobre el tablero 3D en un teléfono. Ninguno flota sobre las cajas: arriba, una franja con todo; abajo, la barra de pestañas con su fondo. Lo que ocupan lo mide plan(). */
+.movil #presencia-mundo{z-index:0}
+@media(max-width:500px),(max-height:500px){
+ .movil #stage #shuffle{display:none} /* está en «Vista» */
+ .movil #stage>:is(#cam,#regresa){position:absolute;z-index:1;top:8px;right:calc(140px + var(--sr));min-height:44px;padding:0 9px;background:var(--slab);font-size:13.5px;font-weight:600;box-shadow:0 2px 8px #0006}
+ .movil #stage>#regresa{background:var(--ink);color:var(--letra)}.movil #stage>#regresa:not([hidden])~#cam,.movil.lista #stage>:is(#cam,#regresa){display:none}
+}
+@media(max-width:500px){
+ .movil #stage #ias{right:calc(8px + var(--sr));max-width:none;flex-wrap:wrap;padding:0;overflow:hidden}
+ .movil #stage #ias>span{display:none}.movil #stage #ias>.fijo{display:flex;flex:1 0 100%;width:auto;margin:0;padding:0}.movil #stage #ias .fijo button{min-height:44px;padding:4px 7px}
+ .movil #ir{left:0;right:0;bottom:0;padding:8px calc(8px + var(--sr)) calc(8px + var(--sb)) calc(8px + var(--sl));background:var(--hondo)}
+ .movil #ultimas,.movil #elegidas{bottom:calc(74px + var(--sb))}
+}
+@media(max-height:500px){
+ .movil #stage>:is(#cam,#regresa){right:calc(234px + var(--sr))}.movil #stage #ias{max-width:calc(100% - 326px - var(--sl) - var(--sr))}
+}
