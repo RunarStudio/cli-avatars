@@ -35,3 +35,9 @@ test('sin opciones no hay pastillas', () => {
   ok.equal(S.htmlSugeridas([]), '');
   ok.equal(S.htmlSugeridas(null), '');
 });
+
+test('el comentario va detrás de la opción, en una frase; sin él la opción sale tal cual', () => {
+  ok.equal(S.conComentario('Siempre', ' pero solo\n de noche '), 'Siempre. pero solo de noche');
+  ok.equal(S.conComentario('¿Y si no?', 'Pruébalo'), '¿Y si no? Pruébalo');
+  for (const c of [undefined, '', '  ']) ok.equal(S.conComentario('Siempre', c), 'Siempre');
+});

@@ -344,14 +344,14 @@ export function crearPreguntasExtra({
     if (!caja || !q) return;
     const hasta = hastaDe(q, t, store, ahora());
     if (!caja.querySelector('.posponer')) {
-      const pills = caja.querySelector('.pills');
+      const pills = caja.querySelector('.coment') || caja.querySelector('.pills');
       (pills || caja.querySelector('.texto') || caja).insertAdjacentHTML(pills ? 'afterend' : 'beforeend', htmlPosponer(hasta));
     } else {
       const chip = caja.querySelector('.pospuesta-chip');
       if (hasta && !chip) caja.querySelector('.posponer')?.insertAdjacentHTML('afterbegin', `<span class="pospuesta-chip">${chipPospuesta(hasta)}</span>`);
     }
     if (!caja.querySelector('.resp-corta') && !caja.querySelector('.presp-corta')) {
-      const pills = caja.querySelector('.pills');
+      const pills = caja.querySelector('.coment') || caja.querySelector('.pills');
       const html = htmlRespuestaCorta(pregunta?.texto?.({ file: t.file, k: q.k }) || '');
       if (pills) pills.insertAdjacentHTML('afterend', html);
       else caja.insertAdjacentHTML('beforeend', html);

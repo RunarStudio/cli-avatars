@@ -15,6 +15,12 @@ ${o.d ? `<span class="sug-d">${esc(o.d)}</span>` : ''}
   }).join('')}</div>`;
 }
 
+// La opción con el comentario del dueño detrás, en una sola frase
+export function conComentario(op, comentario) {
+  const o = String(op || '').trim(), c = String(comentario || '').replace(/\s+/g, ' ').trim();
+  return !c ? op : o + (/[.!?…]$/.test(o) ? ' ' : '. ') + c;
+}
+
 // Jerarquía que la prueba y la hoja de estilos tienen que respetar: una recomendada delante, el resto alternativas, texto entero.
 export function jerarquia(ops) {
   const l = ops || [];

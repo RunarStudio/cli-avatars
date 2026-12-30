@@ -25,6 +25,7 @@ textarea.presp::placeholder{white-space:normal}button.penv{flex:none;margin-left
 .otras{margin-top:9px;border-top:1px solid var(--line)}.otras button{display:block;width:100%;margin-top:5px;padding:6px 9px;background:var(--campo);text-align:left}.otras button:hover{background:var(--line)}.otras .corta{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13.5px}
 .preg .quita{margin-top:6px;min-height:28px;padding:2px 0;background:none;color:var(--mute);font-size:12.5px;text-decoration:underline}
 @media(pointer:coarse){.pills button,:is(.para,.invoca) button{min-height:44px}}
+.coment{margin:-2px 0 10px}.coment button{min-height:32px;padding:4px 10px;background:none;border:1px dashed var(--line);color:var(--mute);font-size:13.5px}.coment input{width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--si);border-radius:10px;background:var(--hondo);color:var(--ink);font-size:15px}.movil .coment :is(button,input){min-height:44px}#pcomposer .coment{flex:none}
 .movil .pills{gap:5px}
 .movil .pills button.sug,.movil .pills button{min-height:44px;padding:6px 10px}
 .movil .caja .penv{min-height:44px}

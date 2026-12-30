@@ -1,6 +1,6 @@
 // «Última pregunta»: lo que una IA necesita de ti, sus respuestas y la única caja de la columna para escribir a las IAs.
 import {MOVIL,llega,crece} from './movil.js';
-import {htmlSugeridas} from './sugeridas.js';
+import {htmlSugeridas,conComentario} from './sugeridas.js';
 import {puedeGuardar,payloadPaso,frasePaso,opcionesBot,botElegido} from './compositor.js';
 import {marcaElegida} from './tactil.js';
 const $=s=>document.querySelector(s);
@@ -10,7 +10,9 @@ export function crearPregunta({esc,IA,open,iaOf,orq,estado,fuente,drafts,sending
   // Una vista es una pregunta con su caja: la de la columna o una ficha de la bandeja. fijo: a qué pregunta y a quién responde el texto a medias de cada tarea
   const fijo={},yendo=new Map(),fichas=new Set(); // yendo: lo que se está enviando, por pregunta
   const clave=t=>'r:'+t.file,borrador=t=>drafts[clave(t)]||'',id=v=>v.file+'|'+(v.k??v.q?.k??'');
-  let vista=null,listo=0; // listo: hasta cuándo no cuenta otro clic, por si era doble
+  const comentarios=new Map(); // el que va detrás de la opción que se pulse, por pregunta. No es el texto a medias de la caja
+  const dicha=(v,op)=>conComentario(op?.t,comentarios.get(id(v)));
+  let enComent='',vista=null,listo=0; // listo: hasta cuándo no cuenta otro clic, por si era doble
 
   // Cada chat abierto de la tarea, y las IAs que aún no tienen uno. Cursor no deja escribir en un chat suyo: siempre es uno nuevo
   function destinos(t,q){if(t.suelto)return[{...t.suelto,l:t.suelto.ia}];const l=open(t),varios=ia=>l.filter(c=>c.ia===ia).length>1,nuevo=ia=>({id:ia,ia,title:ia,nochat:true,l:ia==='Cursor'?ia:ia+' (chat nuevo)'}),jefe=orq(),bot=q&&estado().bots.find(b=>b.id===q.de);
@@ -45,7 +47,7 @@ export function crearPregunta({esc,IA,open,iaOf,orq,estado,fuente,drafts,sending
     :a.nochat?`${a.ia==='Cursor'?'Cursor no deja contestar en un chat suyo: se':'Se'} abre uno nuevo con el texto escrito y tú pulsas Intro allí.`
     :a.ia==='Grok'?`Abre ${a.orq?'Grok':`«${a.title}» en Grok`} con el texto escrito y tú pulsas Intro allí.`:`Le llega a «${a.title}» en 10-30 s, si está en marcha. Tiene un coste pequeño.`};
   const firma=q=>`<span class="de"><i style="background:${IA[q.ia]||'var(--mute)'}"></i>${esc(q.ia||'Nota')}<span data-hace="${q.t}">${q.t?' · '+hace(q.t):''}</span></span>`;
-  const pastillas=v=>htmlSugeridas(v.q?.ops,{esc,alPulsar:alPulsar(v)});
+  const pastillas=v=>htmlSugeridas(v.q?.ops,{esc,alPulsar:alPulsar(v)})+(v.q?.ops.length&&!enSuChat(v)?'<div class="coment"><button type="button" data-coment>Añadir comentario</button><input maxlength="1000" autocomplete="off" aria-label="Comentario para la opción que pulses" placeholder="Comentario, y pulsa una opción" hidden></div>':'');
   const caja=(v,s='',ids='')=>`<div class="caja"><textarea class="presp"${ids&&' id="presp"'} rows="1" maxlength="3000" aria-label="${v.q?'Tu respuesta':'Siguiente paso'}" placeholder="${v.q?.ops.length?'O escribe tu respuesta':'Escribe'} ${v.q&&!v.q.ops.length?'tu respuesta':'el siguiente paso'}…">${esc(s)}</textarea><button type="button" class="penv main"${ids&&' id="penv"'}>${v.q||v.a?'Enviar':'Guardar paso'}</button></div>`;
   const para=({q,a,d})=>`<div class="para" role="group" aria-label="${q?'Responder a':'Escribir a'}"><span>${q?'Responder a':'Escribir a'}</span>${d.map(x=>`<button data-a="${esc(x.id)}" aria-pressed="${x===a}" style="--c:${IA[x.ia]}">${esc(x.l)}${q&&q.de===x.id?' · quien preguntó':''}</button>`).join('')}</div>`;
   const quita=v=>v.q?.nota?'<button class="quita" data-quita>Quitar sin contestar</button>':'';
@@ -65,7 +67,7 @@ ${quita(v)}</section>`}
   function boton(){for(const v of[vista,...fichas]){if(!v?.el?.isConnected)continue;const b=v.el.querySelector('.penv'),texto=(v.el.querySelector('.presp')?.value||'').trim(),soloGuarda=!v.q&&!v.a;
     const no=soloGuarda?!puedeGuardar({texto,bot:v.a,enviando:yendo.has(id(v))}):!v.a||yendo.has(id(v))||sending.has(v.a.id)||sinNota(v)||(!v.q&&!texto);
     if(b){b.textContent=yendo.has(id(v))?(soloGuarda?'Guardando…':'Enviando…'):soloGuarda?'Guardar paso':rotulo(v);b.disabled=no}
-    v.el.querySelectorAll('[data-op]').forEach(p=>{const on=!!v.q&&yendo.get(id(v))===v.q.ops[p.dataset.op]?.t;p.disabled=no||!v.q;p.classList.toggle('va',on);if(on)marcaElegida(p)})}}
+    v.el.querySelectorAll('[data-op]').forEach(p=>{const on=!!v.q&&yendo.has(id(v))&&yendo.get(id(v))===dicha(v,v.q.ops[p.dataset.op]);p.disabled=no||!v.q;p.classList.toggle('va',on);if(on)marcaElegida(p)})}}
   function pinta(foco){const t=tarea(vista.file),e=$('#ppreg');if(!t||!e)return;e.outerHTML=html(t);enlaza();const r=$('#presp');if(foco&&r){r.focus({preventScroll:true});r.setSelectionRange(r.value.length,r.value.length)}}
 
   // op: la respuesta de una pastilla. Sale sola: lo que haya a medias en la caja ni se envía ni se pierde
@@ -92,13 +94,13 @@ ${quita(v)}</section>`}
       if(a.nochat&&!open(t).some(c=>c.ia===a.ia))espera(t,a.ia);
       if(q)alContestar?.({file:v.file,pregunta:q.texto,respuesta:s,ia:q.ia||a.ia,cuando:Date.now(),nota:!!q.nota});
       if(q?.nota)try{const r=await post('/api/contestada',{file:v.file,pregunta:q.nota,linea:`${q.ia?q.ia+' preguntó':'Pregunta'}: «${q.texto}» Respuesta, a ${a.l}: ${s}`});if(r.prev.pregunta)apila({file:v.file,set:r.prev});await dobla();await load()}catch(e){say('El mensaje salió, pero la nota no se pudo actualizar: '+e.message+'.')}
-    }finally{yendo.delete(y);v.llega?.(ok,s,a);if(ok&&v.k==null)listo=Date.now()+700;if(ok){alHecho?.(file,a?.ia);await dobla();repinta()}else{v.el?.querySelectorAll('.elegida').forEach(p=>{p.classList.remove('elegida','va');p.setAttribute('aria-pressed','false')});boton()}}}
+    }finally{yendo.delete(y);if(ok)comentarios.delete(y);v.llega?.(ok,s,a);if(ok&&v.k==null)listo=Date.now()+700;if(ok){alHecho?.(file,a?.ia);await dobla();repinta()}else{v.el?.querySelectorAll('.elegida').forEach(p=>{p.classList.remove('elegida','va');p.setAttribute('aria-pressed','false')});boton()}}}
   // La respuesta espera en su tarea y la pregunta se cierra. nro: el mismo si se repite porque se cortó la conexión
   const nro=new Map();
   async function deja(v,t,q,a,s,caja){const y=id(v),k=y+'|'+a.id+'|'+s;if(!t||yendo.has(y))return;if(!nro.has(k))nro.set(k,Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8));const n=nro.get(k);yendo.set(y,s);boton();let ok=false;
     try{await post('/api/guardada',{file:t.file,id:n,...(q?.nota&&{pregunta:q.nota}),q:q?.texto,de:q?.ia,propia:q?.de===a.id,para:a.id,ia:a.ia,l:a.l,bot:a.ia==='Grok'?a.title:'',s});ok=true;nro.delete(k);if(caja)borra(v);if(q)contestada(q);if(q)alContestar?.({file:t.file,pregunta:q.texto,respuesta:s,ia:q.ia||a.ia,cuando:Date.now(),nota:!!q.nota});
       say(`Guardada. ${a.ia} aún no la ha recibido: la recoge al volver a la tarea, o la abres tú en tu PC.`,[['Deshacer',()=>quitaGuardada(t.file,[n])]],12000);if(!caja)await pliega(v.el);await load()}
-    catch(e){say('No se guardó: '+e.message+'.')}finally{yendo.delete(y);v.llega?.(ok,s,a,1);listo=Date.now()+700;repinta();if(!ok&&v.k!=null)v.pinta()}}
+    catch(e){say('No se guardó: '+e.message+'.')}finally{yendo.delete(y);if(ok)comentarios.delete(y);v.llega?.(ok,s,a,1);listo=Date.now()+700;repinta();if(!ok&&v.k!=null)v.pinta()}}
   // Deja la respuesta escrita en la nota, sin quitar la pregunta: la IA aún no la ha recibido
   async function anota(v,t,q,a,s,caja){const y=id(v);if(!t||yendo.has(y))return;yendo.set(y,s);boton();
     try{await apunta(t.file,`Para ${a.l}, desde el móvil y sin enviar${q?`. A «${q.texto}»`:''}: ${s}`);if(caja)borra(v);v.dicho=`Apuntado en la nota para ${a.l}: «${s}». La pregunta sigue abierta.`;say(`Apuntado en la nota. ${a.ia} no lo ha recibido: envíaselo desde tu PC.`)}
@@ -108,12 +110,17 @@ ${quita(v)}</section>`}
     l??=[{q:q?.texto,de:q?.ia,s,propia:q?.de===a.id}];
     return[`Tarea «${t.title}». Nota: ${t.path.replace(/\\/g,'/')}`,...l.flatMap(e=>e.q?[`${e.de?'Pregunta de '+e.de:'Pregunta abierta'}: «${e.q}»`,'Respuesta: '+e.s]:[e.s]),l.length>1&&'Si dos se contradicen, vale la última.',a.orq&&!l.some(e=>e.propia)&&'Pásaselo al bot que la lleva; si no hay ninguno, elige tú.',a.nochat&&`Lee antes la nota y ${raiz()}/AGENTS.md. Firma al empezar: node "${raiz()}/tarea.js" empezar ${a.ia} "${t.title}"`].filter(Boolean).join('\n')}
 
-  function enlaza(v=vista,el=$('#ppreg')){const r=el?.querySelector('.presp');v.el=el;if(!el)return;boton();
+  // Abierto mientras tenga algo o se esté en él; el repintado no se lo lleva
+  function comenta(v,el){const c=el.querySelector('.coment'),i=c?.lastChild,y=id(v);if(!c)return;const abre=comentarios.has(y);c.firstChild.hidden=abre;i.hidden=!abre;i.value=comentarios.get(y)||'';
+    i.oninput=()=>comentarios.set(y,i.value);i.onclick=e=>e.stopPropagation();i.onfocus=()=>enComent=y;i.onblur=()=>setTimeout(()=>{if(!i.isConnected)return;enComent='';if(!i.value.trim()){comentarios.delete(y);comenta(v,el)}});
+    if(abre&&enComent===y&&document.activeElement===document.body){i.focus({preventScroll:true});i.setSelectionRange(i.value.length,i.value.length)}}
+  function enlaza(v=vista,el=$('#ppreg')){const r=el?.querySelector('.presp');v.el=el;if(!el)return;comenta(v,el);boton();
     if(r){crece(r);r.oninput=()=>{crece(r);escribe(v,r.value);boton()};
     r.onkeydown=x=>{if(x.key==='Enter'&&!x.shiftKey&&!x.isComposing){x.preventDefault();envia(v)}};
     el.querySelector('.penv').onclick=()=>Date.now()>listo&&envia(v)}
     el.onclick=x=>{const b=x.target.closest('button')?.dataset,t=tarea(v.file);if(!b||!t||Date.now()<listo)return;
-      if(b.op){listo=Date.now()+700;const chip=x.target.closest('[data-op]');marcaElegida(chip);const est=el.querySelector('.sug-estado');if(est){est.hidden=false;est.textContent='Enviando «'+v.q.ops[b.op].t+'»…'}envia(v,v.q.ops[b.op].t)}
+      if(b.op){listo=Date.now()+700;const chip=x.target.closest('[data-op]');marcaElegida(chip);const est=el.querySelector('.sug-estado');if(est){est.hidden=false;est.textContent='Enviando «'+dicha(v,v.q.ops[b.op])+'»…'}envia(v,dicha(v,v.q.ops[b.op]))}
+      if('coment'in b){comentarios.set(id(v),'');comenta(v,el);el.querySelector('.coment input').focus()}
       if(b.a){if(v.k==null)fijo[t.file]={k:v.q?.k||'',a:b.a};else{v.elegido=b.a;if(fijo[t.file]?.k===v.k)fijo[t.file].a=b.a}v.pinta(1)}
       if(b.q){const k=v.otras[b.q].k;if(drafts[t.file+'|'+k])elige(t.file,k);else fijo[t.file]={k};v.pinta(1)}
       if('quita'in b)write(t,{pregunta:'',respuestas:'',pregunta_de:''}).then(ok=>ok&&say('Pregunta quitada de la nota. Nadie ha recibido respuesta.',[],6000))}}

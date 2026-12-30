@@ -26,6 +26,8 @@ const NOVEDADES=[
     {en:telefono()?'#mi-foto':'#foto',t:'«Foto» ahora puede ser de todo el tablero o solo de «Me toca»: sale la columna entera, aunque no quepa en pantalla, y ninguna tarea de las demás.'}]},
   {id:'resalta',fecha:'2026-12-30',titulo:'Lo que buscas, marcado',pasos:[
     {en:'#q',t:'Escribe algo y verás la palabra marcada en los títulos que la llevan. Si una tarea sale sin marca, es que la lleva en su nota.'}]},
+  {id:'comentario',fecha:'2026-12-30',titulo:'La opción, con un comentario',pasos:[
+    {en:'#ppreg .coment',t:'Escribe aquí lo que quieras matizar y pulsa una opción: salen juntas. Si no escribes nada, la opción se envía sola, como siempre.'}]},
   {id:'privada',fecha:'2026-12-30',titulo:'Una nota solo para ti',pasos:[
     {en:'#ppriv',t:'«Nota privada»: ábrela y escribe. No va en la nota de la tarea, en la búsqueda, en el ZIP ni en lo que reciben las IAs.'},
     {en:'#ppriv',t:'No es una caja fuerte: una IA con acceso a todo el disco podría abrir ese archivo. No pongas contraseñas.'}]},

@@ -27,6 +27,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - Respuestas frecuentes: guarda hasta 20 y escríbelas en una pregunta con un toque. Se ven igual en el PC y en el móvil, y enviarla sigue siendo cosa tuya.
 - «Foto» pregunta qué: todo el tablero como lo ves, o solo «Me toca», la columna entera aunque no quepa en pantalla.
 - Al buscar, la palabra que coincide se marca en el título: en la caja, en la lista y en «Por responder».
+- Al contestar una pregunta con una de sus opciones puedes añadirle un comentario: sale detrás de la opción y la nota guarda los dos. Sin él, un toque la envía como siempre.
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 
 **Arreglado**

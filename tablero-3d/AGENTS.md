@@ -74,7 +74,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `marca-turno.js`, `turno.css` | La etiqueta «TÚ» o «?» de lo que le toca en la página. Sobre la caja 3D y en el minimapa solo va el «?» |
 | `preguntas.test.js` | `node --test`: qué está abierto, cuándo dos son la misma y cuándo se da por contestada. Pásalo si tocas `preguntas.js` |
 | `preguntas-extra.test.js` | `node --test`: posponer y despertar, historial, respuesta corta, motivo, parecidas, foto y recuento por IA. Pásalo si tocas `preguntas-extra.js` |
-| `pregunta.js`, `pregunta.css` | «Última pregunta»: respuestas, caja para escribir y «Responder a». También el envío de las fichas de la bandeja |
+| `pregunta.js`, `pregunta.css` | «Última pregunta»: respuestas, caja para escribir y «Responder a». El comentario de una opción (`comentarios`, por pregunta) sale detrás de ella: «Opción. Comentario»; el texto a medias de la caja no se toca. También el envío de las fichas de la bandeja |
 | `pregunta.test.js` | `node --test`: que la pregunta se pliegue antes de repintar, venga de la nota, de un chat o se guarde. Pásalo si tocas el envío de `pregunta.js` |
 | `bandeja.js`, `bandeja.css` | «Por responder»: todas las preguntas abiertas en la columna |
 | `entregas.js` | Respuestas desde el móvil, lado servidor: guardarlas en su nota, entregarlas una sola vez (a la IA o en el PC) y quitarlas |
