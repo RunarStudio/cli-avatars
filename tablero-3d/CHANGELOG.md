@@ -9,6 +9,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - Si no tocas nada durante unos segundos, el tablero dibuja la mitad de fotogramas. Las luces y los avatares siguen vivos, y al primer toque vuelve a ir como siempre. Si algo se mueve de verdad, no baja.
 - Si el tablero va a tirones un buen rato, baja solo la calidad del dibujo, paso a paso: primero las sombras, luego algo de nitidez y, en Pradera, la hierba alta. Los títulos se siguen leyendo. «Rendimiento», en «Ajustes», dice cuál hay puesta y deja tenerla siempre completa. Al recargar o cambiar de skin empieza completa.
 - «Ahorro de batería», también en «Rendimiento»: sin animaciones, partículas ni sombras, algo menos nítido y con menos dibujos por segundo. Se sigue viendo quién trabaja, quién pregunta y qué te espera. No toca lo que tengas elegido en «Animaciones», «Modo calma» o la calidad: al apagarlo vuelve. Es de cada navegador.
+- «Rendimiento» dice también cuánto tardó en abrirse el tablero esta vez y cuántos dibujos por segundo hace mientras algo se mueve, o que está en reposo.
 
 **Nuevo**
 - La búsqueda encuentra una tarea por el bot que la firmó y por sus títulos de antes. Esos títulos se ven en «Historial».

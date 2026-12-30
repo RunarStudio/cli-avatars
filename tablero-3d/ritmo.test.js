@@ -28,3 +28,11 @@ test('con el ahorro, 30 por segundo como mucho', async () => {
   r.despierta(); for (let i = 0; i < 60; i++) { t += 1000 / 60; f(t); }
   ok.ok(n >= 29 && n <= 31, `${n}`);
 });
+test('cuenta los dibujos por segundo solo mientras algo se mueve, y luego está en reposo', async () => {
+  const { crearRitmo } = await import('./ritmo.js'); let f, t = 1e3, mueve = true;
+  const r = crearRitmo({ pinta: now => { r.paso(now); r.sigue(now, { mueve }); }, oculta: () => false, ahora: () => t, pide: g => { f = g; return 1; }, deja() {} });
+  ok.deepEqual([r.enReposo, r.porSegundo], [true, 0]);
+  r.despierta(0); for (let i = 0; i < 60; i++) { t += 20; f(t); }
+  ok.deepEqual([r.enReposo, r.porSegundo], [false, 50]);
+  mueve = false; f(t += 20); t += 5e3; ok.deepEqual([r.enReposo, r.porSegundo], [true, 50]);
+});

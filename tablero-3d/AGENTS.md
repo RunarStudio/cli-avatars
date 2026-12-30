@@ -258,7 +258,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `ritmo.js`, `ritmo.test.js` | Cuándo se dibuja: seguido mientras algo se mueve, suelto si solo laten luces y avatares, nunca con la pestaña oculta ni en la «Lista». Tras 8 s sin que el dueño toque nada, lo suelto baja de 20 a 10 por segundo (`QUIETO`, `LENTO`). `wake()` y el final de `frame()` lo llaman. Pasa la prueba si lo tocas |
 | `calidad.js`, `calidad.test.js` | La calidad del dibujo: mide los fotogramas seguidos y, si van a menos de 24 por segundo, baja un paso (`PASOS`). Solo sube al recargar, al cambiar de skin o con «Calidad siempre completa». `aplica()` va justo antes de dibujar. Pasa la prueba si lo tocas |
 | `ahorro.js`, `ahorro.test.js` | El ahorro de batería: `si` y `pon()`. `movimiento.js`, `calma.js`, `calidad.js` y `ritmo.js` lo preguntan (`ahorra`, `poco`) y no guardan nada por él. Pasa la prueba si lo tocas |
-| `rendimiento.js` | La sección «Rendimiento» de «Ajustes». Solo mira: no pide fotogramas |
+| `rendimiento.js` | La sección «Rendimiento» de «Ajustes». `abierto()` apunta cuánto tardó en verse el tablero; los dibujos por segundo salen de `ritmo.js`. Solo mira, y con la ventana abierta: no pide fotogramas |
 | `reparto.js`, `reparto.test.js` | El suelo en un teléfono, en cuentas: cuántas cajas caben a lo ancho, dónde va cada zona y a qué tamaño se ve. Pasa la prueba si lo tocas |
 | `telefono.css` | Los mandos sobre el 3D en un teléfono: la franja de arriba, la barra de pestañas y lo que se acorta |
 | `plena.js`, `plena.css` | Una columna a pantalla completa en el móvil: abrirla desde su pestaña, tirar de ella y cerrarla |
