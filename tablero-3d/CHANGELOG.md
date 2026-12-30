@@ -5,6 +5,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 ## Sin publicar
 
 **Nuevo**
+- **En el móvil, todo abajo**: una pestaña por columna, con su cuenta, y «+» para crear una tarea. Arriba queda una fila menos: «TÚ» lleva a la siguiente que te espera, y «Chats» está en la flecha de al lado.
 - **Notas de voz desde el móvil**: «Voz», junto a «Foto», graba hasta 2 minutos. La oyes antes de guardarla, queda en la nota de la tarea y también suena en el PC. Una IA no puede oírla.
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 

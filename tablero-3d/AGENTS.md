@@ -216,7 +216,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `solo.test.js` | `node --test`: con `--solo-lectura`, 403 en cada ruta de escritura, y `tarea.js` y las copias siguen. Pásalo si añades una ruta a `server.js` |
 | `conexiones.js` | Estado de la conexión con cada IA y el texto para conectarla |
 | `novedades.js` | Recorrido por lo nuevo. La lista de entradas está al principio |
-| `movil.js`, `movil.css` | El tablero en un móvil o una tableta: qué aparato es, los dedos sobre el suelo 3D, a qué tarea apunta un toque, la barra de atajos, el teclado y el aspecto. Lo que cambia, en «Desde el móvil» |
+| `movil.js`, `movil.css` | El tablero en un móvil o una tableta: qué aparato es, los dedos sobre el suelo 3D, a qué tarea apunta un toque, la barra de pestañas, el teclado y el aspecto. Lo que cambia, en «Desde el móvil» |
 | `manifest.webmanifest`, `icono-*.png` | El tablero como aplicación en la pantalla de inicio: nombre, colores e icono. Los pasos y «Recargar el tablero», en `ajustes.js` |
 | `ligero.js` | Lo que sale hacia el móvil, comprimido y solo si ha cambiado |
 | `acceso.js` | Desde qué direcciones se puede pedir algo: este PC y, si está puesto, `origin` |
@@ -556,7 +556,7 @@ Acepta `--tasks` y `--config`. `lista` con cero tareas termina con código 0 y n
 - Al pellizcar, la cámara va pegada a los dedos, sin el retraso del ratón (`pellizca()`), y alejar no devuelve al centro.
 - **Ningún botón muerto**: lo que abre una aplicación del PC va dentro de `enPC()` y en el móvil no sale. `go()` es la última red. Si a una IA no se le puede hacer llegar el texto (`llega()`: solo a un chat de Claude), la respuesta espera en la tarea y se dice dónde está (`entregas.js`). Solo una ventana de opciones se apunta en la nota y sigue abierta: se contesta en su chat.
 - Si la conexión se corta a mitad de un envío no se sabe si llegó: se dice así, y no se repite solo.
-- El tablero abre de cerca, con los títulos legibles. La barra `#ir` (abajo; tumbado, a la derecha) lleva de un toque a una columna con las cajas a unos 200 px (`vuela()`), y «Te toca N», a la siguiente que espera al dueño, las preguntas primero. `#cam` alterna «Ver todo» y «Acercar»; «Chats» enseña la bandeja. En una pantalla ancha solo está «Centrar».
+- El tablero abre de cerca, con los títulos legibles. La barra `#ir` (abajo; tumbado, a la derecha) sale donde diga `conBarra()`: una pestaña por columna, con las que pasan los filtros, y «+», que es el mismo `#new` de la cabecera. Una pestaña lleva a su columna con las cajas a unos 200 px (`vuela()`); si «Aparcado» está oculto, lo enseña. Arriba, `#tocan` no filtra ahí: lleva a la siguiente que espera al dueño, las preguntas primero. Su filtro y «Chats» están en la flecha de al lado. `#cam` alterna «Ver todo» y «Acercar». En una pantalla ancha solo está «Centrar».
 - Para escribir, letra de 16 px o más: con menos, Safari acerca la página. Respeta `--st`, `--sr`, `--sb`, `--sl` (muesca y barra) y `--kb` (teclado).
 
 ## Seguridad: no quitar

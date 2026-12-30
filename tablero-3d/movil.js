@@ -6,6 +6,8 @@ export const MOVIL=document.documentElement.classList.contains('movil');
 // Instalado en la pantalla de inicio: sin barra del navegador, ni atrás ni recargar
 export const APP=MOVIL&&(navigator.standalone===true||matchMedia('(display-mode:standalone)').matches);
 export const telefono=()=>MOVIL&&Math.min(innerWidth,innerHeight)<=500;
+// La pantalla estrecha de movil.css, donde sale la barra de abajo
+export const barra=matchMedia('(max-width:860px),(max-height:500px)'),conBarra=()=>MOVIL&&barra.matches;
 export const tumbado=()=>telefono()&&innerHeight<=500;
 export const CAIDO=MOVIL?'No llego a tu PC. Mira que esté encendido, con el tablero abierto, y que Tailscale esté conectado aquí. Sigo probando.':'El servidor local no responde. Vuelve a abrir «Abrir Tablero.cmd».';
 // Botones que abren una app del PC: en el móvil no se ofrecen
@@ -54,13 +56,18 @@ export function crearPunteria({cv,cam,boxes,pick,otro,T}){
     return b}
 }
 
-// La barra de abajo de un teléfono: un toque lleva a la siguiente tarea que le toca, las preguntas primero, o a una columna, con las cajas grandes
-export function crearAtajos({zona,preguntan,tocan,columna,trabajan}){
-  const ir=document.querySelector('#ir'),mas=document.querySelector('#cam');let i=-1,ult='',puesta='';
-  mas.insertAdjacentHTML('beforebegin','<button data-z="tuyo"></button><button data-z="claude">IAs</button><button data-z="wait">Otros</button>');
-  const tuyo=ir.querySelector('[data-z=tuyo]'),ias=ir.querySelector('[data-z=claude]');
+// La barra de abajo: una pestaña por columna, con su cuenta, y «+». Arriba, «te tocan» lleva a la siguiente que espera al dueño, las preguntas primero
+const PESTANAS={mine:'Me toca',claude:'IAs',wait:'Otros',parked:'Aparcado',done:'Hecho'};
+export function crearAtajos({zona,preguntan,tocan,tareas,zonaDe,fuera,columna,trabajan}){
+  const $=s=>document.querySelector(s),ir=$('#ir'),nueva=$('#new'),pop=$('#cuentas-pop');let i=-1,ult='',puesta='';
+  ir.insertAdjacentHTML('afterbegin',Object.keys(PESTANAS).map(z=>`<button data-z="${z}"></button>`).join(''));
+  if(MOVIL){const sitio=()=>barra.matches?ir.append(nueva):$('#undo').after(nueva);sitio();barra.addEventListener('change',sitio);pop.prepend($('#verchats'))}
   // Por turno: la que va detrás de «desde» si está en la lista, o de la última visitada; si esa ya no está, la que ocupa su sitio
   function siguiente(desde,todas){const l=todas?tocan():preguntan();if(!l.length)return;const de=l.some(t=>t.file===desde)?desde:ult,j=l.findIndex(t=>t.file===de);i=(j<0?Math.max(i,0):j+1)%l.length;ult=l[i].file;return l[i]}
-  ir.addEventListener('click',e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(!z)return;if(z!=='tuyo')return zona(z);const t=siguiente(null,1);if(t)zona(null,t)});
-  return{siguiente,cuenta(){const l=tocan(),n=l.length;tuyo.disabled=!n;tuyo.innerHTML=n?`${marca(preguntan().length?'pregunta':'turno')}Te toca ${n}`:'Nada te toca';tuyo.setAttribute('aria-label',n?`Te toca ${n}: ir a la siguiente`:'Nada te toca');const b=trabajan();ias.innerHTML=b?`IAs<b class="cuantos">${b}</b>`:'IAs';ias.setAttribute('aria-label',b?`IAs, ${frase(b)}`:'IAs')},marca(){const c=columna();if(c===puesta)return;puesta=c;ir.dataset.columna=c;ir.querySelectorAll('[data-z]:not([data-z=tuyo])').forEach(b=>b.setAttribute('aria-pressed',b.dataset.z===c))}};
+  ir.addEventListener('click',e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(z)zona(z)});
+  $('#tocan').addEventListener('click',e=>{if(!conBarra())return;e.stopPropagation();const t=siguiente(null,1);if(t)zona(null,t)});
+  return{siguiente,cuenta(){const l=tareas(),p=preguntan(),b=trabajan();$('#tocan').classList.toggle('preguntan',p.length>0);
+      for(const e of ir.querySelectorAll('[data-z]')){const z=e.dataset.z,suyas=l.filter(t=>zonaDe(t)===z),n=suyas.filter(t=>!fuera(t)).length,q=p.some(t=>zonaDe(t)===z),h=`<b>${n}</b>${PESTANAS[z]}${q?marca('pregunta'):''}${z==='claude'&&b?'<i class="luz"></i>':''}`;
+        if(e.innerHTML!==h)e.innerHTML=h;e.setAttribute('aria-label',`${PESTANAS[z]}: ${n===suyas.length?n:n+' de '+suyas.length}${q?', te preguntan':''}${z==='claude'&&b?', '+frase(b):''}`)}},
+    marca(){const c=columna();if(c===puesta)return;puesta=c;ir.dataset.columna=c;ir.querySelectorAll('[data-z]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.z===c))}};
 }

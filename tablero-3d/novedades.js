@@ -2,6 +2,10 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  ...(MOVIL?[{id:'pestanas',fecha:'2026-12-30',titulo:'Todo al alcance del pulgar',pasos:[
+    {en:'#ir',t:'Abajo, una pestaña por columna, con cuántas tareas tiene: te lleva a ella. El «?» avisa de una pregunta, la luz en «IAs», de que alguien trabaja. «+» crea una tarea.'},
+    {en:'#tocan',t:'«TÚ» con un número: las que te esperan. Cada toque te lleva a la siguiente, las preguntas primero.'},
+    {en:'#verchats',t:'En la flecha de al lado están los demás recuentos, y ahora también «Chats».'}]}]:[]),
   {id:'voz',fecha:'2026-12-30',titulo:'Apunta con la voz',pasos:[
     {en:'#pvoz',t:'Graba hasta 2 minutos, óyela y guárdala: queda en la nota de la tarea y se oye desde ahí, también en el PC. Una IA no puede oírla.'}]},
   {id:'consumo',fecha:'2026-12-29',titulo:'Cuánto Claude gasta cada tarjeta',pasos:[
@@ -37,7 +41,7 @@ const NOVEDADES=[
     {en:'permanente',t:'Una tarea permanente lleva una moneda con ↻ en el borde de atrás: se distingue de las demás sin leerla.'}]},
   {id:'recuerda-vista',fecha:'2026-12-28',titulo:'El tablero se abre como lo dejaste',pasos:[
     {en:'suelo',t:'El zoom, el ángulo y el sitio en que dejas el tablero se guardan en este aparato, y al volver a abrirlo está igual.'},
-    {en:MOVIL?'#ir':'#cam',t:`«${MOVIL?'Ver todo':'Centrar'}» lo pone como al principio, y así se queda guardado.`}]},
+    {en:'#cam',t:`«${MOVIL?'Ver todo':'Centrar'}» lo pone como al principio, y así se queda guardado.`}]},
   {id:'volver-vista',fecha:'2026-12-28',titulo:'Salta sin perder el sitio',pasos:[
     {en:MOVIL?'#ir':'#presencia-ias',t:'Al saltar a un bot, a una zona o a una tarea sale abajo «Volver a mi vista»: te deja donde estabas antes del primer salto. Si mueves tú el tablero, se va.'}]},
   {id:'seguir-bot',fecha:'2026-12-28',titulo:'Acompaña a un bot hasta su caja',pasos:[
@@ -56,7 +60,7 @@ const NOVEDADES=[
     {en:'#presencia-ias',t:'Cada IA lleva su cuenta. Un clic filtra el tablero por ella. Los retratos son de quien trabaja: un clic te lleva a su avatar.'},
     {en:'#presencia-sigue',t:'«Siguiente», o la tecla B, pasa de un bot activo al siguiente y centra la cámara en él.'}]},
   {id:'quien-trabaja',fecha:'2026-12-28',titulo:'Quién trabaja y qué acabas de hacer',pasos:[
-    ...(MOVIL?[{en:telefono()?'#ir':'#modo',t:`${telefono()?'El número sobre «IAs» son los bots que trabajan ahora mismo. ':''}En «Lista», cada tarjeta dice cuántos bots trabajan en ella y de qué IA. Al abrirla, arriba ves quiénes son.`}]
+    ...(MOVIL?[{en:telefono()?'#ir':'#modo',t:`${telefono()?'La luz en «IAs» dice que hay bots trabajando ahora mismo. ':''}En «Lista», cada tarjeta dice cuántos bots trabajan en ella y de qué IA. Al abrirla, arriba ves quiénes son.`}]
       :[{en:'#con-mapa',t:'En el minimapa, cada punto es un bot trabajando, del color de su IA, y cada zona dice cuántos tiene. Al abrir una tarea, arriba ves quiénes son.'},
         {en:'#legend',t:'Los tres estados de un avatar: trabaja, te pregunta o está libre. Encima saldrá lo último que hagas, con «Deshacer». Un aro fino marca la caja que acabas de tocar.'}]),
     {en:'#calma',t:'«Modo calma»: los bots libres se quedan quietos y saltan menos partículas. Quien trabaja se sigue moviendo.'}]},
@@ -77,7 +81,7 @@ const NOVEDADES=[
     {en:'trabaja',t:'Quien va a una tarea deja un rastro de luz de su color. Si releva a otra IA, esa saluda y se va. Y cuando alguien para, su luz se apaga poco a poco.'},
     {en:'#animaciones',t:'Elige cuánto se mueve el tablero. En «Suaves» nada se desplaza ni salta: lo que cambia de sitio se funde. En «Quietas», todo cambia de golpe.'}]},
   {id:'te-toca',fecha:'2026-12-26',titulo:'Te toca a ti, de un vistazo',pasos:[
-    MOVIL?{en:'#ir',t:'«Te toca» te lleva a la siguiente tarea que te espera, las preguntas primero. En el tablero, el «?» marca la caja cuando una IA te pregunta.'}
+    MOVIL?{en:'#tocan',t:'«TÚ», arriba, te lleva a la siguiente tarea que te espera, las preguntas primero. En el tablero, el «?» marca la caja cuando una IA te pregunta.'}
       :{en:'turno',t:'El «?» marca la caja cuando una IA te pregunta. Lo que te toca sigue en el recuento de arriba. Abre la tarea y la primera línea te lleva a contestar.'}]},
   {id:'fotos-notas',fecha:'2026-12-26',titulo:'Fotos y notas en cada tarea',pasos:[
     {en:'#pmano',t:MOVIL?'Escribe en la tarea, empieza una nota en blanco o añade una foto del móvil. La foto se ve en la nota y se abre en grande.':'Escribe en la tarea, empieza una nota en blanco o añade una foto. También puedes pegarla o soltarla aquí. Se ve en la nota y se abre en grande.'},
@@ -187,7 +191,7 @@ const NOVEDADES=[
   {id:'teclas',fecha:'2026-12-25',titulo:'Dos teclas para ir más rápido',pasos:[
     {en:'#teclas',t:'En el tablero, N abre una tarea nueva y P te lleva a la siguiente que te pregunta, una tras otra. No saltan mientras escribes.'}]},
   {id:'te-tocan',fecha:'2026-12-25',titulo:'Lo que te toca, siempre a la vista',pasos:[
-    {en:'#tocan',t:'Cuántas tareas esperan algo de ti. El número no se mueve aunque filtres o deslices los demás, también en el móvil. Púlsalo para verlas.'}]},
+    {en:'#tocan',t:`Cuántas tareas esperan algo de ti. El número no se mueve aunque filtres o deslices los demás. Púlsalo para ${MOVIL?'ir a la siguiente':'verlas'}.`}]},
   {id:'copiar',fecha:'2026-12-25',titulo:'Copia el siguiente paso',pasos:[
     {en:'#pcopia',t:'Un toque copia el siguiente paso entero, tal como está escrito debajo, para pegarlo donde quieras.'}]},
   {id:'buscar',fecha:'2026-12-25',titulo:'Busca también dentro de las notas',pasos:[
@@ -202,7 +206,7 @@ const NOVEDADES=[
     {en:'#shuffle',t:'Shuffle cambia de golpe el avatar de todas las IAs, al azar y casi sin repetir. ¿Te gustaba más lo de antes? «Deshacer» lo devuelve.'},
     {en:'#pquien .cara',t:'Pulsa su retrato para elegir el avatar de una sola IA. A las que están en «Libres», púlsalas en el tablero y elige «Cambiar avatar».'}]},
   {id:'cerca',fecha:'2026-12-24',titulo:'En el móvil, a un toque',pasos:[
-    {en:'#ir',t:'Un toque te acerca a esa columna, con las tareas grandes. El botón rojo salta a la siguiente que te pregunta. «Ver todo» vuelve al tablero entero.'},
+    {en:'#ir',t:'Un toque te acerca a esa columna, con las tareas grandes. «TÚ», arriba, salta a la siguiente que te espera. «Ver todo» vuelve al tablero entero.'},
     {en:'dedos',t:'Toca la tarea, su avatar o justo al lado, rápido o despacio, y se abre. Para moverla, mantenla pulsada. Un dedo mueve el tablero y dos lo acercan.'},
     {en:'#ppreg',t:'Su pregunta sale arriba. A un chat de Claude le llega tu respuesta en segundos; lo que solo se puede hacer en tu PC, te lo dice.'}]},
   {id:'picar',fecha:'2026-12-24',titulo:'Pica el suelo',pasos:[

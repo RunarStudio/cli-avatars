@@ -21,7 +21,7 @@ document.addEventListener('click',e=>{if(solo.si&&e.target.closest?.(ESCRIBEN+',
 addEventListener('storage',e=>{if((e.key==='solo'||e.key===null)&&lee()!==mio){mio=lee();mira()}}); // cambiado en otra pestaña
 
 export function crearSolo({aMedias,cambia}){
-  $('#new').insertAdjacentHTML('afterend','<button id="signo">Solo lectura<small>Salir</small></button>');$('#signo').onclick=()=>solo.pon(false);
+  $('#undo').insertAdjacentHTML('afterend','<button id="signo">Solo lectura<small>Salir</small></button>');$('#signo').onclick=()=>solo.pon(false);
   function pinta(no=''){const i=$('#solo-lectura input'),s=$('#signo');i.checked=solo.si;i.disabled=s.disabled=servidor;s.title=servidor?'El tablero se ha abierto así en el PC':'Volver a poder cambiar cosas';
     $('#solo-lectura p').textContent=no||(servidor?'El tablero se ha abierto así en el PC, con --solo-lectura, y vale para todos. Para quitarlo hay que abrirlo sin eso.':'Para enseñar el tablero sin miedo: no se puede editar, mover, eliminar ni escribir a una IA. Solo en este navegador. Tus IAs siguen pudiendo firmar.')}
   avisa=()=>{pinta();cambia()};

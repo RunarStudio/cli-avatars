@@ -11,19 +11,25 @@
 .movil dialog:not(#tour){bottom:var(--kb);max-height:calc(100% - var(--kb) - 24px);overflow-y:auto}.movil #big textarea{height:calc((100dvh - var(--kb))*.5)}
 @media(max-width:860px),(max-height:500px){
  .movil header{gap:6px 8px;padding:calc(8px + var(--st)) calc(12px + var(--sr)) 12px calc(12px + var(--sl))}.movil h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .movil #q{flex:1 1 90px;width:90px}.movil #cuentas button{min-height:40px}
+ /* Una fila con lo de siempre, y otra con quién trabaja y el sonido */
+ .movil #cuentas{display:contents}.movil #cuentas button{min-height:44px}.movil #q{flex:1 1 90px;width:90px}.movil #presencia{flex:1 1 200px}.movil #cuentas #silencio{order:9}
+ .movil #cuentas #tocan{align-items:center;gap:0;padding:4px 10px}.movil #cuentas #tocan:enabled{background:#fff4d6;color:#17120b}.movil #cuentas #tocan:enabled b{color:inherit}.movil #tocan span{display:none}.movil #tocan-grupo{gap:0}.movil #cuentas #cuentas-mas{min-width:40px;align-items:center;justify-content:center;font-size:15px}.movil #cuentas-pop{max-height:calc(100% - 16px);overflow-y:auto}
+ .movil #tocan.preguntan .tu path{fill:#fff4d6;stroke:#17120b;stroke-width:2}.movil #tocan.preguntan .tu text{fill:#17120b}
+ .movil #abrir-ajustes{width:44px;padding:0;font-size:0}.movil #abrir-ajustes::before{content:'⚙\FE0E';font-size:21px}
  .movil #nov{width:44px;padding:0;font-size:0}.movil #nov::before{content:'★';font-size:18px}.movil #nov:not([hidden])~#undo:disabled,.movil header:has(#undo:enabled) #nov{display:none}.movil #undo{width:44px;padding:0;font-size:0}.movil #undo::before{content:'↶';font-size:22px}
- .movil #ir{position:absolute;display:flex;gap:5px;left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:calc(12px + var(--sb))}.movil #ir button{position:static;display:block;flex:1 1 auto;max-width:130px;padding:4px 7px;background:var(--slab);font-size:14.5px;white-space:nowrap;box-shadow:0 2px 8px #0006}.movil #ir :is([hidden],.ancho){display:none}
- .movil.chats #verchats,.movil #ir [aria-pressed=true]{background:var(--rose);color:var(--tinta)}.movil #cam{margin-left:auto}
+ .movil #ir{position:absolute;z-index:3;display:flex;gap:4px;left:calc(8px + var(--sl));right:calc(8px + var(--sr));bottom:calc(8px + var(--sb))}.movil #ir button{position:relative;display:block;flex:1 1 auto;min-width:46px;min-height:50px;padding:3px 2px;background:var(--slab);font-size:12.5px;line-height:1.2;white-space:nowrap;box-shadow:0 2px 8px #0006}.movil #ir b{display:block;font:600 18px/1.15 var(--disp)}
+ .movil #ir #new{order:1;flex:0 0 52px;background:var(--rose);font-size:0}.movil #ir #new::before{content:'+';font:600 28px/1 var(--disp)}
+ .movil #ir .tu{position:absolute;right:3px;top:-7px;width:21px;height:20px}.movil #ir .luz{position:absolute;left:calc(50% + 12px);top:9px;width:8px;height:8px;border-radius:50%;background:var(--si);box-shadow:0 0 6px 1px var(--si)}.movil #ir :is([hidden],.ancho){display:none}
+ .movil #ir [aria-pressed=true]{background:var(--alza);box-shadow:inset 0 3px var(--rose),0 2px 8px #0006}.movil #ir #cam{position:absolute;right:0;bottom:calc(100% + 10px);min-height:44px;padding:0 13px;font-size:14.5px}.movil #verchats{display:flex}
  .movil #ias{left:calc(8px + var(--sl));max-width:calc(100% - 16px);gap:0;padding:0 5px;font-size:12.5px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}.movil #ias span{padding:0 3px}.movil #ias button{flex:none;gap:5px;padding:4px 6px;min-height:40px}
  .movil:not(.chats) #tray{display:none}.movil #tray{max-height:190px;padding:8px calc(14px + var(--sr)) 8px calc(14px + var(--sl))}.movil #tray h2{display:none}
  .movil :is(#panel,#bandeja){bottom:var(--kb);max-height:min(80%,100% - var(--kb) - 8px);padding-bottom:calc(18px + var(--sb))}
  .movil #visor{padding:var(--st) var(--sr) max(var(--sb),var(--kb)) var(--sl)}.movil #vuelve{bottom:calc(12px + var(--sb))}
 }
 @media(max-height:500px){
- .movil #ir{flex-direction:column;left:auto;top:8px;bottom:calc(8px + var(--sb));width:84px;justify-content:space-between}.movil #ir button{flex:0 1 42px;min-height:0;padding:0 6px}.movil #cam{margin:0}
+ .movil #ir{flex-direction:column;left:auto;top:8px;bottom:calc(8px + var(--sb));width:84px;justify-content:space-between}.movil #ir button{flex:0 1 46px;min-height:0;padding:0 6px}.movil #ir #new{flex:0 1 46px}.movil #ir b{display:inline;margin-right:4px;font-size:15px}.movil #ir .tu{left:-9px;right:auto;top:-4px}.movil #ir .luz{left:auto;right:5px;top:5px}.movil #ir #cam{right:calc(100% + 8px);bottom:0}
  .movil #stage:is(.todo,:has(#ir[data-columna]:not([data-columna=""]))) #ias{visibility:hidden} /* en una columna y en «Ver todo», el alto es para las tareas */
- .movil header{flex-wrap:nowrap}.movil #cuentas{order:0;flex:1 1 200px}.movil #q{flex:0 1 110px}.movil #tray{max-height:120px}
+ .movil header{flex-wrap:nowrap}.movil #q{flex:0 1 130px}.movil #tray{max-height:120px}
  .movil :is(#panel,#bandeja){top:0;left:auto;width:calc(min(440px,58%) + var(--sr));max-height:none;padding-right:calc(18px + var(--sr));border-radius:16px 0 0 16px}
  .movil:has(:is(#panel,#bandeja):not([hidden])) #toast{left:calc(8px + var(--sl));right:calc(min(440px,58%) + var(--sr) + 8px);width:auto;translate:none} /* al lado de la tarea, no encima de su nombre */
 }
