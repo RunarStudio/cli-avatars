@@ -12,13 +12,15 @@ const zona = p => p.status === 'done' ? 'Hecho' : p.status === 'parked' ? 'Aparc
 
 function de(pasos, { ahora = Date.now(), dueño = 'Me', hoy = diaDe(ahora) } = {}) {
   const l = Array.isArray(pasos) ? pasos : [];
-  let cerro = '', reabre = 0, nextAntes = null, choque = null;
+  let cerro = '', reabre = 0, nextAntes = null, choque = null, vueltas = 0;
   const botsHoy = [], columnasHoy = [];
   const vistos = new Set();
+  const semana = ahora - 7 * 864e5;
   for (let i = 1; i < l.length; i++) {
     const a = l[i - 1], b = l[i];
     if (a.status === 'done' && b.status !== 'done') reabre++;
     if (a.status !== 'done' && b.status === 'done') cerro = b.quien || '';
+    if (zona(a) !== 'Me toca' && zona(b) === 'Me toca' && b.t >= semana) vueltas++;
     if ((a.status !== b.status || a.toca !== b.toca) && diaDe(b.t) === hoy) columnasHoy.push({ t: b.t, quien: b.quien || '', de: zona(a), a: zona(b) });
     if (esIA(b.quien)) for (let j = i - 1; j >= 0; j--) if (esIA(l[j].quien) && l[j].quien !== b.quien && b.t - l[j].t >= 0 && b.t - l[j].t < MINUTO) { choque = { a: l[j].quien, b: b.quien, t: b.t }; break; }
   }
@@ -28,7 +30,7 @@ function de(pasos, { ahora = Date.now(), dueño = 'Me', hoy = diaDe(ahora) } = {
   const actual = l.at(-1);
   if (actual) for (let i = l.length - 2; i >= 0; i--) if (l[i].next !== actual.next) { nextAntes = l[i].next; break; }
   if (choque && ahora - choque.t > 864e5) choque = null;
-  return { cerro, reabre, nextAntes, choque, botsHoy, columnasHoy, dueño };
+  return { cerro, reabre, nextAntes, choque, botsHoy, columnasHoy, vueltas, dueño };
 }
 
 function cambioTexto(antes, ahora) {

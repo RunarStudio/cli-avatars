@@ -58,6 +58,7 @@ Sin `config.json`, el tablero arranca igual: dueño `Me`, tareas en `./tasks` (s
 | `caja-marcas.js`, `caja-marcas.css`, `caja-marcas.test.js` | Fecha, «Espera» en «Me toca», «Firma» de la última firma, «Por probar» y filo de prioridad en la caja y en la lista. `sitios()` reparte el hueco entre el título y la banda |
 | `rastro.js`, `rastro.test.js`, `rastro-log.js` | Lo que el tablero apuntó al guardar, sin inventar: quién cerró, choque de dos IAs, bots de hoy, reaperturas y cambios de columna. Las versiones no bastan: un cierre que no cambia el texto no deja versión |
 | `ias-historial.js`, `ias-historial.css`, `ias-historial.test.js` | «Pasar a otra IA», avisos en la tarea, y los resúmenes de IAs e historial dentro de «Resumen del día» |
+| `lote-h.js`, `lote-h.css`, `lote-h.test.js` | Búsqueda por bot y títulos de antes, pasos repetidos, pregunta más antigua, criterio de hecho, bots libres y permanentes quietas. El rastro cuenta las vueltas a «Me toca» sin guardar otra copia de la nota |
 | `toca-marcas.js`, `toca-marcas.test.js` | Sellos `toca_desde` y `aparcada` al entrar en «Me toca» o aparcar. En notas viejas, la hora sale de una versión, de la última suelta o del mtime, sin escribirla en la nota |
 | `limpieza.js`, `limpieza.test.js` | Filtros de limpieza, «Hecho» de hoy, orden de «Me toca» y reactivar aparcadas de un proyecto. «Sin proyecto» y el grupo a reactivar usan solo el campo `proyecto` |
 | `cierre-nota.js`, `cierre-nota.test.js` | Nota corta opcional al pasar a «Hecho», sin frenar el cierre |

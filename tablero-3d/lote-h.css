@@ -1,0 +1,9 @@
+.aviso-h{margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--campo);color:var(--ink);font-size:14px;line-height:1.35}
+#pantes,#pvueltas{margin:0 0 8px}
+#pcriterio,#pcriterio-lee{white-space:pre-wrap}
+#psiguiente-lee{white-space:pre-wrap}
+.grupo-mine{margin:10px 4px 4px;font:600 14px/1.2 var(--disp);color:var(--mute)}
+#mirador .lote-h button,#mirador .lote-h select{min-height:44px}
+#mirador .lote-h ul{margin:6px 0 0;padding:0;list-style:none}
+#mirador .lote-h li{margin:0 0 4px}
+#mirador .lote-h li button{width:100%;text-align:left}

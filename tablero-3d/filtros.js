@@ -10,7 +10,7 @@ export function crearFiltros({FIL,IA,tareas,archivo,verArchivo,pausadas,verPausa
   const suma=f=>{const g=FIL[f][2];if(g)for(const x of puestos)if(FIL[x][2]===g)puestos.delete(x);puestos.add(f)};
   const busca=()=>llano($('#q').value.trim());
   // El texto de cada tarea, con su nota, se prepara una vez por cambio de datos
-  let textos=new Map();const texto=t=>textos.get(t.file)??(textos.set(t.file,llano([t.title,t.next,t.toca,t.proyecto,...etiquetas(t).map(e=>'#'+e),...[t.chat,...t.team].map(c=>c?.title),t.body].join('\n'))),textos.get(t.file));
+  let textos=new Map();const texto=t=>textos.get(t.file)??(textos.set(t.file,llano([t.title,...(t.antes||[]),t.next,t.toca,t.proyecto,t.criterio,t.ia,t.ia_bot,...(t.firmas||[]).map(r=>r.bot),...etiquetas(t).map(e=>'#'+e),...[t.chat,...t.team].map(c=>c?.title),t.body].join('\n'))),textos.get(t.file));
   // Se cumplen todos a la vez, salvo las IAs entre sí: con dos vale cualquiera
   const partes=()=>[[...puestos].filter(f=>IA[f]),[...puestos].filter(f=>!IA[f])];
   function cumple(t,q=busca()){const[suyas,otros]=partes();return otros.every(f=>FIL[f][1](t))&&(!suyas.length||suyas.some(f=>FIL[f][1](t)))&&(!q||texto(t).includes(q))}

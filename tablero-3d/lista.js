@@ -7,9 +7,10 @@ import {marcasLista} from './caja-marcas.js';
 import {cuenta} from './casillas.js';
 import {barra,conBarra} from './movil.js';
 import {quienTiene} from './ias-historial.js';
+import {horaFirma,grupoMine} from './lote-h.js';
 const $=s=>document.querySelector(s),d=document.documentElement,PR=['high','medium','low'],HECHAS=6;
 
-export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,columnaDe,puesto,asigna,quienes,trabajan,vence,espera,familia,dia,fuente,pregunta,entrega,filtros,tarea,abre,cambia,marca,turno,hecha,captura}){
+export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,columnaDe,puesto,asigna,quienes,trabajan,vence,espera,familia,dia,fuente,pregunta,entrega,filtros,tarea,abre,cambia,marca,turno,hecha,captura,ordenFirma}){
   $('#stage').insertAdjacentHTML('beforeend','<section id="lista" aria-label="Lista de tareas"></section><div id="modo" role="group" aria-label="Cómo ver las tareas"><button data-lista="">3D</button><button data-lista="1">Lista</button></div>');
   const el=$('#lista'),{firma,pastillas,para,aviso}=pregunta.partes,cartas=new Map();let si=d.classList.contains('lista'),junta=false,pedido=0,pulsa=false,todas=false,orden='',cab='',pestana=store.get('pestana','mine');
   el.insertAdjacentHTML('beforeend','<div id="cima"><span></span><button aria-label="Cerrar la pantalla completa">✕</button></div><p id="nada" hidden></p>');
@@ -34,7 +35,7 @@ ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${
   // Lo primero que se ve no se mueve de su sitio aunque cambie lo de arriba
   function quieto(fn){const y=e=>e.getBoundingClientRect().top,a=y(el),v=[...el.querySelectorAll('.tar')].find(e=>e.getBoundingClientRect().bottom>a+4),antes=v&&el.scrollTop>0&&y(v);fn();if(antes!==undefined&&antes!==false&&v.isConnected)el.scrollTop+=y(v)-antes}
   function pinta(){if(!si&&!junta||pulsa)return;if(si)coloca();const l=vistas(),q=new Map(l.map(t=>[t.file,t]));for(const[f,c]of cartas)if(!q.has(f)){if(c.v)pregunta.suelta(c.v);c.el.remove();cartas.delete(f)}
-    const grupos=Object.keys(zonas).map(z=>{const suyas=l.filter(t=>zonaDe(t)===z&&(!sola()||columnaDe(t)===sola())),ve=suyas.filter(t=>!filtros().fuera(t)).sort((a,b)=>pide(b,cartas.get(b.file))-pide(a,cartas.get(a.file))||(z==='claude'?quienTiene(a).localeCompare(quienTiene(b)):0)||(z==='done'||z==='parked'?0:PR.indexOf(a.priority)-PR.indexOf(b.priority))||puesto(a)-puesto(b)),corta=z==='done'&&!todas&&!filtros().hay&&ve.length>HECHAS;return{z,n:suyas.length,hay:ve.length,ve:corta?ve.slice(0,HECHAS):ve,corta}});
+    const grupos=Object.keys(zonas).map(z=>{const suyas=l.filter(t=>zonaDe(t)===z&&(!sola()||columnaDe(t)===sola())),ve=suyas.filter(t=>!filtros().fuera(t)).sort((a,b)=>pide(b,cartas.get(b.file))-pide(a,cartas.get(a.file))||(z==='claude'&&ordenFirma?.()?horaFirma(b)-horaFirma(a):z==='claude'?quienTiene(a).localeCompare(quienTiene(b)):0)||(z==='mine'||z==='permanentes'?(grupoMine(a,fuente.de)==='pregunta'?0:1)-(grupoMine(b,fuente.de)==='pregunta'?0:1):0)||(z==='done'||z==='parked'?0:PR.indexOf(a.priority)-PR.indexOf(b.priority))||puesto(a)-puesto(b)),corta=z==='done'&&!todas&&!filtros().hay&&ve.length>HECHAS;return{z,n:suyas.length,hay:ve.length,ve:corta?ve.slice(0,HECHAS):ve,corta}});
     const o=JSON.stringify(grupos.map(g=>[g.z,g.ve.map(t=>t.file)])),k=sola()+JSON.stringify(grupos.map(g=>[g.n,g.hay,g.corta]));
     quieto(()=>{
       if(cab!==k||orden!==o){if(orden&&orden!==o)pregunta.frena();cab=k;orden=o;
@@ -44,7 +45,7 @@ ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${
           if(nuevas.length!==caja.children.length||nuevas.some((e,i)=>e!==caja.children[i]))caja.replaceChildren(...nuevas)}
         const n=grupos.reduce((a,g)=>a+g.n,0),hay=grupos.reduce((a,g)=>a+g.hay,0),nada=$('#nada');if(sola())$('#cima span').innerHTML=`${esc(zonas[sola()].t)} <b>${hay===n?n:hay+' de '+n}</b>`;nada.hidden=!sola()||hay>0;nada.textContent=n?`${n===1?'La única tarea de aquí no cumple':`Ninguna de las ${n} de aquí cumple`} los filtros.`:'Aquí no hay ninguna tarea.';
         const ve=new Set(grupos.flatMap(g=>g.ve.map(t=>t.file)));for(const[f,c]of cartas)if(!ve.has(f))c.el.remove()}
-      for(const g of grupos)g.ve.forEach((t,i)=>{const c=cartas.get(t.file),grupo=g.z==='claude'&&(i===0||quienTiene(g.ve[i-1])!==quienTiene(t))?`<p class="grupo-quien">${esc(quienTiene(t))}</p>`:'',h=grupo+html(t,c);c.el.dataset.f=t.file;c.el.classList.toggle('con-proy',!!t.proyecto);if(t.proyecto)c.el.style.setProperty('--proy',fondoProyecto(t.proyecto));c.el.classList.toggle('breve',g.z==='done'||g.z==='parked');if(h!==c.visto){c.visto=h;c.el.innerHTML=h;if(c.v)pregunta.enlaza(c.v,c.el.querySelector('.preg'))}})});
+      for(const g of grupos)g.ve.forEach((t,i)=>{const c=cartas.get(t.file),gm=g.z==='mine'||g.z==='permanentes'?grupoMine(t,fuente.de):'',grupo=(g.z==='claude'&&!ordenFirma?.()&&(i===0||quienTiene(g.ve[i-1])!==quienTiene(t))?`<p class="grupo-quien">${esc(quienTiene(t))}</p>`:'')+(gm&&(i===0||grupoMine(g.ve[i-1],fuente.de)!==gm)?`<p class="grupo-mine">${gm==='pregunta'?'Te preguntan':'Te toca otra cosa'}</p>`:''),h=grupo+html(t,c);c.el.dataset.f=t.file;c.el.classList.toggle('con-proy',!!t.proyecto);if(t.proyecto)c.el.style.setProperty('--proy',fondoProyecto(t.proyecto));c.el.classList.toggle('breve',g.z==='done'||g.z==='parked');if(h!==c.visto){c.visto=h;c.el.innerHTML=h;if(c.v)pregunta.enlaza(c.v,c.el.querySelector('.preg'))}})});
     pregunta.boton();marca()}
   // Varios avisos seguidos, una sola pintada
   const pideCarta=()=>{if(!pedido)pedido=requestAnimationFrame(()=>{pedido=0;asigna();pinta()})};
