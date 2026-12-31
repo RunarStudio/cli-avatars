@@ -1203,7 +1203,7 @@ let ajustesReal,ajustesCarga;const ajustes={
   cerrar(){ajustesReal?.cerrar()},
   pinta(){ajustesReal?.pinta()},
   avisa(){let hecho='';try{hecho=sessionStorage.actualizado||'';if(hecho)delete sessionStorage.actualizado}catch{}if(hecho)say(hecho)},
-  tiene:s=>ajustesReal?ajustesReal.tiene(s):/^#(salud|rendimiento|proyectos|contraste|letra|calma|sonido|hora|solo-lectura|eliminadas|respaldo)\b/.test(s)};
+  tiene:s=>ajustesReal?ajustesReal.tiene(s):/^#(salud|rendimiento|proyectos|contraste|letra|calma|sonido|hora|solo-lectura|eliminadas|respaldo|al-abrir|si-firmada|ayuda-tarea)\b/.test(s)};
 $('#abrir-ajustes').onclick=()=>ajustes.abrir();
 const nueva=crearVersionNueva({estado:()=>S,aMedias:()=>aMedias(),reinicia:()=>ajustes.abrir('','#actualizaciones')});
 /* ---------- recorrido de novedades ---------- */
@@ -1213,6 +1213,7 @@ const deAvatar=a=>{const p=a.raiz.getWorldPosition(new T.Vector3()),k=a.raiz.sca
 const hueco=()=>{const q=lay.zones.map(q=>[q,freeSlot(q,{x:q.x+q.w,z:q.z+q.d-lay.d/2})]).find(([q,i])=>i<slotsIn(q));return q?slotPos(...q):[-lay.w/2-1.6,0]}; // un sitio sin caja
 const SITIOS={turno:()=>{const l=[...boxes.values()].filter(b=>tuyas.de(b.t)),b=l.find(b=>tuyas.de(b.t)?.por==='pregunta')||l[0];return b&&cubo({x:b.p.x-BW/2,y:0,z:b.p.z-BD/2},{x:b.p.x+BW/2,y:b.v.h+1.2,z:b.p.z+BD/2})},
   nombre:()=>{const c=carteles[0];return c&&cubo({x:c.x0-.2,y:0,z:c.z-.5},{x:c.x1+.2,y:.1,z:c.z+.5})},
+  pliega:()=>{const c=signos[0];return c&&cubo({x:c.x0-.1,y:0,z:c.z-.4},{x:c.x1+.1,y:.1,z:c.z+.4})},
   suelo:()=>{const[x,z]=hueco();return cubo({x:x-1.5,y:0,z:z-1},{x:x+1.5,y:.6,z:z+1})},
   hecho:()=>{const q=lay.zones.find(q=>q.n==='done'),m=lay.d/2;return q&&cubo({x:q.x,y:0,z:q.z-m-.9},{x:q.x+q.w,y:.5,z:q.z+Math.min(q.d,5)-m})},
   libres:()=>{const{x,z}=poule.obra.position;return poule.clave&&cubo({x:x-.4,y:0,z:z-1.9},{x:x+poule.w+.4,y:.9,z:z+poule.d+.4})},

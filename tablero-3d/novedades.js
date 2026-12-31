@@ -2,6 +2,18 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'lote-q',fecha:'2026-12-31',titulo:'Volver a donde estabas',pasos:[
+    ...(telefono()?[]:[{en:'pliega',t:'«><» pliega la columna a una franja con su nombre, cuántas tiene y «?» si hay preguntas. Tócala para abrirla. En la «Lista», con el nombre de la columna.'}]),
+    {en:'#mi-filtros',t:'Un filtro guardado puede llevar también la cámara. Mientras filtras o buscas, «‹» y «›» pasan de un resultado a otro.'},
+    {en:'#al-abrir',t:'Al recargar vuelve la tarea que tenías abierta. Aquí puedes elegir que el tablero empiece siempre con el panel cerrado.'}]},
+  {id:'lote-q-tarea',fecha:'2026-12-31',titulo:'Mover y leer la tarea abierta',pasos:[
+    {en:'#pa-ias',t:'«A las IAs» la pasa a su columna con un toque y no envía nada. En una aparcada, el botón A «Me toca» te la devuelve.'},
+    {en:'#ptab-historial',t:'En «Historial», los cambios de columna aparte de los de la nota. Arriba se lee cuándo la abriste por última vez y quién la firmó antes que el bot de ahora.'},
+    {en:'#si-firmada',t:'Si lo enciendes, una tarea que tiene firmada una IA se abre en solo lectura. Puedes contestarle igual, y «Editar igualmente» la abre del todo.'}]},
+  {id:'lote-q-ias',fecha:'2026-12-31',titulo:'Qué cambiaron las IAs hoy',pasos:[
+    {en:'#mi-hoy',t:'Las que hoy pasaron de las IAs a ti, las que tienen un siguiente paso nuevo y las que abriste sin que nada cambiara. Las dos últimas se marcan también en la caja.'},
+    {en:'#mi-pdf',t:'«Me toca» en PDF, con sus pasos y preguntas, para leerlo o llevártelo.'},
+    {en:'#ayuda-tarea',t:'La ayuda de tarea.js, para copiarla y dársela a una IA.'}]},
   {id:'lote-p',fecha:'2026-12-31',titulo:'De un vistazo, lo que te espera',pasos:[
     {en:'#tocan-grupo',t:'Cuántas tareas te tocan y cuántas preguntas siguen abiertas. Al contestar, «Marcar leída» deja una para luego: sigue abierta, pero ya no destaca ni avisa.'},
     MOVIL?{en:'#ir',t:'«Me toca» te lleva a tu columna desde cualquier vista. En la «Lista», el nombre de la columna se queda fijo arriba mientras bajas.'}
@@ -47,7 +59,7 @@ const NOVEDADES=[
   {id:'columnas-lista',fecha:'2026-12-30',titulo:'Tu «Lista», con tus columnas',pasos:[
     {en:'#mi-columnas',t:'En «Vista» eliges qué columnas salen en la «Lista» de este navegador. Los recuentos siguen contando todas, y en el 3D no cambia nada.'}]},
   {id:'poner-espera',fecha:'2026-12-30',titulo:'A «En espera», con un botón',pasos:[
-    {en:'#pa-espera',t:'«Poner en espera» mueve la tarea abierta sin arrastrarla. Te pregunta de quién depende, y ahí mismo tienes «Deshacer».'}]},
+    {en:'#pa-espera',t:'«En espera» mueve la tarea abierta sin arrastrarla. Te pregunta de quién depende, y ahí mismo tienes «Deshacer».'}]},
   ...(MOVIL?[{id:'paso-entero',fecha:'2026-12-30',titulo:'El siguiente paso, sin abrir',pasos:[
     {en:'dedos',t:'Mantén pulsada una caja y sale su siguiente paso entero. Se queda hasta que toques. Si mueves el dedo, la arrastras como siempre.'},
     {en:'#modo[role]',t:'En «Lista», el siguiente paso va en una línea bajo el título. Ahí también puedes mantener pulsada la tarjeta para leerlo entero.'}]}]:[]),
