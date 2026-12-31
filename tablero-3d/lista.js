@@ -11,7 +11,7 @@ import {quienTiene} from './ias-historial.js';
 import {horaFirma,grupoMine} from './lote-h.js';
 const $=s=>document.querySelector(s),d=document.documentElement,PR=['high','medium','low'],HECHAS=6;
 
-export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,columnaDe,puesto,asigna,quienes,trabajan,vence,espera,familia,dia,fuente,pregunta,entrega,filtros,tarea,abre,cambia,marca,turno,hecha,captura,columnas,ordenFirma,marcas}){
+export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,columnaDe,puesto,asigna,quienes,trabajan,vence,espera,familia,dia,fuente,pregunta,entrega,filtros,tarea,abre,cambia,marca,turno,hecha,captura,columnas,ordenFirma,marcas,plegadas,preguntan}){
   $('#stage').insertAdjacentHTML('beforeend','<section id="lista" aria-label="Lista de tareas"></section><div id="modo" role="group" aria-label="Cómo ver las tareas"><button data-lista="">3D</button><button data-lista="1">Lista</button></div>');
   const el=$('#lista'),{firma,pastillas,para,aviso}=pregunta.partes,cartas=new Map();let si=d.classList.contains('lista'),junta=false,pedido=0,pulsa=false,todas=false,orden='',cab='',pestana=store.get('pestana','mine'),asoma='';
   el.insertAdjacentHTML('beforeend','<div id="cima"><span></span><button id="cima-mias">Me toca</button><button aria-label="Cerrar la pantalla completa">✕</button></div><p id="nada" hidden></p><button id="mas-columnas" class="mas" hidden></button>');$('#mas-columnas').onclick=()=>columnas.elegir();
@@ -42,11 +42,11 @@ ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${
   function quieto(fn){const y=e=>e.getBoundingClientRect().top,a=y(el),v=[...el.querySelectorAll('.tar')].find(e=>e.getBoundingClientRect().bottom>a+4),antes=v&&el.scrollTop>0&&y(v);fn();if(antes!==undefined&&antes!==false&&v.isConnected)el.scrollTop+=y(v)-antes}
   function pinta(){if(!si&&!junta||pulsa)return;if(si)coloca();const l=vistas(),q=new Map(l.map(t=>[t.file,t]));for(const[f,c]of cartas)if(!q.has(f)){if(c.v)pregunta.suelta(c.v);c.el.remove();cartas.delete(f)}
     const grupos=Object.keys(zonas).map(z=>{const suyas=l.filter(t=>zonaDe(t)===z&&(!sola()||columnaDe(t)===sola())),ve=suyas.filter(t=>!filtros().fuera(t)).sort(antes(z)),corta=z==='done'&&!todas&&!filtros().hay&&ve.length>HECHAS;return{z,n:suyas.length,hay:ve.length,ve:corta?ve.slice(0,HECHAS):ve,corta}});
-    const o=JSON.stringify(grupos.map(g=>[g.z,g.ve.map(t=>t.file)])),k=sola()+JSON.stringify(grupos.map(g=>[g.n,g.hay,g.corta,sale(g.z)]));
+    const o=JSON.stringify(grupos.map(g=>[g.z,g.ve.map(t=>t.file)])),k=sola()+JSON.stringify(grupos.map(g=>[g.n,g.hay,g.corta,sale(g.z),!sola()&&plegadas.tiene(g.z)&&[preguntan(g.z)],plegadas.puede(g.z)]));
     quieto(()=>{
       if(cab!==k||orden!==o){if(orden&&orden!==o)pregunta.frena();cab=k;orden=o;
         for(const g of grupos){let s=el.querySelector(`[data-zona=${g.z}]`);if(!s){s=document.createElement('section');s.dataset.zona=g.z;s.innerHTML='<h2></h2><div class="tars"></div><button class="mas" data-mas></button>';$('#mas-columnas').before(s)}
-          s.hidden=sola()?!g.hay:!sale(g.z)||g.z==='parked'&&!g.n||filtros().hay&&!g.hay;s.querySelector('h2').innerHTML=`${esc(zonas[g.z].t)} <b>${g.hay===g.n?g.n:g.hay+' de '+g.n}</b>`;const m=s.querySelector('.mas');m.hidden=!g.corta;m.textContent=`Ver las ${g.hay}`;
+          s.hidden=sola()?!g.hay:!sale(g.z)||g.z==='parked'&&!g.n||filtros().hay&&!g.hay;const fina=!sola()&&plegadas.tiene(g.z),nom=`${esc(zonas[g.z].t)} <b>${g.hay===g.n?g.n:g.hay+' de '+g.n}</b>`;s.querySelector('h2').innerHTML=!sola()&&plegadas.puede(g.z)?`<button class="pliegue" data-pliegue="${g.z}" aria-expanded="${!fina}">${nom}${fina&&preguntan(g.z)?' <i title="Hay preguntas">?</i>':''}</button>`:nom;s.querySelector('.tars').hidden=fina;const m=s.querySelector('.mas');m.hidden=!g.corta||fina;m.textContent=`Ver las ${g.hay}`;
           const separa=g.z==='mine'&&g.ve.some(t=>grupoMine(t,fuente.de)==='pregunta')&&g.ve.some(t=>grupoMine(t,fuente.de)!=='pregunta');
           let vistoG='';const nuevas=[];
           for(const t of g.ve){let c=cartas.get(t.file);if(!c){c={el:document.createElement('article')};c.el.className='tar';cartas.set(t.file,c)}
@@ -65,7 +65,7 @@ ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${
   function coloca(){const a=$('#ias'),f=$('#filtrado');el.style.top=Math.max(a.offsetTop+a.offsetHeight,f.hidden?0:f.offsetTop+f.offsetHeight)+6+'px'}
   const zona=()=>{if(sola())return sola();const y=el.getBoundingClientRect().top+60,l=[...el.querySelectorAll('section')].filter(s=>!s.hidden);return(l.filter(s=>s.getBoundingClientRect().top<=y).at(-1)||l[0])?.dataset.zona||''};
 
-  el.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&'mas'in b.dataset){todas=true;return pinta()}if(b&&'hecha'in b.dataset){e.preventDefault();e.stopPropagation();const f=e.target.closest('.tar')?.dataset.f;if(f&&hecha)hecha(f);return}if(b&&!('abre'in b.dataset))return;const f=e.target.closest('.tar')?.dataset.f,c=cartas.get(f);if(!c||!b&&getSelection().toString())return;if(c.v?.q&&b?.dataset.abre)pregunta.fija(c.v);abre(f)});
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&'mas'in b.dataset){todas=true;return pinta()}if(b?.dataset.pliegue)return plegadas.alterna(b.dataset.pliegue);if(b&&'hecha'in b.dataset){e.preventDefault();e.stopPropagation();const f=e.target.closest('.tar')?.dataset.f;if(f&&hecha)hecha(f);return}if(b&&!('abre'in b.dataset))return;const f=e.target.closest('.tar')?.dataset.f,c=cartas.get(f);if(!c||!b&&getSelection().toString())return;if(c.v?.q&&b?.dataset.abre)pregunta.fija(c.v);abre(f)});
   el.addEventListener('pointerdown',()=>pulsa=true);for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(pulsa){pulsa=false;setTimeout(pinta)}}); // repintar bajo el dedo se come el toque
   el.addEventListener('scroll',()=>marca(),{passive:true});
   function pon(v){if(v===si)return pinta();si=v;d.classList.toggle('lista',si);botones();for(const c of cartas.values())c.hecha='';todas=false;pestanas();cambia()}
