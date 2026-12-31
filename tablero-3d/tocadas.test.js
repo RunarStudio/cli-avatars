@@ -15,3 +15,6 @@ test('en lunes, ayer es domingo y queda fuera de la semana', () => ok.deepEqual(
 test('en domingo, la semana sigue siendo la del lunes', () => { ok.deepEqual(es('2026-12-21T08:00', '2026-12-27T20:00'), ['semana']); ok.deepEqual(es('2026-12-20T23:00', '2026-12-27T20:00'), []); });
 test('ayer, también al cambiar de año', () => ok.deepEqual(es('2026-12-31T18:00', '2027-01-01T01:00'), ['ayer', 'semana']));
 test('sin fecha no se ha tocado', () => ok.equal(T.tocada(0, 'semana'), false));
+test('creadas esta semana: desde el lunes, por el día de la nota',async()=>{const{crearTocadas}=await import('./tocadas.js'),FIL={};crearTocadas({FIL,vista:{suma(){}}});
+  const dia=n=>{const d=new Date();d.setDate(d.getDate()-n);return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')},va=c=>FIL['creada-semana'][1]({created:c});
+  ok.equal(va(dia(0)),true);ok.equal(va(dia(8)),false);ok.equal(va(''),false)});

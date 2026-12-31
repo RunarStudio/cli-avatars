@@ -41,15 +41,15 @@ export function setDePase(v) {
   return { ia: m[1], ia_bot: m[2] || '', ia_desde: '', toca: m[1], status: 'active', puente: '' };
 }
 
-export function htmlChoque(t) {
+export function htmlChoque(t, esc = s => s) {
   const c = t?.rastro?.choque; if (!c) return '';
-  return `<p class="choque" role="status">${c.a} y ${c.b} guardaron esta nota con menos de un minuto de diferencia.</p>`;
+  return `<p class="choque" role="status">${esc(c.a)} y ${esc(c.b)} guardaron esta nota con menos de un minuto de diferencia.</p>`;
 }
 
-export function htmlBotsHoy(t) {
+export function htmlBotsHoy(t, { dueño = '', esc = s => s } = {}) {
   const l = t?.rastro?.botsHoy || [];
   if (!l.length) return '';
-  return `<p class="m" id="pbots-hoy">Hoy la modificaron: ${l.join(', ')}.</p>`;
+  return `<p class="m" id="pbots-hoy">${l.length === 1 && l[0] === dueño ? 'Hoy la modificaste tú' : 'Hoy la modificaron: ' + l.map(q => q === dueño ? 'tú' : esc(q)).join(', ')}.</p>`;
 }
 
 export function cambioTexto(antes, ahora) {
@@ -89,12 +89,12 @@ export function htmlSemana(dias, n = 0) {
   return `<p class="semana-cierres" id="semana-cierres"><b>${fraseSemana(n)}.</b> Últimos siete días: ${dias.map(d => `${d.dia.slice(8)}/${d.dia.slice(5, 7)} · ${d.n}`).join(' · ')}</p>`;
 }
 
-export function htmlFirmasBot(l) {
+export function htmlFirmasBot(l, esc = s => s) {
   if (!l?.length) return '';
-  return `<p class="firmas-bot" id="firmas-bot">${l.map(x => `${x.bot} · ${x.n}`).join(' · ')}</p>`;
+  return `<p class="firmas-bot" id="firmas-bot">${l.map(x => `${esc(x.bot)} · ${x.n}`).join(' · ')}</p>`;
 }
 
-export function htmlCierres(tareas, dueño) {
+export function htmlCierres(tareas, dueño, esc = s => s) {
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   const fin = +hoy + 864e5, del = (tareas || []).filter(t => t.status === 'done' && t.cierre >= +hoy && t.cierre < fin);
   if (!del.length) return '';
@@ -106,7 +106,7 @@ export function htmlCierres(tareas, dueño) {
     grupos.get(k).push(t);
   }
   const orden = [...grupos.keys()].sort((a, b) => a === 'Tú' ? -1 : b === 'Tú' ? 1 : a.localeCompare(b));
-  return `<section class="cierres-quien" id="cierres-quien"><h3>Cerradas hoy, por quién</h3>${orden.map(k => `<p><b>${k}</b> · ${grupos.get(k).map(t => t.title).join(', ')}</p>`).join('')}</section>`;
+  return `<section class="cierres-quien" id="cierres-quien"><h3>Cerradas hoy, por quién</h3>${orden.map(k => `<p><b>${esc(k)}</b> · ${grupos.get(k).map(t => esc(t.title)).join(', ')}</p>`).join('')}</section>`;
 }
 
 // Lo que cambió hoy, separado: primero lo tuyo y luego cada IA

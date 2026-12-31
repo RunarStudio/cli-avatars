@@ -29,6 +29,20 @@ test('semana, firmas y cierres separados', () => {
   ok.match(h, /Tú/); ok.match(h, /Claude · Ada/);
 });
 
+test('los nombres y los títulos de la nota no se cuelan como HTML', () => {
+  const esc = s => String(s).replace(/</g, '&lt;'), malo = '<img src=x>', no = h => { ok.match(h, /&lt;img/); ok.doesNotMatch(h, /<img/); };
+  no(htmlCierres([{ title: malo, status: 'done', cierre: Date.now(), rastro: { cerro: 'Me' } }], 'Me', esc));
+  no(htmlCierres([{ title: 'A', status: 'done', cierre: Date.now(), rastro: { cerro: 'Grok · ' + malo } }], 'Me', esc));
+  no(htmlFirmasBot([{ bot: malo, n: 1 }], esc));
+  no(htmlBotsHoy({ rastro: { botsHoy: [malo] } }, { esc }));
+  no(htmlChoque({ rastro: { choque: { a: malo, b: 'Grok' } } }, esc));
+});
+
+test('en «Hoy la modificaron» el dueño lee «tú»', () => {
+  ok.match(htmlBotsHoy({ rastro: { botsHoy: ['Me', 'Claude · Ada'] } }, { dueño: 'Me' }), /Hoy la modificaron: tú, Claude · Ada\./);
+  ok.match(htmlBotsHoy({ rastro: { botsHoy: ['Me'] } }, { dueño: 'Me' }), /Hoy la modificaste tú\./);
+});
+
 test('cambios de hoy: primero lo tuyo, luego cada IA, con los títulos limpios', () => {
   const esc = s => String(s).replace(/</g, '&lt;'), t = (title, cambiosHoy, o = {}) => ({ title, file: title + '.md', rastro: { cambiosHoy, columnasHoy: [] }, ...o });
   const h = htmlCambiosHoy([

@@ -35,3 +35,5 @@
 }
 #lista #mas-columnas{margin:4px 0 12px;background:none;color:var(--mute);font-size:14px}.plena #mas-columnas{display:none!important}
 .tar .captura{float:right;width:84px;height:63px;margin:3px 0 6px 10px;border-radius:8px;border:2px solid #fff;object-fit:cover}
+/* Plegar una columna: su título es el botón */
+#lista .pliegue{display:flex;gap:7px;align-items:center;width:100%;padding:0;background:none;color:inherit;font:inherit;text-align:left}#lista .pliegue::before{content:'';flex:none;width:7px;height:7px;margin:0 3px 3px 2px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg)}#lista .pliegue[aria-expanded=false]::before{margin:0 5px 0 0;transform:rotate(-45deg)}#lista .pliegue i{color:var(--mid,#ffc23d);font-style:normal}#lista>section:has(.pliegue[aria-expanded=false]){margin-bottom:4px}

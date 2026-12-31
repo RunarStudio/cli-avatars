@@ -55,3 +55,8 @@ test('aviso si al pasar a las IAs no hay siguiente paso', () => {
   ok.equal(faltaPasoAlPasar({ next: 'Revisar', status: 'active' }, 'claude'), false);
   ok.equal(faltaPasoAlPasar({ next: '', status: 'active' }, 'mine'), false);
 });
+
+test('«Aparcado» por fecha: la que lleva más tiempo, delante; sin sello, su último cambio', () => {
+  const l = [{ title: 'c', aparcada: '2026-12-20T10:00' }, { title: 'b', mtime: +new Date('2026-12-01T10:00') }, { title: 'a', aparcada_vista: '2026-12-10T10:00', mtime: 1 }, { title: 'd', aparcada: '2026-12-20T10:00' }];
+  ok.deepEqual([...l].sort(porAparcada).map(t => t.title), ['b', 'a', 'c', 'd']);
+});

@@ -1,6 +1,6 @@
 // node --test : rastro de versiones, sin inventar quién cerró ni cuántas veces se reabrió.
 const test = require('node:test'), ok = require('node:assert/strict');
-const { de, cambioTexto, quienTiene, firmasPorBot, semanaCierres } = require('./rastro.js');
+const { de, cambios, cambioTexto, quienTiene, firmasPorBot, semanaCierres } = require('./rastro.js');
 const H = 36e5, T0 = +new Date(2026, 11, 30, 10);
 const P = (t, quien, o = {}) => ({ t, quien, status: 'active', next: '', toca: 'Me', body: '', ...o });
 
@@ -79,4 +79,9 @@ test('la prioridad se apunta contra la nota de antes, y repetirla no es un cambi
     ok.deepEqual(log.lee('b.md').map(p => [p.quien, p.status]), [['', 'done'], ['Me', 'active'], ['', 'waiting'], ['Grok', 'parked']]); // lo de fuera no se le achaca a quien guarda
     ok.deepEqual(de(log.lee('b.md')).columnasHoy.map(c => [c.quien, c.de]), [['Me', 'Hecho'], ['', 'Otros / espera'], ['Grok', 'Otros / espera']]);
   } finally { fs.rmSync(D, { recursive: true, force: true }); }
+});
+test('cambios: los de columna y los de la nota, cada uno con quién, y lo último arriba', () => {
+  const l = cambios([P(1, '', { toca: 'Claude', body: '- uno' }), P(2, 'Claude · Eco', { toca: 'Me', body: '- uno\n- dos', next: 'Probar' }), P(3, 'Me', { toca: 'Diseño', body: '- uno\n- dos', next: 'Probar' }), P(4, 'Me', { toca: 'Diseño', body: '- uno', next: '', prio: ['low', 'high'] })]);
+  ok.deepEqual(l.map(x => x.t), [4, 3, 2]); ok.deepEqual(l[2], { t: 2, quien: 'Claude · Eco', columna: ['IAs', 'Me toca'], que: [['Siguiente paso:', '«Probar»'], ['Nota:', '«dos»']] });
+  ok.deepEqual(l[1], { t: 3, quien: 'Me', columna: ['Me toca', 'Otros / espera'], que: [] }); ok.deepEqual(l[0].que, [['Siguiente paso:', 'se quitó'], ['Nota:', 'se quitó texto'], ['Prioridad:', 'Baja → Alta']]); ok.deepEqual(cambios([]), []);
 });

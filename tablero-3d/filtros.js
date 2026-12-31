@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s);
 export const llano=s=>s.normalize('NFD').replace(/[\u0300-\u0302\u0308]/g,'').toLowerCase();
 
 export function crearFiltros({FIL,IA,tareas,archivo,verArchivo,pausadas,verPausadas,sigue,etiquetas,repinta,despierta}){
-  $('#ias').insertAdjacentHTML('afterend','<div id="filtrado" hidden><span role="status"></span><button id="enpausadas" hidden></button><button id="enarchivo" hidden></button><button>Quitar todo</button></div>');
+  $('#ias').insertAdjacentHTML('afterend','<div id="filtrado" hidden><span role="status"></span><button id="enpausadas" hidden></button><button id="enarchivo" hidden></button><button id="quitafiltros" aria-label="Quitar todos los filtros">Quitar todo</button></div>');
   const el=$('#filtrado'),puestos=new Set();let fuera=new Set(),dicho='';
   // Los de un mismo grupo (el tercer dato de FIL) se quitan unos a otros
   const suma=f=>{const g=FIL[f][2];if(g)for(const x of puestos)if(FIL[x][2]===g)puestos.delete(x);puestos.add(f)};

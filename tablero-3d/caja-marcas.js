@@ -94,6 +94,8 @@ function enFilas(l, { x, y0, y1, ancho, alto, mide }) {
     }
     return out.map(({ f: k, ...p }) => ({ ...p, y: y1 - alto - (f - k) * (alto + AIRE) }));
   };
+  // Las calladas se van antes que nada y sin contarse
+  while (l.at(-1)?.calla && !pon(l)) l = l.slice(0, -1);
   for (let n = l.length; n; n--) {
     const r = pon(n < l.length ? [...l.slice(0, n), { txt: '+' + (l.length - n), fondo: '#2c2433', tinta: '#f3e9cf' }] : l); if (r) return r;
   }
@@ -128,8 +130,8 @@ export function dibujaMarcas(g, l) {
   g.restore();
 }
 
-export function marcasLista(t, { zona, ahora = Date.now() } = {}) {
-  return pastillas(t, { zona, ahora }).map(p => `<span class="marca-caja" title="${p.title || p.txt}" style="background:${p.fondo};color:${p.tinta}">${p.txt}</span>`).join('');
+export function marcasLista(t, { zona, ahora = Date.now(), mas = [] } = {}) {
+  return [...pastillas(t, { zona, ahora }), ...mas].map(p => `<span class="marca-caja" title="${p.title || p.txt}" style="background:${p.fondo};color:${p.tinta}">${p.txt}</span>`).join('');
 }
 
 export function preguntaVieja(qs, ahora = Date.now(), tope = DIA) {

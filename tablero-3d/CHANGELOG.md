@@ -34,6 +34,16 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - En una nota rota, si el fallo es sencillo, se puede ver el arreglo, confirmarlo y deshacerlo. Antes se guarda la nota. El tablero no la reescribe solo.
 
 **Nuevo**
+- Plegar una columna a una franja con su nombre, cuántas tiene y «?» si hay preguntas, en el tablero y en la «Lista» del PC. Se abre tocándola, o al ir a una de sus tareas. Una de las tres de arriba siempre queda abierta.
+- En la tarea abierta: «A las IAs», que la pasa a su columna sin enviar nada, y A «Me toca» en las aparcadas; copiar solo el proyecto; cuándo la abriste por última vez; y quién la firmó antes que el bot de ahora.
+- «De hoy», en «Vista»: las que pasaron de las IAs a ti, las que tienen un siguiente paso nuevo y las que abriste sin que cambiaran. También se puede ver las creadas esta semana.
+- En «Historial», los cambios de columna separados de los de la nota. Y un aviso si dos bots distintos la firmaron el mismo día.
+- Al filtrar o buscar, «‹» y «›» pasan de un resultado a otro. Un filtro guardado puede llevar también la cámara.
+- Al recargar vuelve la tarea que estaba abierta. En «Ajustes» puedes elegir que empiece con el panel cerrado, y que una tarea firmada por una IA se abra en solo lectura.
+- «Me toca» en PDF, desde «Vista» o «Foto», con la ventana de imprimir del navegador.
+- «Aparcado» puede ir por fecha, la más antigua arriba, y la caja puede decir cuántas líneas tiene la nota.
+- En «Ajustes», los proyectos sin ninguna tarea abierta y la ayuda de `tarea.js`, para copiarla.
+- Si una respuesta no se guarda, el tablero lo dice y la deja escrita. Y «Nueva tarea» avisa si falta el título.
 - Arriba, junto a «te tocan», cuántas preguntas siguen abiertas. Un toque las abre.
 - «Me toca», siempre a mano: en el PC, un botón abajo; en el teléfono, su pestaña o «TÚ». Vale con una tarea abierta, en la «Lista» y con la columna a pantalla completa. Desde la «Lista» no te saca de ella: baja hasta tu columna.
 - «Marcar leída» en una pregunta: sigue abierta y se cuenta, pero va al final, sin «?» en la caja y sin aviso. Es de cada navegador.
