@@ -33,3 +33,5 @@ Hecho (1)
 Hay 1 archivada, que no está aquí.
 `);
 });
+test('los que no tienen ninguna abierta van aparte; «Sin proyecto» no',async()=>{const{porProyecto,porAbiertas}=await import('./proyectos.js'),[a,b]=porAbiertas(porProyecto([{proyecto:'Luna',status:'active'},{proyecto:'Marte',status:'done'},{proyecto:'Venus',status:'done',archivada:1},{status:'done'}]));
+  ok.deepEqual(a.map(x=>x.p),['Luna','']);ok.deepEqual(b.map(x=>x.p),['Marte','Venus'])});
