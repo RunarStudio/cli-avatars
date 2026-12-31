@@ -34,6 +34,20 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - En una nota rota, si el fallo es sencillo, se puede ver el arreglo, confirmarlo y deshacerlo. Antes se guarda la nota. El tablero no la reescribe solo.
 
 **Nuevo**
+- Arriba, junto a «te tocan», cuántas preguntas siguen abiertas. Un toque las abre.
+- «Me toca», siempre a mano: en el PC, un botón abajo; en el teléfono, su pestaña o «TÚ». Vale con una tarea abierta, en la «Lista» y con la columna a pantalla completa. Desde la «Lista» no te saca de ella: baja hasta tu columna.
+- «Marcar leída» en una pregunta: sigue abierta y se cuenta, pero va al final, sin «?» en la caja y sin aviso. Es de cada navegador.
+- La opción recomendada de una pregunta sale al mantener pulsada la caja o al pasar el ratón, sin abrir la tarea.
+- Las tareas de un bot, por columnas, al tocar su retrato o su nombre en una tarea. La cámara no se mueve; «Ver en el tablero» lleva a su avatar, que es lo que hacía antes el retrato.
+- En la tarea abierta: «Aparcar», con motivo opcional y «Deshacer»; copiar solo el siguiente paso; y «↩», para volver a la tarea que abriste antes.
+- En «Historial», los cambios de prioridad desde ahora. Y cuántas veces se ha renovado la firma.
+- Si una tarea sale de «Hecho» y vuelve a abrirse, el tablero lo avisa y la deja en «Qué cambió».
+- Si una tarea está en «IAs» y ningún bot la ha firmado, lo dicen la caja y la tarea, con «Invocar IA» al lado.
+- En la caja, una marca si el siguiente paso dice una fecha y otra si queda una subtarea abierta. En «Hecho», la hora, si fue hoy.
+- «Dato de la caja», en «Vista»: la franja puede decir el proyecto, el bot o la prioridad. Es de cada navegador.
+- «Resumen del día» vuelve a abrirse. Dice cuántas tareas pasaron a «Hecho» esta semana y separa tus cambios de hoy de los de cada bot.
+- En la «Lista» del teléfono, el nombre de la columna se queda fijo arriba mientras bajas.
+- Al abrir un resultado de la búsqueda en el PC, puedes seguir escribiendo; Esc cierra la tarea y deja la búsqueda.
 - El teléfono puede abrir la última copia de las tareas si el PC no responde. La copia se queda en el aparato, dice su edad y no guarda notas privadas. En «Ajustes» se borra. Los cambios hechos sin conexión se envían al volver, en orden, y si la nota cambió en el PC no se pisa.
 - El código de la página sale junto y con una dirección que cambia cuando cambia el código. El HTML y las tareas se piden siempre.
 - En Windows, el lanzador no reinicia el servidor por no contestar mientras arranca, ni justo después de que el PC despierte. El lanzador instalado solo cambia al volver a pasar `windows\instalar.cmd`.
