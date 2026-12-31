@@ -138,7 +138,7 @@ import {crearPresencia,crearHudPresencia} from './presencia.js';
 import {quienesEnCaja,recorte} from './avatares-caja.js';
 import {pastillas,PARADA,porPrisa,sitios,anchoMarca,dibujaMarcas,colorPrio,esperaPrueba,preguntaVieja,sinFirma} from './caja-marcas.js';
 import {marca as marcaEdad,dibujaMarca} from './edad.js';
-import {crearLimpieza,faltaPasoAlPasar} from './limpieza.js';
+import {crearLimpieza,faltaPasoAlPasar,porAparcada} from './limpieza.js';
 import {crearCierreNota} from './cierre-nota.js';
 import {htmlPasa,setDePase,htmlChoque,htmlBotsHoy,htmlHistorialExtra,hechasSemana,fraseSemana} from './ias-historial.js';
 import {preguntaMasVieja,deBot,botsDe,permanenteQuieta,libresDesde,horaFirma,grupoMine,anadePaso,notaPublica,htmlAntes,htmlCriterio,htmlAvisoPaso,htmlVueltas,fraseLibre} from './lote-h.js';
@@ -440,6 +440,7 @@ function assign(){const cells={},nueva=t=>+!!boxes.get(t.file)?.fresh; // quien 
   for(const c in cells){if(c==='done'){cells[c].sort(porCierre).forEach((t,i)=>slots[t.file]={c,i});continue}cells[c].sort((a,b)=>nueva(a)-nueva(b));const taken=new Set(),rest=[];cells[c].filter(t=>t.fijada).sort(porFijada).forEach((t,i)=>{slots[t.file]={c,i};taken.add(i)});for(const t of cells[c]){if(t.fijada)continue;const q=slots[t.file];if(q&&q.c===c&&!taken.has(q.i))taken.add(q.i);else rest.push(t)}
     rest.sort((x,y)=>(x.due||'9').localeCompare(y.due||'9')||x.title.localeCompare(y.title,'es'));for(const t of rest){let i=0;while(taken.has(i))i++;taken.add(i);slots[t.file]={c,i}}
     if(c.startsWith('mine|')&&limpieza?.ordenPrio()){const ord=[...cells[c]].sort((a,b)=>PR.indexOf(a.priority)-PR.indexOf(b.priority)||(a.due||'9').localeCompare(b.due||'9')||a.title.localeCompare(b.title,'es'));ord.forEach((t,i)=>slots[t.file]={c,i})}
+    if(c==='parked'&&limpieza?.ordenAparcado())[...cells[c]].sort((a,b)=>porFijada(a,b)||porAparcada(a,b)).forEach((t,i)=>slots[t.file]={c,i});
     if(c.startsWith('claude|')&&store.get('orden-firma',false)){const ord=[...cells[c]].sort((a,b)=>horaFirma(b)-horaFirma(a)||a.title.localeCompare(b.title,'es'));ord.forEach((t,i)=>slots[t.file]={c,i})}}
   store.set('huecos',slots)}
 const need=(z,p,c)=>Math.ceil((Math.max(-1,...cellTasks(z,p).map(slotOf))+1)/c);

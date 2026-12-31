@@ -50,6 +50,10 @@ export function proyectosAparcados(tareas) {
   return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([nombre, n]) => ({ nombre, n }));
 }
 
+// Desde cuándo está aparcada: su sello, lo que dice el rastro y, sin ellos, su último cambio
+export const desdeAparcada = t => +new Date(t.aparcada || t.aparcada_vista || 0) || t.mtime || 0;
+export const porAparcada = (a, b) => desdeAparcada(a) - desdeAparcada(b) || a.title.localeCompare(b.title, 'es');
+
 export function faltaPasoAlPasar(t, zona) {
   return zona === 'claude' && t && t.status !== 'done' && !String(t.next || '').trim();
 }
@@ -71,6 +75,7 @@ export function crearLimpieza({ esc, store, tareas, zona, pregunta, write, say, 
     return `<h3>Qué me toca</h3>
 <label class="inter"><input type="checkbox" data-k="orden"${orden === 'prioridad' ? ' checked' : ''}>Ordenar «Me toca» por prioridad</label>
 <p>Si lo quitas, vuelve el orden a mano de este aparato.</p>
+<label class="inter"><input type="checkbox" data-k="orden-park"${store.get('orden-aparcado', false) ? ' checked' : ''}>Ordenar «Aparcado» por fecha, la más antigua arriba</label>
 <h3>Limpieza</h3>
 <div class="etis">${Object.entries(FIL).map(([k, [n]]) => `<button data-k="${k}" aria-pressed="${!!filtros()?.tiene(k)}">${esc(n)}</button>`).join('')}</div>
 <label class="inter"><input type="checkbox" data-k="hecho"${verAntes ? ' checked' : ''}>Ver en «Hecho» también las de otros días</label>
@@ -96,6 +101,7 @@ ${l.length ? `<h3>Reactivar aparcadas</h3><div class="etis">${l.map(x => `<butto
   }
   function escribe(e) {
     if (e.dataset.k === 'orden') { store.set('orden-toca', e.checked ? 'prioridad' : 'mano'); refresca?.(); }
+    if (e.dataset.k === 'orden-park') { store.set('orden-aparcado', e.checked); refresca?.(); }
     if (e.dataset.k === 'hecho') { verAntes = e.checked; store.set('hecho-antes', verAntes); refresca?.(); }
   }
   vista.suma('mi-limpieza', { html, clic, escribe });
@@ -103,6 +109,7 @@ ${l.length ? `<h3>Reactivar aparcadas</h3><div class="etis">${l.map(x => `<butto
     FIL, get verAntes() { return verAntes; },
     ocultaHecho: t => ocultaHecho(t, { verAntes, sel: sel?.() }),
     ordenPrio: () => store.get('orden-toca', 'mano') === 'prioridad',
+    ordenAparcado: () => store.get('orden-aparcado', false),
     faltaPasoAlPasar,
   };
 }
