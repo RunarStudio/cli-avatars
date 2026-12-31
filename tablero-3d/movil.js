@@ -61,15 +61,15 @@ export function crearPunteria({cv,cam,boxes,pick,otro,T}){
 
 // La barra de abajo: una pestaña por columna, con su cuenta, y «+». Arriba, «te tocan» lleva a la siguiente que espera al dueño, las preguntas primero
 const PESTANAS={mine:'Me toca',claude:'IAs',wait:'Otros',parked:'Aparcado',done:'Hecho'};
-export function crearAtajos({zona,abre,preguntan,tocan,tareas,zonaDe,fuera,columna,trabajan}){
+export function crearAtajos({zona,mias,tapada,abre,preguntan,leida,tocan,tareas,zonaDe,fuera,columna,trabajan}){
   const $=s=>document.querySelector(s),ir=$('#ir'),nueva=$('#new'),pop=$('#cuentas-pop');let i=-1,ult='',puesta='';
   ir.insertAdjacentHTML('afterbegin',Object.keys(PESTANAS).map(z=>`<button data-z="${z}"></button>`).join(''));
   if(MOVIL){const sitio=()=>barra.matches?ir.append(nueva):$('#undo').after(nueva);sitio();barra.addEventListener('change',sitio);pop.prepend($('#verchats'))}
   // Por turno: la que va detrás de «desde» si está en la lista, o de la última visitada; si esa ya no está, la que ocupa su sitio
   function siguiente(desde,todas){const l=todas?tocan():preguntan();if(!l.length)return;const de=l.some(t=>t.file===desde)?desde:ult,j=l.findIndex(t=>t.file===de);i=(j<0?Math.max(i,0):j+1)%l.length;ult=l[i].file;return l[i]}
   ir.addEventListener('click',e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(z)(z===puesta?abre:zona)(z)});
-  $('#tocan').addEventListener('click',e=>{if(!conBarra())return;e.stopPropagation();const t=siguiente(null,1);if(t)zona(null,t)});
-  return{siguiente,cuenta(){const l=tareas(),p=preguntan(),b=trabajan();$('#tocan').classList.toggle('preguntan',p.length>0);
+  $('#tocan').addEventListener('click',e=>{if(!conBarra())return;e.stopPropagation();if(tapada())return mias();const t=siguiente(null,1);if(t)zona(null,t)});
+  return{siguiente,cuenta(){const l=tareas(),p=preguntan().filter(t=>!leida(t)),b=trabajan();$('#tocan').classList.toggle('preguntan',p.length>0);
       for(const e of ir.querySelectorAll('[data-z]')){const z=e.dataset.z,suyas=l.filter(t=>zonaDe(t)===z),n=suyas.filter(t=>!fuera(t)).length,q=p.some(t=>zonaDe(t)===z),h=`<b>${n}</b>${PESTANAS[z]}${q?marca('pregunta'):''}${z==='claude'&&b?'<i class="luz"></i>':''}`;
         if(e.innerHTML!==h)e.innerHTML=h;e.setAttribute('aria-label',`${PESTANAS[z]}: ${n===suyas.length?n:n+' de '+suyas.length}${q?', te preguntan':''}${z==='claude'&&b?', '+frase(b):''}`)}},
     marca(){const c=columna();if(c===puesta)return;puesta=c;ir.dataset.columna=c;ir.querySelectorAll('[data-z]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.z===c);b.title=b.dataset.z===c?'Púlsala otra vez para verla a pantalla completa':''})}};

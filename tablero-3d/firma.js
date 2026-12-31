@@ -18,15 +18,16 @@ const viva=(t,en)=>t.status!=='done'&&t.firmas.find(r=>r.viva&&r.en===en);
 // En la caja: al principio de la banda de quien firma, un cuadro de color con un reloj, para verlo de lejos
 export function dibujaReloj(g,e,x,y,w,h){const mal=e==='caducada',r=w*.33;g.save();g.fillStyle=mal?'#c8102e':'#ffe03a';g.fillRect(x,y,w,h);g.translate(x+w/2,y+h/2);g.lineCap='round';g.lineWidth=r*.28;g.strokeStyle=mal?'#fff':'#1a0c20';g.beginPath();g.arc(0,0,r,0,7);g.moveTo(0,-r*.52);g.lineTo(0,0);g.lineTo(r*.42,r*.22);g.stroke();g.restore()}
 
+const renovada=r=>r?.veces?`renovada ${r.veces} ${r.veces===1?'vez':'veces'}`:'';
 export function crearFirma({esc,IA,dueño,tarea,limite,aparte,post,apila,say}){
   const de=(t,en)=>{const r=viva(t,en);return r?estado(r.firma,limite()):''},peor=(t,l)=>{const e=l.map(en=>de(t,en));return e.includes('caducada')?'caducada':e.includes('pronto')?'pronto':''};
   const FIN={soltada:()=>'la soltó',liberada:()=>'liberada por '+dueño(),caducada:()=>'caducó sin renovar',relevada:()=>'relevada por otro bot'};
   const como=(t,r)=>r.fin?FIN[r.como]():!r.viva?'no consta cuándo la soltó':t.status==='done'?'la tenía al pasar a «Hecho»':'la tiene';
-  const fila=(t,r)=>`<li style="--c:${IA[r.ia]}"><b>${r.ia}</b>${r.bot?' · '+esc(r.bot):''} <span>${como(t,r)}</span><small>${r.aprox?'ya la tenía el ':r.fin?'':'desde el '}${cuando(r.desde)}${r.fin?' → '+(mismoDia(r.desde,r.fin)?hora:cuando)(r.fin):''}</small></li>`;
+  const fila=(t,r)=>`<li style="--c:${IA[r.ia]}"><b>${r.ia}</b>${r.bot?' · '+esc(r.bot):''} <span>${como(t,r)}</span><small>${renovada(r)&&renovada(r)+' · '}${r.aprox?'ya la tenía el ':r.fin?'':'desde el '}${cuando(r.desde)}${r.fin?' → '+(mismoDia(r.desde,r.fin)?hora:cuando)(r.fin):''}</small></li>`;
   // Lo último, arriba
   const historial=(t,abierto)=>t.firmas.length?`<details id="pfirmas"${abierto?' open':''}><summary>Historial de firmas <span>${t.firmas.length}</span></summary><ol>${[...t.firmas].reverse().map(r=>fila(t,r)).join('')}</ol></details>`:'';
   // Bajo cada IA de «Quién la trabaja». Cuenta sola: cambia el texto y no repinta la columna
-  const frase=(t,en)=>{const e=de(t,en),q=e&&viva(t,en).firma+limite();return lleva(t,en)+(e==='pronto'?`. La firma caduca en ${Math.ceil((q-Date.now())/6e4)} min`:e?'. La firma caducó '+hace(q):'')};
+  const frase=(t,en)=>{const e=de(t,en),q=e&&viva(t,en).firma+limite();return lleva(t,en)+(renovada(viva(t,en))&&', '+renovada(viva(t,en)))+(e==='pronto'?`. La firma caduca en ${Math.ceil((q-Date.now())/6e4)} min`:e?'. La firma caducó '+hace(q):'')};
   const linea=(t,en)=>`<div class="pfirma" data-en="${esc(en)}" data-e="${de(t,en)}"><span>${esc(frase(t,en))}</span><div class="row"><button data-firma="renovar">Renovar</button><button data-firma="liberar">Liberar</button></div></div>`;
   function cuenta(){const t=tarea();if(t)for(const e of document.querySelectorAll('.pfirma')){const s=frase(t,e.dataset.en),q=e.firstChild;e.dataset.e=de(t,e.dataset.en);if(q.textContent!==s)q.textContent=s}}
   setInterval(cuenta,1e4);

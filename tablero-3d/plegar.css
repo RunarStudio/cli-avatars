@@ -1,8 +1,8 @@
 /* La columna plegada. Mismas medidas de pantalla que #borde: en un teléfono no hay columna que plegar. */
 #pliega{display:none}
 @media(min-width:861px) and (min-height:501px),(min-width:861px) and (pointer:fine){
- html[data-plegada]:not(:has(:is(#panel,#bandeja,#vestidor):not([hidden]))){--col:0px}
- html[data-plegada]:not(:has(:is(#panel,#bandeja,#vestidor):not([hidden]))) :is(#tray,#borde){display:none}
+ html[data-plegada]:not(:has(:is(#panel,#bandeja,#debot,#vestidor):not([hidden]))){--col:0px}
+ html[data-plegada]:not(:has(:is(#panel,#bandeja,#debot,#vestidor):not([hidden]))) :is(#tray,#borde){display:none}
  #pliega{display:grid;place-items:center;position:absolute;left:0;top:calc(50% + 32px);z-index:6;width:24px;height:52px;min-height:0;padding:0;border-radius:0 10px 10px 0;background:var(--slab);box-shadow:0 2px 8px #0006}#pliega:hover{background:var(--alza)}
  .lista #pliega{left:0;z-index:7}
  #pliega svg{width:9px;height:16px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}

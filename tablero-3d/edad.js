@@ -4,8 +4,9 @@ const dia=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5; // días 
 // Hoy, la hora si la nota la dice; después, los días. Hecha, permanente o sin fecha: nada
 export function edad(t,ahora=Date.now()){if(t.status==='done'||t.permanente==='1')return'';const d=new Date((t.created||'').slice(0,10)+'T00:00'),n=dia(new Date(ahora))-dia(d);
   return n===0?'Hoy'+(t.creada_hora?' '+t.creada_hora:''):n>0?n+(n===1?' día':' días'):''}
-// Esta semana, que empieza en lunes, el día por su nombre; antes, con su fecha
+// Hoy, la hora si la nota la dice. Esta semana, que empieza en lunes, el día por su nombre; antes, con su fecha
 export function cerrada(t,ahora=Date.now()){if(t.status!=='done'||!t.cierre)return'';const d=new Date(t.cierre),h=new Date(ahora),n=dia(h)-dia(d);
+  if(!n&&!t.aprox&&/T/.test(t.cerrada||''))return'Hecho a las '+d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
   if(n<=(h.getDay()+6)%7)return(t.aprox?'Hecho hacia el ':'Hecho el ')+d.toLocaleDateString('es',{weekday:'long'});
   return(t.aprox?'hacia el ':'')+d.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short',...(d.getFullYear()!==h.getFullYear()&&{year:'numeric'})}).replace(/[.,]/g,'')}
 export const marca=(t,ahora)=>edad(t,ahora)||cerrada(t,ahora);

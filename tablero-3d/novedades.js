@@ -2,6 +2,20 @@
 // en: un selector de la página o un sitio de SITIOS (index.html). t: una frase, 180 caracteres como mucho.
 import {MOVIL,telefono} from './movil.js';
 const NOVEDADES=[
+  {id:'lote-p',fecha:'2026-12-31',titulo:'De un vistazo, lo que te espera',pasos:[
+    {en:'#tocan-grupo',t:'Cuántas tareas te tocan y cuántas preguntas siguen abiertas. Al contestar, «Marcar leída» deja una para luego: sigue abierta, pero ya no destaca ni avisa.'},
+    MOVIL?{en:'#ir',t:'«Me toca» te lleva a tu columna desde cualquier vista. En la «Lista», el nombre de la columna se queda fijo arriba mientras bajas.'}
+      :{en:'#ir-mias',t:'«Me toca» te lleva a tu columna desde cualquier vista. En la «Lista», baja hasta ella sin salir.'},
+    {en:MOVIL?'#mi-dia':'#abre-dia',t:'Cuántas pasaron a «Hecho» esta semana y los cambios de hoy, por quién: los tuyos aparte de los de cada bot. Si una sale de «Hecho», el tablero te avisa.'}]},
+  {id:'lote-p-tarea',fecha:'2026-12-31',titulo:'En la tarea abierta',pasos:[
+    {en:'#pa-aparcar',t:'«Aparcar» la pasa a «Aparcado» con un toque. Puedes decir por qué, y ahí mismo tienes «Deshacer».'},
+    {en:'#pcopia-paso',t:'Copia solo el siguiente paso.'},
+    {en:'#ptab-historial',t:'En «Historial», cada cambio de prioridad y cuántas veces se renovó la firma. Al lado, «↩» vuelve a la tarea que abriste antes.'}]},
+  {id:'lote-p-caja',fecha:'2026-12-31',titulo:'Lo que dicen la caja y sus bots',pasos:[
+    {en:'caja',t:'Marcas nuevas: el siguiente paso dice una fecha, queda una subtarea abierta o está en «IAs» sin que ningún bot la firmara. En «Hecho», también la hora.'},
+    {en:MOVIL?'dedos':'turno',t:(MOVIL?'Mantén pulsada':'Pasa el ratón por')+' una caja con una pregunta: bajo el siguiente paso sale la opción recomendada, sin abrirla.'},
+    {en:'#mi-dato',t:'Elige qué dato va en la franja de la caja: el de siempre, el proyecto, el bot o la prioridad. Solo en este navegador.'},
+    {en:'#presencia-ias',t:'Toca el retrato de un bot, o su nombre en una tarea: sus tareas salen al lado, por columnas, y la cámara no se mueve. «Ver en el tablero» sí te lleva.'}]},
   {id:'copia-git',fecha:'2026-12-30',titulo:'Copia en un repositorio privado',pasos:[
     {en:'#abrir-ajustes',t:'En «Ajustes» ves si la copia a un repositorio privado está apagada, la última subida o el error. Se enciende solo en config.json de este PC. No lleva notas privadas ni fotos.'}]},
   {id:'lote-l',fecha:'2026-12-30',titulo:'Abre más ligero',pasos:[
@@ -49,7 +63,7 @@ const NOVEDADES=[
     {en:'#abrir-ajustes',t:'En Windows, «Tablero3D.exe» abre el tablero sin ventana negra. En la bandeja puedes abrirlo, reiniciarlo, iniciar con Windows o salir.'}]},
   {id:'ias-historial',fecha:'2026-12-30',titulo:'Quién la tiene y qué cambió',pasos:[
     {en:'#ppasa',t:'En la tarea abierta, «Pasar a otra IA» elige quién la lleva. No abre ningún chat.'},
-    {en:'#abre-dia',t:'En «Resumen del día»: cierres de la semana, quién cerró hoy, firmas por bot y cambios de columna.'},
+    {en:MOVIL?'#mi-dia':'#abre-dia',t:'En «Resumen del día»: cierres de la semana, quién cerró hoy, firmas por bot y cambios de columna.'},
     {en:'#ptab-historial',t:'En «Historial» ves el siguiente paso anterior y puedes deshacer solo ese cambio.'}]},
   {id:'avatares-caja',fecha:'2026-12-30',titulo:'Todos los bots de una tarea',pasos:[
     {en:'trabaja',t:'Si en una caja trabajan varios bots, cada uno tiene su avatar alrededor, y el título se lee. El ×2 o ×3 cuenta lo mismo. El nombre sale al señalar uno.'}]},
@@ -149,7 +163,7 @@ const NOVEDADES=[
   {id:'volver-vista',fecha:'2026-12-28',titulo:'Salta sin perder el sitio',pasos:[
     {en:MOVIL?'#ir':'#presencia-ias',t:(telefono()?'Al saltar a un bot o a una tarea sale arriba «Volver»':'Al saltar a un bot, a una zona o a una tarea sale abajo «Volver a mi vista»')+': te deja donde estabas antes del primer salto. Si mueves tú el tablero, se va.'}]},
   {id:'seguir-bot',fecha:'2026-12-28',titulo:'Acompaña a un bot hasta su caja',pasos:[
-    {en:'#presencia-ias',t:`Cuando un bot vaya de camino, toca su retrato o a él mismo: la cámara va con él hasta que llega. Se suelta en cuanto mueves el tablero${MOVIL?'':' o con Esc'}.`}]},
+    {en:'#presencia-ias',t:`Cuando un bot vaya de camino, tócalo, o su retrato y «Ver en el tablero»: la cámara va con él hasta que llega. Se suelta en cuanto mueves el tablero${MOVIL?'':' o con Esc'}.`}]},
   {id:'mover-varias',fecha:'2026-12-28',titulo:'Mueve varias tareas de una vez',pasos:[
     {en:'#mi-seleccion',t:`Pulsa «Seleccionar» y toca las cajas que quieras.${MOVIL?'':' O elígelas con Ctrl o Cmd + clic.'} Abajo ves cuántas llevas. «Quitar selección»${MOVIL?'':' o Esc'} las suelta.`},
     {en:'suelo',t:`${MOVIL?'Mantén pulsada una y arrástrala':'Arrastra una'}: van todas, en su orden. Un solo «Deshacer» las devuelve. Antes de «Hecho» se pregunta una vez por todas.`}]},
@@ -161,7 +175,7 @@ const NOVEDADES=[
     {en:'#paddg',t:'Al guardar, el botón enseña un ✓ y la caja destella. La respuesta elegida se marca mientras se envía. «Deshacer» enciende la caja y la devuelve si cambió de zona.'}]},
   {id:'presencia',fecha:'2026-12-28',titulo:'Quién trabaja ahora',pasos:[
     {en:'#presencia-n',t:'Arriba ves cuántos bots trabajan ahora. Púlsalo para dejar claras solo las cajas donde hay alguien. Otro clic lo quita.'},
-    {en:'#presencia-ias',t:'Cada IA lleva su cuenta. Un clic filtra el tablero por ella. Los retratos son de quien trabaja: un clic te lleva a su avatar.'},
+    {en:'#presencia-ias',t:'Cada IA lleva su cuenta. Un clic filtra el tablero por ella. Los retratos son de quien trabaja: un clic enseña sus tareas.'},
     {en:'#presencia-sigue',t:'«Siguiente», o la tecla B, pasa de un bot activo al siguiente y centra la cámara en él.'}]},
   {id:'quien-trabaja',fecha:'2026-12-28',titulo:'Quién trabaja y qué acabas de hacer',pasos:[
     ...(MOVIL?[{en:telefono()?'#ir':'#modo',t:`${telefono()?'La luz en «IAs» dice que hay bots trabajando ahora mismo. ':''}En «Lista», cada tarjeta dice cuántos bots trabajan en ella y de qué IA. Al abrirla, arriba ves quiénes son.`}]

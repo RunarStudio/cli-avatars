@@ -61,7 +61,11 @@ export function cambioTexto(antes, ahora) {
   return Math.min(100, Math.max(1, Math.round(100 * (n - i - j) / n)));
 }
 
-export function htmlHistorialExtra(t, { leido = '', esc = s => s, solo = false } = {}) {
+const PRIO = { high: 'Alta', medium: 'Media', low: 'Baja' };
+// Lo último, arriba
+const htmlPrioridades = (l, { esc, dueño, cuando }) => l?.length ? `<h3>Prioridad</h3><ul id="pprioridades">${[...l].reverse().map(x => `<li><b>${PRIO[x.de] || esc(x.de)} → ${PRIO[x.a] || esc(x.a)}</b> <span>${x.quien === dueño ? 'Tú' : esc(x.quien || 'sin dato de quién')} · ${cuando(x.t)}</span></li>`).join('')}</ul>` : '';
+
+export function htmlHistorialExtra(t, { leido = '', esc = s => s, solo = false, dueño = '', cuando = String } = {}) {
   const r = t?.rastro || {}, partes = [];
   if (r.nextAntes != null && r.nextAntes !== (t.next || '')) {
     partes.push(`<h3>Siguiente paso</h3><p id="pnext-cambio">Antes: «${esc(r.nextAntes || 'vacío')}». Ahora: «${esc(t.next || 'vacío')}».</p>${solo ? '' : '<button type="button" id="pnext-deshace">Deshacer solo el siguiente paso</button>'}`);
@@ -69,12 +73,20 @@ export function htmlHistorialExtra(t, { leido = '', esc = s => s, solo = false }
   if (leido !== '' && leido !== (t.body || '')) {
     partes.push(`<p class="m" id="pnota-cambio">Desde la última lectura cambió un ${cambioTexto(leido, t.body)} % del texto de la nota.</p>`);
   }
+  partes.push(htmlPrioridades(r.prioridades, { esc, dueño, cuando }));
   return partes.join('');
 }
 
-export function htmlSemana(dias) {
+// Las que están en «Hecho» desde el lunes
+export function hechasSemana(tareas, ahora = Date.now()) {
+  const d = new Date(ahora), lunes = +new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
+  return (tareas || []).filter(t => t.status === 'done' && t.cierre >= lunes && t.cierre <= ahora).length;
+}
+export const fraseSemana = n => `${n} ${n === 1 ? 'tarea pasó' : 'tareas pasaron'} a «Hecho» esta semana`;
+
+export function htmlSemana(dias, n = 0) {
   if (!dias?.length) return '';
-  return `<p class="semana-cierres" id="semana-cierres">Cierres esta semana: ${dias.map(d => `${d.dia.slice(8)}/${d.dia.slice(5, 7)} · ${d.n}`).join(' · ')}</p>`;
+  return `<p class="semana-cierres" id="semana-cierres"><b>${fraseSemana(n)}.</b> Últimos siete días: ${dias.map(d => `${d.dia.slice(8)}/${d.dia.slice(5, 7)} · ${d.n}`).join(' · ')}</p>`;
 }
 
 export function htmlFirmasBot(l) {
@@ -97,11 +109,16 @@ export function htmlCierres(tareas, dueño) {
   return `<section class="cierres-quien" id="cierres-quien"><h3>Cerradas hoy, por quién</h3>${orden.map(k => `<p><b>${k}</b> · ${grupos.get(k).map(t => t.title).join(', ')}</p>`).join('')}</section>`;
 }
 
-export function htmlColumnasHoy(tareas) {
-  const l = [];
-  for (const t of tareas || []) for (const c of t.rastro?.columnasHoy || []) l.push({ ...c, file: t.file, title: t.title });
-  l.sort((a, b) => a.t - b.t);
-  if (!l.length) return '';
-  const hora = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-  return `<section class="columnas-hoy" id="columnas-hoy"><h3>Cambios de columna hoy <small>${l.length}</small></h3><ul>${l.map(x => `<li><button data-f="${x.file}"><b>${x.title}</b><span>${hora(x.t)} · ${x.de} → ${x.a}${x.quien ? ' · ' + x.quien : ''}</span></button></li>`).join('')}</ul></section>`;
+// Lo que cambió hoy, separado: primero lo tuyo y luego cada IA
+export function htmlCambiosHoy(tareas, { dueño, hoy, esc = s => s }) {
+  const g = new Map(), hora = t => new Date(t).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+  for (const t of tareas || []) for (const c of t.rastro?.cambiosHoy || []) {
+    const de = (t.rastro.columnasHoy || []).filter(x => x.quien === c.quien), va = de.length && de[0].de !== de.at(-1).a ? `${de[0].de} → ${de.at(-1).a}` : 'columna';
+    const nueva = t.created === hoy && t.creada_por === c.quien, que = [nueva && 'la creó', ...c.que.map(q => q === 'columna' ? va : q)].filter(Boolean).join(', ') || 'otros datos';
+    if (!g.has(c.quien)) g.set(c.quien, []);
+    g.get(c.quien).push({ t: c.t, file: t.file, title: t.title, que: nueva && c.quien === dueño ? que.replace('la creó', 'la creaste') : que });
+  }
+  if (!g.size) return '';
+  const rango = q => q === dueño ? 0 : q ? 1 : 2, quienes = [...g.keys()].sort((a, b) => rango(a) - rango(b) || a.localeCompare(b, 'es'));
+  return `<section class="cambios-hoy" id="cambios-hoy"><h3>Cambios de hoy, por quién</h3>${quienes.map(q => `<h4>${q === dueño ? 'Tú' : esc(q || 'Sin dato de quién')} <small>${g.get(q).length}</small></h4><ul>${g.get(q).sort((a, b) => a.t - b.t).map(x => `<li><button data-f="${esc(x.file)}"><b>${esc(x.title)}</b><span>${hora(x.t)} · ${esc(x.que)}</span></button></li>`).join('')}</ul>`).join('')}</section>`;
 }

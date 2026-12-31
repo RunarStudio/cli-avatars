@@ -264,12 +264,12 @@ export function htmlCuenta(cuenta, esc = s => String(s ?? '')) {
 
 export function htmlPosponer(hasta) {
   const chip = hasta ? `<span class="pospuesta-chip">${chipPospuesta(hasta)}</span>` : '';
-  return `<div class="posponer">${chip}<button type="button" class="posponer-btn" data-posponer>Posponer</button><div class="posponer-ops" hidden>${presetsPosponer().map(p =>
+  return `<div class="posponer">${chip}<button type="button" class="posponer-btn" data-posponer>Posponer</button><button type="button" class="posponer-btn" data-leida></button><div class="posponer-ops" hidden>${presetsPosponer().map(p =>
     `<button type="button" data-pos="${p.id}">${p.l}</button>`).join('')}<label class="pos-custom">Otra hora<input type="datetime-local" class="pos-cuando" aria-label="Posponer hasta"></label></div></div>`;
 }
 
 export function crearPreguntasExtra({
-  esc, store, estado, fuente, fuente0, pregunta, write, saveText, say, load, select, refresh, tarea, IA,
+  esc, store, estado, fuente, fuente0, leidas, pregunta, write, saveText, say, load, select, refresh, tarea, IA,
   bandeja, filtros, solo,
 } = {}) {
   const raiz = () => document;
@@ -350,6 +350,8 @@ export function crearPreguntasExtra({
       const chip = caja.querySelector('.pospuesta-chip');
       if (hasta && !chip) caja.querySelector('.posponer')?.insertAdjacentHTML('afterbegin', `<span class="pospuesta-chip">${chipPospuesta(hasta)}</span>`);
     }
+    pintaLeida(caja, q);
+    if (t.suelto) return enlazaCaja(caja, t, q);
     if (!caja.querySelector('.resp-corta') && !caja.querySelector('.presp-corta')) {
       const pills = caja.querySelector('.coment') || caja.querySelector('.pills');
       const html = htmlRespuestaCorta(pregunta?.texto?.({ file: t.file, k: q.k }) || '');
@@ -365,7 +367,20 @@ export function crearPreguntasExtra({
     enlazaCaja(caja, t, q);
   }
 
+  function pintaLeida(caja, q) {
+    const b = caja.querySelector('[data-leida]'), si = !!leidas?.tiene(q);
+    caja.classList.toggle('leida', si);
+    if (b) { b.textContent = si ? '✓ Leída' : 'Marcar leída'; b.setAttribute('aria-pressed', si); }
+  }
+
   function enlazaCaja(caja, t, q) {
+    const l = caja.querySelector('[data-leida]');
+    if (l) l.onclick = e => {
+      e.preventDefault(); e.stopPropagation();
+      const si = !leidas.tiene(q); leidas.pon(q, si); pintaLeida(caja, q);
+      say?.(si ? 'Leída. Sigue abierta en «Por responder», al final.' : 'Vuelve a estar sin leer.', [], 4000);
+      refresh?.();
+    };
     const btn = caja.querySelector('[data-posponer]'), ops = caja.querySelector('.posponer-ops');
     if (btn && !btn.dataset.ya) {
       btn.dataset.ya = '1';
@@ -459,14 +474,11 @@ export function crearPreguntasExtra({
     });
   }
 
-  function trasBandeja() {
-    $$('#bandeja .preg, #bandeja .pide').forEach(caja => {
-      const tit = caja.querySelector('.tit')?.childNodes?.[0]?.textContent;
-      const S = estado?.(); if (!S) return;
-      const t = (S.tasks || []).find(x => caja.textContent.includes(x.title)) || null;
-      const q = t && (fuente?.de?.(t) || [])[0];
-      if (t && q) inyectaPregunta(caja, t, q);
-    });
+  const trasBandeja = () => $$('#bandeja .pide').forEach(visteCaja);
+  function visteCaja(caja) {
+    const { f, k } = caja.dataset, t = f && (tOf(f) || fuente?.deSuelto?.(f));
+    const q = t && !caja.classList.contains('hecha') && (fuente?.de?.(t) || []).find(x => x.k === k);
+    if (q) inyectaPregunta(caja, t, q);
   }
 
   function miraTitulo() {
@@ -533,7 +545,7 @@ export function crearPreguntasExtra({
   setInterval(() => { if (despierta()) refresh?.(); }, 15000);
 
   return {
-    trasPanel, trasLista, trasBandeja, trasRefresh, pintaCuenta, pideMotivo, alAparcar, registra, miraTitulo, fotoLista, despierta,
+    trasPanel, trasLista, trasBandeja, visteCaja, trasRefresh, pintaCuenta, pideMotivo, alAparcar, registra, miraTitulo, fotoLista, despierta,
     estaPospuesta: (q, t) => estaPospuesta(q, t, store, ahora()),
     muda() { trasRefresh(); },
   };

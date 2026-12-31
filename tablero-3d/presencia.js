@@ -134,7 +134,7 @@ export function filaDe(ia, piel) {
 
 const $ = s => document.querySelector(s);
 
-export function crearHudPresencia({ estado, quien, IA, cuerpos, cuerpoDe, filtros, ve, veSinTarea, cerca, proyecta, avatares, cajas, nivel, despierta, esc, estrecha }) {
+export function crearHudPresencia({ estado, quien, IA, cuerpos, cuerpoDe, filtros, ve, lista, veSinTarea, cerca, proyecta, avatares, cajas, nivel, despierta, esc, estrecha }) {
   const header = document.querySelector('header');
   header.insertAdjacentHTML('beforeend', `<div id="presencia" hidden>
     <button type="button" id="presencia-n" aria-pressed="false"></button>
@@ -225,7 +225,7 @@ export function crearHudPresencia({ estado, quien, IA, cuerpos, cuerpoDe, filtro
   nBtn.onclick = () => { solo = !solo; pinta(); despierta?.(); };
   des.onclick = e => { if (e.target.closest('#presencia-sin')) veSinTarea?.(); };
   iasEl.onclick = e => { const b = e.target.closest('[data-ia]'); if (b) filtros?.pulsa?.(b.dataset.ia); };
-  caras.onclick = e => { const b = e.target.closest('[data-id]'); if (b) { ciclo = b.dataset.id; ve?.(b.dataset.id); } };
+  caras.onclick = e => { const b = e.target.closest('[data-id]'); if (b) { ciclo = b.dataset.id; (lista || ve)?.(b.dataset.id); } };
   $('#presencia-sigue').onclick = () => salta();
   pinta();
 

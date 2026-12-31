@@ -1,11 +1,12 @@
 // El siguiente paso entero al mantener el dedo en una caja o en una tarjeta: una hoja lejos del dedo, hasta el próximo toque. Si el dedo se mueve, se va.
 import {PULSAR,QUIETO} from './movil.js';
 
-export function crearHojaPaso({esc,tarea,lista}){
+export function crearHojaPaso({esc,tarea,lista,recomendada}){
   document.body.insertAdjacentHTML('beforeend','<aside id="hoja-paso" role="status" hidden></aside>');
   const el=document.querySelector('#hoja-paso');let cerro=false,larga=false,reloj=0,p=null;
+  const rec=t=>{const s=recomendada(t);return s?`<p class="rec">★ Recomendada: ${esc(s)}</p>`:''};
   const quita=()=>{el.hidden=true};
-  function pon(t,y){el.innerHTML=`<b>${esc(t.title)}</b><p>${esc((t.next||'').trim()||'Sin siguiente paso')}</p>`;el.classList.toggle('arriba',y>innerHeight/2);el.hidden=false;el.scrollTop=0}
+  function pon(t,y){el.innerHTML=`<b>${esc(t.title)}</b><p>${esc((t.next||'').trim()||'Sin siguiente paso')}</p>${rec(t)}`;el.classList.toggle('arriba',y>innerHeight/2);el.hidden=false;el.scrollTop=0}
   // El toque que la quita no hace nada más en las cajas ni en las tarjetas
   addEventListener('pointerdown',e=>{cerro=!el.hidden&&!el.contains(e.target);if(cerro)quita()},true);
   el.onclick=()=>{if(!getSelection().toString())quita()};

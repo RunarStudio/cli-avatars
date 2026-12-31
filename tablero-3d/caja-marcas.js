@@ -55,6 +55,9 @@ export function colorPrio(t) {
   return PRIO[t?.priority] || PRIO.medium;
 }
 
+// En «IAs» y sin que ningún bot la haya firmado nunca. Una permanente no espera firma
+export const sinFirma = (t, zona) => zona === 'claude' && t.permanente !== '1' && !t.ia_desde && !t.firmas?.length && !(t.team || []).some(m => m.firma);
+
 // Pastillas cortas para la cara 3D. Devuelve [{txt, prisa, fondo, tinta}]
 export function pastillas(t, { zona, ahora = Date.now() } = {}) {
   const l = [];
@@ -66,6 +69,7 @@ export function pastillas(t, { zona, ahora = Date.now() } = {}) {
   if (f && t.status !== 'done' && f !== h) l.push({ txt: 'Firma ' + f, prisa: 5, title: f === 'ahora' ? 'Última firma ahora' : 'Última firma hace ' + f, fondo: '#2c2433', tinta: '#f3e9cf' });
   if (esperaPrueba(t)) l.push({ txt: 'Por probar', prisa: 1, title: 'Esperando tu prueba', fondo: '#1f6f8a', tinta: '#fff' });
   const n = t?.rastro?.reabre; if (n > 0) l.push({ txt: n === 1 ? 'Reabierta' : 'Reabierta ' + n, prisa: 4, title: n === 1 ? 'Se reabrió una vez' : 'Se reabrió ' + n + ' veces', fondo: '#4a3a62', tinta: '#fff' });
+  if (sinFirma(t, zona)) l.push({ txt: 'Sin firma', prisa: 6, title: 'Ningún bot la ha firmado todavía', fondo: '#2c2433', tinta: '#f3e9cf' });
   return l;
 }
 

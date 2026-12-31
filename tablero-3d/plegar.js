@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),d=document.documentElement.dataset,DOBLE=50
 
 export function crearPliegue({cierra}){
   $('#stage').insertAdjacentHTML('beforeend','<button id="pliega"><svg viewBox="0 0 10 18" aria-hidden="true"><path d="M8 2 2 9l6 7"/></svg></button>');
-  const b=$('#pliega'),plegada=()=>'plegada'in d,abierta=()=>['#panel','#bandeja','#vestidor'].some(s=>$(s)&&!$(s).hidden);let primero=null;
+  const b=$('#pliega'),plegada=()=>'plegada'in d,abierta=()=>['#panel','#bandeja','#debot','#vestidor'].some(s=>$(s)&&!$(s).hidden);let primero=null;
   function pinta(){const se=!plegada()||abierta();b.setAttribute('aria-expanded',se);b.title=se?'Plegar la columna':'Mostrar la columna';b.setAttribute('aria-label',b.title)}
   b.onclick=()=>{const si=!plegada()||abierta();if(si)d.plegada=1;else delete d.plegada;try{si?localStorage.plegada=1:delete localStorage.plegada}catch{}if(si)cierra();pinta()};
   // El primer clic de un doble clic abre la columna y mueve el tablero: el segundo es para la misma caja, no para lo que haya ahora debajo

@@ -56,3 +56,27 @@ test('cambio de texto, quién la tiene, firmas por bot y cierres de la semana', 
   const s = semanaCierres([{ status: 'done', cierre: hoy }, { status: 'done', cierre: hoy }, { status: 'done', cierre: ayer }, { status: 'active', cierre: hoy }], ahora);
   ok.equal(s.length, 7); ok.equal(s.at(-1).n, 2); ok.equal(s.at(-2).n, 1);
 });
+
+test('lo que cambió hoy cada uno, y la prioridad solo si el paso la dice', () => {
+  const r = de([
+    P(T0 - 20 * H, 'Me', { next: 'a' }),
+    P(T0, 'Claude · Ada', { next: 'b', body: 'x' }),
+    P(T0 + H, 'Me', { next: 'b', body: 'x', prio: ['high', 'low'] }),
+    P(T0 + 2 * H, 'Me', { next: 'b', body: 'x', status: 'done' }),
+  ], { ahora: T0 + 3 * H, hoy: '2026-12-30' });
+  ok.deepEqual(r.cambiosHoy, [{ quien: 'Claude · Ada', que: ['siguiente paso', 'nota'], t: T0 }, { quien: 'Me', que: ['prioridad', 'columna'], t: T0 + 2 * H }]);
+  ok.deepEqual(r.prioridades, [{ t: T0 + H, quien: 'Me', de: 'high', a: 'low' }]);
+  const nada = de([P(T0 - 48 * H, 'Me')], { ahora: T0, hoy: '2026-12-30' }); ok.ok(!('cambiosHoy' in nada) && !('prioridades' in nada));
+});
+
+test('la prioridad se apunta contra la nota de antes, y repetirla no es un cambio', () => {
+  const fs = require('fs'), os = require('os'), path = require('path'), D = fs.mkdtempSync(path.join(os.tmpdir(), 'rastro-'));
+  try {
+    const parse = s => ({ o: Object.fromEntries(s.split('\n').map(l => l.split(': '))), body: '' }), log = require('./rastro-log.js')({ guardado: { carpeta: () => D }, parse, OWNER: 'Me' });
+    log.apunta('a.md', 'priority: low', null, 'priority: high'); log.apunta('a.md', 'priority: low', null, 'priority: low'); log.apunta('a.md', 'status: active', { ia: 'Claude', bot: '' }, 'priority: low');
+    ok.deepEqual(log.lee('a.md').map(p => [p.quien, p.prio]), [['', undefined], ['Me', ['high', 'low']], ['Claude', ['low', 'medium']]]);
+    log.apunta('b.md', 'status: active', null, 'status: done'); log.apunta('b.md', 'status: parked', { ia: 'Grok', bot: '' }, 'status: waiting');
+    ok.deepEqual(log.lee('b.md').map(p => [p.quien, p.status]), [['', 'done'], ['Me', 'active'], ['', 'waiting'], ['Grok', 'parked']]); // lo de fuera no se le achaca a quien guarda
+    ok.deepEqual(de(log.lee('b.md')).columnasHoy.map(c => [c.quien, c.de]), [['Me', 'Hecho'], ['', 'Otros / espera'], ['Grok', 'Otros / espera']]);
+  } finally { fs.rmSync(D, { recursive: true, force: true }); }
+});

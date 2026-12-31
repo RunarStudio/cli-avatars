@@ -20,6 +20,10 @@ test('el cierre: el día de esta semana, la fecha en las de antes, y «hacia» s
   ok.deepEqual([de([2026, 11, 30, 9]), de([2026, 11, 29, 23, 59]), de([2026, 11, 28, 0, 0]), de([2026, 11, 27, 23, 59]), de([2025, 11, 23, 12])], ['Hecho el miércoles', 'Hecho el martes', 'Hecho el lunes', 'dom 27 dic', 'mar 23 dic 2025']);
   ok.deepEqual([de([2026, 11, 29, 12], { aprox: true }), de([2026, 11, 23, 12], { aprox: true }), de([2026, 11, 29], { status: 'active' }), cerrada({ status: 'done', cierre: 0 }, a)], ['Hecho hacia el martes', 'hacia el mié 23 dic', '', '']);
 });
+test('la cerrada hoy dice la hora, solo si la nota la tiene', async () => {
+  const { cerrada } = await import('./edad.js'), de = (o, a = en(2026, 11, 30, 18)) => cerrada({ status: 'done', cierre: en(2026, 11, 30, 9, 5), cerrada: '2026-12-30T09:05', ...o }, a);
+  ok.deepEqual([de({}), de({ cerrada: '2026-12-30' }), de({ aprox: true }), de({}, en(2026, 11, 31, 0, 1))], ['Hecho a las 09:05', 'Hecho el miércoles', 'Hecho hacia el miércoles', 'Hecho el miércoles']);
+});
 test('en la caja solo ocupa un hueco libre: derecha, izquierda, más arriba o nada', async () => {
   const { sitio } = await import('./edad.js'), en = (...ocupa) => sitio(200, 50, { x: 45, der: 979, techo: 300, suelo: 470, ocupa });
   ok.deepEqual(sitio(200, 50, { x: 45, der: 979, techo: 300, suelo: 470, ocupa: [], izq: true }), [45, 420]);
