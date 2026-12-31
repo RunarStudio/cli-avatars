@@ -12,6 +12,7 @@ export function crearPregunta({esc,IA,open,iaOf,orq,estado,fuente,drafts,sending
   const clave=t=>'r:'+t.file,borrador=t=>drafts[clave(t)]||'',id=v=>v.file+'|'+(v.k??v.q?.k??'');
   const comentarios=new Map(); // el que va detrás de la opción que se pulse, por pregunta. No es el texto a medias de la caja
   const dicha=(v,op)=>conComentario(op?.t,comentarios.get(id(v)));
+  const perdidas=new Map(); // la respuesta que no se guardó, por pregunta: se queda dicha hasta que entre
   let enComent='',vista=null,listo=0; // listo: hasta cuándo no cuenta otro clic, por si era doble
 
   // Cada chat abierto de la tarea, y las IAs que aún no tienen uno. Cursor no deja escribir en un chat suyo: siempre es uno nuevo
@@ -47,7 +48,8 @@ export function crearPregunta({esc,IA,open,iaOf,orq,estado,fuente,drafts,sending
     :a.nochat?`${a.ia==='Cursor'?'Cursor no deja contestar en un chat suyo: se':'Se'} abre uno nuevo con el texto escrito y tú pulsas Intro allí.`
     :a.ia==='Grok'?`Abre ${a.orq?'Grok':`«${a.title}» en Grok`} con el texto escrito y tú pulsas Intro allí.`:`Le llega a «${a.title}» en 10-30 s, si está en marcha. Tiene un coste pequeño.`};
   const firma=q=>`<span class="de"><i style="background:${IA[q.ia]||'var(--mute)'}"></i>${esc(q.ia||'Nota')}<span data-hace="${q.t}">${q.t?' · '+hace(q.t):''}</span></span>`;
-  const pastillas=v=>htmlSugeridas(v.q?.ops,{esc,alPulsar:alPulsar(v)})+(v.q?.ops.length&&!enSuChat(v)?'<div class="coment"><button type="button" data-coment>Añadir comentario</button><input maxlength="1000" autocomplete="off" aria-label="Comentario para la opción que pulses" placeholder="Comentario, y pulsa una opción" hidden></div>':'');
+  const perdida=v=>perdidas.has(id(v))?`<p class="perdida" role="alert"><span>Tu respuesta «${esc(perdidas.get(id(v)).s)}» no se ha guardado.</span><button type="button" data-repite>Reintentar</button></p>`:'';
+  const pastillas=v=>perdida(v)+htmlSugeridas(v.q?.ops,{esc,alPulsar:alPulsar(v)})+(v.q?.ops.length&&!enSuChat(v)?'<div class="coment"><button type="button" data-coment>Añadir comentario</button><input maxlength="1000" autocomplete="off" aria-label="Comentario para la opción que pulses" placeholder="Comentario, y pulsa una opción" hidden></div>':'');
   const caja=(v,s='',ids='')=>`<div class="caja"><textarea class="presp"${ids&&' id="presp"'} rows="1" maxlength="3000" aria-label="${v.q?'Tu respuesta':'Siguiente paso'}" placeholder="${v.q?.ops.length?'O escribe tu respuesta':'Escribe'} ${v.q&&!v.q.ops.length?'tu respuesta':'el siguiente paso'}…">${esc(s)}</textarea><button type="button" class="penv main"${ids&&' id="penv"'}>${v.q||v.a?'Enviar':'Guardar paso'}</button></div>`;
   const para=({q,a,d})=>`<div class="para" role="group" aria-label="${q?'Responder a':'Escribir a'}"><span>${q?'Responder a':'Escribir a'}</span>${d.map(x=>`<button data-a="${esc(x.id)}" aria-pressed="${x===a}" style="--c:${IA[x.ia]}">${esc(x.l)}${q&&q.de===x.id?' · quien preguntó':''}</button>`).join('')}</div>`;
   const quita=v=>v.q?.nota?'<button class="quita" data-quita>Quitar sin contestar</button>':'';
@@ -98,13 +100,13 @@ ${quita(v)}</section>`}
   // La respuesta espera en su tarea y la pregunta se cierra. nro: el mismo si se repite porque se cortó la conexión
   const nro=new Map();
   async function deja(v,t,q,a,s,caja){const y=id(v),k=y+'|'+a.id+'|'+s;if(!t||yendo.has(y))return;if(!nro.has(k))nro.set(k,Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8));const n=nro.get(k);yendo.set(y,s);boton();let ok=false;
-    try{await post('/api/guardada',{file:t.file,id:n,...(q?.nota&&{pregunta:q.nota}),q:q?.texto,de:q?.ia,propia:q?.de===a.id,para:a.id,ia:a.ia,l:a.l,bot:a.ia==='Grok'?a.title:'',s});ok=true;nro.delete(k);if(caja)borra(v);if(q)contestada(q);if(q)alContestar?.({file:t.file,pregunta:q.texto,respuesta:s,ia:q.ia||a.ia,cuando:Date.now(),nota:!!q.nota});
+    try{await post('/api/guardada',{file:t.file,id:n,...(q?.nota&&{pregunta:q.nota}),q:q?.texto,de:q?.ia,propia:q?.de===a.id,para:a.id,ia:a.ia,l:a.l,bot:a.ia==='Grok'?a.title:'',s});ok=true;nro.delete(k);perdidas.delete(y);if(caja)borra(v);if(q)contestada(q);if(q)alContestar?.({file:t.file,pregunta:q.texto,respuesta:s,ia:q.ia||a.ia,cuando:Date.now(),nota:!!q.nota});
       say(`Guardada. ${a.ia} aún no la ha recibido: la recoge al volver a la tarea, o la abres tú en tu PC.`,[['Deshacer',()=>quitaGuardada(t.file,[n])]],12000);if(!caja)await pliega(v.el);await load()}
-    catch(e){say('No se guardó: '+e.message+'.')}finally{yendo.delete(y);if(ok)comentarios.delete(y);v.llega?.(ok,s,a,1);listo=Date.now()+700;repinta();if(!ok&&v.k!=null)v.pinta()}}
+    catch(e){perdidas.set(y,{s,va:v=>deja(v,tarea(v.file),v.q,a,s,caja)});say('No se guardó: '+e.message+'.')}finally{yendo.delete(y);if(ok)comentarios.delete(y);v.llega?.(ok,s,a,1);listo=Date.now()+700;repinta();if(!ok&&v.k!=null)v.pinta()}}
   // Deja la respuesta escrita en la nota, sin quitar la pregunta: la IA aún no la ha recibido
   async function anota(v,t,q,a,s,caja){const y=id(v);if(!t||yendo.has(y))return;yendo.set(y,s);boton();
-    try{await apunta(t.file,`Para ${a.l}, desde el móvil y sin enviar${q?`. A «${q.texto}»`:''}: ${s}`);if(caja)borra(v);v.dicho=`Apuntado en la nota para ${a.l}: «${s}». La pregunta sigue abierta.`;say(`Apuntado en la nota. ${a.ia} no lo ha recibido: envíaselo desde tu PC.`)}
-    catch(e){say('No se apuntó: '+e.message+'.')}finally{yendo.delete(y);listo=Date.now()+700;repinta();if(v.k!=null)v.pinta()}}
+    try{await apunta(t.file,`Para ${a.l}, desde el móvil y sin enviar${q?`. A «${q.texto}»`:''}: ${s}`);perdidas.delete(y);if(caja)borra(v);v.dicho=`Apuntado en la nota para ${a.l}: «${s}». La pregunta sigue abierta.`;say(`Apuntado en la nota. ${a.ia} no lo ha recibido: envíaselo desde tu PC.`)}
+    catch(e){perdidas.set(y,{s,va:v=>anota(v,tarea(v.file),v.q,a,s,caja)});say('No se apuntó: '+e.message+'.')}finally{yendo.delete(y);listo=Date.now()+700;repinta();if(v.k!=null)v.pinta()}}
   // Quien preguntó en su chat recibe solo la respuesta; a los demás les hace falta saber de qué se habla
   function carta(t,q,a,s,l){if(!l&&!a.nochat&&(q?q.de===a.id&&!q.nota:!a.orq))return s;
     l??=[{q:q?.texto,de:q?.ia,s,propia:q?.de===a.id}];
@@ -120,12 +122,13 @@ ${quita(v)}</section>`}
     el.querySelector('.penv').onclick=()=>Date.now()>listo&&envia(v)}
     el.onclick=x=>{const b=x.target.closest('button')?.dataset,t=tarea(v.file);if(!b||!t||Date.now()<listo)return;
       if(b.op){listo=Date.now()+700;const chip=x.target.closest('[data-op]');marcaElegida(chip);const est=el.querySelector('.sug-estado');if(est){est.hidden=false;est.textContent='Enviando «'+dicha(v,v.q.ops[b.op])+'»…'}envia(v,dicha(v,v.q.ops[b.op]))}
+      if('repite'in b)return perdidas.get(id(v))?.va(v);
       if('coment'in b){comentarios.set(id(v),'');comenta(v,el);el.querySelector('.coment input').focus()}
       if(b.a){if(v.k==null)fijo[t.file]={k:v.q?.k||'',a:b.a};else{v.elegido=b.a;if(fijo[t.file]?.k===v.k)fijo[t.file].a=b.a}v.pinta(1)}
       if(b.q){const k=v.otras[b.q].k;if(drafts[t.file+'|'+k])elige(t.file,k);else fijo[t.file]={k};v.pinta(1)}
       if('quita'in b)write(t,{pregunta:'',respuestas:'',pregunta_de:''}).then(ok=>ok&&say('Pregunta quitada de la nota. Nadie ha recibido respuesta.',[],6000))}}
   setInterval(()=>document.querySelectorAll('.preg [data-hace]').forEach(e=>{if(+e.dataset.hace)e.textContent=' · '+hace(+e.dataset.hace)}),3e4);
-  function muda(c,pasa){pasa(fijo);pasa(yendo);for(const v of[vista,...fichas])if(v)v.file=c(v.file)}
+  function muda(c,pasa){pasa(fijo);pasa(yendo);for(const[k,x]of[...perdidas]){const f=k.slice(0,k.indexOf('.md|')+3);if(c(f)!==f){perdidas.delete(k);perdidas.set(c(f)+k.slice(f.length),x)}}for(const v of[vista,...fichas])if(v)v.file=c(v.file)}
   return{muda,html,enlaza,boton,asienta,cartas:(t,l,a)=>carta(t,null,a,'',l),olvida:f=>{if(!drafts['r:'+f]?.trim())sube(f)},
     // Para la bandeja y la lista. fija: que la columna de esa tarea se abra por esta pregunta; frena: que no cuente un clic si algo se acaba de mover
     ficha,texto,partes:{firma,pastillas,caja,para,aviso,quita},va:v=>yendo.get(id(v)),suelta:v=>fichas.delete(v),fija:v=>elige(v.file,v.k,v.a?.id),frena(){listo=Date.now()+500}};
