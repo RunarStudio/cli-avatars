@@ -34,6 +34,12 @@ export function diffVisita(antes, ahora) {
   return { movidas, preguntadas, cerradas, n: movidas.length + preguntadas.length + cerradas.length };
 }
 
+// Las que estaban en «Hecho» y ya no, si no fue el dueño. hechas: los archivos que lo estaban en la lectura anterior
+export function reabiertas(hechas, tareas, dueño) {
+  return (tareas || []).filter(t => t.status !== 'done' && !t.silenciada && [t.file, ...(t.antes || []).map(n => n + '.md')].some(f => hechas.has(f)))
+    .map(t => ({ t, quien: (t.rastro?.columnasHoy || []).filter(c => c.de === 'Hecho').at(-1)?.quien || '' })).filter(x => x.quien !== dueño);
+}
+
 // La foto guarda claves; el nombre de la columna, solo al enseñarlo. Sin columna, x.de y x.a son estados
 const NOMBRES = { ...ZONAS, waiting: ZONAS.wait, active: 'Activa' };
 export const htmlMovida = x => ` <small>${NOMBRES[x.de] || ''} → ${NOMBRES[x.a] || ''}</small>`;
@@ -190,7 +196,8 @@ export function crearSeguimiento({ esc = escHtml, store, tareas, zona, dueño, p
   function htmlDiff() {
     const bloques = [];
     const grupo = (tit, l, extra) => l.length ? `<li><b>${tit}</b><ul>${l.map(x => `<li><button type="button" data-f="${esc(x.file)}">${esc(x.title)}</button>${extra ? extra(x) : ''}</li>`).join('')}</ul></li>` : '';
-    bloques.push(grupo('Se movieron', diff.movidas, htmlMovida));
+    bloques.push(grupo('Volvieron de «Hecho»', diff.movidas.filter(x => x.de === 'done'), htmlMovida));
+    bloques.push(grupo('Se movieron', diff.movidas.filter(x => x.de !== 'done'), htmlMovida));
     bloques.push(grupo('Preguntaron', diff.preguntadas, x => ` <small>${esc(x.q)}</small>`));
     bloques.push(grupo('Se cerraron', diff.cerradas));
     return bloques.filter(Boolean).join('');

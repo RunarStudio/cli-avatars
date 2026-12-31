@@ -182,3 +182,9 @@ test('#30 exportar lo que me toca: título, prioridad, paso y pregunta', async (
   ok.doesNotMatch(txt, /De Claude/);
   ok.equal(textoMias([], { dueño: 'Me' }), 'No hay tareas que te toquen ahora.\n');
 });
+
+test('las que salen de «Hecho» avisan, salvo si fue el dueño, están en silencio o ya estaban fuera', async () => {
+  const { reabiertas } = await mods(), saca = quien => ({ columnasHoy: [{ de: 'Hecho', a: 'IAs', quien }, { de: 'IAs', a: 'Me toca', quien: 'Otra' }] });
+  const l = reabiertas(new Set(['a.md', 'b.md', 'c.md', 'd.md', 'viejo.md']), [tarea({ file: 'a.md', rastro: saca('Claude · Ada') }), tarea({ file: 'b.md', rastro: saca('Me') }), tarea({ file: 'c.md', silenciada: '1' }), tarea({ file: 'd.md', status: 'done' }), tarea({ file: 'nuevo.md', antes: ['viejo'] }), tarea({ file: 'e.md' })], 'Me');
+  ok.deepEqual(l.map(x => [x.t.file, x.quien]), [['a.md', 'Claude · Ada'], ['nuevo.md', '']]);
+});
