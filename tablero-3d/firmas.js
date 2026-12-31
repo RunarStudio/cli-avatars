@@ -3,9 +3,21 @@ const LIMITE = 4 * 36e5, TOPE = 15; // una firma sin renovar caduca a las 4 h
 const H = '(\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d)', HORA = new RegExp(`^${H}$`), UNA = new RegExp(`^(~?)${H}(?: renovada ${H})?(?: prorrogada ${H})?(?: (soltada|liberada|caducada|relevada) ${H})? (Claude|Cursor|Grok)(?:: (.+))?$`);
 const lee = s => String(s || '').split('|').map(x => UNA.exec(x.trim())).filter(Boolean).map(m => ({ aprox: !!m[1], desde: m[2], renov: m[3] || '', prorr: m[4] || '', como: m[5] || '', fin: m[6] || '', ia: m[7], bot: m[8] || '' }));
 const escribe = l => l.map(r => `${r.aprox ? '~' : ''}${r.desde}${r.renov && ' renovada ' + r.renov}${r.prorr && ' prorrogada ' + r.prorr}${r.como && ` ${r.como} ${r.fin}`} ${r.ia}${r.bot && ': ' + r.bot}`).join(' | ');
+// Cuántas veces se renovó cada firma, en un campo aparte: «firmas» lo leen también tableros de antes, que no entenderían otra cosa ahí. «desde IA veces: bot»
+const VECES = /^(\S+) (Claude|Cursor|Grok) (\d+)(?:: (.+))?$/, leeVeces = s => String(s || '').split('|').map(x => VECES.exec(x.trim())).filter(Boolean).map(m => ({ desde: m[1], ia: m[2], veces: +m[3], bot: m[4] || '' }));
 const limpio = s => String(s || '').replace(/[|\s]+/g, ' ').trim(), casa = (a, b) => !a || !b || a.toLowerCase() === b.toLowerCase(), ult = r => r.prorr || r.renov || r.desde, caduca = t => +new Date(t) + LIMITE;
 
-module.exports = { LIMITE, TOPE, lee, escribe, caduca, crear({ IAS, equipo, stamp, bots }) {
+const suya = (l, r) => l.find(x => x.desde === r.desde && x.ia === r.ia && casa(x.bot, r.bot));
+// El campo tras pasar el historial de «antes» a «luego». Solo desde que se cuenta: una firma ya renovada sin número se queda sin él
+function renovaciones(campo, antes, luego) {
+  const A = lee(antes), V = leeVeces(campo);
+  return lee(luego).map(r => {
+    const a = suya(A, r), v = suya(V, r)?.veces || 0, sabe = v || (a ? ult(a) === a.desde && !a.aprox : !r.aprox), va = a ? Math.sign(+new Date(ult(r)) - +new Date(ult(a))) : 0;
+    return { r, veces: sabe ? v + va : 0 };
+  }).filter(x => x.veces > 0).map(({ r, veces }) => `${r.desde} ${r.ia} ${veces}${r.bot && ': ' + r.bot}`).join(' | ');
+}
+
+module.exports = { LIMITE, TOPE, lee, escribe, caduca, renovaciones, crear({ IAS, equipo, stamp, bots }) {
   // Las firmas puestas en una nota: la principal y las del equipo
   function puestas(o) {
     const l = equipo(o.equipo).map(m => ({ ia: m.ia, id: m.id, t: m.firma }));
@@ -54,8 +66,8 @@ module.exports = { LIMITE, TOPE, lee, escribe, caduca, crear({ IAS, equipo, stam
   const actos = o => { const l = lee(o.firmas), P = puestas(o), de = enlaza(l, P); return [...l.map(r => ({ ia: r.ia, t: r.como === 'soltada' ? r.fin : r.renov || r.desde })), ...P.filter(p => !de.has(p))].map(x => ({ ia: x.ia, t: +new Date(x.t) })); };
   // Para la página, en ms. viva: sigue puesta, en la principal (en: '') o en ese sitio del equipo. sola: no hay entrada, solo la firma
   function ver(o) {
-    const l = lee(o.firmas), P = puestas(o), de = enlaza(l, P), vivas = new Map([...de].map(([p, r]) => [r, p])), ms = t => t ? +new Date(t) : 0;
-    return [...l, ...P.filter(p => !de.has(p)).map(p => { const r = { sola: true, aprox: true, desde: p.t, como: '', fin: '', ia: p.ia, bot: p.bot }; vivas.set(r, p); return r; })].map(r => ({ ia: r.ia, bot: r.bot, aprox: r.aprox, desde: ms(r.desde), fin: ms(r.fin), como: r.como, viva: vivas.has(r), ...(vivas.has(r) && { en: vivas.get(r).id, firma: ms(vivas.get(r).t), sola: !!r.sola }) }));
+    const l = lee(o.firmas), V = leeVeces(o.renovaciones), P = puestas(o), de = enlaza(l, P), vivas = new Map([...de].map(([p, r]) => [r, p])), ms = t => t ? +new Date(t) : 0;
+    return [...l, ...P.filter(p => !de.has(p)).map(p => { const r = { sola: true, aprox: true, desde: p.t, como: '', fin: '', ia: p.ia, bot: p.bot }; vivas.set(r, p); return r; })].map(r => ({ ia: r.ia, bot: r.bot, aprox: r.aprox, desde: ms(r.desde), fin: ms(r.fin), como: r.como, ...(suya(V, r) && { veces: suya(V, r).veces }), viva: vivas.has(r), ...(vivas.has(r) && { en: vivas.get(r).id, firma: ms(vivas.get(r).t), sola: !!r.sola }) }));
   }
   return { tras, ver, actos };
 } };

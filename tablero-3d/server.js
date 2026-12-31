@@ -55,7 +55,7 @@ function patch(txt, set) {
     if (lista && i >= 0) while (ITEM.test(lines[i + 1] ?? 'x')) lines.splice(i + 1, 1);
     const sig = i >= 0 ? lines.slice(i + 1).find(l => !/^\s*(?:#.*)?$/.test(l)) : lines.find(l => new RegExp(`^(?:"${k}"|'${k}'|${k})\\s*:`).test(l));
     if (sig && (i < 0 || /^(?:\s|-(?:\s|$))/.test(sig))) throw new Bad(422, `«${k}» ${i < 0 ? 'está escrito de otra forma' : 'ocupa varias líneas'} en la nota: cámbialo allí`);
-    if (i >= 0) { if ((/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos|antes|cerrada|archivada|etiquetas|fijada|firmas|espera|entregas|permanente|repite|weekdays|times_per_week|every_n_days|proxima|racha|veces|iteraciones|pospuesta|aparque|prueba|toca_desde|aparcada|criterio)$/.test(k) || organiza.CAMPOS.includes(k)) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
+    if (i >= 0) { if ((/^(chat|ia|ia_bot|ia_desde|puente|equipo|refs|pregunta|respuestas|pregunta_de|archivos|antes|cerrada|archivada|etiquetas|fijada|firmas|renovaciones|espera|entregas|permanente|repite|weekdays|times_per_week|every_n_days|proxima|racha|veces|iteraciones|pospuesta|aparque|prueba|toca_desde|aparcada|criterio)$/.test(k) || organiza.CAMPOS.includes(k)) && set[k] === '') lines.splice(i, 1); else lines[i] = line; }
     else if (set[k] !== '') lines.push(line);
   }
   return m[1] + lines.join(nl) + m[3] + txt.slice(m[0].length);
@@ -273,7 +273,7 @@ arreglos = require('./arregla.js')({ TASKS, guardado, Bad });
 const stamp = (d = new Date()) => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 const firmas = historial.crear({ IAS, equipo, stamp, bots: otras.grok });
 // Con «firmas» escrito a mano en varias líneas, la firma se guarda igual, sin historial
-const conHistorial = (txt, l) => { if (l === null) return txt; try { return patch(txt, { firmas: l }); } catch (e) { if (e.code !== 422) throw e; return txt; } };
+const conHistorial = (txt, l) => { if (l === null) return txt; try { const o = parse(txt)?.o || {}; return patch(txt, { firmas: l, renovaciones: historial.renovaciones(o.renovaciones, o.firmas, l) }); } catch (e) { if (e.code !== 422) throw e; return txt; } };
 const { TOPE_VOZ, crear: crearAdjuntos } = require('./adjuntos.js'), adjuntos = crearAdjuntos({ TASKS, Bad, stamp, minis: guardado.dir ? path.join(guardado.dir, 'miniaturas') : '' });
 const { cuando, sella, alCambiar } = hechas.crear({ parse, patch });
 function alPermanente(o, set) {

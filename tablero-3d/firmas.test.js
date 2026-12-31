@@ -80,3 +80,15 @@ test('se apunta quién crea la tarea, y nadie lo cambia después', () => {
   duplicar({ file: 'A.md' }); ok.equal(campo('A (2)', 'creada_por'), 'Me'); ok.equal(campo('A (2)', 'created'), stamp().slice(0, 10)); ok.throws(() => update({ file: 'A.md', set: { creada_por: 'x' } }), e => e.code === 400);
   tarea('empezar', 'Cursor', 'C'); renombrar({ file: 'C.md', title: 'D' }); ok.equal(campo('D', 'creada_por'), 'Me'); nota('E'); ok.equal(de('E').creada_por, ''); ok.equal(de('E').creada_hora, '');
 });
+test('cuántas veces se renovó: la IA, el dueño y su «Deshacer», en un campo que «firmas» no nota', () => {
+  const t = hora(3 * HORA), veces = x => de(x).firmas.map(r => r.veces); nota('A', { ia: 'Claude', ia_desde: t, firmas: `${t} Claude` }); ok.deepEqual(veces('A'), [undefined]);
+  update({ file: 'A.md', set: { ia_desde: hora(2 * HORA) } }, { ia: 'Claude', bot: '' }); ok.deepEqual(veces('A'), [1]);
+  const { prev } = firma({ file: 'A.md', en: '', hora: +new Date(campo('A', 'ia_desde')), que: 'renovar' }); ok.deepEqual(veces('A'), [2]); ok.equal(campo('A', 'renovaciones'), `${t} Claude 2`);
+  update({ file: 'A.md', set: prev }); ok.deepEqual(veces('A'), [1]); ok.equal(lee(campo('A', 'firmas')).length, 1);
+  update({ file: 'A.md', set: { ia: '', ia_desde: '' } }); ok.deepEqual(veces('A'), [1]); // liberada: el historial sigue diciendo cuántas
+  duplicar({ file: 'A.md' }); ok.ok(fs.readdirSync(T).filter(x => x !== 'A.md').every(x => !/renovaciones/.test(fs.readFileSync(path.join(T, x), 'utf8'))));
+});
+test('una firma ya renovada antes de contar no lleva número, ni al renovarse otra vez', () => {
+  const t = hora(3 * HORA), r = hora(2 * HORA); nota('A', { ia: 'Claude', ia_desde: r, firmas: `${t} renovada ${r} Claude` }); nota('B', { ia: 'Claude', ia_desde: t });
+  for (const x of ['A', 'B']) { tarea('empezar', 'Claude', x); ok.equal(campo(x, 'renovaciones'), ''); ok.equal(de(x).firmas[0].veces, undefined); }
+});
