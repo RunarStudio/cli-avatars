@@ -20,3 +20,8 @@ test('con el archivo roto no hay ninguno y se puede guardar; los de otra carpeta
   for (const x of ['{', 'null', '[]', JSON.stringify({ [T]: 3 }), JSON.stringify({ [T]: [null, 3, { n: 'z' }] })]) { fs.writeFileSync(F, x); ok.deepEqual(lista(), [], x); pon({ n: 'a', q: 'x' }); ok.equal(lista().length, 1); }
   fs.writeFileSync(F, JSON.stringify({ otra: ['z'] })); pon({ n: 'a', q: 'x' }); ok.deepEqual(JSON.parse(fs.readFileSync(F)).otra, ['z']);
 });
+test('con la cámara: limpia, y sin ella todo sigue igual', () => {
+  pon({ n: 'a', q: 'x', v: { az: 0, el: 1, zoom: 2, x: .5, z: 3, entero: false, tel: true, c: 'mine', otra: '<b>' } }); pon({ n: 'b', q: 'x', v: { az: 'no' } });
+  ok.deepEqual(lista(), [{ n: 'a', l: [], q: 'x', v: { az: 0, el: 1, zoom: 2, x: .5, z: 3, entero: false, tel: true, c: 'mine' } }, { n: 'b', l: [], q: 'x' }]);
+  ok.equal(pon({ antes: 'a', n: 'c' }).filtros[0].v.zoom, 2); ok.equal(pon({ n: 'd', q: 'x', v: { az: 0, el: 1, zoom: 1, c: '../x' } }).filtros[2].v.c, '');
+});

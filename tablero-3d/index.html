@@ -637,8 +637,12 @@ const dondeV=()=>({...V,entero}),poneV=({entero:e,...v})=>{entero=e;encuadra();O
 // La de la última vez en este aparato, de golpe. En la lista espera a que se abra el tablero
 const guardada=crearVistaGuardada({V,store,saca:()=>resume(V,entero,goal(),lay)});let porReponer=true;
 function repone(){if(!porReponer||lista.si||!lay.key)return;porReponer=false;if(telefono()){aColumna(lista.zona());camara.planta();return}
-  const o=poule.clave&&poule.obra.position,v=repon(store.get('vista'),lay,MOVIL?.4:.7,o&&{x:o.x,z:o.z,w:poule.w,d:poule.d});if(!v)return;
-  entero=v.entero;encuadra();Object.assign(V,{az:v.az,el:v.el,zoom:v.zoom,cx:0,cz:0});if('x'in v){const g=goal();V.cx=v.x-g.x;V.cz=v.z-g.z}camara.planta();wake()}
+  if(aVista(store.get('vista'))){camara.planta();wake()}}
+function aVista(d){const o=poule.clave&&poule.obra.position,v=repon(d,lay,MOVIL?.4:.7,o&&{x:o.x,z:o.z,w:poule.w,d:poule.d});if(!v)return false;
+  entero=v.entero;encuadra();Object.assign(V,{az:v.az,el:v.el,zoom:v.zoom,cx:0,cz:0});if('x'in v){const g=goal();V.cx=v.x-g.x;V.cz=v.z-g.z}return true}
+// La cámara de una vista con nombre. De teléfono a escritorio, o al revés, las columnas cambian de sitio: se va a la misma columna
+const sacaVista=()=>{const g=goal(),fuera=q=>Math.hypot(Math.max(q.x-g.x,0,g.x-q.x-q.w),Math.max(q.z-lay.d/2-g.z,0,g.z-q.z-q.d+lay.d/2));return{...resume(V,entero,g,lay),tel:telefono(),c:[...lay.zones].sort((a,b)=>fuera(a)-fuera(b))[0].n}};
+function ponVista(v){if(lista.si)return;volver.antes();if(v.tel!==telefono()){if(v.entero)centra(true);else if(telefono()){lista.elige(v.c);aColumna(v.c)}else vuela(v.c)}else aVista(v);wake()}
 const centra=(todo=false)=>{if(telefono()&&!todo)return aColumna(lista.zona());entero=todo;encuadra();Object.assign(V,{az:0,el:.98,zoom:1,cx:0,cz:0});wake()};
 // Un teléfono vuela a una columna, o a una tarea, con las cajas a claro() píxeles por unidad: unos 200 de ancho, algo menos tumbado para que quepa más de una fila
 const claro=()=>tumbado()?48:68,porUnidad=(d=goal().dist)=>stage.clientHeight/2/(d*Math.tan(cam.fov*Math.PI/360));
@@ -1033,7 +1037,7 @@ const fotos=crearFotos({esc,say,no:noSePudo,corta:()=>conexion.corta(),tareas:()
 const voz=crearVoz({esc,say,no:noSePudo,corta:()=>conexion.corta(),tareas:()=>[byF(sel),...S.tasks].filter(Boolean),ve:verFoto,alFinal:(f,cola)=>saveText(f,{cola})});
 const notas=crearNotas({esc,post,tarea:byF,tareas:()=>[byF(sel),...S.tasks].filter(Boolean),edita:(t,n)=>bigNote(t,true,n),ve:verFoto,apila(u){undo.push(u);$('#undo').disabled=false}});
 const vista=crearVista();
-crearMisFiltros({esc,post,estado:()=>S,say,vista,filtros:()=>filtros,nombra:f=>enlaceFiltro.nombra(f),pon:x=>enlaceFiltro.pon(x)});
+crearMisFiltros({esc,post,estado:()=>S,say,vista,filtros:()=>filtros,nombra:f=>enlaceFiltro.nombra(f),pon(x){enlaceFiltro.pon(x);if(x.v)ponVista(x.v)},camara:()=>lista.si?null:sacaVista()});
 crearSkinsVista({vista,viste});
 presenta=crearPresenta({vista,despierta:()=>wake(),antes(){const v=visor.guarda(),l=lista.si;if(visor.tapa)visor.minimiza();vista.cierra();cuentasPop.cierra();hover=null;if(l)lista.pon(false);return()=>{v();if(l)lista.pon(true)}}});
 let diaReal;const dia={async muestra(){(diaReal??=(await import('./dia.js')).crearDia({esc,estado:()=>S,dueño:()=>OWNER,abiertas:t=>fuente.de(t),tarea:byF,abre:t=>abreEn(t)})).muestra()},cierra(){diaReal?.cierra()}};
