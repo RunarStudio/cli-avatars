@@ -1,12 +1,13 @@
 // «Por responder»: todas las preguntas abiertas en la columna, la que más espera primero, cada una con sus respuestas y su caja.
 // Cuáles están abiertas lo dice preguntas.js; el envío es el de pregunta.js.
 import {FREC} from './preguntas-extra.js';
+import {marca} from './marca-turno.js';
 const $=s=>document.querySelector(s),alFinal=r=>{r.focus({preventScroll:true});r.setSelectionRange(r.value.length,r.value.length)};
 
 export function crearBandeja({esc,fuente,pregunta,tarea,abre}){
   $('#counts').insertAdjacentHTML('beforebegin','<button id="abre-bandeja" aria-expanded="false" aria-controls="bandeja"></button>');
   $('#panel').insertAdjacentHTML('afterend','<aside id="bandeja" aria-label="Preguntas por responder" hidden><div class="arriba"><h2>Por responder</h2><button class="x" aria-label="Cerrar">✕</button></div><p class="m" id="bcuantas" role="status"></p><div id="bofrece"></div><div id="blista"></div><p class="m" id="bviejas"></p></aside>');
-  const el=$('#bandeja'),lista=$('#blista'),boton=$('#abre-bandeja'),{firma,pastillas,caja,para,aviso,quita}=pregunta.partes;
+  const el=$('#bandeja'),lista=$('#blista'),boton=$('#abre-bandeja'),fijo=$('#preguntan'),{firma,pastillas,caja,para,aviso,quita}=pregunta.partes;
   let cartas=[],pulsa=false; // en el orden en que se ven: no cambia hasta que se cierra la bandeja
 
   const bajo=()=>el.querySelector('.arriba').getBoundingClientRect().bottom; // lo que tapa la cabecera, que no se desliza
@@ -30,7 +31,7 @@ ${!q||!fijo?'':v.a?`<details${v.mas?' open':''}><summary>Responder a otra IA</su
     v.el.addEventListener('toggle',e=>{if(e.target.isConnected)v.mas=e.target.open},true);return v}
 
   function pinta(){const todas=fuente.todas(),n=todas.length;
-    boton.innerHTML=`<b>${n}</b>por responder`;boton.classList.toggle('hay',!!n);boton.setAttribute('aria-expanded',!el.hidden);if(el.hidden)return;
+    boton.innerHTML=`<b>${n}</b>por responder`;fijo.hidden=!n;fijo.innerHTML=`${marca('pregunta')}<b>${n}</b><span>${n===1?'pregunta':'preguntas'}</span>`;fijo.setAttribute('aria-label',`${n} por responder`);boton.classList.toggle('hay',!!n);boton.setAttribute('aria-expanded',!el.hidden);if(el.hidden)return;
     $('#bcuantas').textContent=n>1?`${n} preguntas. Primero, la que más espera.`:n?'Una pregunta.':'Nadie te pregunta nada ahora mismo. Cuando una IA lo haga, saldrá aquí.';
     const w=fuente.atrasadas();$('#bviejas').textContent=w?`Aquí no ${w>1?`salen ${w} chats sin tarea que preguntaron`:'sale un chat sin tarea que preguntó'} hace más de una semana.`:'';
     if(pulsa)return; // repintar bajo el dedo se come el clic
