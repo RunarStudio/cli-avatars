@@ -167,6 +167,7 @@ import {crearRotas} from './rotas.js';
 import {crearCierre} from './cerrar.js';
 import {crearEnlace} from './enlace.js';
 import {crearAnterior} from './anterior.js';
+import {crearLeidas} from './leidas.js';
 import {crearVersionNueva} from './version-nueva.js';
 import {crearPasos} from './pasos.js';
 import {contraste,crearContraste} from './contraste.js';
@@ -259,9 +260,10 @@ const tok=c=>c.id+(c.firma?'@'+c.firma+(c.puente?'>'+c.puente:''):''),without=(t
 // IA asignada: lo que diga la tarea; si no dice nada, la de su chat o a quién le toca. Decide qué app abren los botones.
 const iaOf=t=>t.ia||(t.chat&&!t.chat.archived&&t.chat.ia)||(IA[t.toca]?t.toca:'')||'Claude';
 const fuente0=crearPreguntas({open,estado:()=>S,store});
-const fuente={de:t=>filtraPospuestas(fuente0.de(t),t,store),todas:()=>fuente0.todas().filter(q=>{const t=S.tasks.find(x=>x.file===q.file)||{file:q.file};return!estaPospuesta(q,t,store)}),contesta:id=>fuente0.contesta(id),deSuelto:f=>fuente0.deSuelto(f),atrasadas:()=>fuente0.atrasadas()};
+const leidas=crearLeidas({store});
+const fuente={de:t=>leidas.ordena(filtraPospuestas(fuente0.de(t),t,store)),todas:()=>leidas.ordena(fuente0.todas().filter(q=>{const t=S.tasks.find(x=>x.file===q.file)||{file:q.file};return!estaPospuesta(q,t,store)})),contesta:id=>fuente0.contesta(id),deSuelto:f=>fuente0.deSuelto(f),atrasadas:()=>fuente0.atrasadas()};
 let extra={alAparcar(){},registra(){},trasRefresh(){},trasPanel(){},muda(){},miraTitulo(){}};
-const tuyas=crearTurno({zona:zoneOf,preguntas:fuente.de,recuerdo:t=>llego(t)});
+const tuyas=crearTurno({zona:zoneOf,preguntas:fuente.de,recuerdo:t=>llego(t),leida:leidas.tiene});
 const FIL={mine:['te tocan',t=>!!tuyas.de(t)],full:['con el chat lleno',t=>t.status!=='done'&&open(t).some(c=>lvl(c.ctx)==='full')],none:['activas sin chat abierto',t=>live(t)&&!open(t).length],vacia:['sin siguiente paso',t=>live(t)&&!t.next?.trim()],ask:['te preguntan',t=>fuente.de(t).length>0],late:['vencidas',late],fav:['favoritas',t=>!!t.favorita],trabajo:['de trabajo',t=>t.ambito==='trabajo'],personal:['personales',t=>t.ambito==='personal'],espera:['esperan a otra',t=>espera.lista(t).length>0],perm:['permanentes',t=>t.permanente==='1'&&t.status!=='done']},TOP=Object.keys(FIL).filter(k=>k!=='perm');for(const n in IA)FIL[n]=[n,t=>t.status!=='done'&&(ias(t).includes(n)||t.team.some(m=>m.ia===n)||invocar.asignada(t)&&iaOf(t)===n)];
 // Bots de Grok en el orden y los grupos de su barra lateral
 const groups=()=>{const m=new Map();for(const b of S.bots){if(!m.has(b.group))m.set(b.group,[]);m.get(b.group).push(b)}return[...m]};
@@ -355,7 +357,7 @@ function build(t){
   const top=new T.Mesh(gTop,new T.MeshBasicMaterial({map:face(t),transparent:true}));top.position.y=H+LID+.004;
   cima.add(lid,top);g.add(lay,cima);g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top;o.receiveShadow=o!==top}});
   let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.1,H+LID-.03,-BD/2+.42);cima.add(pin)}
-  const x=tuyas.de(t),tu=x&&x.por!=='turno'?cartel(x.por,telefono()?.62:1):null;if(tu){tu.position.set(0,H+LID+.42,-BD/2-.08);cima.add(tu)}
+  const x=tuyas.de(t),tu=x&&x.por!=='turno'&&!x.leida?cartel(x.por,telefono()?.62:1):null;if(tu){tu.position.set(0,H+LID+.42,-BD/2-.08);cima.add(tu)}
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.05;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
   {const filo=new T.Mesh(gRim,new T.MeshBasicMaterial({color:colorPrio(t)}));filo.position.y=H+.02;filo.raycast=()=>{};filo.userData.prio=1;cima.add(filo)}
   return{g,h:H+LID,lid,top,glow,pin,tu,who,cima,pisos:lay.children,canto:H+.05}
@@ -369,12 +371,12 @@ function buildLosa(t){
   g.traverse(o=>{if(o.isMesh){o.castShadow=o!==top&&o!==collar;o.receiveShadow=o!==top}});
   let pin=null;if(t.fijada){pin=chincheta();pin.position.set(-BW/2+.16,H-.02,-BD/2+.38);cima.add(pin)}
   const vez=moneda();vez.position.set(-BW*.25,H+.24,-BD/2+.04);cima.add(vez);
-  const x=tuyas.de(t),tu=x&&x.por!=='turno'?cartel(x.por,telefono()?.62:1):null;if(tu){tu.position.set(0,H+.48,-BD/2-.08);cima.add(tu)}
+  const x=tuyas.de(t),tu=x&&x.por!=='turno'&&!x.leida?cartel(x.por,telefono()?.62:1):null;if(tu){tu.position.set(0,H+.48,-BD/2-.08);cima.add(tu)}
   if(who.length){const halo=new T.Mesh(gHalo,new T.MeshBasicMaterial({map:glowOf(who).map,transparent:true,...SKIN.halo,depthWrite:false})),rim=new T.Mesh(glowOf(who).rim,new T.MeshBasicMaterial({vertexColors:true}));halo.position.y=.02;rim.position.y=H+.015;halo.raycast=()=>{};g.add(halo);cima.add(rim);glow={halo,rim}}
   {const filo=new T.Mesh(gRim,new T.MeshBasicMaterial({color:colorPrio(t)}));filo.position.y=H+.01;filo.raycast=()=>{};cima.add(filo)}
   return{g,h:H,lid,top,glow,pin,tu,who,cima,pisos:[],canto:H+.02,losa:1,collar,vez}
 }
-const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,espera.corto(t),t.etiquetas,marcasDe(t),t.proyecto,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.due,t.priority,t.prueba,t.toca_desde,t.toca_visto,t.ia_desde,t.missing,ias(t),iaOf(t),t.ia_bot,t.rastro?.reabre,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge,!!seguimiento?.parada(t),marcaEdad(t)]);
+const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,tuyas.de(t)?.leida,espera.corto(t),t.etiquetas,marcasDe(t),t.proyecto,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.due,t.priority,t.prueba,t.toca_desde,t.toca_visto,t.ia_desde,t.missing,ias(t),iaOf(t),t.ia_bot,t.rastro?.reabre,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge,!!seguimiento?.parada(t),marcaEdad(t)]);
 function drop3d(b){funde(b.v.g,1);scene.remove(b.v.g);b.v.lid.material.dispose();b.v.collar?.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();b.v.tu?.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
 // Avatares de una caja: uno por bot que trabaja o pregunta. El recorte a 8 lo hace posar(); aquí van todos para el +N
 function enCaja(t){return quienesEnCaja(t,{curran,open,quien,dirige,caida:ia=>lava.caida(S,ia)})}
@@ -645,11 +647,11 @@ function enfoca(p,tapa,tope=150){if(pliegue.deRato)resize();const r=stage.getBou
   Object.assign(V,{az:0,el:.8});V.zoom=T.MathUtils.clamp(V.zoom*Math.min(h/3.4,w/3,tope)/porUnidad(),.4,9);const g=goal(),y=p.y+.75,u=porUnidad(g.dist-y/Math.sin(V.el));V.cx+=p.x-g.x+(r.width-w)/2/u;V.cz+=p.z-g.z-y/Math.tan(V.el)+(r.height-h)/2/u/Math.sin(V.el);hover=null;wake()}
 // A «Me toca» desde cualquier vista: cierra lo que la tape. En la lista se queda en la lista
 function aMias(){vista.cierra();bandeja.cierra();if(sel)select(null);vuela('mine')}
-const atajos=crearAtajos({zona:vuela,mias:aMias,tapada:()=>!!sel||bandeja.abierta,abre:z=>plena.abre(z),zonaDe:zoneOf,fuera:t=>filtros.fuera(t),tareas:()=>[...vistas,...ocultas.filter(t=>t.status==='parked'&&!archivada(t))],trabajan:()=>presencia.cuenta(vistas).n,preguntan:()=>vistas.filter(FIL.ask[1]),tocan:()=>tuyas.lista(vistas),columna:()=>{if(lista.si)return lista.zona();if(!lay.key||porUnidad(view.dist)<claro()*.6)return'';const Z=lay.tel?view.z-alBorde(view)+3:view.z;return lay.zones.map(q=>[Math.hypot(Math.max(q.x-view.x,0,view.x-q.x-q.w),Math.max(q.z-lay.d/2-Z,0,Z-q.z-q.d+lay.d/2)),q.n]).reduce((a,b)=>b[0]<a[0]?b:a)[1]}});
+const atajos=crearAtajos({zona:vuela,mias:aMias,tapada:()=>!!sel||bandeja.abierta,abre:z=>plena.abre(z),zonaDe:zoneOf,fuera:t=>filtros.fuera(t),tareas:()=>[...vistas,...ocultas.filter(t=>t.status==='parked'&&!archivada(t))],trabajan:()=>presencia.cuenta(vistas).n,preguntan:()=>leidas.ordena(vistas.filter(FIL.ask[1]).map(t=>({t,ids:fuente.de(t)[0].ids}))).map(x=>x.t),leida:t=>!!tuyas.de(t)?.leida,tocan:()=>tuyas.lista(vistas),columna:()=>{if(lista.si)return lista.zona();if(!lay.key||porUnidad(view.dist)<claro()*.6)return'';const Z=lay.tel?view.z-alBorde(view)+3:view.z;return lay.zones.map(q=>[Math.hypot(Math.max(q.x-view.x,0,view.x-q.x-q.w),Math.max(q.z-lay.d/2-Z,0,Z-q.z-q.d+lay.d/2)),q.n]).reduce((a,b)=>b[0]<a[0]?b:a)[1]}});
 // El minimapa: una zona entera en lo que dejan libre la tira y la leyenda, o un punto al centro
 const esquina=new T.Vector3(),mapa=crearMapa({store,
   datos:()=>({lay,skin:SKIN,trabajan:presencia.cuenta(vistas).zonas,libres:poule.clave?[{x:poule.obra.position.x,z:poule.obra.position.z,w:poule.w,d:poule.d},...(lava.obra.visible?[{x:lava.obra.position.x-FOSA.w/2,z:lava.obra.position.z-FOSA.d/2,w:FOSA.w,d:FOSA.d}]:[])]:[],
-    cajas:[...boxes.values()].map(b=>({x:b.to.x-BW/2,z:b.to.z-BD/2,w:BW,d:BD,trabajan:presencia.de(b.t).map(c=>IA[c.ia]),pide:(p=>p==='turno'?'':p||'')(tuyas.de(b.t)?.por),fuera:filtros.fuera(b.t)}))}),
+    cajas:[...boxes.values()].map(b=>({x:b.to.x-BW/2,z:b.to.z-BD/2,w:BW,d:BD,trabajan:presencia.de(b.t).map(c=>IA[c.ia]),pide:(p=>!p||p.leida||p.por==='turno'?'':p.por)(tuyas.de(b.t)),fuera:filtros.fuera(b.t)}))}),
   vista(){cam.updateMatrixWorld();return[[-1,1],[1,1],[1,-1],[-1,-1]].map(([x,y])=>{const o=cam.position,d=esquina.set(x,y,.5).unproject(cam).sub(o),n=d.y<-1e-3?Math.min(-o.y/d.y,400/d.length()):400/d.length();return[o.x+d.x*n,o.z+d.z*n]})},
   aZona(q){volver.antes();const arriba=lay.sobre+34,u=porUnidad();V.az=0;V.zoom=T.MathUtils.clamp(V.zoom*Math.min(stage.clientWidth*.86/q.w,(stage.clientHeight-arriba-lay.bot)/(q.d+1)/Math.sin(V.el))/u,.7,6);const g=goal();V.cx+=q.x+q.w/2-g.x;V.cz+=q.z+(q.d-lay.d)/2-g.z+(lay.bot-arriba)/2/porUnidad(g.dist)/Math.sin(V.el);bound();hover=null;wake()},
   aPunto(x,z,ya){if(!ya)volver.antes();let g=goal();V.cx+=x-g.x;V.cz+=z-g.z;bound();if(ya){g=goal();view.x=g.x;view.z=g.z;camara.mano(V)}wake()}});
@@ -860,11 +862,11 @@ const pregunta=crearPregunta({esc,IA,open,iaOf,orq,estado:()=>S,fuente,drafts,se
   async pliega(el){busy++;try{await pliegaPregunta(el,!fisicoTactil())}finally{busy--}}, // busy: que nada relea las tareas a mitad
   apunta:(file,add)=>saveText(file,{add}),quitaGuardada:(f,ids)=>sonido.deshaciendo(()=>entregas.quita(f,ids)),
   espera(t,ia){relevos.pon(t.file,ia,invocar.asignada(t)&&iaOf(t)!==ia)},apila(u){undo.push(u);$('#undo').disabled=false}});
-const bandeja=crearBandeja({esc,fuente,pregunta,tarea:f=>byF(f)||fuente.deSuelto(f),abre:t=>t.suelto?openOne(t.suelto):abreEn(t)});
+const bandeja=crearBandeja({esc,fuente,leida:q=>leidas.tiene(q),viste:e=>extra.visteCaja?.(e),pregunta,tarea:f=>byF(f)||fuente.deSuelto(f),abre:t=>t.suelto?openOne(t.suelto):abreEn(t)});
 const entregas=crearPorEntregar({esc,IA,estado:()=>S,tarea:byF,open,orq,when:t=>when(t),carta:pregunta.cartas,deliver,post,load,say,quieto,abre:t=>abreEn(t),espera:(t,ia)=>relevos.pon(t.file,ia,invocar.asignada(t)&&iaOf(t)!==ia)});
 // La bandeja, y en ella esa pregunta
 function responde(ids){select(null);bandeja.muestra();return!ids||bandeja.ve(ids)}
-const avisos=crearAvisos({fuente,estado:()=>S,store,say,ve:responde,suena:()=>sonido.da('pregunta'),presenta:()=>presenta.si,calla:q=>!!byF(q.file)?.silenciada,llegan(ids){if(!mov.notas||mov.seco)return;for(const t of vistas){const b=boxes.get(t.file);if(b&&fuente.de(t).some(q=>q.ids.some(i=>ids.has(i))))b.salto=performance.now()}}});
+const avisos=crearAvisos({fuente,estado:()=>S,store,say,ve:responde,suena:()=>sonido.da('pregunta'),presenta:()=>presenta.si,calla:q=>!!byF(q.file)?.silenciada||leidas.tiene(q),llegan(ids){if(!mov.notas||mov.seco)return;for(const t of vistas){const b=boxes.get(t.file);if(b&&fuente.de(t).some(q=>q.ids.some(i=>ids.has(i))))b.salto=performance.now()}}});
 addEventListener('storage',e=>e.key==='contestadas'&&refresh()); // contestada en otra pestaña
 const leidoDe=f=>{try{return store.get('leido',{})[f]||''}catch{return''}};
 function apuntaLeido(f){const t=f&&byF(f);if(!t)return;const m=store.get('leido',{});m[f]=t.body||'';store.set('leido',m)}
@@ -1039,7 +1041,7 @@ const sitioDe=av=>av.raiz.getWorldPosition(new T.Vector3()),seguir=crearSeguir({
 function quienAnda(e,caja){const l=avataresVivos(),r=cv.getBoundingClientRect();if(!l.some(a=>a.viaje))return null;aim(e);const a=avatarBajo();if(a?.viaje)return a;return caja?null:andando(l,e,av=>{const p=sitioDe(av);p.y+=.6;p.project(cam);return[r.left+(p.x+1)/2*r.width,r.top+(1-p.y)/2*r.height]},e.pointerType==='touch'?34:22)}
 function veBot(id){const av=avataresVivos().find(a=>a.id===id||a.bot?.id===id);if(av){volver.antes();enfoca(sitioDe(av),$('#panel').hidden?$('#stage'):$('#panel'),av.viaje?75:120);if(av.viaje)seguir.empieza(av);return}const t=S.tasks.find(t=>curran(t).some(c=>quien(c).id===id));if(t)vuela(null,t)}
 crearFrecuentes({esc,post,estado:()=>S,say});
-extra=crearPreguntasExtra({esc,store,estado:()=>S,fuente,fuente0,pregunta,write,saveText,say,load,select,refresh:()=>refresh(),tarea:byF,IA,bandeja,filtros,solo});
+extra=crearPreguntasExtra({esc,store,estado:()=>S,fuente,fuente0,leidas,pregunta,write,saveText,say,load,select,refresh:()=>refresh(),tarea:byF,IA,bandeja,filtros,solo});
 function proyectaPresencia(o,tipo){if(!o)return null;const r=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect();let p;if(tipo==='caja'){if(!o.p||!o.v)return null;p=new T.Vector3(o.p.x+BW/2-.2,o.v.h+.62,o.p.z+.1)}else{if(!o.raiz)return null;p=o.raiz.getWorldPosition(new T.Vector3());p.y+=1.35*o.raiz.scale.x}p.project(cam);if(p.z>1)return null;return{x:r.left-sr.left+(p.x+1)/2*r.width,y:r.top-sr.top+(1-p.y)/2*r.height}}
 const hud=crearHudPresencia({estrecha:conBarra,estado:()=>S,quien,IA,esc,cuerpos:()=>Object.keys(ELENCO),cuerpoDe:b=>{const av=avataresVivos().find(a=>a.id===b.id||a.bot?.id===b.id);if(av?.toca)return av.toca;return elenco.tiene(rol(b.id))||'goblin'},filtros,ve:veBot,veSinTarea(){const x=hud.recuento().sinTareaLista[0];if(x)veBot(x.id)},proyecta:proyectaPresencia,avatares:avataresVivos,cajas:()=>[...boxes.values()],nivel:()=>animaciones.nivel,despierta:()=>wake()});
 const privada=crearNotaPrivada({esc,solo,post,say,abierta:()=>sel});
@@ -1101,7 +1103,7 @@ const capturas=crearCapturas({boxes,tareas:()=>vistas,url:mini,cara,esc,cambia()
 function muda(a,b){const{c,pasa}=mudanza(a,b),i=store.get('invocadas',{});for(const x of[drafts,avs,avRefs,slots,boxes,prestados])pasa(x);if(pasa(i))store.set('invocadas',i);
   relevos.muda(c);invocar.muda(pasa);seguimiento.muda(c);sel=c(sel);avAll=c(avAll);linea=c(linea);if(panel.t?.file===a)panel.t.file=b;
   for(const u of undo){u.file=c(u.file);if(u.orden)pasa(u.orden);for(const x of u.varias||[])x.file=c(x.file);u.avatares=u.avatares?.map(([id,...x])=>[c(id),...x])}for(const v of boxes.get(b)?.avs||[]){v.id=c(v.id);v.rol=c(v.rol);v.bot={...v.bot,id:c(v.bot.id)}}
-  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);tocada.muda(c);seleccion.muda(c);elegida.muda(c);tactil.muda(c);columna.muda(pasa);etis.muda(pasa);espera.muda(c,pasa);privada.muda(c,pasa);comparar.muda(c);elenco.muda(pasa);acciones.muda(c);paso.muda(pasa);enlace.muda(c);ficha.muda(c);anterior.muda(c);lista.muda(pasa);porPasos.muda(pasa,c);extra.muda()}
+  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);tocada.muda(c);seleccion.muda(c);elegida.muda(c);tactil.muda(c);columna.muda(pasa);etis.muda(pasa);espera.muda(c,pasa);privada.muda(c,pasa);comparar.muda(c);elenco.muda(pasa);acciones.muda(c);paso.muda(pasa);enlace.muda(c);ficha.muda(c);anterior.muda(c);leidas.muda(pasa);lista.muda(pasa);porPasos.muda(pasa,c);extra.muda()}
 $('#panel').addEventListener('change',e=>{if(e.target.matches('select')&&e.target.id!=='ppaso-bot')e.target.blur()}); // sin foco, el panel se repinta con el cambio. El bot del compositor se queda, para no perder el paso a medias
 let psig='',trayHtml='';const folds=store.get('grupos',{});
 $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.target.isConnected&&(folds[g]??(g==='chats'||g==='grok'))!==e.target.open){folds[g]=e.target.open;store.set('grupos',folds);trayHtml=''}},true);

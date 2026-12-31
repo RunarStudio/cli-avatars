@@ -4,7 +4,7 @@ import {FREC} from './preguntas-extra.js';
 import {marca} from './marca-turno.js';
 const $=s=>document.querySelector(s),alFinal=r=>{r.focus({preventScroll:true});r.setSelectionRange(r.value.length,r.value.length)};
 
-export function crearBandeja({esc,fuente,pregunta,tarea,abre}){
+export function crearBandeja({esc,fuente,leida,viste,pregunta,tarea,abre}){
   $('#counts').insertAdjacentHTML('beforebegin','<button id="abre-bandeja" aria-expanded="false" aria-controls="bandeja"></button>');
   $('#panel').insertAdjacentHTML('afterend','<aside id="bandeja" aria-label="Preguntas por responder" hidden><div class="arriba"><h2>Por responder</h2><button class="x" aria-label="Cerrar">✕</button></div><p class="m" id="bcuantas" role="status"></p><div id="bofrece"></div><div id="blista"></div><p class="m" id="bviejas"></p></aside>');
   const el=$('#bandeja'),lista=$('#blista'),boton=$('#abre-bandeja'),fijo=$('#preguntan'),{firma,pastillas,caja,para,aviso,quita}=pregunta.partes;
@@ -20,7 +20,7 @@ export function crearBandeja({esc,fuente,pregunta,tarea,abre}){
     return`<button class="tit" data-ir${t?.suelto?' title="Abre su chat"':''}>${esc(v.titulo)}<small>${t?.suelto?'Chat sin tarea':'Ver la tarea'}</small></button>${q?`${firma(q)}<p class="texto">${esc(q.texto)}</p>${pastillas(v)}`:'<p class="m">Esa pregunta ya no está abierta. Tu texto sigue aquí.</p>'}
 ${caja(v,s).replace('<button',q?FREC+'<button':'<button')}<p class="m">${esc(q?aviso(v):'Cópialo o bórralo.')}</p>${v.dicho?`<p class="dicho">${esc(v.dicho)}</p>`:''}
 ${!q||!fijo?'':v.a?`<details${v.mas?' open':''}><summary>Responder a otra IA</summary>${para(v)}${quita(v)}</details>`:para(v)+quita(v)}`}
-  function dibuja(v,foco){const h=html(v);if(h===v.visto)return;v.visto=h;v.el.className='preg pide'+(linea(v)?' hecha':' abierta');v.el.innerHTML=h;pregunta.enlaza(v,v.el);
+  function dibuja(v,foco){const h=html(v);v.el.dataset.k=v.k;v.el.dataset.f=v.file;if(h===v.visto)return;v.visto=h;v.el.className='preg pide'+(linea(v)?' hecha':' abierta');v.el.innerHTML=h;pregunta.enlaza(v,v.el);viste(v.el);
     const r=v.el.querySelector('.presp');if(foco&&r)alFinal(r)}
   function nueva(q){const v={file:q.file,k:q.k,ids:q.ids,titulo:q.titulo,el:document.createElement('section'),
       pinta(foco){if(!v.el.isConnected)return;pregunta.ficha(v);v.visto='';quieto(()=>dibuja(v,foco||escribiendo(v)))},
@@ -31,8 +31,8 @@ ${!q||!fijo?'':v.a?`<details${v.mas?' open':''}><summary>Responder a otra IA</su
     v.el.addEventListener('toggle',e=>{if(e.target.isConnected)v.mas=e.target.open},true);return v}
 
   function pinta(){const todas=fuente.todas(),n=todas.length;
-    boton.innerHTML=`<b>${n}</b>por responder`;fijo.hidden=!n;fijo.innerHTML=`${marca('pregunta')}<b>${n}</b><span>${n===1?'pregunta':'preguntas'}</span>`;fijo.setAttribute('aria-label',`${n} por responder`);boton.classList.toggle('hay',!!n);boton.setAttribute('aria-expanded',!el.hidden);if(el.hidden)return;
-    $('#bcuantas').textContent=n>1?`${n} preguntas. Primero, la que más espera.`:n?'Una pregunta.':'Nadie te pregunta nada ahora mismo. Cuando una IA lo haga, saldrá aquí.';
+    boton.innerHTML=`<b>${n}</b>por responder`;fijo.hidden=!n;fijo.classList.toggle('leidas',todas.every(leida));fijo.innerHTML=`${marca('pregunta')}<b>${n}</b><span>${n===1?'pregunta':'preguntas'}</span>`;fijo.setAttribute('aria-label',`${n} por responder`);boton.classList.toggle('hay',!!n);boton.setAttribute('aria-expanded',!el.hidden);if(el.hidden)return;
+    $('#bcuantas').textContent=n>1?`${n} preguntas. Primero, la que más espera${todas.some(leida)?'; las leídas, al final':''}.`:n?'Una pregunta.':'Nadie te pregunta nada ahora mismo. Cuando una IA lo haga, saldrá aquí.';
     const w=fuente.atrasadas();$('#bviejas').textContent=w?`Aquí no ${w>1?`salen ${w} chats sin tarea que preguntaron`:'sale un chat sin tarea que preguntó'} hace más de una semana.`:'';
     if(pulsa)return; // repintar bajo el dedo se come el clic
     quieto(()=>{const libres=new Set(todas);

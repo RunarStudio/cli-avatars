@@ -25,7 +25,7 @@ export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,columna
   function elige(z){const a=columnas.fuera(z)?z:'';if(z===pestana&&a===asoma)return;asoma=a;pestana=z;store.set('pestana',z);todas=false;if(si){pinta();if(sola())el.scrollTop=0}}
 
   // La respondida se queda en su sitio, dicho lo que se envió, hasta que se vuelve a entrar
-  const pide=(t,c)=>fuente.de(t).length>0||!!c?.hecha;
+  const pide=(t,c)=>!!turno(t)?.q&&!turno(t).leida||!!c?.hecha;
   function linea(t,c){const l=fuente.de(t),v=c.v&&l.find(q=>q.k===c.v.k||q.ids.includes(c.v.k)),q=v||l[0];
     if(!q&&c.v&&!pregunta.va(c.v)){pregunta.suelta(c.v);c.v=null}else if(q&&(!c.v||!v&&!pregunta.va(c.v))){if(c.v)pregunta.suelta(c.v);c.v={file:t.file,k:q.k,pinta(){c.visto='';pinta()},llega(ok,s){if(ok)c.hecha=s;c.v.dicho=ok?'':'No salió. Prueba otra vez.'}}}
     if(c.v)pregunta.ficha(c.v);return l.length}
