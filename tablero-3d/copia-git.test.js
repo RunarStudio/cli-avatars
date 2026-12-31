@@ -1,7 +1,10 @@
 // node --test : la copia a un repositorio privado. Repos locales y visibilidad simulada. Sin red.
 const test = require('node:test'), ok = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
-const copiaGit = require('./copia-git.js'), guardado = require('./guardado.js');
 const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-git-')));
+// Git, sin la configuración de este PC. Antes del require: copia-git.js copia el entorno al cargar
+process.env.GIT_CONFIG_NOSYSTEM = '1'; process.env.XDG_CONFIG_HOME = D; process.env.GIT_CONFIG_GLOBAL = path.join(D, 'gitconfig'); fs.writeFileSync(process.env.GIT_CONFIG_GLOBAL, '');
+const copiaGit = require('./copia-git.js'), guardado = require('./guardado.js');
+process.env.HOME = process.env.USERPROFILE = path.join(D, 'casa'); // el clon va en la carpeta personal: aquí, una de prueba
 test.after(() => fs.rmSync(D, { recursive: true, force: true }));
 const git = (cwd, ...a) => execFileSync('git', ['-c', 'user.email=demo@example.com', '-c', 'user.name=Demo', ...a], { cwd, encoding: 'utf8' });
 
