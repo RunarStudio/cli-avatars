@@ -9,3 +9,7 @@ test('una nota de voz o una nota aparte sí; una imagen, un archivo citado o uno
   ok.equal(M.adjuntos({}), 0);
 });
 test('va el último, para ceder el sitio a los que pone el dueño', () => { const l = M.distintivos({ ...t(a('audio', 'adjuntos/v.webm')), talla: 'M', ambito: 'trabajo' }); ok.deepEqual(l.map(x => x.k), ['favorita', 'talla', 'trabajo', 'adjunto']); ok.equal(l.at(-1).d, '1 adjunto'); });
+test('subtareas abiertas y una fecha en el siguiente paso; en una hecha, la fecha ya no', () => {
+  ok.deepEqual(M.distintivos({ next: 'Entregar el 31/12' }, { abiertas: 2 }).map(x => x.d), ['2 subtareas abiertas', 'El siguiente paso habla de una fecha: «31/12»']);
+  ok.deepEqual(M.distintivos({ next: 'Entregar el 31/12', status: 'done' }, { abiertas: 0 }), []);
+});
