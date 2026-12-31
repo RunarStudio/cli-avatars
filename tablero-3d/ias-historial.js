@@ -77,9 +77,16 @@ export function htmlHistorialExtra(t, { leido = '', esc = s => s, solo = false, 
   return partes.join('');
 }
 
-export function htmlSemana(dias) {
+// Las que están en «Hecho» desde el lunes
+export function hechasSemana(tareas, ahora = Date.now()) {
+  const d = new Date(ahora), lunes = +new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
+  return (tareas || []).filter(t => t.status === 'done' && t.cierre >= lunes && t.cierre <= ahora).length;
+}
+export const fraseSemana = n => `${n} ${n === 1 ? 'tarea pasó' : 'tareas pasaron'} a «Hecho» esta semana`;
+
+export function htmlSemana(dias, n = 0) {
   if (!dias?.length) return '';
-  return `<p class="semana-cierres" id="semana-cierres">Cierres esta semana: ${dias.map(d => `${d.dia.slice(8)}/${d.dia.slice(5, 7)} · ${d.n}`).join(' · ')}</p>`;
+  return `<p class="semana-cierres" id="semana-cierres"><b>${fraseSemana(n)}.</b> Últimos siete días: ${dias.map(d => `${d.dia.slice(8)}/${d.dia.slice(5, 7)} · ${d.n}`).join(' · ')}</p>`;
 }
 
 export function htmlFirmasBot(l) {

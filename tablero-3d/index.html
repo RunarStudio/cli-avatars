@@ -140,7 +140,7 @@ import {pastillas,PARADA,porPrisa,sitios,anchoMarca,dibujaMarcas,colorPrio,esper
 import {marca as marcaEdad,dibujaMarca} from './edad.js';
 import {crearLimpieza,faltaPasoAlPasar} from './limpieza.js';
 import {crearCierreNota} from './cierre-nota.js';
-import {htmlPasa,setDePase,htmlChoque,htmlBotsHoy,htmlHistorialExtra} from './ias-historial.js';
+import {htmlPasa,setDePase,htmlChoque,htmlBotsHoy,htmlHistorialExtra,hechasSemana,fraseSemana} from './ias-historial.js';
 import {preguntaMasVieja,deBot,botsDe,permanenteQuieta,libresDesde,horaFirma,grupoMine,anadePaso,notaPublica,htmlAntes,htmlCriterio,htmlAvisoPaso,htmlVueltas,fraseLibre} from './lote-h.js';
 import {crearActividad} from './actividad.js';
 import {crearFirma,dibujaReloj,cuando,creada} from './firma.js';
@@ -1014,7 +1014,7 @@ crearSkinsVista({vista,viste});
 presenta=crearPresenta({vista,despierta:()=>wake(),antes(){const v=visor.guarda(),l=lista.si;if(visor.tapa)visor.minimiza();vista.cierra();cuentasPop.cierra();hover=null;if(l)lista.pon(false);return()=>{v();if(l)lista.pon(true)}}});
 let diaReal;const dia={async muestra(){(diaReal??=(await import('./dia.js')).crearDia({esc,estado:()=>S,dueño:()=>OWNER,abiertas:t=>fuente.de(t),tarea:byF,abre:t=>abreEn(t)})).muestra()},cierra(){diaReal?.cierra()}};
 // Aquí y no en dia.js, que solo se carga al pulsarlo
-if(MOVIL)vista.suma('mi-dia',{html:()=>'<h3>Resumen del día</h3><p>Lo cerrado, lo creado, quién trabajó y qué queda.</p><button>Ver el resumen</button>',clic(){vista.cierra();dia.muestra()}});else $('#cuentas').insertAdjacentHTML('beforeend','<button id="abre-dia">Resumen del día</button>');
+if(MOVIL)vista.suma('mi-dia',{html:()=>`<h3>Resumen del día</h3><p>${fraseSemana(hechasSemana(S.tasks))}. Dentro: lo cerrado, lo creado, quién trabajó y qué queda.</p><button>Ver el resumen</button>`,clic(){vista.cierra();dia.muestra()}});else $('#cuentas').insertAdjacentHTML('beforeend','<button id="abre-dia">Resumen del día</button>');
 const cortoTok=n=>n>=1e9?(n/1e9).toFixed(1)+'G':n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'k':String(n);
 const partesTok=c=>`salida ${cortoTok(c.salida)} · entrada y escritura de caché ${cortoTok(c.entrada)} · lectura de caché ${cortoTok(c.lectura)}`;
 let consumoReal;const consumo={boton:()=>'<button id="abre-consumo">Consumo</button>',linea:t=>t.consumo?`<details class="consumo-det"><summary>Claude: ${cortoTok(t.consumo.total)} tokens (${partesTok(t.consumo)})</summary>${Object.entries(t.consumo.modelos).sort((a,b)=>b[1].total-a[1].total).map(([m,v])=>`<div><b>${esc(m)}</b> ${cortoTok(v.total)}: ${partesTok(v)}</div>`).join('')}${t.consumo.sesiones.map(s=>`<div>Sesión ${esc(s.sesion.slice(0,8))}: contexto actual ${s.contexto==null?'sin datos':cortoTok(s.contexto)}</div>`).join('')}</details>`:'',async muestra(){(consumoReal??=(await import('./consumo-ui.js')).crearConsumo({esc,estado:()=>S,abre:f=>abreEn(byF(f))})).muestra()},cierra(){consumoReal?.cierra()}};

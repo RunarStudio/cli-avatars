@@ -43,3 +43,9 @@ test('el historial de prioridad: lo último arriba, y sin cambios no sale', () =
   const h = htmlHistorialExtra({ next: '', rastro: { prioridades: [{ t: 1, quien: 'Me', de: 'high', a: 'low' }, { t: 2, quien: 'Grok · Pixel', de: 'low', a: 'medium' }] } }, { dueño: 'Me', cuando: t => 'día ' + t });
   ok.match(h, /Baja → Media.*Grok · Pixel · día 2.*Alta → Baja.*Tú · día 1/); ok.doesNotMatch(htmlHistorialExtra({ next: '', rastro: {} }), /Prioridad/);
 });
+
+test('las hechas de esta semana cuentan desde el lunes', () => {
+  const t = (...a) => ({ status: 'done', cierre: +new Date(2026, 11, ...a) }), ahora = +new Date(2026, 11, 30, 18); // miércoles
+  ok.equal(hechasSemana([t(28, 0, 0), t(27, 23, 59), t(30, 9), { ...t(29, 9), status: 'active' }], ahora), 2);
+  ok.match(htmlSemana([{ dia: '2026-12-30', n: 1 }], 1), /1 tarea pasó a «Hecho» esta semana/);
+});
