@@ -28,3 +28,18 @@ test('semana, firmas y cierres separados', () => {
   ], 'Me');
   ok.match(h, /Tú/); ok.match(h, /Claude · Ada/);
 });
+
+test('cambios de hoy: primero lo tuyo, luego cada IA, con los títulos limpios', () => {
+  const esc = s => String(s).replace(/</g, '&lt;'), t = (title, cambiosHoy, o = {}) => ({ title, file: title + '.md', rastro: { cambiosHoy, columnasHoy: [] }, ...o });
+  const h = htmlCambiosHoy([
+    t('<b>A', [{ quien: 'Claude · Ada', que: ['columna', 'nota'], t: 1 }], { rastro: { cambiosHoy: [{ quien: 'Claude · Ada', que: ['columna', 'nota'], t: 1 }], columnasHoy: [{ quien: 'Claude · Ada', de: 'IAs', a: 'Me toca' }] } }),
+    t('B', [{ quien: 'Me', que: [], t: 2 }], { created: '2026-12-30', creada_por: 'Me' }),
+  ], { dueño: 'Me', hoy: '2026-12-30', esc });
+  ok.ok(h.indexOf('>Tú ') < h.indexOf('>Claude · Ada ')); ok.match(h, /IAs → Me toca, nota/); ok.match(h, /la creaste/); ok.doesNotMatch(h, /<b><b>A/);
+  ok.equal(htmlCambiosHoy([t('C', undefined)], { dueño: 'Me', hoy: '' }), '');
+});
+
+test('el historial de prioridad: lo último arriba, y sin cambios no sale', () => {
+  const h = htmlHistorialExtra({ next: '', rastro: { prioridades: [{ t: 1, quien: 'Me', de: 'high', a: 'low' }, { t: 2, quien: 'Grok · Pixel', de: 'low', a: 'medium' }] } }, { dueño: 'Me', cuando: t => 'día ' + t });
+  ok.match(h, /Baja → Media.*Grok · Pixel · día 2.*Alta → Baja.*Tú · día 1/); ok.doesNotMatch(htmlHistorialExtra({ next: '', rastro: {} }), /Prioridad/);
+});

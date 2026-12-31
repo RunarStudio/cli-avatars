@@ -14,8 +14,15 @@ function de(pasos, { ahora = Date.now(), dueño = 'Me', hoy = diaDe(ahora) } = {
   const l = Array.isArray(pasos) ? pasos : [];
   let cerro = '', reabre = 0, nextAntes = null, choque = null, vueltas = 0;
   const botsHoy = [], columnasHoy = [], prioridades = l.filter(p => p.prio).slice(-10).map(p => ({ t: p.t, quien: p.quien || '', de: p.prio[0], a: p.prio[1] }));
-  const vistos = new Set();
+  const vistos = new Set(), cambios = new Map();
   const semana = ahora - 7 * 864e5;
+  // Lo que cambió hoy cada uno. La primera vez que se apunta una nota no se sabe qué cambió
+  l.forEach((b, i) => {
+    if (diaDe(b.t) !== hoy) return;
+    const a = l[i - 1], q = b.quien || '', c = cambios.get(q) || { quien: q, que: [] };
+    for (const [si, que] of [[a && (a.status !== b.status || a.toca !== b.toca), 'columna'], [a && a.next !== b.next, 'siguiente paso'], [a && a.body !== b.body, 'nota'], [b.prio, 'prioridad']]) if (si && !c.que.includes(que)) c.que.push(que);
+    c.t = b.t; cambios.set(q, c);
+  });
   for (let i = 1; i < l.length; i++) {
     const a = l[i - 1], b = l[i];
     if (a.status === 'done' && b.status !== 'done') reabre++;
@@ -30,7 +37,7 @@ function de(pasos, { ahora = Date.now(), dueño = 'Me', hoy = diaDe(ahora) } = {
   const actual = l.at(-1);
   if (actual) for (let i = l.length - 2; i >= 0; i--) if (l[i].next !== actual.next) { nextAntes = l[i].next; break; }
   if (choque && ahora - choque.t > 864e5) choque = null;
-  return { cerro, reabre, nextAntes, choque, botsHoy, columnasHoy, vueltas, dueño, ...(prioridades.length && { prioridades }) };
+  return { cerro, reabre, nextAntes, choque, botsHoy, columnasHoy, vueltas, dueño, ...(prioridades.length && { prioridades }), ...(cambios.size && { cambiosHoy: [...cambios.values()] }) };
 }
 
 function cambioTexto(antes, ahora) {
