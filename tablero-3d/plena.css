@@ -4,7 +4,7 @@
 .plena #lista.baja{border-radius:18px 18px 0 0}.plena #lista.vuelve{transition:translate .18s ease-out}html:is(.quieto,.suave) #lista{animation:none!important;transition:none!important}
 .plena #cima{position:sticky;z-index:2;top:0;display:flex;gap:8px;align-items:center;margin:0 -10px 6px;padding:calc(12px + var(--st)) 8px 4px 14px;background:inherit;touch-action:none;font:600 20px/1.2 var(--disp)}
 #cima::before{content:'';position:absolute;left:50%;top:calc(6px + var(--st));width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--borde)}
-#cima span{flex:1}#cima b{margin-left:5px;color:var(--mute)}#cima button{min-width:44px;padding:0;background:none;font-size:18px}.plena .tar{scroll-margin-top:calc(66px + var(--st))}
+#cima span{flex:1}#cima b{margin-left:5px;color:var(--mute)}#cima button{min-width:44px;padding:0;background:none;font-size:18px}#cima #cima-mias{padding:0 14px;background:var(--slab);font-size:14.5px}.plena .tar{scroll-margin-top:calc(66px + var(--st))}
 .sobre-3d #stage>canvas:not(#mapa){display:block!important}.sobre-3d #modo{visibility:hidden}
 /* Los avisos, abajo: arriba está la ✕ */
 .plena:not(:has(:is(#panel,#bandeja):not([hidden]))) #toast{position:fixed;top:auto;bottom:calc(12px + var(--sb))!important}.plena #aparque-elige{bottom:calc(84px + var(--sb))!important}

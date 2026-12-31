@@ -5,6 +5,7 @@
 #modo button{min-height:38px;padding:2px 10px;border-radius:8px;background:none;color:var(--mute);font-size:14px;font-weight:600}#modo [aria-pressed=true]{background:var(--rose);color:var(--tinta)}
 .movil #stage #ias{max-width:calc(100% - 134px - var(--sl) - var(--sr))}#stage #shuffle{top:60px;right:calc(8px + var(--sr))}
 .lista #stage>:is(canvas,#legend,#shuffle,#dock,#presencia-mundo),.lista #ir :is(#cam,.ancho){display:none!important}
+.lista:not(.movil) #ir{z-index:1}.lista #ir #ir-mias{box-shadow:0 2px 10px #0009,inset 0 0 0 1px var(--line)}
 .lista #lista{display:block;position:absolute;inset:60px 0 0;padding:0 calc(10px + var(--sr)) calc(70px + var(--sb)) calc(10px + var(--sl));overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;-webkit-overflow-scrolling:touch}
 /* La barra de abajo, delante de las tarjetas; en vertical, la lista acaba encima de ella */
 @media(max-width:860px) and (min-height:501px){.movil.lista #lista{bottom:calc(62px + var(--sb));padding-bottom:12px}}

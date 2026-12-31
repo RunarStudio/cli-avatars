@@ -14,7 +14,8 @@ const $=s=>document.querySelector(s),d=document.documentElement,PR=['high','medi
 export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,columnaDe,puesto,asigna,quienes,trabajan,vence,espera,familia,dia,fuente,pregunta,entrega,filtros,tarea,abre,cambia,marca,turno,hecha,captura,columnas,ordenFirma}){
   $('#stage').insertAdjacentHTML('beforeend','<section id="lista" aria-label="Lista de tareas"></section><div id="modo" role="group" aria-label="Cómo ver las tareas"><button data-lista="">3D</button><button data-lista="1">Lista</button></div>');
   const el=$('#lista'),{firma,pastillas,para,aviso}=pregunta.partes,cartas=new Map();let si=d.classList.contains('lista'),junta=false,pedido=0,pulsa=false,todas=false,orden='',cab='',pestana=store.get('pestana','mine'),asoma='';
-  el.insertAdjacentHTML('beforeend','<div id="cima"><span></span><button aria-label="Cerrar la pantalla completa">✕</button></div><p id="nada" hidden></p><button id="mas-columnas" class="mas" hidden></button>');$('#mas-columnas').onclick=()=>columnas.elegir();
+  el.insertAdjacentHTML('beforeend','<div id="cima"><span></span><button id="cima-mias">Me toca</button><button aria-label="Cerrar la pantalla completa">✕</button></div><p id="nada" hidden></p><button id="mas-columnas" class="mas" hidden></button>');$('#mas-columnas').onclick=()=>columnas.elegir();
+  $('#cima-mias').onclick=()=>{elige('mine');el.scrollTop=0};
   const botones=()=>document.querySelectorAll('#modo button').forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.lista===si));
 
   // Con la barra de abajo se ve una columna cada vez, con sus permanentes delante. Sin ella, todas
@@ -51,7 +52,7 @@ ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${
             nuevas.push(c.el)}
           const caja=s.querySelector('.tars');
           if(nuevas.length!==caja.children.length||nuevas.some((e,i)=>e!==caja.children[i]))caja.replaceChildren(...nuevas)}
-        const n=grupos.reduce((a,g)=>a+g.n,0),hay=grupos.reduce((a,g)=>a+g.hay,0),nada=$('#nada');if(sola())$('#cima span').innerHTML=`${esc(zonas[sola()].t)} <b>${hay===n?n:hay+' de '+n}</b>`;nada.hidden=!sola()||hay>0;nada.textContent=n?`${n===1?'La única tarea de aquí no cumple':`Ninguna de las ${n} de aquí cumple`} los filtros.`:'Aquí no hay ninguna tarea.';
+        const n=grupos.reduce((a,g)=>a+g.n,0),hay=grupos.reduce((a,g)=>a+g.hay,0),nada=$('#nada');$('#cima-mias').hidden=sola()==='mine';if(sola())$('#cima span').innerHTML=`${esc(zonas[sola()].t)} <b>${hay===n?n:hay+' de '+n}</b>`;nada.hidden=!sola()||hay>0;nada.textContent=n?`${n===1?'La única tarea de aquí no cumple':`Ninguna de las ${n} de aquí cumple`} los filtros.`:'Aquí no hay ninguna tarea.';
         const ve=new Set(grupos.flatMap(g=>g.ve.map(t=>t.file)));for(const[f,c]of cartas)if(!ve.has(f))c.el.remove()}
       for(const g of grupos)g.ve.forEach((t,i)=>{const c=cartas.get(t.file),grupo=g.z==='claude'&&!ordenFirma?.()&&(i===0||quienTiene(g.ve[i-1])!==quienTiene(t))?`<p class="grupo-quien">${esc(quienTiene(t))}</p>`:'',h=grupo+html(t,c);c.el.dataset.f=t.file;c.el.classList.toggle('con-proy',!!t.proyecto);if(t.proyecto)c.el.style.setProperty('--proy',fondoProyecto(t.proyecto));c.el.classList.toggle('breve',g.z==='done'||g.z==='parked');if(h!==c.visto){c.visto=h;c.el.innerHTML=h;if(c.v)pregunta.enlaza(c.v,c.el.querySelector('.preg'))}})});
     const no=columnas.lista.filter(z=>!sale(z)).map(z=>[zonas[z].t,l.filter(t=>(sola()?columnaDe:zonaDe)(t)===z&&!filtros().fuera(t)).length]).filter(x=>x[1]),mc=$('#mas-columnas');mc.hidden=!no.length;mc.textContent='Columnas ocultas: '+no.map(x=>x.join(' ')).join(', ');
