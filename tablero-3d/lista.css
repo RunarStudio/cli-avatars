@@ -21,8 +21,9 @@
 .tar .perm{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:4px;color:var(--mute);font-size:13px}.tar .perm .prog{padding:1px 8px;border-radius:7px;background:var(--hondo);color:var(--ink);font-weight:600}.tar .hecha-vez{margin-top:8px;min-height:32px;padding:4px 10px;font-size:13px}
 #lista [data-zona=permanentes] h2{color:var(--ink)}
 .tar .preg{cursor:default}.tar .preg .texto{margin-top:4px}.tar .acc{display:flex;gap:10px;align-items:center;justify-content:space-between}.tar .acc button{flex:none;font-size:14px}.movil .tar .pills button{min-height:44px;font-size:15px}
-/* Una columna cada vez: su nombre ya está en la pestaña, y solo hace falta si hay permanentes */
-@media(max-width:860px),(max-height:500px){.movil #lista:not(:has([data-zona=permanentes]:not([hidden]))) h2{display:none}}#nada{margin:28px 12px;color:var(--mute);text-align:center}
+/* Una columna cada vez: su nombre se queda arriba mientras se desliza. A pantalla completa ya lo dice la cabecera */
+@media(max-width:860px),(max-height:500px){.movil #lista h2{position:sticky;top:0;z-index:1;margin:0 calc(-10px - var(--sr)) 0 calc(-10px - var(--sl));padding:5px calc(12px + var(--sr)) 5px calc(12px + var(--sl));background:var(--bg);font-size:15px}.movil.lista .tar{scroll-margin-top:36px}
+ .plena #lista h2{position:static;background:none}.plena #lista:not(:has([data-zona=permanentes]:not([hidden]))) h2{display:none}}#nada{margin:28px 12px;color:var(--mute);text-align:center}
 #lista .mas{display:block;width:100%;margin-top:9px;background:var(--hondo)}#lista [hidden]{display:none}
 @media(max-height:500px){.movil #modo{right:calc(100px + var(--sr))}.movil #stage #shuffle{right:calc(100px + var(--sr))}.movil #stage #ias{max-width:calc(100% - 226px - var(--sl) - var(--sr))}
  .lista #lista{padding-right:calc(102px + var(--sr));padding-bottom:calc(12px + var(--sb))}.lista #stage #ias{visibility:visible!important}}
