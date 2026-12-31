@@ -131,3 +131,5 @@ a.fchip{color:var(--ink);text-decoration:none}.movil a.fchip{min-height:44px}
  #panel.ficha :is(#pcuerpo,#pcomposer,#ppreg,.preg .texto){min-height:0!important;max-height:none!important;overflow:visible!important}
 }
 @media(max-height:500px){.movil #panel.ficha{height:calc(100dvh - var(--kb));max-height:none}}
+#pantes{display:block;flex:1 1 90px;min-width:0;text-align:left;min-height:36px;padding:5px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;color:var(--mute)}#pantes i{margin-right:5px;font-style:normal}#pantes:hover{background:var(--line);color:var(--ink)}
+@media(max-width:860px),(max-height:500px){.movil .ficha-barra:has(#pantes) .ficha-tabs{flex:1 1 56%}.movil #pantes{flex:1 1 0;min-height:44px;padding:4px 8px;font-size:13.5px}}

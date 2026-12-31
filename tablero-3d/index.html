@@ -166,6 +166,7 @@ import {crearSkinsVista} from './skins-vista.js';
 import {crearRotas} from './rotas.js';
 import {crearCierre} from './cerrar.js';
 import {crearEnlace} from './enlace.js';
+import {crearAnterior} from './anterior.js';
 import {crearVersionNueva} from './version-nueva.js';
 import {crearPasos} from './pasos.js';
 import {contraste,crearContraste} from './contraste.js';
@@ -865,7 +866,7 @@ const avisos=crearAvisos({fuente,estado:()=>S,store,say,ve:responde,suena:()=>so
 addEventListener('storage',e=>e.key==='contestadas'&&refresh()); // contestada en otra pestaña
 const leidoDe=f=>{try{return store.get('leido',{})[f]||''}catch{return''}};
 function apuntaLeido(f){const t=f&&byF(f);if(!t)return;const m=store.get('leido',{});m[f]=t.body||'';store.set('leido',m)}
-function select(f){f=byF(f)?.file??f;vestidor.cierra();if(f)bandeja.cierra();if(f!==sel){if(sel)apuntaLeido(sel);acciones.olvida();avAll='';linea='';columna.olvida();pregunta.olvida(sel);visor.deja(sel);ficha.olvida()}sel=f;panel();visor.pinta();loadAv(f);if(aparta())refresh();const b=f&&boxes.get(f);if(b)foco.pon(b,SKIN.id);else foco.quita();junta.marca();wake();const floja=f&&byF(f);if(floja?.floja)pideLlena(floja.file)}
+function select(f){f=byF(f)?.file??f;vestidor.cierra();if(f)bandeja.cierra();if(f!==sel){if(sel)apuntaLeido(sel);acciones.olvida();avAll='';linea='';columna.olvida();pregunta.olvida(sel);visor.deja(sel);ficha.olvida()}sel=f;anterior.abre(f);panel();visor.pinta();loadAv(f);if(aparta())refresh();const b=f&&boxes.get(f);if(b)foco.pon(b,SKIN.id);else foco.quita();junta.marca();wake();const floja=f&&byF(f);if(floja?.floja)pideLlena(floja.file)}
 const opt=(o,v)=>Object.entries(o).map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('');
 const avs={};let avAll='',linea=''; // linea: la tarea donde se pulsó «+ línea»
 const when=t=>{const d=new Date(t),h=d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}),n=Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return(n<=0?'Hoy':n===1?'Ayer':d.toLocaleDateString('es',{day:'numeric',month:'short'}))+' '+h};
@@ -899,7 +900,7 @@ async function copiaNota(t){if(await copiaTexto(notaPublica(t))){copiado('#pcopi
 const COPIAR=[['indice','índice'],['ficha','ficha'],['nota','nota']],rotuloCopiar=x=>`${icono('copia')}<span>Copiar</span>${x}`;
 async function copiaPaso(t){if(await copiaTexto(t.next.trim()))say('Siguiente paso copiado.',[],3000);else say('El navegador no me deja copiar.',[],8000)}
 function copiado(s){const b=$(s);if(!b)return;b.textContent='Copiado ✓';b.classList.add('ok');clearTimeout(copiado.t);copiado.t=setTimeout(()=>{for(const[id,x]of COPIAR){const b=$('#pcopia-'+id);if(b){b.innerHTML=rotuloCopiar(x);b.classList.remove('ok')}}},2500)}
-const ficha=crearFicha();
+const ficha=crearFicha();const anterior=crearAnterior({esc,tarea:byF});
 const diaCorto=s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'});
 function htmlPermResumen(t){const p=t.perm;if(!p)return'';return`<div id="pperm" class="perm-caja"><h3>Permanente</h3><p class="perm-linea"><span class="prog">${esc(p.badge)}</span><span class="${p.vencida?'tarde':''}">${esc(p.cuando)}</span><span>Racha ${p.racha} · ${p.veces} ${p.veces===1?'vez':'veces'}</span>${p.semana?`<span>${esc(p.semana)} esta semana</span>`:''}</p>${solo.si?'':`<div class="hecha-vez-caja"><input id="pnota-vez" maxlength="200" placeholder="Nota corta, si quieres" aria-label="Nota de esta vez"><button id="phecha" class="main">Hecha esta vez</button></div>`}</div>`}
 function htmlResumen(t){const z=zoneOf(t),k=claveDe(t,{zona:t.permanente==='1'?'Permanentes':ZONES[z].t,prioridad:PT[t.priority]||t.priority,vence:late(t),dia:diaCorto}),ias=iasDe(t),arch=archivosDe(t,6),pasoTxt=(t.next||'').trim();
@@ -935,7 +936,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   const edita=ficha.edita===t.file,tab=edita?'resumen':ficha.tab;
   el.className='ficha '+(edita?'edita':tab==='historial'?'historial':'lee');
   el.innerHTML=`<button class="x" id="pclose" aria-label="Cerrar">✕</button>${edita?'':trabajan.html(t)}<h2>${esc(t.title)}${edita?'':`<button id="ptitulo" title="Copiar el título" aria-label="Copiar el título">${icono('copia')}</button>`}</h2>${seguimiento?.htmlParada(t)||''}${lineaTurno(t)}${consumo.linea(t)}${rotas.html(t)}${edita?'':acciones.html(t)}
-<div class="ficha-barra"><div class="ficha-tabs" role="tablist"><button id="ptab-resumen" role="tab" aria-selected="${tab!=='historial'}">Resumen</button><button id="ptab-historial" role="tab" aria-selected="${tab==='historial'}">Historial</button></div><div class="ficha-barra-acc">${COPIAR.map(([id,x])=>`<button type="button" id="pcopia-${id}" aria-label="Copiar ${x}">${rotuloCopiar(x)}</button>`).join('')}${edita?'<button id="plisto2">Listo</button>':solo.si?'':'<button id="peditar-tarea" class="main">Editar</button>'}</div></div>
+<div class="ficha-barra"><div class="ficha-tabs" role="tablist"><button id="ptab-resumen" role="tab" aria-selected="${tab!=='historial'}">Resumen</button><button id="ptab-historial" role="tab" aria-selected="${tab==='historial'}">Historial</button></div>${edita?'':anterior.html()}<div class="ficha-barra-acc">${COPIAR.map(([id,x])=>`<button type="button" id="pcopia-${id}" aria-label="Copiar ${x}">${rotuloCopiar(x)}</button>`).join('')}${edita?'<button id="plisto2">Listo</button>':solo.si?'':'<button id="peditar-tarea" class="main">Editar</button>'}</div></div>
 <div id="pcuerpo">${edita?'':enlace.html(t)}${htmlResumen(t)}${htmlHistorial(t)}${htmlEditar(t)}${eliminadas.boton}</div>${htmlComposer(t)}`;
   const sc=$('#pcuerpo');if(sc)sc.scrollTop=el.dataset.f===t.file?top:0;$('#pcomposer').scrollTop=el.dataset.f===t.file?abajo:0;el.scrollTop=el.dataset.f===t.file?todo:0;el.dataset.f=t.file;panel.t=t;const nota=$('#pnota');if(nota)nota.cuerpo=t.body;const era={toca:t.toca,due:t.due};
   const cur=()=>byF(t.file),on=(id,ev,fn)=>{const e=$('#'+id);if(e)e[ev]=()=>{const x=cur();if(x)fn(x,e.value.trim())}};
@@ -949,7 +950,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   if($('#psinfirma button'))$('#psinfirma button').onclick=()=>{const x=cur();if(!x)return;ficha.ponEdita(x.file);panel();$('#pinvoca')?.scrollIntoView({block:'center'})};
   on('ppasa-ya','onclick',x=>{const set=setDePase($('#ppasa-quien')?.value);if(!set)return say('Elige a qué IA pasa.',[],4000);write(x,set).then(ok=>ok&&say(`Pasa a ${set.ia}${set.ia_bot?' · '+set.ia_bot:''}. No se ha abierto ningún chat.`,[],6000))});
   on('pnext-deshace','onclick',x=>{if(x.rastro?.nextAntes==null)return;write(x,{next:x.rastro.nextAntes}).then(ok=>ok&&say('El siguiente paso vuelve al texto anterior. Lo demás no se toca.',[],5000))});
-  if($('#pcopia-indice'))$('#pcopia-indice').onclick=()=>copiaIndice(cur()||t);on('pcopia-ficha','onclick',copiaFicha);on('pcopia-nota','onclick',copiaNota);on('pcopia-paso','onclick',copiaPaso);
+  if($('#pcopia-indice'))$('#pcopia-indice').onclick=()=>copiaIndice(cur()||t);on('pcopia-ficha','onclick',copiaFicha);on('pcopia-nota','onclick',copiaNota);on('pcopia-paso','onclick',copiaPaso);on('pantes','onclick',()=>abreEn(byF(anterior.file)));
   on('panade-ya','onclick',x=>{const linea=$('#panade')?.value||'';if(!linea.trim())return;write(x,{next:anadePaso(x.next,linea)}).then(ok=>ok&&say('Línea añadida. El paso de antes sigue ahí.',[],4000))});
   if($('#pcriterio'))$('#pcriterio').onchange=e=>{const x=cur();if(x)write(x,{criterio:e.target.value.trim()})};
   on('phecha','onclick',x=>marcaHecha(x.file));on('pa-espera','onclick',x=>moveTo(x,'wait'));on('pa-aparcar','onclick',x=>pasaA(x.file,'parked'));
@@ -1098,7 +1099,7 @@ const capturas=crearCapturas({boxes,tareas:()=>vistas,url:mini,cara,esc,cambia()
 function muda(a,b){const{c,pasa}=mudanza(a,b),i=store.get('invocadas',{});for(const x of[drafts,avs,avRefs,slots,boxes,prestados])pasa(x);if(pasa(i))store.set('invocadas',i);
   relevos.muda(c);invocar.muda(pasa);seguimiento.muda(c);sel=c(sel);avAll=c(avAll);linea=c(linea);if(panel.t?.file===a)panel.t.file=b;
   for(const u of undo){u.file=c(u.file);if(u.orden)pasa(u.orden);for(const x of u.varias||[])x.file=c(x.file);u.avatares=u.avatares?.map(([id,...x])=>[c(id),...x])}for(const v of boxes.get(b)?.avs||[]){v.id=c(v.id);v.rol=c(v.rol);v.bot={...v.bot,id:c(v.bot.id)}}
-  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);tocada.muda(c);seleccion.muda(c);elegida.muda(c);tactil.muda(c);columna.muda(pasa);etis.muda(pasa);espera.muda(c,pasa);privada.muda(c,pasa);comparar.muda(c);elenco.muda(pasa);acciones.muda(c);paso.muda(pasa);enlace.muda(c);ficha.muda(c);lista.muda(pasa);porPasos.muda(pasa,c);extra.muda()}
+  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);tocada.muda(c);seleccion.muda(c);elegida.muda(c);tactil.muda(c);columna.muda(pasa);etis.muda(pasa);espera.muda(c,pasa);privada.muda(c,pasa);comparar.muda(c);elenco.muda(pasa);acciones.muda(c);paso.muda(pasa);enlace.muda(c);ficha.muda(c);anterior.muda(c);lista.muda(pasa);porPasos.muda(pasa,c);extra.muda()}
 $('#panel').addEventListener('change',e=>{if(e.target.matches('select')&&e.target.id!=='ppaso-bot')e.target.blur()}); // sin foco, el panel se repinta con el cambio. El bot del compositor se queda, para no perder el paso a medias
 let psig='',trayHtml='';const folds=store.get('grupos',{});
 $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.target.isConnected&&(folds[g]??(g==='chats'||g==='grok'))!==e.target.open){folds[g]=e.target.open;store.set('grupos',folds);trayHtml=''}},true);
