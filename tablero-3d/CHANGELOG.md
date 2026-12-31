@@ -125,6 +125,7 @@ Lo que trae cada versión del tablero, la más nueva primero. La tuya sale en «
 - Cuánto Claude consume cada tarjeta: la cifra en su columna y, en «Consumo», la lista de mayor a menor. En tokens, sin porcentajes de cuota. Se apuntan las sesiones con `node consumo.js asociar`.
 
 **Arreglado**
+- Al abrir con Mazmorra, Cyberpunk o Playa ya no sale «Cannot access 'lista' before initialization» en la consola: la skin se espera antes de montar la página, no a medias.
 - Las cinco skins vuelven a cambiar el 3D, al elegirlas en «Ajustes» y al recargar. Mazmorra, Cyberpunk y Playa se quedaban con el prado de Pradera, y las otras dos no cambiaban hasta recargar. «Ajustes» marca también la que está puesta. Hay que reiniciar el tablero.
 - Copiar texto con una ventana abierta decía «Copiado» y no copiaba nada.
 - En el teléfono, el aviso de lo filtrado usa dos líneas: antes cortaba el nombre del filtro.

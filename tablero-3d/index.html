@@ -231,6 +231,8 @@ import {crearConexion,esSuya} from './conexion.js';
 import {crearFuera,admite} from './fuera.js';
 import {MOVIL,telefono,tumbado,barra,conBarra,enPC,llega,PULSAR,QUIETO,crearDedos,crearPunteria,crearAtajos} from './movil.js';
 import {anchas,enTiras,escala,INCLINA} from './reparto.js';
+// La skin, antes de montar nada: esperarla a medias dejaba pasar avisos que piden lo que aún no existe
+{const g=document.documentElement.dataset.skin;await cargaSkin(g);if(SKINS[g]?.geo)ponSkin(g)}
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get:(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},set:(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}}};
 // Sin movimiento: lo que diga el sistema, en vivo, hasta que se elija en «Ajustes»
@@ -571,7 +573,6 @@ async function viste(id){
 const medidas=new Set();let medir1=0;
 function aligera(){clearTimeout(medir1);if(!SKIN.aligera||medidas.has(SKIN.id)||lista.si)return;medir1=setTimeout(()=>{if(document.hidden||lista.si)return;medidas.add(SKIN.id);const g=R.getContext(),b=new Uint8Array(4);
   SKIN.aligera(()=>Math.min(...[0,1,2].map(()=>{const a=performance.now();R.render(scene,cam);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);return performance.now()-a})));wake()},2500)}
-{const g=document.documentElement.dataset.skin;await cargaSkin(g);if(SKINS[g]?.geo)ponSkin(g)}
 viste();
 /* ---------- puntero ---------- */
 const ray=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),0);let hover=null,sobre=null,sobreAvatar='';
