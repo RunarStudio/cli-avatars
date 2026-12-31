@@ -160,6 +160,7 @@ import {crearVisor} from './visor.js';
 import {crearFotos,mini} from './fotos.js';
 import {crearVoz} from './voz.js';
 import {crearFiltros,llano} from './filtros.js';
+import {crearResultados} from './resultados.js';
 import {crearVista} from './vista.js';
 import {crearMisFiltros} from './mis-filtros.js';
 import {crearSkinsVista} from './skins-vista.js';
@@ -635,7 +636,7 @@ const centra=(todo=false)=>{if(telefono()&&!todo)return aColumna(lista.zona());e
 // Un teléfono vuela a una columna, o a una tarea, con las cajas a claro() píxeles por unidad: unos 200 de ancho, algo menos tumbado para que quepa más de una fila
 const claro=()=>tumbado()?48:68,porUnidad=(d=goal().dist)=>stage.clientHeight/2/(d*Math.tan(cam.fov*Math.PI/360));
 // En un teléfono, una columna desde arriba y a lo ancho; o, con una de sus cajas, desde ella
-function aColumna(n,b){entero=false;encuadra();const q=lay.zones.find(q=>q.n===n)||lay.zones[0],z=b?b.to.z-BD/2-1.1:(q.p?0:q.z-(tumbado()?1.35:1))-lay.d/2;Object.assign(V,{az:0,el:INCLINA});
+function aColumna(n,b){entero=false;encuadra();const q=lay.zones.find(q=>q.n===n)||lay.zones[0],z=b?b.to.z-BD/2-1.1-(filtros.hay?$('#filtrado').offsetHeight/porUnidad():0):(q.p?0:q.z-(tumbado()?1.35:1))-lay.d/2;Object.assign(V,{az:0,el:INCLINA});
   const ancho=enCalles(),u=escala({ancho,todo:stage.clientWidth,alto:stage.clientHeight,bajo:lay.bot,cajas:cols,el:INCLINA,fov:cam.fov,tope:claro()});acerca(u,q.x+q.w/2+(stage.clientWidth-ancho)/2/u,z);hover=b||null}
 function vuela(n,t){if(n==='parked'&&sinAparcado())pausa.muestra();if(n)lista.elige(n);if(lista.si)return lista.ve(t?.file,n);if(telefono()){const b=t&&boxes.get(t.file);b?volver.antes():volver.olvida();return aColumna(b?zoneOf(t):n,b)}volver.antes();const b=t&&boxes.get(t.file),q=b?0:lay.zones.find(q=>q.n===n&&cellTasks(n,q.p).length)||lay.zones.find(q=>q.n===n);acerca(Math.min(claro(),q?stage.clientWidth/(q.w+.4):1/0),b?b.to.x:q.x+q.w/2,b?b.to.z-BD/2-1.2:q.z-lay.d/2-(q.p==='high'&&!tumbado()?2.1:tumbado()?1.1:.3));hover=b||null}
 // Del centro al borde de arriba, por el suelo
@@ -877,7 +878,7 @@ const avisos=crearAvisos({fuente,estado:()=>S,store,say,ve:responde,suena:()=>so
 addEventListener('storage',e=>e.key==='contestadas'&&refresh()); // contestada en otra pestaña
 const leidoDe=f=>{try{return store.get('leido',{})[f]||''}catch{return''}};
 function apuntaLeido(f){const t=f&&byF(f);if(!t)return;const m=store.get('leido',{});m[f]=t.body||'';store.set('leido',m)}
-function select(f){f=byF(f)?.file??f;vestidor.cierra();if(f){bandeja.cierra();deBotLista.cierra()}if(f!==sel){if(sel)apuntaLeido(sel);acciones.olvida();avAll='';linea='';columna.olvida();pregunta.olvida(sel);visor.deja(sel);ficha.olvida()}sel=f;anterior.abre(f);panel();visor.pinta();loadAv(f);if(aparta())refresh();const b=f&&boxes.get(f);if(b)foco.pon(b,SKIN.id);else foco.quita();junta.marca();wake();const floja=f&&byF(f);if(floja?.floja)pideLlena(floja.file)}
+function select(f){f=byF(f)?.file??f;vestidor.cierra();if(f){bandeja.cierra();deBotLista.cierra()}if(f!==sel){if(sel)apuntaLeido(sel);acciones.olvida();avAll='';linea='';columna.olvida();pregunta.olvida(sel);visor.deja(sel);ficha.olvida()}sel=f;anterior.abre(f);panel();visor.pinta();loadAv(f);if(aparta())refresh();const b=f&&boxes.get(f);if(b)foco.pon(b,SKIN.id);else foco.quita();junta.marca();resultados.pinta();wake();const floja=f&&byF(f);if(floja?.floja)pideLlena(floja.file)}
 const opt=(o,v)=>Object.entries(o).map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('');
 const avs={};let avAll='',linea=''; // linea: la tarea donde se pulsó «+ línea»
 const when=t=>{const d=new Date(t),h=d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}),n=Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return(n<=0?'Hoy':n===1?'Ayer':d.toLocaleDateString('es',{day:'numeric',month:'short'}))+' '+h};
@@ -1039,7 +1040,7 @@ FIL.vieja=['>48h sin cambios',t=>seguimiento.vieja(t)];FIL.hoy=['solo lo mío de
 FIL.preg24=['preguntas de más de 24 h',t=>preguntaVieja(fuente.de(t))];
 // Una etiqueta o un proyecto siguen puestos aunque ahora ninguna de sus tareas esté a la vista
 const sigue=f=>(/^[ep]:/.test(f)?S.tasks:vistas).some(FIL[f][1]);
-filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(pausa.oculta),verPausadas:()=>pausa.muestra(),sigue,etiquetas,repinta:()=>refresh(),despierta(){resalta.pinta();if(lista.junta)lista.pide();wake()}});
+var resultados;filtros=crearFiltros({FIL,IA,tareas:()=>vistas,archivo:()=>archivo.guardadas(),verArchivo:()=>archivo.verlas(),pausadas:()=>ocultas.filter(pausa.oculta),verPausadas:()=>pausa.muestra(),sigue,etiquetas,repinta:()=>refresh(),despierta(){resalta.pinta();resultados?.pinta();if(lista.junta)lista.pide();wake()}});
 limpieza=crearLimpieza({esc,store,tareas:()=>S.tasks,zona:zoneOf,pregunta:t=>fuente.de(t),write,say,vista,filtros:()=>filtros,dueño:()=>OWNER,refresca:()=>refresh(),sel:()=>sel});
 Object.assign(FIL,limpieza.FIL);
 const cierreNota=crearCierreNota({say,post,load:()=>load()});
@@ -1111,6 +1112,7 @@ function despeja(){novedades.para();if($('#big').open){if(!bigOff())return false
   $('#cerrar').close();anteriores.cierra();dia.cierra();consumo.cierra();comparar.cierra();eliminadas.cierra();ajustes.cerrar();visor.minimiza();vista.cierra();return true}
 const enlace=crearEnlace({esc,estado:()=>S,load,say,select,repinta:()=>repinta(),despeja,rotas,enfoca:t=>{if(lista.si)return lista.ve(t.file);const b=boxes.get(t.file);if(b){volver.antes();enfoca(b.to,$('#panel'),claro()*1.3)}},
   porque:t=>!(lista.si?vistas.some(v=>v.file===t.file):boxes.has(t.file))?{fuera:1,dice:archivada(t)?'Su caja no se ve porque está archivada.':'Su caja no se ve porque has ocultado lo que está en pausa.'}:filtros.fuera(t)?{dice:'Su caja se ve apagada porque no cumple los filtros que tienes puestos.'}:null});
+resultados=crearResultados({sel:()=>sel,abre:abreEn,va(t){vuela(null,t);tocada.marca(t.file)},orden:()=>!filtros.hay?[]:lista.si?lista.orden():lay.zones.flatMap(q=>cellTasks(q.n,q.p).filter(t=>!filtros.fuera(t)).sort((a,b)=>slotOf(a)-slotOf(b)))});
 const enlaceFiltro=crearEnlaceFiltro({FIL,filtros,say,despeja,hay:sigue});
 const capturas=crearCapturas({boxes,tareas:()=>vistas,url:mini,cara,esc,cambia(){if(lista.junta)lista.pide();wake()}});
 /* ---------- refresco ---------- */
@@ -1118,7 +1120,7 @@ const capturas=crearCapturas({boxes,tareas:()=>vistas,url:mini,cara,esc,cambia()
 function muda(a,b){const{c,pasa}=mudanza(a,b),i=store.get('invocadas',{});for(const x of[drafts,avs,avRefs,slots,boxes,prestados])pasa(x);if(pasa(i))store.set('invocadas',i);
   relevos.muda(c);invocar.muda(pasa);seguimiento.muda(c);sel=c(sel);avAll=c(avAll);linea=c(linea);if(panel.t?.file===a)panel.t.file=b;
   for(const u of undo){u.file=c(u.file);if(u.orden)pasa(u.orden);for(const x of u.varias||[])x.file=c(x.file);u.avatares=u.avatares?.map(([id,...x])=>[c(id),...x])}for(const v of boxes.get(b)?.avs||[]){v.id=c(v.id);v.rol=c(v.rol);v.bot={...v.bot,id:c(v.bot.id)}}
-  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);tocada.muda(c);seleccion.muda(c);elegida.muda(c);tactil.muda(c);columna.muda(pasa);etis.muda(pasa);espera.muda(c,pasa);privada.muda(c,pasa);comparar.muda(c);elenco.muda(pasa);acciones.muda(c);paso.muda(pasa);enlace.muda(c);ficha.muda(c);anterior.muda(c);leidas.muda(pasa);lista.muda(pasa);porPasos.muda(pasa,c);extra.muda()}
+  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);tocada.muda(c);seleccion.muda(c);elegida.muda(c);resultados.muda(c);tactil.muda(c);columna.muda(pasa);etis.muda(pasa);espera.muda(c,pasa);privada.muda(c,pasa);comparar.muda(c);elenco.muda(pasa);acciones.muda(c);paso.muda(pasa);enlace.muda(c);ficha.muda(c);anterior.muda(c);leidas.muda(pasa);lista.muda(pasa);porPasos.muda(pasa,c);extra.muda()}
 $('#panel').addEventListener('change',e=>{if(e.target.matches('select')&&e.target.id!=='ppaso-bot')e.target.blur()}); // sin foco, el panel se repinta con el cambio. El bot del compositor se queda, para no perder el paso a medias
 let psig='',trayHtml='';const folds=store.get('grupos',{});
 $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.target.isConnected&&(folds[g]??(g==='chats'||g==='grok'))!==e.target.open){folds[g]=e.target.open;store.set('grupos',folds);trayHtml=''}},true);

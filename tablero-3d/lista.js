@@ -36,10 +36,12 @@ export function crearLista({esc,store,zonas,prioridades,IA,vistas,zonaDe,columna
 ${arch.n?`<p class="arch">${arch.chips.map(x=>`<span class="fchip${x.estado!=='ok'?' falta':''}">${esc(x.l)}</span>`).join('')}${arch.mas?`<span class="masf">+${arch.mas}</span>`:''}</p>`:''}${entrega(t)?`<p class="dicho">${esc(entrega(t))}</p>`:c.hecha&&!q?`<p class="dicho">✓ Contestada: «${esc(c.hecha)}»</p>`:''}
 ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${pastillas(v)}${v.a?'':para(v)}<div class="acc"><p class="m">${esc(v.dicho||(q.ops.length?aviso(v):''))}</p><button data-abre="1">${q.ops.length?'Escribir otra':'Responder'}${n>1?` · y ${n-1} más`:''}</button></div></div>`:''}`}
 
+  // El orden dentro de una zona
+  const antes=z=>(a,b)=>pide(b,cartas.get(b.file))-pide(a,cartas.get(a.file))||(z==='claude'&&ordenFirma?.()?horaFirma(b)-horaFirma(a):z==='claude'?quienTiene(a).localeCompare(quienTiene(b)):0)||(z==='mine'?(grupoMine(a,fuente.de)==='pregunta'?0:1)-(grupoMine(b,fuente.de)==='pregunta'?0:1):0)||(z==='done'||z==='parked'?0:PR.indexOf(a.priority)-PR.indexOf(b.priority))||puesto(a)-puesto(b);
   // Lo primero que se ve no se mueve de su sitio aunque cambie lo de arriba
   function quieto(fn){const y=e=>e.getBoundingClientRect().top,a=y(el),v=[...el.querySelectorAll('.tar')].find(e=>e.getBoundingClientRect().bottom>a+4),antes=v&&el.scrollTop>0&&y(v);fn();if(antes!==undefined&&antes!==false&&v.isConnected)el.scrollTop+=y(v)-antes}
   function pinta(){if(!si&&!junta||pulsa)return;if(si)coloca();const l=vistas(),q=new Map(l.map(t=>[t.file,t]));for(const[f,c]of cartas)if(!q.has(f)){if(c.v)pregunta.suelta(c.v);c.el.remove();cartas.delete(f)}
-    const grupos=Object.keys(zonas).map(z=>{const suyas=l.filter(t=>zonaDe(t)===z&&(!sola()||columnaDe(t)===sola())),ve=suyas.filter(t=>!filtros().fuera(t)).sort((a,b)=>pide(b,cartas.get(b.file))-pide(a,cartas.get(a.file))||(z==='claude'&&ordenFirma?.()?horaFirma(b)-horaFirma(a):z==='claude'?quienTiene(a).localeCompare(quienTiene(b)):0)||(z==='mine'?(grupoMine(a,fuente.de)==='pregunta'?0:1)-(grupoMine(b,fuente.de)==='pregunta'?0:1):0)||(z==='done'||z==='parked'?0:PR.indexOf(a.priority)-PR.indexOf(b.priority))||puesto(a)-puesto(b)),corta=z==='done'&&!todas&&!filtros().hay&&ve.length>HECHAS;return{z,n:suyas.length,hay:ve.length,ve:corta?ve.slice(0,HECHAS):ve,corta}});
+    const grupos=Object.keys(zonas).map(z=>{const suyas=l.filter(t=>zonaDe(t)===z&&(!sola()||columnaDe(t)===sola())),ve=suyas.filter(t=>!filtros().fuera(t)).sort(antes(z)),corta=z==='done'&&!todas&&!filtros().hay&&ve.length>HECHAS;return{z,n:suyas.length,hay:ve.length,ve:corta?ve.slice(0,HECHAS):ve,corta}});
     const o=JSON.stringify(grupos.map(g=>[g.z,g.ve.map(t=>t.file)])),k=sola()+JSON.stringify(grupos.map(g=>[g.n,g.hay,g.corta,sale(g.z)]));
     quieto(()=>{
       if(cab!==k||orden!==o){if(orden&&orden!==o)pregunta.frena();cab=k;orden=o;
@@ -76,5 +78,7 @@ ${q?`<div class="preg abierta">${firma(q)}<p class="texto">${esc(q.texto)}</p>${
     ve(f,z){const c=f?(sola()?columnaDe:zonaDe)(tarea(f)):z;if(sola())elige(c);else asoma=columnas.fuera(c)?c:'';pinta();if(f&&tarea(f)?.status==='done'&&!cartas.get(f)?.el.isConnected){todas=true;pinta()}const e=f?cartas.get(f)?.el:!sola()&&el.querySelector(`[data-zona=${z}]`);if(!e)el.scrollTop=0;else e.scrollIntoView({block:'start'});marca()},
     // La misma tarjeta a la misma altura que en la lista de mientras se abre
     sigue(f,z,y){this.ve(f,z);const e=cartas.get(f)?.el;if(e)el.scrollTop+=e.getBoundingClientRect().top-y},
+    // Las que cumplen, como se leen: columna a columna si se ve una cada vez
+    orden(){const l=vistas().filter(t=>!filtros().fuera(t)),zs=Object.keys(zonas),de=(z,l)=>l.filter(t=>zonaDe(t)===z).sort(antes(z));return sola()?zs.flatMap(c=>{const suyas=l.filter(t=>columnaDe(t)===c);return zs.flatMap(z=>de(z,suyas))}):zs.flatMap(z=>de(z,l))},
     muda(pasa){pasa(cartas)}};
 }
