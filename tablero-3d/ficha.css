@@ -29,6 +29,7 @@ a.fchip{color:var(--ink);text-decoration:none}.movil a.fchip{min-height:44px}
 #panel.lee #peditar{display:none}
 #psiguiente-lee[role=button]{cursor:pointer;border-radius:8px}
 .movil #psiguiente-lee[role=button]{min-height:44px;padding:8px 0}
+#pcopia-paso{display:inline-grid;place-items:center;width:32px;min-height:32px;margin:-8px 0 -8px 4px;padding:0;vertical-align:middle;background:none;color:var(--mute)}#pcopia-paso:hover{background:var(--line);color:var(--ink)}#pcopia-paso svg{stroke:currentColor}.movil #pcopia-paso{width:44px;min-height:44px;margin-block:-12px}
 #panel.edita :is(#presumen,#phistorial,#pcomposer,#pturno){display:none}
 #panel.historial :is(#presumen,#peditar,#pcomposer){display:none}
 #panel.lee #pmano,#panel.historial #pmano{position:static;margin:0;padding:0;background:none}
