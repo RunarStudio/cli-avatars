@@ -54,3 +54,28 @@ test('un módulo nuevo que la página importa entra solo', t => {
   const a = arma(dir, fs.readFileSync(path.join(dir, 'index.html'), 'utf8'));
   ok.deepEqual(a.modulos.sort(), ['a.js', 'b.js']); ok.match(a.js, /__def\("b\.js"/);
 });
+
+test('lo que un módulo cambia después lo ven los demás, también un paquete aparte', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'paq-')), pon = (f, s) => fs.writeFileSync(path.join(dir, f), s);
+  t.after(() => { fs.rmSync(dir, { recursive: true, force: true }); for (const k of ['__tableroHechos', '__tableroReq', '__visto']) delete globalThis[k]; });
+  pon('index.html', `<html><head><link rel="stylesheet" href="a.css"></head><script type="module">import * as T from 'three';
+import {SKIN,ponSkin} from './skins.js';
+import * as todo from './skins.js';
+import {normal} from './normal.js';
+const aparte=await import('./ajustes.js');
+const lee=()=>[SKIN.id,todo.SKIN.id,normal(),aparte.puesta(),aparte.TEMA].join();
+globalThis.__visto={lee,ponSkin,ponTema:aparte.ponTema};</script></html>`);
+  pon('a.css', 'b{}');
+  pon('skins.js', "export const SKINS = { a: { id: 'a' }, b: { id: 'b' } };\nexport let SKIN = SKINS.a;\nexport function ponSkin(id) { SKIN = SKINS[id]; if (SKIN === SKINS.b) return SKIN.id; }\n");
+  pon('normal.js', "import {SKIN} from './skins.js';\nexport const normal = () => SKIN.id;\n");
+  pon('ajustes.js', "import {SKIN} from './skins.js';\nexport let TEMA = 'claro';\nexport const puesta = () => SKIN.id;\nexport function ponTema(x) { TEMA = x; }\n");
+  const a = arma(dir, fs.readFileSync(path.join(dir, 'index.html'), 'utf8'));
+  ok.ok(a.modulos.includes('normal.js')); ok.ok(!a.modulos.includes('ajustes.js'));
+  const suelto = s => s.replace(/from '(three|\/primera\.js)'/g, "from './tres.mjs'").replaceAll('/b/HASH/parte-ajustes.js', './parte.mjs');
+  pon('tres.mjs', 'export const nada = 0;'); pon('tablero.mjs', suelto(a.js)); pon('parte.mjs', suelto(a.partes['ajustes.js']));
+  await import(require('url').pathToFileURL(path.join(dir, 'tablero.mjs')));
+  const { lee, ponSkin, ponTema } = globalThis.__visto;
+  ok.equal(lee(), 'a,a,a,a,claro');
+  ponSkin('b'); ponTema('oscuro'); ok.equal(lee(), 'b,b,b,b,oscuro');
+  ponSkin('a'); ok.equal(lee(), 'a,a,a,a,oscuro');
+});
