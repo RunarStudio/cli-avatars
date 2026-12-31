@@ -168,6 +168,7 @@ import {crearCierre} from './cerrar.js';
 import {crearEnlace} from './enlace.js';
 import {crearAnterior} from './anterior.js';
 import {crearLeidas} from './leidas.js';
+import {crearDatoCaja} from './dato-caja.js';
 import {crearVersionNueva} from './version-nueva.js';
 import {crearPasos} from './pasos.js';
 import {contraste,crearContraste} from './contraste.js';
@@ -298,7 +299,7 @@ function tex(w,h,draw,f=1){const c=document.createElement('canvas'),g=c.getConte
 function cut(g,s,w){if(g.measureText(s).width<=w)return s;while(s&&g.measureText(s+'…').width>w)s=s.slice(0,-1);return s.trimEnd()+'…'}
 function wrap(g,s,w,max,menos=[]){const out=[],W=i=>w-(menos[Math.min(i,max-1)]||0);let l='';for(const x of s.split(' ')){const n=l?l+' '+x:x;if(g.measureText(n).width>W(out.length)&&l){out.push(l);l=x}else l=n}out.push(l);if(out.length>max){out[max-1]=out.slice(max-1).join(' ');out.length=max}return out.map((l,i)=>cut(g,l,W(i)))}
 const legible=c=>{const{r,g,b}=new T.Color(c);return .2126*r+.7152*g+.0722*b>.18?contraste.si?'#000':'#1a0c20':'#fff'};
-let porPasos;
+let porPasos;const dato=crearDatoCaja({store,prioridades:PT});
 const marcasDe=t=>distintivos(t,{abiertas:subt.abiertas(t).length}),conEdad=new Set(),FRANJA=54,face=t=>tex(1024,640,(g,w,h)=>{
   const cuantos=enCaja(t).length,av=cuantos===1?1:0,varios=cuantos>1,duda=open(t).some(c=>c.asks),hueco=!cuantos?[]:varios?[0,duda?340:0]:duda?[250,500,330]:[200,420,420],c=t.chat,old=c&&c.archived,cinta=espera.corto(t),baja=cinta?98:0,et=etiquetas(t),pasos=cuenta(t.body),ds=marcasDe(t),{tinta,sombra}=SKIN.cara(g,w,h,t),entera=w,fr0=t.proyecto?FRANJA:0;
   g.save();if(fr0){dibujaFranja(g,t.proyecto,20,24,38,h-48,tinta);g.translate(fr0,0);w-=fr0}
@@ -309,7 +310,7 @@ const marcasDe=t=>distintivos(t,{abiertas:subt.abiertas(t).length}),conEdad=new 
   }else{const who=iaOf(t),W=t.status!=='done'&&who?who:'',bot=c&&c.ia===who&&!c.orq?c.title:t.ia_bot||(c?.orq?'por repartir':'');const fr=W&&IA[W]?IA[W]:c&&!old?SKIN.LV[lvl(c.ctx)]||'#b9a5c0':SKIN.gris;g.fillStyle=fr;g.fillRect(0,h-160,w,160);
   g.fillStyle=legible(fr);g.font=`600 88px ${FD}`;
   const r=c&&!old&&c.ctx!=null?k(c.ctx):'',rw=r?g.measureText(r).width+30:0;if(r)g.fillText(r,w-45-g.measureText(r).width,h-50);
-  const e=firmas.de(t,''),q=e?120:0;if(e)dibujaReloj(g,e,0,h-160,140,160);g.font=`600 84px ${FD}`;g.fillText(cut(g,W?W+(bot?' · '+bot:''):!c?(t.missing?'Chat no encontrado':'Sin chat'):old?'Chat archivado':c.title.replace(/^(Pipeline|Release|Bug|Other) · /,''),w-90-rw-q-av*150),45+q,h-52)}
+  const e=firmas.de(t,''),q=e?120:0;if(e)dibujaReloj(g,e,0,h-160,140,160);g.font=`600 84px ${FD}`;g.fillText(cut(g,dato.texto(t,W?W+(bot?' · '+bot:''):!c?(t.missing?'Chat no encontrado':'Sin chat'):old?'Chat archivado':c.title.replace(/^(Pipeline|Release|Bug|Other) · /,''),bot),w-90-rw-q-av*150),45+q,h-52)}
   const libre=w-90-av*290,extra=recorte(enCaja(t)).extra;if(extra){g.font=`700 52px ${FD}`;g.fillStyle='#1a0c20';g.fillText('+'+extra,w-120,h-200)}
   const marcas=porPrisa([...seguimiento?.parada(t)?[PARADA]:[],...pastillas(t,{zona:zoneOf(t)})]),estilo={tinta,letra:FD};let yp,pw,fila;
   if(marcas.length||varios&&L.length>1&&et.length&&pasos.total&&(cinta||ds.length)){ // con marcas, o sin sitio para lo de siempre, cada cosa en su fila
@@ -376,7 +377,7 @@ function buildLosa(t){
   {const filo=new T.Mesh(gRim,new T.MeshBasicMaterial({color:colorPrio(t)}));filo.position.y=H+.01;filo.raycast=()=>{};cima.add(filo)}
   return{g,h:H,lid,top,glow,pin,tu,who,cima,pisos:[],canto:H+.02,losa:1,collar,vez}
 }
-const sig=t=>JSON.stringify([t.title,tuyas.de(t)?.por,tuyas.de(t)?.leida,espera.corto(t),t.etiquetas,marcasDe(t),t.proyecto,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.due,t.priority,t.prueba,t.toca_desde,t.toca_visto,t.ia_desde,t.missing,ias(t),iaOf(t),t.ia_bot,t.rastro?.reabre,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge,!!seguimiento?.parada(t),marcaEdad(t)]);
+const sig=t=>JSON.stringify([dato.puesto,t.title,tuyas.de(t)?.por,tuyas.de(t)?.leida,espera.corto(t),t.etiquetas,marcasDe(t),t.proyecto,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.due,t.priority,t.prueba,t.toca_desde,t.toca_visto,t.ia_desde,t.missing,ias(t),iaOf(t),t.ia_bot,t.rastro?.reabre,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge,!!seguimiento?.parada(t),marcaEdad(t)]);
 function drop3d(b){funde(b.v.g,1);scene.remove(b.v.g);b.v.lid.material.dispose();b.v.collar?.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();b.v.tu?.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
 // Avatares de una caja: uno por bot que trabaja o pregunta. El recorte a 8 lo hace posar(); aquí van todos para el +N
 function enCaja(t){return quienesEnCaja(t,{curran,open,quien,dirige,caida:ia=>lava.caida(S,ia)})}
@@ -666,6 +667,7 @@ function abreEn(t){abreTarea(t.file);if(pliegue.deRato)resize();$('#panel').scro
 $('#ir-mias').onclick=aMias;$('#cam').onclick=()=>{volver.olvida();centra(!entero);guardada.apunta()};$('#verchats').onclick=()=>{cuentasPop.cierra();$('#verchats').setAttribute('aria-expanded',document.documentElement.classList.toggle('chats'))};
 // Qué hace en la poule: descansa, o trabaja en algo que el tablero no puede saber
 const deLibre=x=>x.lava?'todas tus IAs conectan. Si una falla, sus bots caen aquí.':x.falla?(x.nombre===x.ia?'':x.ia+' no conecta. ')+x.falla+(x.mas?` Hay ${x.mas} más de ${x.ia} igual.`:''):!x.color?'está libre.':x.tarea?`está trabajando en «${x.tarea}», que ahora no se ve en el tablero.`:'está trabajando, pero ninguna tarea abierta lo nombra. '+([...S.chats,...S.bots].some(c=>c.id===x.chat.id)?'Arrástralo desde la lista hasta su caja.':'Súmalo a su tarea en «Quién la trabaja».');
+const sinLeer=()=>{const l=fuente.todas(),n=l.filter(q=>!leidas.tiene(q));return n.length?n:l};
 const recomendada=t=>fuente.de(t)[0]?.ops.find(o=>o.rec)?.t||'';
 function tip(e,b){const el=$('#tip');el.hidden=!b;if(!b)return;const t=b.t,c=t?.chat;el.innerHTML=!t?`<b>${esc(b.nombre)}</b>${esc(deLibre(b).replace(/^./,l=>l.toUpperCase()))}`:`<b>${esc(t.title)}</b>${esc(t.next||'Sin siguiente paso')}${recomendada(t)?`<br><b>★ Recomendada: ${esc(recomendada(t))}</b>`:''}<br><span style="color:var(--mute)">${c?esc(c.title)+' · '+(c.archived?'archivado':k(c.ctx)):'Sin chat vinculado'}${t.team.length?'<br>También: '+t.team.map(m=>esc(m.ia+(m.nochat?'':' · '+m.title))).join(', '):''}</span>${marcaEdad(t)?'<br>'+(t.status==='done'?'':'Abierta: ')+marcaEdad(t):''}${espera.aviso(t)}${firmas.aviso(t)}`;
   el.style.left=Math.min(e.clientX+16,cv.getBoundingClientRect().right-el.offsetWidth-8)+'px';el.style.top=(e.clientY+20+el.offsetHeight>innerHeight?e.clientY-el.offsetHeight-12:e.clientY+20)+'px'}
@@ -859,7 +861,7 @@ const drafts={},repinta=()=>{const e=$('#panel'),a=document.activeElement,id=e.c
 const paso=crearPaso({esc,tarea:byF,write,say,no:noSePudo});
 const relevos=crearRelevos({store,estado:()=>S,tarea:byF,say,viendo:()=>$('#toast').hidden?'':$('#toast p').textContent,vincula:linkChat,suma:addMate,quieto:()=>solo.si});
 const invocar=crearInvocar({esc,IA,store,iaOf,ias,open,orq,toOrq,mateOn,without,write,tarea:byF,say,deliver,sel:()=>sel,openOne,relay,passTo,joinText,relayText,fit,repinta,alInvocar:(t,w)=>invocado(t.file,w,document.querySelector(`#pinvoca [data-inv="${w}"]`))});
-const pregunta=crearPregunta({esc,IA,open,iaOf,orq,estado:()=>S,fuente,drafts,sending,deliver,post,write:(t,set)=>write(t,set,0,undefined,set.ia&&set.next?'':undefined),say,load,openOne,tarea:f=>byF(f)||fuente.deSuelto(f),raiz:ROOTU,contestada:q=>avisos.olvida(q.ids),alHecho:(file,ia)=>invocado(file,ia),alContestar:x=>{if(!x.nota)extra.registra(x);const n=preguntaMasVieja(fuente.todas());if(n)say('Queda otra pregunta.',[['Siguiente pregunta',()=>{const t=byF(n.file);if(t)abreEn(t);else responde()}]],8000)},repinta(){repinta();refresh()},
+const pregunta=crearPregunta({esc,IA,open,iaOf,orq,estado:()=>S,fuente,drafts,sending,deliver,post,write:(t,set)=>write(t,set,0,undefined,set.ia&&set.next?'':undefined),say,load,openOne,tarea:f=>byF(f)||fuente.deSuelto(f),raiz:ROOTU,contestada:q=>avisos.olvida(q.ids),alHecho:(file,ia)=>invocado(file,ia),alContestar:x=>{if(!x.nota)extra.registra(x);const n=preguntaMasVieja(sinLeer());if(n)say('Queda otra pregunta.',[['Siguiente pregunta',()=>{const t=byF(n.file);if(t)abreEn(t);else responde()}]],8000)},repinta(){repinta();refresh()},
   async pliega(el){busy++;try{await pliegaPregunta(el,!fisicoTactil())}finally{busy--}}, // busy: que nada relea las tareas a mitad
   apunta:(file,add)=>saveText(file,{add}),quitaGuardada:(f,ids)=>sonido.deshaciendo(()=>entregas.quita(f,ids)),
   espera(t,ia){relevos.pon(t.file,ia,invocar.asignada(t)&&iaOf(t)!==ia)},apila(u){undo.push(u);$('#undo').disabled=false}});
@@ -1083,13 +1085,14 @@ const plena=crearPlena({lista,barra,ve:z=>vuela(z),calma:()=>mov.quieto||mov.sua
 crearFoto({si:()=>!lista.si,R,vista,say,limpia(){hover=null;mark.visible=false;wake()},dibuja:()=>R.render(scene,cam),columna:crearFotoColumna({T,R,scene,cajas:boxes,lay:()=>lay,zona:zoneOf,repinta:()=>R.render(scene,cam)})});
 // En un teléfono, «Ver todo» y «Volver» van arriba, con los demás mandos, y Shuffle en «Vista»: así no tapan cajas
 if(telefono()){$('#regresa').textContent='Volver';stage.append($('#regresa'),$('#cam'));vista.suma('mi-baraja',{html:()=>lista.si?'':'<h3>Avatares</h3><p>Shuffle los cambia todos al azar. «Deshacer» los devuelve.</p><button>Shuffle</button>',clic(){vista.cierra();$('#shuffle').click()}})}
+dato.enVista(vista,()=>refresh());
 vista.suma('lote-h',{html(){const bots=botsDe(S.tasks),puesto=filtros?.puestos.find(f=>f.startsWith('b:'))||'',quietas=S.tasks.filter(t=>permanenteQuieta(t)),libres=libresDesde(S.chats,S.bots),n=fuente.todas().length;
     return`<div class="lote-h"><h3>Preguntas y bots</h3><button type="button" id="sig-pregunta"${n?'':' disabled'}>Siguiente pregunta</button>
 <label>Bot<select data-k="bot"><option value="">Todos</option>${bots.map(b=>`<option${puesto==='b:'+b?' selected':''}>${esc(b)}</option>`).join('')}</select></label>
 <label class="inter"><input type="checkbox" data-k="firma"${store.get('orden-firma',false)?' checked':''}>Ordenar IAs por la última firma</label>
 ${quietas.length?`<p>Permanentes sin tocar en una semana</p><ul>${quietas.map(t=>`<li><button type="button" data-f="${esc(t.file)}">${esc(t.title)}</button></li>`).join('')}</ul>`:'<p>Ninguna permanente lleva una semana sin tocar.</p>'}
 ${libres.length?`<p>Bots libres</p><ul>${libres.slice(0,8).map(x=>`<li>${esc(fraseLibre(x))}</li>`).join('')}</ul>`:'<p>Ahora no hay bots libres.</p>'}</div>`},
-  clic(b){if(b.id==='sig-pregunta'){const q=preguntaMasVieja(fuente.todas());if(!q)return say('Ahora mismo nadie te pregunta nada.',[],4000);vista.cierra();const t=byF(q.file);if(t)abreEn(t);else responde();return}if(b.dataset.f){vista.cierra();abreTarea(b.dataset.f)}},
+  clic(b){if(b.id==='sig-pregunta'){const q=preguntaMasVieja(sinLeer());if(!q)return say('Ahora mismo nadie te pregunta nada.',[],4000);vista.cierra();const t=byF(q.file);if(t)abreEn(t);else responde();return}if(b.dataset.f){vista.cierra();abreTarea(b.dataset.f)}},
   escribe(e){if(e.dataset.k==='bot'){const antes=filtros.puestos.filter(f=>f.startsWith('b:'));for(const f of antes)if(filtros.tiene(f))filtros.pulsa(f);if(e.value){FIL['b:'+e.value]=[e.value,t=>deBot(t,e.value)];filtros.pulsa('b:'+e.value)}else refresh()}
     if(e.dataset.k==='firma'){store.set('orden-firma',e.checked);refresh()}}});
 // Lo que tapa el tablero se cierra. Con un texto a medias pregunta, y si no, se queda todo como está
