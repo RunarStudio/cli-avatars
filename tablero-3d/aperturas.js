@@ -1,4 +1,4 @@
-// Cuándo abriste tú cada tarea en este navegador: la última vez, y las abiertas hoy que siguen igual. Lo apunta select(), en index.html. La prueba, abiertas.test.js.
+// Cuándo abriste tú cada tarea en este navegador: la última vez, y las abiertas hoy que siguen igual. Lo apunta select(), en index.html. La prueba, aperturas.test.js.
 const DIA=864e5,GUARDA=90*DIA,dia0=t=>new Date(t).setHours(0,0,0,0);
 // d: { archivo: { u: la última, a: la de antes, p: la primera de ese día } }. Lo de hace más de 90 días se olvida
 export function apunta(d,f,t){const x=d[f],hoy=x&&dia0(x.u)===dia0(t);return{...Object.fromEntries(Object.entries(d).filter(([,v])=>t-v.u<GUARDA)),[f]:{u:t,a:x?.u||0,p:hoy?x.p:t}}}
