@@ -192,6 +192,7 @@ import {indiceTarea,fichaCorta} from './indice.js';
 import {htmlEnlaces} from './enlaces-nota.js';
 import {crearTocadas} from './tocadas.js';
 import {crearAbiertas} from './abiertas.js';
+import {crearDeHoy} from './de-hoy.js';
 import {crearPresenta} from './presenta.js';
 import {crearCartel,bajo} from './cartel.js';
 import {crearFoco} from './foco.js';
@@ -315,7 +316,7 @@ const marcasDe=t=>distintivos(t,{abiertas:subt.abiertas(t).length}),conEdad=new 
   const r=c&&!old&&c.ctx!=null?k(c.ctx):'',rw=r?g.measureText(r).width+30:0;if(r)g.fillText(r,w-45-g.measureText(r).width,h-50);
   const e=firmas.de(t,''),q=e?120:0;if(e)dibujaReloj(g,e,0,h-160,140,160);g.font=`600 84px ${FD}`;g.fillText(cut(g,dato.texto(t,W?W+(bot?' · '+bot:''):!c?(t.missing?'Chat no encontrado':'Sin chat'):old?'Chat archivado':c.title.replace(/^(Pipeline|Release|Bug|Other) · /,''),bot),w-90-rw-q-av*150),45+q,h-52)}
   const libre=w-90-av*290,extra=recorte(enCaja(t)).extra;if(extra){g.font=`700 52px ${FD}`;g.fillStyle='#1a0c20';g.fillText('+'+extra,w-120,h-200)}
-  const marcas=porPrisa([...seguimiento?.parada(t)?[PARADA]:[],...pastillas(t,{zona:zoneOf(t)})]),estilo={tinta,letra:FD};let yp,pw,fila;
+  const marcas=porPrisa([...seguimiento?.parada(t)?[PARADA]:[],...pastillas(t,{zona:zoneOf(t)}),...deHoy.marcas(t)]),estilo={tinta,letra:FD};let yp,pw,fila;
   if(marcas.length||varios&&L.length>1&&et.length&&pasos.total&&(cinta||ds.length)){ // con marcas, o sin sitio para lo de siempre, cada cosa en su fila
     const tope=Math.min(libre,340),ancho=libre-varios*140,q=sitios(marcas,{x:45,techo:baja+(cinta?80:varios?96:118)+(L.length-1)*(z+14)+(z+8)*.24+10,suelo:h-168,ancho,arriba:av?w-90-420:ancho,altos:telefono()?[68,56,48]:[56,48],mide:(s,alto)=>anchoMarca(g,s,alto),pasos:pasos.total?midePasos(g,pasos,tope,FD).w:0,distintivos:ds.length>0,etiquetas:et.length>0});
     yp=q.yp;pw=pasos.total&&dibujaPasos(g,pasos,45,yp,tope,{...estilo,papel:legible(tinta)});fila=q.dx+dibujaDistintivos(g,ds,45+q.dx,yp,104,ancho-q.dx,tinta,FD);
@@ -380,7 +381,7 @@ function buildLosa(t){
   {const filo=new T.Mesh(gRim,new T.MeshBasicMaterial({color:colorPrio(t)}));filo.position.y=H+.01;filo.raycast=()=>{};cima.add(filo)}
   return{g,h:H,lid,top,glow,pin,tu,who,cima,pisos:[],canto:H+.02,losa:1,collar,vez}
 }
-const sig=t=>JSON.stringify([dato.sig(t),t.title,tuyas.de(t)?.por,tuyas.de(t)?.leida,espera.corto(t),t.etiquetas,marcasDe(t),t.proyecto,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.due,t.priority,t.prueba,t.toca_desde,t.toca_visto,t.ia_desde,t.missing,ias(t),iaOf(t),t.ia_bot,t.rastro?.reabre,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge,!!seguimiento?.parada(t),marcaEdad(t)]);
+const sig=t=>JSON.stringify([dato.sig(t),deHoy.marcas(t).length&&deHoy.marcas(t).map(m=>m.txt),t.title,tuyas.de(t)?.por,tuyas.de(t)?.leida,espera.corto(t),t.etiquetas,marcasDe(t),t.proyecto,cuenta(t.body),!!t.fijada,t.status==='done'||t.status==='parked'?t.status:'',late(t),t.due,t.priority,t.prueba,t.toca_desde,t.toca_visto,t.ia_desde,t.missing,ias(t),iaOf(t),t.ia_bot,t.rastro?.reabre,enCaja(t).length,firmas.de(t,''),t.team.map(c=>[c.id,c.title,!!c.asks,firmas.de(t,c.id)]),t.chat&&[t.chat.title,t.chat.archived,Math.round((t.chat.ctx||0)/1e3),!!t.chat.asks],t.permanente,t.perm?.badge,!!seguimiento?.parada(t),marcaEdad(t)]);
 function drop3d(b){funde(b.v.g,1);scene.remove(b.v.g);b.v.lid.material.dispose();b.v.collar?.material.dispose();b.v.top.material.map.dispose();b.v.top.material.dispose();b.v.tu?.material.dispose();if(b.v.glow){b.v.glow.halo.material.dispose();b.v.glow.rim.material.dispose()}}
 // Avatares de una caja: uno por bot que trabaja o pregunta. El recorte a 8 lo hace posar(); aquí van todos para el +N
 function enCaja(t){return quienesEnCaja(t,{curran,open,quien,dirige,caida:ia=>lava.caida(S,ia)})}
@@ -879,7 +880,7 @@ const avisos=crearAvisos({fuente,estado:()=>S,store,say,ve:responde,suena:()=>so
 addEventListener('storage',e=>e.key==='contestadas'&&refresh()); // contestada en otra pestaña
 const leidoDe=f=>{try{return store.get('leido',{})[f]||''}catch{return''}};
 function apuntaLeido(f){const t=f&&byF(f);if(!t)return;const m=store.get('leido',{});m[f]=t.body||'';store.set('leido',m)}
-function select(f){f=byF(f)?.file??f;vestidor.cierra();if(f){bandeja.cierra();deBotLista.cierra()}if(f!==sel){if(sel)apuntaLeido(sel);acciones.olvida();avAll='';linea='';columna.olvida();pregunta.olvida(sel);visor.deja(sel);ficha.olvida();if(f)abiertas.apunta(f)}sel=f;anterior.abre(f);panel();visor.pinta();loadAv(f);if(aparta())refresh();const b=f&&boxes.get(f);if(b)foco.pon(b,SKIN.id);else foco.quita();junta.marca();resultados.pinta();wake();const floja=f&&byF(f);if(floja?.floja)pideLlena(floja.file)}
+function select(f){let nueva=false;f=byF(f)?.file??f;vestidor.cierra();if(f){bandeja.cierra();deBotLista.cierra()}if(f!==sel){if(sel)apuntaLeido(sel);acciones.olvida();avAll='';linea='';columna.olvida();pregunta.olvida(sel);visor.deja(sel);ficha.olvida();if(f)nueva=abiertas.apunta(f)}sel=f;anterior.abre(f);panel();visor.pinta();loadAv(f);if(aparta()||nueva)refresh();const b=f&&boxes.get(f);if(b)foco.pon(b,SKIN.id);else foco.quita();junta.marca();resultados.pinta();wake();const floja=f&&byF(f);if(floja?.floja)pideLlena(floja.file)}
 const opt=(o,v)=>Object.entries(o).map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('');
 const avs={};let avAll='',linea=''; // linea: la tarea donde se pulsó «+ línea»
 const when=t=>{const d=new Date(t),h=d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}),n=Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return(n<=0?'Hoy':n===1?'Ayer':d.toLocaleDateString('es',{day:'numeric',month:'short'}))+' '+h};
@@ -914,7 +915,7 @@ const COPIAR=[['indice','índice'],['ficha','ficha'],['nota','nota']],rotuloCopi
 async function copiaProyecto(t){if(await copiaTexto(t.proyecto))say('Proyecto copiado.',[],3000);else say('El navegador no me deja copiar.',[],8000)}
 async function copiaPaso(t){if(await copiaTexto(t.next.trim()))say('Siguiente paso copiado.',[],3000);else say('El navegador no me deja copiar.',[],8000)}
 function copiado(s){const b=$(s);if(!b)return;b.textContent='Copiado ✓';b.classList.add('ok');clearTimeout(copiado.t);copiado.t=setTimeout(()=>{for(const[id,x]of COPIAR){const b=$('#pcopia-'+id);if(b){b.innerHTML=rotuloCopiar(x);b.classList.remove('ok')}}},2500)}
-const abiertas=crearAbiertas({store});const ficha=crearFicha();const anterior=crearAnterior({esc,tarea:byF});
+let deHoy;const abiertas=crearAbiertas({store});const ficha=crearFicha();const anterior=crearAnterior({esc,tarea:byF});
 const diaCorto=s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'});
 function htmlPermResumen(t){const p=t.perm;if(!p)return'';return`<div id="pperm" class="perm-caja"><h3>Permanente</h3><p class="perm-linea"><span class="prog">${esc(p.badge)}</span><span class="${p.vencida?'tarde':''}">${esc(p.cuando)}</span><span>Racha ${p.racha} · ${p.veces} ${p.veces===1?'vez':'veces'}</span>${p.semana?`<span>${esc(p.semana)} esta semana</span>`:''}</p>${solo.si?'':`<div class="hecha-vez-caja"><input id="pnota-vez" maxlength="200" placeholder="Nota corta, si quieres" aria-label="Nota de esta vez"><button id="phecha" class="main">Hecha esta vez</button></div>`}</div>`}
 function htmlResumen(t){const z=zoneOf(t),k=claveDe(t,{zona:t.permanente==='1'?'Permanentes':ZONES[z].t,prioridad:PT[t.priority]||t.priority,vence:late(t),dia:diaCorto}),ias=iasDe(t),arch=archivosDe(t,6),pasoTxt=(t.next||'').trim();
@@ -1063,7 +1064,7 @@ const hud=crearHudPresencia({estrecha:conBarra,estado:()=>S,quien,IA,esc,cuerpos
 const privada=crearNotaPrivada({esc,solo,post,say,abierta:()=>sel});
 const recordar=crearRecordar({esc,solo,todas:()=>S.tasks,tarea:byF,dueño:()=>OWNER,write,aparte,say,abre:x=>abreTarea(x.file),refresca:()=>{refresh();repinta()},suena:()=>sonido.da('pregunta'),avisa:l=>avisos.recuerda(l,abreTarea)});
 const organiza=crearOrganizar({recordar,esc,FIL,vista,filtros:()=>filtros,vistas:()=>vistas,todas:()=>S.tasks,write,solo,subt});
-crearTocadas({FIL,vista,filtros:()=>filtros,vistas:()=>vistas});
+crearTocadas({FIL,vista,filtros:()=>filtros,vistas:()=>vistas});deHoy=crearDeHoy({FIL,vista,filtros:()=>filtros,vistas:()=>vistas,abiertas});
 const etis=crearEtiquetas({esc,FIL,todas:()=>S.tasks,vistas:()=>vistas,write,say,filtros:()=>filtros,vista,repinta:()=>repinta()});
 const espera=crearEspera({esc,todas:()=>S.tasks,tarea:byF,write,say,abre:t=>abreEn(t),repinta:()=>repinta()});
 let compararReal;const compararOps=()=>({esc,llano,tareas:()=>S.tasks,tarea:byF,abre:t=>abreEn(t),campos(t){const c=cuenta(t.body),en=ias(t);return[['Zona',ZONES[zoneOf(t)].t+(zoneOf(t)==='wait'&&t.toca?`, toca a ${t.toca}`:'')+(t.archivada?', archivada':'')],['Prioridad',PT[t.priority]||t.priority],['Fecha límite',t.due.split('-').reverse().join('/')],['Etiquetas',etiquetas(t).join(', ')],
@@ -1084,7 +1085,7 @@ async function marcaHecha(file,nota){const t=byF(file);if(!t||quieto())return;tr
 async function guardaProg(t){if(!t||quieto())return;const on=$('#ppermanente').checked,set=on?{permanente:'1',repite:$('#prepite').value,weekdays:[...$('#pweekdays').querySelectorAll('input:checked')].map(i=>i.value).join(','),times_per_week:$('#pveces').value,every_n_days:$('#pcada').value}:{permanente:''};if(on&&set.repite==='weekdays'&&!set.weekdays)return say('Elige al menos un día de la semana.');await write(t,set)}
 porPasos=crearPasos({T,cv,cam,ancho:BW-.1,fondo:BD-.1,tarea:byF,tick,plano:s=>inline(s).replace(/<[^>]+>/g,''),abreTarea,esc});
 const columnasLista=crearColumnasLista({store,vista,zonas:ZLISTA,esc,repinta:()=>lista.pinta()});
-const lista=crearLista({esc,store,columnas:columnasLista,zonas:ZLISTA,prioridades:PT,IA,vistas:()=>vistas,zonaDe:zonaLista,columnaDe:zoneOf,puesto:slotOf,asigna:assign,captura:t=>capturas.html(t),vence:late,espera:t=>espera.corto(t),familia:t=>subt.corto(t),dia:s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'}),fuente,turno:t=>tuyas.de(t),pregunta,entrega:t=>entregas.corto(t),filtros:()=>filtros,tarea:byF,abre:f=>{abreTarea(f);$('#panel').scrollTop=0;if(junta.si&&!seVe(byF(f)))vuela(null,byF(f))},marca:()=>atajos.marca(),hecha:f=>marcaHecha(f,''),
+const lista=crearLista({marcas:t=>deHoy.marcas(t),esc,store,columnas:columnasLista,zonas:ZLISTA,prioridades:PT,IA,vistas:()=>vistas,zonaDe:zonaLista,columnaDe:zoneOf,puesto:slotOf,asigna:assign,captura:t=>capturas.html(t),vence:late,espera:t=>espera.corto(t),familia:t=>subt.corto(t),dia:s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'}),fuente,turno:t=>tuyas.de(t),pregunta,entrega:t=>entregas.corto(t),filtros:()=>filtros,tarea:byF,abre:f=>{abreTarea(f);$('#panel').scrollTop=0;if(junta.si&&!seVe(byF(f)))vuela(null,byF(f))},marca:()=>atajos.marca(),hecha:f=>marcaHecha(f,''),
   trabajan:presencia.de,ordenFirma:()=>store.get('orden-firma',false),quienes:t=>{if(t.status==='done')return[];const on=curran(t),l=new Map([...on,...open(t)].map(c=>[c.id,c]));return[...l.values()].map(c=>({ia:c.ia,on:on.some(x=>x.id===c.id),l:c.title===c.ia?c.ia:c.ia+' · '+c.title}))},
   cambia(){vista.cierra();$('#toast').hidden=true;junta.mira();refresh();resize();if(!lista.si){repone();camara.planta();wake();aligera()}}});
 const junta=crearJunta({store,vista,lista,sel:()=>sel});

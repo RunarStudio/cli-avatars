@@ -9,7 +9,7 @@ const diaDe = t => {
   const d = new Date(t);
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
 };
-const zona = p => p.status === 'done' ? 'Hecho' : p.status === 'parked' ? 'Aparcado' : p.status === 'waiting' ? 'Otros / espera' : p.toca && !/^(Claude|Cursor|Grok)$/.test(p.toca) ? 'Me toca' : p.toca ? 'IAs' : 'Otros / espera';
+const zona = (p, dueño) => p.status === 'done' ? 'Hecho' : p.status === 'parked' ? 'Aparcado' : p.status === 'waiting' ? 'Otros / espera' : p.toca === dueño ? 'Me toca' : /^(Claude|Cursor|Grok)$/.test(p.toca) ? 'IAs' : 'Otros / espera';
 
 function de(pasos, { ahora = Date.now(), dueño = 'Me', hoy = diaDe(ahora) } = {}) {
   const l = Array.isArray(pasos) ? pasos : [];
@@ -29,8 +29,8 @@ function de(pasos, { ahora = Date.now(), dueño = 'Me', hoy = diaDe(ahora) } = {
     const a = l[i - 1], b = l[i];
     if (a.status === 'done' && b.status !== 'done') reabre++;
     if (a.status !== 'done' && b.status === 'done') cerro = b.quien || '';
-    if (zona(a) !== 'Me toca' && zona(b) === 'Me toca' && b.t >= semana) vueltas++;
-    if ((a.status !== b.status || a.toca !== b.toca) && diaDe(b.t) === hoy) columnasHoy.push({ t: b.t, quien: b.quien || '', de: zona(a), a: zona(b) });
+    if (zona(a, dueño) !== 'Me toca' && zona(b, dueño) === 'Me toca' && b.t >= semana) vueltas++;
+    if ((a.status !== b.status || a.toca !== b.toca) && diaDe(b.t) === hoy) columnasHoy.push({ t: b.t, quien: b.quien || '', de: zona(a, dueño), a: zona(b, dueño) });
     if (esIA(b.quien)) for (let j = i - 1; j >= 0; j--) if (esIA(l[j].quien) && l[j].quien !== b.quien && b.t - l[j].t >= 0 && b.t - l[j].t < MINUTO) { choque = { a: l[j].quien, b: b.quien, t: b.t }; break; }
   }
   if (l.length && l.at(-1).status === 'done' && !cerro) cerro = l.at(-1).quien || '';
