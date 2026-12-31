@@ -1,6 +1,7 @@
 // Organizar una tarea: lo que el dueño le pone para reconocerla, en la columna. Se ve en su caja y en su tarjeta (distintivos.js).
 import {htmlProyecto} from './distintivos.js';
 import {llano} from './filtros.js';
+import {icono} from './franja.js';
 const $=s=>document.querySelector(s),TALLAS=['S','M','L'];
 export function crearOrganizar({recordar,esc,FIL,vista,filtros,vistas,todas,write,solo,subt}){
   const estrella=t=>`<button data-org="favorita" data-v="1" aria-pressed="${!!t.favorita}">${t.favorita?'★':'☆'} Favorita</button>`;
@@ -10,7 +11,7 @@ export function crearOrganizar({recordar,esc,FIL,vista,filtros,vistas,todas,writ
   // Pulsar lo que ya está puesto lo quita
   const pulsa=(e,t)=>{const b=e.target.closest('[data-org]');if(!b||!t)return;const{org:k,v}=b.dataset;b.blur();write(t,{[k]:t[k]===v?'':v})};
   // En el resumen: la estrella, que ahí mismo se pone y se quita
-  const chips=t=>(t.proyecto?htmlProyecto(t.proyecto,esc):'')+(t.ambito?`<span>${t.ambito==='trabajo'?'Trabajo':'Personal'}</span>`:'')+(t.talla?`<span>Tamaño ${t.talla}</span>`:'')+(t.silenciada?'<span>Silenciada</span>':'')+(solo.si?t.favorita?'<span>★ Favorita</span>':'':estrella(t));
+  const chips=t=>(t.proyecto?`<button id="pcopia-proyecto" title="Copiar solo el proyecto" aria-label="Copiar el proyecto «${esc(t.proyecto)}»">${htmlProyecto(t.proyecto,esc)}${icono('copia')}</button>`:'')+(t.ambito?`<span>${t.ambito==='trabajo'?'Trabajo':'Personal'}</span>`:'')+(t.talla?`<span>Tamaño ${t.talla}</span>`:'')+(t.silenciada?'<span>Silenciada</span>':'')+(solo.si?t.favorita?'<span>★ Favorita</span>':'':estrella(t));
   // Los proyectos que hay, los más usados primero
   const proyectos=()=>{const m=new Map();for(const{proyecto:p}of todas())if(p){const k=llano(p),x=m.get(k)||{p,n:0};x.n++;m.set(k,x)}return[...m.values()].sort((a,b)=>b.n-a.n).map(x=>x.p)};
   const campo=t=>`<label>Proyecto<input id="pproy" list="pproys" maxlength="40" enterkeyhint="done" autocomplete="off" placeholder="Ninguno" value="${esc(t.proyecto)}"></label><datalist id="pproys">${proyectos().map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;

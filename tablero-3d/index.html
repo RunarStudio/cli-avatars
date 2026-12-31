@@ -910,6 +910,7 @@ async function copiaIndice(t){if(!t)return;const z=t.permanente==='1'&&t.status!
 async function copiaFicha(t){if(await copiaTexto(fichaCorta(t,{dueño:OWNER,ia:invocar.asignada(t)?iaOf(t):''}))){copiado('#pcopia-ficha');say('Copiados el título, el siguiente paso y quién la tiene.',[],3000)}else say('El navegador no me deja copiar.',[],8000)}
 async function copiaNota(t){if(await copiaTexto(notaPublica(t))){copiado('#pcopia-nota');say('Nota copiada. La nota privada no va.',[],3000)}else say('El navegador no me deja copiar.',[],8000)}
 const COPIAR=[['indice','índice'],['ficha','ficha'],['nota','nota']],rotuloCopiar=x=>`${icono('copia')}<span>Copiar</span>${x}`;
+async function copiaProyecto(t){if(await copiaTexto(t.proyecto))say('Proyecto copiado.',[],3000);else say('El navegador no me deja copiar.',[],8000)}
 async function copiaPaso(t){if(await copiaTexto(t.next.trim()))say('Siguiente paso copiado.',[],3000);else say('El navegador no me deja copiar.',[],8000)}
 function copiado(s){const b=$(s);if(!b)return;b.textContent='Copiado ✓';b.classList.add('ok');clearTimeout(copiado.t);copiado.t=setTimeout(()=>{for(const[id,x]of COPIAR){const b=$('#pcopia-'+id);if(b){b.innerHTML=rotuloCopiar(x);b.classList.remove('ok')}}},2500)}
 const ficha=crearFicha();const anterior=crearAnterior({esc,tarea:byF});
@@ -962,7 +963,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   on('psinfirma-invoca','onclick',aInvocar);
   on('ppasa-ya','onclick',x=>{const set=setDePase($('#ppasa-quien')?.value);if(!set)return say('Elige a qué IA pasa.',[],4000);write(x,set).then(ok=>ok&&say(`Pasa a ${set.ia}${set.ia_bot?' · '+set.ia_bot:''}. No se ha abierto ningún chat.`,[],6000))});
   on('pnext-deshace','onclick',x=>{if(x.rastro?.nextAntes==null)return;write(x,{next:x.rastro.nextAntes}).then(ok=>ok&&say('El siguiente paso vuelve al texto anterior. Lo demás no se toca.',[],5000))});
-  if($('#pcopia-indice'))$('#pcopia-indice').onclick=()=>copiaIndice(cur()||t);on('pcopia-ficha','onclick',copiaFicha);on('pcopia-nota','onclick',copiaNota);on('pcopia-paso','onclick',copiaPaso);for(const b of el.querySelectorAll('#ptrabajan .nom'))b.onclick=()=>listaDe(b.dataset.bot);on('pantes','onclick',()=>abreEn(byF(anterior.file)));
+  if($('#pcopia-indice'))$('#pcopia-indice').onclick=()=>copiaIndice(cur()||t);on('pcopia-ficha','onclick',copiaFicha);on('pcopia-nota','onclick',copiaNota);on('pcopia-paso','onclick',copiaPaso);on('pcopia-proyecto','onclick',copiaProyecto);for(const b of el.querySelectorAll('#ptrabajan .nom'))b.onclick=()=>listaDe(b.dataset.bot);on('pantes','onclick',()=>abreEn(byF(anterior.file)));
   on('panade-ya','onclick',x=>{const linea=$('#panade')?.value||'';if(!linea.trim())return;write(x,{next:anadePaso(x.next,linea)}).then(ok=>ok&&say('Línea añadida. El paso de antes sigue ahí.',[],4000))});
   if($('#pcriterio'))$('#pcriterio').onchange=e=>{const x=cur();if(x)write(x,{criterio:e.target.value.trim()})};
   on('phecha','onclick',x=>marcaHecha(x.file));on('pa-espera','onclick',x=>moveTo(x,'wait'));for(const[id,z]of[['pa-aparcar','parked'],['pa-mia','mine'],['pa-ias','claude']])on(id,'onclick',x=>pasaA(x.file,z));
