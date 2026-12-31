@@ -61,7 +61,11 @@ export function cambioTexto(antes, ahora) {
   return Math.min(100, Math.max(1, Math.round(100 * (n - i - j) / n)));
 }
 
-export function htmlHistorialExtra(t, { leido = '', esc = s => s, solo = false } = {}) {
+const PRIO = { high: 'Alta', medium: 'Media', low: 'Baja' };
+// Lo último, arriba
+const htmlPrioridades = (l, { esc, dueño, cuando }) => l?.length ? `<h3>Prioridad</h3><ul id="pprioridades">${[...l].reverse().map(x => `<li><b>${PRIO[x.de] || esc(x.de)} → ${PRIO[x.a] || esc(x.a)}</b> <span>${x.quien === dueño ? 'Tú' : esc(x.quien || 'sin dato de quién')} · ${cuando(x.t)}</span></li>`).join('')}</ul>` : '';
+
+export function htmlHistorialExtra(t, { leido = '', esc = s => s, solo = false, dueño = '', cuando = String } = {}) {
   const r = t?.rastro || {}, partes = [];
   if (r.nextAntes != null && r.nextAntes !== (t.next || '')) {
     partes.push(`<h3>Siguiente paso</h3><p id="pnext-cambio">Antes: «${esc(r.nextAntes || 'vacío')}». Ahora: «${esc(t.next || 'vacío')}».</p>${solo ? '' : '<button type="button" id="pnext-deshace">Deshacer solo el siguiente paso</button>'}`);
@@ -69,6 +73,7 @@ export function htmlHistorialExtra(t, { leido = '', esc = s => s, solo = false }
   if (leido !== '' && leido !== (t.body || '')) {
     partes.push(`<p class="m" id="pnota-cambio">Desde la última lectura cambió un ${cambioTexto(leido, t.body)} % del texto de la nota.</p>`);
   }
+  partes.push(htmlPrioridades(r.prioridades, { esc, dueño, cuando }));
   return partes.join('');
 }
 

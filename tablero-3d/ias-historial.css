@@ -4,3 +4,4 @@
 .choque{margin:8px 0;padding:8px 10px;border-radius:8px;background:#5a3a12;color:#fff}
 .semana-cierres,.firmas-bot{margin:8px 0 0;color:var(--mute);font-size:14px}
 #lista .grupo-quien{margin:10px 2px 4px;color:var(--mute);font:600 13px/1.2 var(--disp)}
+#pprioridades{margin:0 0 10px;padding:0;list-style:none}#pprioridades li{padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}#pprioridades span{color:var(--mute)}

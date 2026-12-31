@@ -66,7 +66,7 @@ const ensaya = fn => { ensayo = new Map(); try { return fn(); } finally { ensayo
 // Para escribir en ella: con la cabecera rota, no
 function abre(f) { const e = ensayo?.get(path.basename(f)); if (e !== undefined) return e; const b = fs.readFileSync(f), mal = cabecera.mira(b); if (mal) throw new Bad(422, cabecera.frase(mal)); return b.toString('utf8'); }
 const conId = ident.crear({ parse, patch });
-function save(file, txt, por) { txt = conId(txt); const t = file + '.tmp-tablero', n = path.basename(file); if (ensayo) return void ensayo.set(n, txt); versiones.previa(n); fs.writeFileSync(t, txt); fs.renameSync(t, file); versiones.luego(n, txt, por); rastroLog.apunta(n, txt, por); }
+function save(file, txt, por) { txt = conId(txt); const t = file + '.tmp-tablero', n = path.basename(file); if (ensayo) return void ensayo.set(n, txt); let antes = ''; try { antes = fs.readFileSync(file, 'utf8'); } catch {} versiones.previa(n); fs.writeFileSync(t, txt); fs.renameSync(t, file); versiones.luego(n, txt, por); rastroLog.apunta(n, txt, por, antes); }
 
 /* ---------- chats ---------- */
 const cache = new Map(), ctxCache = new Map();

@@ -1,5 +1,5 @@
 // Lo que las versiones de una nota dicen sin inventar horas: quién cerró, choques de guardado, reaperturas y cambios de columna.
-// pasos: [{ t, quien, status, next, toca, body }] en orden, la más vieja primero. Sin DOM.
+// pasos: [{ t, quien, status, next, toca, body, prio?: [antes, después] }] en orden, la más vieja primero. Sin DOM.
 const IAS = /^(Claude|Cursor|Grok)(?: · .+)?$/;
 const MINUTO = 6e4;
 
@@ -13,7 +13,7 @@ const zona = p => p.status === 'done' ? 'Hecho' : p.status === 'parked' ? 'Aparc
 function de(pasos, { ahora = Date.now(), dueño = 'Me', hoy = diaDe(ahora) } = {}) {
   const l = Array.isArray(pasos) ? pasos : [];
   let cerro = '', reabre = 0, nextAntes = null, choque = null, vueltas = 0;
-  const botsHoy = [], columnasHoy = [];
+  const botsHoy = [], columnasHoy = [], prioridades = l.filter(p => p.prio).slice(-10).map(p => ({ t: p.t, quien: p.quien || '', de: p.prio[0], a: p.prio[1] }));
   const vistos = new Set();
   const semana = ahora - 7 * 864e5;
   for (let i = 1; i < l.length; i++) {
@@ -30,7 +30,7 @@ function de(pasos, { ahora = Date.now(), dueño = 'Me', hoy = diaDe(ahora) } = {
   const actual = l.at(-1);
   if (actual) for (let i = l.length - 2; i >= 0; i--) if (l[i].next !== actual.next) { nextAntes = l[i].next; break; }
   if (choque && ahora - choque.t > 864e5) choque = null;
-  return { cerro, reabre, nextAntes, choque, botsHoy, columnasHoy, vueltas, dueño };
+  return { cerro, reabre, nextAntes, choque, botsHoy, columnasHoy, vueltas, dueño, ...(prioridades.length && { prioridades }) };
 }
 
 function cambioTexto(antes, ahora) {
