@@ -48,6 +48,7 @@ a.fchip{color:var(--ink);text-decoration:none}.movil a.fchip{min-height:44px}
 .diasem input{width:auto;min-height:0}
 .nperm{display:flex;gap:8px;align-items:center}
 .nperm input{width:auto;min-height:0}
+#psinfirma{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 8px}.movil #psinfirma button{min-height:44px}
 #presumen .cierre{margin:0 0 6px}
 #presumen .md{margin:0 0 8px}
 #presumen #pnota{padding:0}

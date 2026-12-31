@@ -91,3 +91,10 @@ test('sitios: con hueco salen todas; sin él, las que sobran se cuentan', () => 
   ok.equal(de({ techo: 160 }).length, 5);
   ok.deepEqual(de({ techo: 360, pasos: 170, ancho: 644 }), ['Venció 28/12', '+4']);
 });
+
+test('«Sin firma», la menos urgente: solo en «IAs», nunca firmada y sin ser permanente', () => {
+  const de = (o, zona = 'claude') => pastillas({ status: 'active', toca: 'Claude', ...o }, { zona, ahora: AHORA }).some(x => x.txt === 'Sin firma');
+  ok.ok(de({})); ok.ok(de({ ia: 'Claude', firmas: [], team: [{ ia: 'Grok' }] }));
+  for (const o of [{ permanente: '1' }, { ia_desde: '2026-12-30T09:00' }, { firmas: [{ ia: 'Grok' }] }, { team: [{ ia: 'Grok', firma: '2026-12-30T09:00' }] }]) ok.ok(!de(o));
+  ok.ok(!de({}, 'mine')); ok.equal(porPrisa(pastillas({ status: 'active', due: '2027-01-09' }, { zona: 'claude', ahora: AHORA })).at(-1).txt, 'Sin firma');
+});
