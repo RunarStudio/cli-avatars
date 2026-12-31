@@ -1,4 +1,5 @@
 // Lo que las versiones de una nota dicen sin inventar horas: quién cerró, choques de guardado, reaperturas y cambios de columna.
+// Un paso sin quién es lo que cambió fuera del tablero.
 // pasos: [{ t, quien, status, next, toca, body, prio?: [antes, después] }] en orden, la más vieja primero. Sin DOM.
 const IAS = /^(Claude|Cursor|Grok)(?: · .+)?$/;
 const MINUTO = 6e4;
@@ -18,9 +19,10 @@ function de(pasos, { ahora = Date.now(), dueño = 'Me', hoy = diaDe(ahora) } = {
   const semana = ahora - 7 * 864e5;
   // Lo que cambió hoy cada uno. La primera vez que se apunta una nota no se sabe qué cambió
   l.forEach((b, i) => {
-    if (diaDe(b.t) !== hoy) return;
+    if (diaDe(b.t) !== hoy || !i && !b.quien) return;
     const a = l[i - 1], q = b.quien || '', c = cambios.get(q) || { quien: q, que: [] };
     for (const [si, que] of [[a && (a.status !== b.status || a.toca !== b.toca), 'columna'], [a && a.next !== b.next, 'siguiente paso'], [a && a.body !== b.body, 'nota'], [b.prio, 'prioridad']]) if (si && !c.que.includes(que)) c.que.push(que);
+    if (!q && !c.que.length) return;
     c.t = b.t; cambios.set(q, c);
   });
   for (let i = 1; i < l.length; i++) {

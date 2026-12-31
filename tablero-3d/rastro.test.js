@@ -74,6 +74,9 @@ test('la prioridad se apunta contra la nota de antes, y repetirla no es un cambi
   try {
     const parse = s => ({ o: Object.fromEntries(s.split('\n').map(l => l.split(': '))), body: '' }), log = require('./rastro-log.js')({ guardado: { carpeta: () => D }, parse, OWNER: 'Me' });
     log.apunta('a.md', 'priority: low', null, 'priority: high'); log.apunta('a.md', 'priority: low', null, 'priority: low'); log.apunta('a.md', 'status: active', { ia: 'Claude', bot: '' }, 'priority: low');
-    ok.deepEqual(log.lee('a.md').map(p => [p.quien, p.prio]), [['Me', ['high', 'low']], ['Claude', ['low', 'medium']]]);
+    ok.deepEqual(log.lee('a.md').map(p => [p.quien, p.prio]), [['', undefined], ['Me', ['high', 'low']], ['Claude', ['low', 'medium']]]);
+    log.apunta('b.md', 'status: active', null, 'status: done'); log.apunta('b.md', 'status: parked', { ia: 'Grok', bot: '' }, 'status: waiting');
+    ok.deepEqual(log.lee('b.md').map(p => [p.quien, p.status]), [['', 'done'], ['Me', 'active'], ['', 'waiting'], ['Grok', 'parked']]); // lo de fuera no se le achaca a quien guarda
+    ok.deepEqual(de(log.lee('b.md')).columnasHoy.map(c => [c.quien, c.de]), [['Me', 'Hecho'], ['', 'Otros / espera'], ['Grok', 'Otros / espera']]);
   } finally { fs.rmSync(D, { recursive: true, force: true }); }
 });
