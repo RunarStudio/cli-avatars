@@ -42,6 +42,19 @@ function de(pasos, { ahora = Date.now(), dueño = 'Me', hoy = diaDe(ahora) } = {
   return { cerro, reabre, nextAntes, choque, botsHoy, columnasHoy, vueltas, dueño, ...(prioridades.length && { prioridades }), ...(cambios.size && { cambiosHoy: [...cambios.values()] }) };
 }
 
+// Cada cambio de una tarea, lo último arriba: { t, quien, columna: [de, a] o nada, que: [[qué, cómo]] } con lo que cambió en la nota
+function cambios(pasos, dueño = 'Me') {
+  const corta = (s, n = 140) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; }, PRIO = { high: 'Alta', medium: 'Media', low: 'Baja' };
+  return pasos.map((b, i) => {
+    const a = pasos[i - 1]; if (!a) return null;
+    const que = [], de = zona(a, dueño), va = zona(b, dueño), antes = new Set(a.body.split('\n').map(x => x.trim())), nueva = b.body.split('\n').find(x => x.trim() && !antes.has(x.trim()));
+    if (a.next !== b.next) que.push(['Siguiente paso:', b.next ? '«' + corta(b.next) + '»' : 'se quitó']);
+    if (a.body !== b.body) que.push(nueva ? ['Nota:', '«' + corta(nueva.replace(/^\s*(?:[-*]|#+) /, '')) + '»'] : ['Nota:', 'se quitó texto']);
+    if (b.prio) que.push(['Prioridad:', b.prio.map(p => PRIO[p] || p).join(' → ')]);
+    return { t: b.t, quien: b.quien || '', ...(de !== va && { columna: [de, va] }), que };
+  }).filter(x => x && (x.columna || x.que.length)).reverse();
+}
+
 function cambioTexto(antes, ahora) {
   const a = String(antes || '').replace(/\s+/g, ' ').trim(), b = String(ahora || '').replace(/\s+/g, ' ').trim();
   if (a === b) return 0;
@@ -78,4 +91,4 @@ function semanaCierres(tareas, ahora = Date.now()) {
   return out;
 }
 
-module.exports = { de, cambioTexto, quienTiene, firmasPorBot, semanaCierres, esIA, diaDe };
+module.exports = { de, cambios, cambioTexto, quienTiene, firmasPorBot, semanaCierres, esIA, diaDe };

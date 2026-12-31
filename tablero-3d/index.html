@@ -193,6 +193,7 @@ import {htmlEnlaces} from './enlaces-nota.js';
 import {crearTocadas} from './tocadas.js';
 import {crearAbiertas} from './aperturas.js';
 import {crearDeHoy} from './de-hoy.js';
+import {crearCambiosNota} from './cambios-nota.js';
 import {crearSinTitulo} from './sin-titulo.js';
 import {htmlFirmantes,htmlAnterior} from './quien-antes.js';
 import {crearPresenta} from './presenta.js';
@@ -917,7 +918,7 @@ const COPIAR=[['indice','índice'],['ficha','ficha'],['nota','nota']],rotuloCopi
 async function copiaProyecto(t){if(await copiaTexto(t.proyecto))say('Proyecto copiado.',[],3000);else say('El navegador no me deja copiar.',[],8000)}
 async function copiaPaso(t){if(await copiaTexto(t.next.trim()))say('Siguiente paso copiado.',[],3000);else say('El navegador no me deja copiar.',[],8000)}
 function copiado(s){const b=$(s);if(!b)return;b.textContent='Copiado ✓';b.classList.add('ok');clearTimeout(copiado.t);copiado.t=setTimeout(()=>{for(const[id,x]of COPIAR){const b=$('#pcopia-'+id);if(b){b.innerHTML=rotuloCopiar(x);b.classList.remove('ok')}}},2500)}
-let deHoy;const abiertas=crearAbiertas({store});const ficha=crearFicha();const anterior=crearAnterior({esc,tarea:byF});
+const cambiosNota=crearCambiosNota({esc,dueño:()=>OWNER,cuando,tarea:byF});let deHoy;const abiertas=crearAbiertas({store});const ficha=crearFicha();const anterior=crearAnterior({esc,tarea:byF});
 const diaCorto=s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'});
 function htmlPermResumen(t){const p=t.perm;if(!p)return'';return`<div id="pperm" class="perm-caja"><h3>Permanente</h3><p class="perm-linea"><span class="prog">${esc(p.badge)}</span><span class="${p.vencida?'tarde':''}">${esc(p.cuando)}</span><span>Racha ${p.racha} · ${p.veces} ${p.veces===1?'vez':'veces'}</span>${p.semana?`<span>${esc(p.semana)} esta semana</span>`:''}</p>${solo.si?'':`<div class="hecha-vez-caja"><input id="pnota-vez" maxlength="200" placeholder="Nota corta, si quieres" aria-label="Nota de esta vez"><button id="phecha" class="main">Hecha esta vez</button></div>`}</div>`}
 function htmlResumen(t){const z=zoneOf(t),k=claveDe(t,{zona:t.permanente==='1'?'Permanentes':ZONES[z].t,prioridad:PT[t.priority]||t.priority,vence:late(t),dia:diaCorto}),ias=iasDe(t),arch=archivosDe(t,6),pasoTxt=(t.next||'').trim();
@@ -929,7 +930,7 @@ ${pasoTxt?`<h3>Siguiente paso<button id="pcopia-paso" title="Copiar solo el sigu
 ${espera.corto(t)?`<p class="m">${esc(espera.corto(t))}</p>`:''}${privada.html(t)}
 <h3>Nota</h3><div class="md" id="pnota">${columna.nota(t,avs[t.file])}</div></div>`}
 function htmlIteraciones(t){const l=t.iteraciones||[];if(t.permanente!=='1'&&!l.length)return'';return`<h3>Registro de iteraciones</h3><p class="m">Total ${t.veces||0} · racha ${t.racha||0}</p>${l.length?`<ol class="iters">${[...l].reverse().map(x=>`<li><time>${esc((x.t||'').replace('T',' ').slice(0,16))}</time><b>${esc(x.por||'')}</b>${x.nota?`<span>${esc(x.nota)}</span>`:''}</li>`).join('')}</ol>`:'<p class="m">Aún no hay iteraciones.</p>'}`}
-function htmlHistorial(t){return`<div id="phistorial">${htmlAntes(t,esc)}${htmlVueltas(t)}${htmlHistorialExtra(t,{leido:leidoDe(t.file),esc,solo:solo.si,dueño:OWNER,cuando})}${seguimiento?.htmlTiempo(t)||''}${htmlIteraciones(t)}<h3>Avances</h3><div id="pav">${avHtml(t.file)}</div>${firmas.historial(t,true)}<div class="row"><button id="pversiones">Versiones de la nota</button></div></div>`}
+function htmlHistorial(t){return`<div id="phistorial">${htmlAntes(t,esc)}${htmlVueltas(t)}${htmlHistorialExtra(t,{leido:leidoDe(t.file),esc,solo:solo.si,dueño:OWNER,cuando})}${cambiosNota.html(t)}${seguimiento?.htmlTiempo(t)||''}${htmlIteraciones(t)}<h3>Avances</h3><div id="pav">${avHtml(t.file)}</div>${firmas.historial(t,true)}<div class="row"><button id="pversiones">Versiones de la nota</button></div></div>`}
 function htmlProgEditar(t){const on=t.permanente==='1',m=t.repite||'weekdays',dias=(t.weekdays||'').split(',').filter(Boolean);return`<div id="pprog" class="prog-edita"><label class="nperm"><input id="ppermanente" type="checkbox"${on?' checked':''}> Tarea permanente</label><div id="pprogcampos"${on?'':' hidden'}><label>Se repite<select id="prepite"><option value="weekdays"${m==='weekdays'?' selected':''}>Días de la semana</option><option value="times_per_week"${m==='times_per_week'?' selected':''}>Veces por semana</option><option value="every_n_days"${m==='every_n_days'?' selected':''}>Cada N días</option></select></label>
 <div id="pweekdays" class="diasem"${m==='weekdays'?'':' hidden'}>${[1,2,3,4,5,6,7].map(n=>`<label><input type="checkbox" value="${n}"${dias.includes(String(n))?' checked':''}>${'LMXJVSD'[n-1]}</label>`).join('')}</div>
 <label id="pvecesl"${m==='times_per_week'?'':' hidden'}>Veces por semana<input id="pveces" type="number" min="1" max="7" value="${esc(t.times_per_week||'3')}"></label>
@@ -961,6 +962,7 @@ function panel(){const el=$('#panel'),t=S.tasks.find(t=>t.file===sel);if(!t){el.
   el.querySelectorAll('#pmano button,.masfija button,.conb button').forEach(b=>b.onmousedown=e=>e.preventDefault()); // sin quitarle el foco al campo: si se cierra el teclado, el botón se mueve bajo el dedo
   on('popen','onclick',openChat);on('prelay','onclick',relay);
   acciones.enlaza(cur);columna.enlaza(cur);$('#pquien')?.addEventListener('click',firmas.pulsa);organiza.enlaza(cur);subt.enlaza(cur);recordar.enlaza(cur);privada.enlaza();etis.enlaza(cur);espera.enlaza(cur);pregunta.enlaza();if($('#pinvoca'))$('#pinvoca').onclick=e=>{const b=e.target.closest('button'),x=cur();if(b&&x){if(b.dataset.inv)b.blur();invocar.pulsa(x,b,e.detail)}};
+  cambiosNota.enlaza(t);
   $('#ptab-resumen').onclick=()=>{ficha.ponEdita('');ficha.ponTab('resumen');panel()};$('#ptab-historial').onclick=()=>{ficha.ponEdita('');ficha.ponTab('historial');panel();paintAv(t.file)};
   on('peditar-tarea','onclick',x=>{ficha.ponEdita(x.file);panel()});on('plisto','onclick',()=>{ficha.ponEdita('');panel()});on('plisto2','onclick',()=>{ficha.ponEdita('');panel()});
   if($('#psiguiente-lee')&&!solo.si){const abrePaso=()=>{const x=cur();if(!x)return;ficha.ponEdita(x.file);panel();$('#pnext')?.focus()};$('#psiguiente-lee').onclick=abrePaso;$('#psiguiente-lee').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrePaso()}}}
@@ -1125,7 +1127,7 @@ const capturas=crearCapturas({boxes,tareas:()=>vistas,url:mini,cara,esc,cambia()
 function muda(a,b){const{c,pasa}=mudanza(a,b),i=store.get('invocadas',{});for(const x of[drafts,avs,avRefs,slots,boxes,prestados])pasa(x);if(pasa(i))store.set('invocadas',i);
   relevos.muda(c);invocar.muda(pasa);seguimiento.muda(c);sel=c(sel);avAll=c(avAll);linea=c(linea);if(panel.t?.file===a)panel.t.file=b;
   for(const u of undo){u.file=c(u.file);if(u.orden)pasa(u.orden);for(const x of u.varias||[])x.file=c(x.file);u.avatares=u.avatares?.map(([id,...x])=>[c(id),...x])}for(const v of boxes.get(b)?.avs||[]){v.id=c(v.id);v.rol=c(v.rol);v.bot={...v.bot,id:c(v.bot.id)}}
-  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);tocada.muda(c);seleccion.muda(c);abiertas.muda(pasa);elegida.muda(c);resultados.muda(c);tactil.muda(c);columna.muda(pasa);etis.muda(pasa);espera.muda(c,pasa);privada.muda(c,pasa);comparar.muda(c);elenco.muda(pasa);acciones.muda(c);paso.muda(pasa);enlace.muda(c);ficha.muda(c);anterior.muda(c);leidas.muda(pasa);lista.muda(pasa);porPasos.muda(pasa,c);extra.muda()}
+  visor.muda(c,pasa);pregunta.muda(c,pasa);bandeja.muda(c);avisos.muda(c,pasa);tocada.muda(c);seleccion.muda(c);abiertas.muda(pasa);cambiosNota.muda(pasa);elegida.muda(c);resultados.muda(c);tactil.muda(c);columna.muda(pasa);etis.muda(pasa);espera.muda(c,pasa);privada.muda(c,pasa);comparar.muda(c);elenco.muda(pasa);acciones.muda(c);paso.muda(pasa);enlace.muda(c);ficha.muda(c);anterior.muda(c);leidas.muda(pasa);lista.muda(pasa);porPasos.muda(pasa,c);extra.muda()}
 $('#panel').addEventListener('change',e=>{if(e.target.matches('select')&&e.target.id!=='ppaso-bot')e.target.blur()}); // sin foco, el panel se repinta con el cambio. El bot del compositor se queda, para no perder el paso a medias
 let psig='',trayHtml='';const folds=store.get('grupos',{});
 $('#list').addEventListener('toggle',e=>{const g=e.target.dataset.g;if(g&&e.target.isConnected&&(folds[g]??(g==='chats'||g==='grok'))!==e.target.open){folds[g]=e.target.open;store.set('grupos',folds);trayHtml=''}},true);
