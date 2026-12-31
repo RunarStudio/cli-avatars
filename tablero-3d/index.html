@@ -120,6 +120,7 @@ import {crearColumna,crearBorde} from './columna.js';
 import {crearFicha,archivosDe,iasDe,claveDe} from './ficha.js';
 import {crearPliegue} from './plegar.js';
 import {crearFoto} from './foto.js';
+import {crearImprime} from './imprime.js';
 import {crearFotoColumna} from './foto-columna.js';
 import {crearResalta} from './resalta.js';
 import {crearCapturas,ultima} from './capturas.js';
@@ -1108,6 +1109,7 @@ if(MOVIL)crearDeslizar({el:$('#lista'),quieto:()=>solo.si,calma:()=>mov.quieto||
 crearAlta();
 const plena=crearPlena({lista,barra,ve:z=>vuela(z),calma:()=>mov.quieto||mov.suave,atras:()=>visor.escape()||bandeja.cierra()||deBotLista.cierra()||!!sel&&(select(null),true)});
 crearFoto({si:()=>!lista.si,R,vista,say,limpia(){hover=null;mark.visible=false;wake()},dibuja:()=>R.render(scene,cam),columna:crearFotoColumna({T,R,scene,cajas:boxes,lay:()=>lay,zona:zoneOf,repinta:()=>R.render(scene,cam)})});
+crearImprime({esc,vista,say,tareas:()=>PR.flatMap(p=>cellTasks('mine',p).sort((a,b)=>slotOf(a)-slotOf(b))).map(t=>({titulo:t.title,prioridad:PT[t.priority],paso:(t.next||'').trim(),fecha:t.due?diaCorto(t.due):'',preguntas:fuente.de(t).map(q=>q.texto)}))});
 // En un teléfono, «Ver todo» y «Volver» van arriba, con los demás mandos, y Shuffle en «Vista»: así no tapan cajas
 if(telefono()){$('#regresa').textContent='Volver';stage.append($('#regresa'),$('#cam'));vista.suma('mi-baraja',{html:()=>lista.si?'':'<h3>Avatares</h3><p>Shuffle los cambia todos al azar. «Deshacer» los devuelve.</p><button>Shuffle</button>',clic(){vista.cierra();$('#shuffle').click()}})}
 dato.enVista(vista,()=>refresh());
