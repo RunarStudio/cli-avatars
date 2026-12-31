@@ -1,12 +1,9 @@
 // «Resumen del día»: la ventana. Lo que dice sale de resumen.js, y cada línea abre su tarea.
-import {MOVIL} from './movil.js';
 import {resumen,texto,largo,iso,medianoche,NADA} from './resumen.js';
 import {htmlSemana,htmlFirmasBot,htmlCierres,htmlColumnasHoy,semanaCierres,firmasPorBot} from './ias-historial.js';
 const $=s=>document.querySelector(s);
-export function crearDia({esc,estado,dueño,abiertas,tarea,abre,vista}){
+export function crearDia({esc,estado,dueño,abiertas,tarea,abre}){
   document.body.insertAdjacentHTML('beforeend','<dialog id="dia" aria-labelledby="dia-t"></dialog>');const d=$('#dia');let dia=0,r=null;
-  if(MOVIL)vista.suma('mi-dia',{html:()=>'<h3>Resumen del día</h3><p>Lo cerrado, lo creado, quién trabajó y qué queda.</p><button>Ver el resumen</button>',clic(){vista.cierra();muestra()}});
-  else $('#cuentas').insertAdjacentHTML('beforeend','<button id="abre-dia">Resumen del día</button>');
   function pinta(foco){const S=estado(),hoy=medianoche(Date.now()),arriba=d.scrollTop;dia=Math.min(dia,hoy);r=resumen({tareas:S.tasks,dia,ahora:Date.now(),limite:S.limite,dueño:dueño(),abiertas});const l=largo(dia);
     d.innerHTML=`<button class="x" aria-label="Cerrar">✕</button><h2 id="dia-t">Resumen del día</h2>
 <div class="dias"><button data-mas="-1" aria-label="El día anterior">‹</button><input type="date" aria-label="Elegir el día" value="${iso(dia)}" max="${iso(hoy)}"><button data-mas="1" aria-label="El día siguiente"${r.hoy?' disabled':''}>›</button>${r.hoy?'':'<button data-hoy>Hoy</button>'}</div>
