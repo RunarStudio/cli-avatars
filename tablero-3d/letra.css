@@ -1,7 +1,7 @@
 /* El tamaño de letra de la columna: --zl. zoom agranda también lo propio del elemento, así que lo que mide la pantalla o el teclado se divide. */
 [data-letra=grande]{--zl:1.15}[data-letra=enorme]{--zl:1.3}
 [data-letra]{--col:clamp(calc(300px*var(--zl)),var(--ancho,clamp(calc(300px*var(--zl)),22vw,calc(380px*var(--zl)))),50vw);--kbz:calc(var(--kb)/var(--zl))}
-[data-letra] :is(#tray,#panel,#bandeja,#vestidor){zoom:var(--zl);--kb:var(--kbz)}
+[data-letra] :is(#tray,#panel,#bandeja,#debot,#vestidor){zoom:var(--zl);--kb:var(--kbz)}
 @media(max-width:860px),(max-height:500px){[data-letra].movil #panel.ficha{height:min(88%,calc(100dvh/var(--zl) - var(--kb) - 8px));max-height:min(88%,calc(100dvh/var(--zl) - var(--kb) - 8px))}}
 /* Más grande, la nota y la caja de escribir ya no caben una sobre otra: se desliza todo junto y no se corta nada */
 [data-letra] #panel.ficha{overflow-y:auto}[data-letra] #panel.ficha>*{flex:none!important}[data-letra] #panel.ficha :is(#pcuerpo,#pcomposer,#ppreg,.preg .texto){min-height:0!important;max-height:none!important;overflow:visible!important}

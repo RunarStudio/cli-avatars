@@ -7,6 +7,6 @@
 #cima span{flex:1}#cima b{margin-left:5px;color:var(--mute)}#cima button{min-width:44px;padding:0;background:none;font-size:18px}#cima #cima-mias{padding:0 14px;background:var(--slab);font-size:14.5px}.plena .tar{scroll-margin-top:calc(66px + var(--st))}
 .sobre-3d #stage>canvas:not(#mapa){display:block!important}.sobre-3d #modo{visibility:hidden}
 /* Los avisos, abajo: arriba está la ✕ */
-.plena:not(:has(:is(#panel,#bandeja):not([hidden]))) #toast{position:fixed;top:auto;bottom:calc(12px + var(--sb))!important}.plena #aparque-elige{bottom:calc(84px + var(--sb))!important}
+.plena:not(:has(:is(#panel,#bandeja,#debot):not([hidden]))) #toast{position:fixed;top:auto;bottom:calc(12px + var(--sb))!important}.plena #aparque-elige{bottom:calc(84px + var(--sb))!important}
 /* La pestaña ya elegida se abre con otro toque */
 .movil #ir [aria-pressed=true]::after{content:'';position:absolute;left:8px;top:13px;width:6px;height:6px;border:solid var(--rose);border-width:2px 0 0 2px;rotate:45deg}@media(max-height:500px){.movil #ir [aria-pressed=true]::after{left:auto;right:7px;top:auto;bottom:4px}}
