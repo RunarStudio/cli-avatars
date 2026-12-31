@@ -17,3 +17,4 @@
 #proyectos ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}#proyectos li{display:flex;gap:6px}#proyectos [data-proy]{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;justify-content:space-between;text-align:left}#proyectos small{color:var(--mute);font-size:13px}.movil #proyectos button{min-height:44px}
 .con-adjunto{gap:5px}
 .ficha-clave #pcopia-proyecto{gap:6px;cursor:pointer}.ficha-clave #pcopia-proyecto .proy{min-height:0;padding:0;background:none;box-shadow:none}.movil .ficha-clave #pcopia-proyecto{min-height:44px;border-radius:22px}
+#ajustes #proyectos h4{margin:16px 0 8px}#proyectos h4 small{color:var(--mute);font-weight:400}
