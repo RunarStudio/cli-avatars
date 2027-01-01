@@ -17,6 +17,11 @@ function nombres(lista) {
   });
 }
 
+// Un `export let` cambia después (SKIN): quien lo exporta avisa en cada `=` y cada importador pone al día su copia.
+const vivosDe = src => src.split('\n').filter(l => /^export\s+let\s/.test(l)).flatMap(declarados);
+const avisa = n => `{let v;const s=__exp.$${n}=[];Object.defineProperty(__exp,'${n}',{enumerable:true,get:()=>v,set(x){v=x;for(const f of s)f(x)}})}`;
+const sigue = (a, m, de) => `let ${a}=${m}.${de};${m}.$${de}.push(v=>{${a}=v});`;
+
 let importaN = 0;
 function importa(linea, pide) {
   const m = IMP.exec(linea.trim());
@@ -27,7 +32,8 @@ function importa(linea, pide) {
   if (m[3]) throw new Error('import por defecto: ' + linea.trim());
   if (m[4] != null) {
     const tmp = '__m' + (++importaN);
-    const partes = nombres(m[4]).map(({ de, a }) => `const ${a}=${tmp}[${JSON.stringify(de)}];`);
+    const vivos = pide.vivos?.(JSON.parse(id)) || [];
+    const partes = nombres(m[4]).map(({ de, a }) => vivos.includes(de) ? sigue(a, tmp, de) : `const ${a}=${tmp}[${JSON.stringify(de)}];`);
     return `const ${tmp}=${llama};${partes.join('')}`;
   }
   return `${llama};`;
@@ -78,8 +84,9 @@ function modulo(src, pide) {
     if (t.startsWith('export ')) throw new Error('exportación rara: ' + t);
     cuerpo.push(linea.replace(/\bimport\s*\(\s*['"]\.\/([^'"]+)['"]\s*\)/g, (_, f) => { const id = JSON.stringify(f); return pide.suelto?.(f) || `Promise.resolve(${typeof pide === 'function' ? pide(id) : `${pide}(${id})`})`; }));
   }
-  const cabeza = hoisted.map(n => `__exp.${n}=${n};`).join('');
-  return `${cabeza}${cuerpo.join('\n')}\n${tarde.join('')}`;
+  const vivos = vivosDe(src), cabeza = vivos.map(avisa).join('') + hoisted.map(n => `__exp.${n}=${n};`).join('');
+  const texto = vivos.reduce((t, n) => t.replace(new RegExp(`(?<![.\\w$])${n}\\s*=(?![=>])`, 'g'), m => `${m}__exp.${n}=`), cuerpo.join('\n'));
+  return `${cabeza}${texto}\n${tarde.join('')}`;
 }
 
 function entrada(html) {
@@ -132,7 +139,8 @@ function arma(dir, html, disco = fs) {
   const semillas = citas(pageSrc, false);
   for (const [, c] of pageSrc.matchAll(/\bimport\s*\(\s*['"]\.\/([\w.-]+)['"]\s*\)/g)) if (!aparte.has(c)) semillas.push(c);
   const main = cierra(semillas, mapa, f => aparte.has(f));
-  const pide = id => `__req(${id})`;
+  const pide = id => `__req(${id})`, vivos = f => vivosDe(mapa.get(f)?.toString('utf8') || '');
+  pide.vivos = vivos;
   pide.suelto = f => aparte.has(f) ? `import(${JSON.stringify('/b/' + 'HASH' + '/parte-' + f)})` : '';
   const js = [...main].filter(f => f.endsWith('.js')).sort();
   const defs = defsDe(js, mapa, pide);
@@ -156,16 +164,16 @@ ${page}
   for (const entradaParte of aparte) {
     const propios = [...cierra([entradaParte], mapa, f => f !== entradaParte && main.has(f))].filter(f => f.endsWith('.js')).sort();
     const pideParte = id => { const n = id.startsWith('"') ? JSON.parse(id) : id, q = JSON.stringify(n); return main.has(n) ? `globalThis.__tableroReq(${q})` : `__req(${q})`; };
-    pideParte.suelto = pide.suelto;
+    pideParte.suelto = pide.suelto; pideParte.vivos = vivos;
     const defsParte = defsDe(propios, mapa, pideParte);
-    const nombres = exportados(mapa.get(entradaParte).toString('utf8'));
+    const nombres = exportados(mapa.get(entradaParte).toString('utf8')), cambian = vivos(entradaParte);
     partes[entradaParte] = `import * as __three from 'three';
 const __mods=Object.create(null),__hechos=Object.create(null);
 function __def(id,fn){__mods[id]=fn}
 function __req(id){if(id==='three')return __three;if(__hechos[id])return __hechos[id];const exp={};__hechos[id]=exp;const fn=__mods[id];if(!fn)throw new Error('falta '+id);fn(exp);return exp}
 ${defsParte.join('\n')}
 const __exp=${pideParte(entradaParte)};
-${nombres.map(n => `export const ${n}=__exp[${JSON.stringify(n)}];`).join('\n')}
+${nombres.map(n => cambian.includes(n) ? 'export ' + sigue(n, '__exp', n) : `export const ${n}=__exp[${JSON.stringify(n)}];`).join('\n')}
 `;
   }
   const conPuente = codigo.replace('function __def(id,fn){__mods[id]=fn}', 'function __def(id,fn){__mods[id]=fn}\nglobalThis.__tableroHechos=__hechos;globalThis.__tableroReq=__req;');

@@ -2,6 +2,8 @@
 const test = require('node:test'), ok = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path'), { spawn, execFileSync } = require('child_process');
 const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-m-')));
 process.env.HOME = process.env.USERPROFILE = path.join(D, 'casa');
+// Git, sin la configuración de este PC
+process.env.GIT_CONFIG_NOSYSTEM = '1'; process.env.XDG_CONFIG_HOME = D; process.env.GIT_CONFIG_GLOBAL = path.join(D, 'gitconfig'); fs.writeFileSync(process.env.GIT_CONFIG_GLOBAL, '');
 test.after(() => fs.rmSync(D, { recursive: true, force: true }));
 const { propone } = require('./arregla.js');
 const cabecera = require('./cabecera.js');

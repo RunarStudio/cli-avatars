@@ -1,6 +1,10 @@
 // node --test : revisión del vigilante, la vuelta atrás, el hijo y el reinicio.
 const test = require('node:test'), ok = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), net = require('net'), { spawn, execFileSync } = require('child_process');
 const { libre } = require('./puerto-libre.js');
+// Git, sin la configuración de este PC
+const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rev-m-git-')));
+test.after(() => fs.rmSync(D, { recursive: true, force: true }));
+process.env.GIT_CONFIG_NOSYSTEM = '1'; process.env.XDG_CONFIG_HOME = D; process.env.GIT_CONFIG_GLOBAL = path.join(D, 'gitconfig'); fs.writeFileSync(process.env.GIT_CONFIG_GLOBAL, '');
 
 const gitDe = R => (...a) => execFileSync('git', ['-c', 'user.email=demo@example.com', '-c', 'user.name=Demo', ...a], { cwd: R, encoding: 'utf8' });
 const marcaDe = casa => { try { const d = path.join(casa, '.tablero-3d'); const f = fs.readdirSync(d).find(n => n.startsWith('arranque-')); return f ? JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')) : {}; } catch { return {}; } };
